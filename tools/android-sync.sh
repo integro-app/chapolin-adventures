@@ -61,15 +61,15 @@ for asset in hud_bar_clean.webp hud_status_icons.webp; do
     exit 1
   fi
 done
-TRIPA_ASSET="$DEST_DIR/assets/enemies/tripa_seca_idle.webp"
+TRIPA_ASSET="$DEST_DIR/assets/enemies/tripa_seca/idle.webp"
 if [[ ! -s "$TRIPA_ASSET" ]]; then
-  echo "ERRO: Tripa Seca WebP oficial nao foi copiado para o projeto Godot." >&2
+  echo "ERRO: assets/enemies/tripa_seca/idle.webp nao foi copiado para o projeto Godot." >&2
   exit 1
 fi
 TRIPA_RIFF="$(dd if="$TRIPA_ASSET" bs=1 count=4 status=none)"
 TRIPA_WEBP="$(dd if="$TRIPA_ASSET" bs=1 skip=8 count=4 status=none)"
 if [[ "$TRIPA_RIFF" != "RIFF" || "$TRIPA_WEBP" != "WEBP" ]]; then
-  echo "ERRO: tripa_seca_idle.webp existe, mas nao e um WebP valido." >&2
+  echo "ERRO: assets/enemies/tripa_seca/idle.webp existe, mas nao e um WebP valido." >&2
   exit 1
 fi
 echo "Tripa Seca oficial validado: WebP lossless copiado para o Android."
