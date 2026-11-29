@@ -8,6 +8,8 @@ const CombatProfiles = preload("res://scripts/combat_profiles.gd")
 const RegressionGuard = preload("res://scripts/regression_guard.gd")
 const Progression = preload("res://scripts/progression.gd")
 const CombatGeometry = preload("res://scripts/combat_geometry.gd")
+const CharacterScale = preload("res://scripts/character_scale.gd")
+const ItemProfiles = preload("res://scripts/item_profiles.gd")
 const SPEED := 190.0
 const RUN_SPEED := 290.0
 const RUN_DELAY := 0.48
@@ -24,10 +26,6 @@ const WALK_FPS := 8.3
 const SCREEN_WIDTH := 640.0
 const HERO_HALF_WIDTH := 11.0
 const STAND_HEIGHT := 101.0
-const CHAPOLIN_HEIGHT_METERS := 1.55
-const RAMON_HEIGHT_METERS := 1.77
-const RAMON_TO_CHAPOLIN_SCALE := RAMON_HEIGHT_METERS / CHAPOLIN_HEIGHT_METERS
-const DEMO_VILLAIN_HEIGHT := STAND_HEIGHT * RAMON_TO_CHAPOLIN_SCALE
 const DEMO_VILLAIN_HALF_WIDTH := 15.0
 const CROUCH_HEIGHT := 83.0
 const CROUCH_SPEED := 92.0
@@ -81,13 +79,8 @@ const TRIPA_ATTACK_WINDUP := 0.48
 const TRIPA_ATTACK_COOLDOWN := 1.25
 const ENEMY_DEATH_DURATION := 0.82
 const HORN_RANGE := 210.0
-const HORN_STUN_SECONDS := 3.5
 const HORN_COOLDOWN := 0.6
-const HORN_MAX_CHARGES := 3
 const HORN_EFFECT_DURATION := 0.32
-const NANO_SCALE := 0.34
-const NANO_DURATION := 9.0
-const NANO_MAX_CHARGES := 3
 const NANO_SPEED := 155.0
 const NANO_TUNNEL_MARGIN := 0.5
 const SAVE_PATH := "user://chapolin_save_v1.json"
@@ -103,7 +96,6 @@ const LEDGE_RELEASE_DELAY := 0.55
 const LEVER_REACH := 43.0
 const LEVER_HEIGHT_REACH := 58.0
 const MAX_STORED_LIVES := 99
-const GOLDEN_HEARTS_PER_LIFE := 100
 const BREAK_EFFECT_SECONDS := 0.42
 const PUSH_ANIMATION_HOLD := 0.16
 const HURT_ANIMATION_HOLD := 0.28
@@ -126,6 +118,13 @@ const HUD_V3_USE_RECT := Rect2(476.0, 288.0, 62.0, 71.0)
 const HUD_V3_JUMP_RECT := Rect2(547.0, 283.0, 87.0, 77.0)
 const HUD_V3_RUN_RECT := Rect2(554.0, 206.0, 82.0, 75.0)
 const SOUND_TOGGLE_RECT := Rect2(420.0, 65.0, 113.0, 36.0)
+
+var horn_max_charges := 3
+var horn_stun_seconds := 3.5
+var nano_max_charges := 3
+var nano_duration := 9.0
+var nano_scale := 0.34
+var golden_hearts_per_life := 100
 
 var hero_pos := Vector2(120.0, 300.0)
 var vertical_speed := 0.0
@@ -325,6 +324,14 @@ var enemy_animation_textures: Dictionary = {}
 var missing_animation_assets: Array[String] = []
 
 func _ready() -> void:
+	var horn_rules: Dictionary = ItemProfiles.get("horn")
+	var nano_rules: Dictionary = ItemProfiles.get("nanicolina")
+	horn_max_charges = int(horn_rules.get("max_charges", horn_max_charges))
+	horn_stun_seconds = float(horn_rules.get("base_stun_seconds", horn_stun_seconds))
+	nano_max_charges = int(nano_rules.get("max_charges", nano_max_charges))
+	nano_duration = float(nano_rules.get("duration_seconds", nano_duration))
+	nano_scale = float(nano_rules.get("visual_scale", nano_scale))
+	golden_hearts_per_life = ItemProfiles.golden_hearts_per_life()
 	# A revisao mostrada no menu identifica QUAL copia foi aberta no Godot.
 	# O sincronizador grava o arquivo na pasta do projeto depois do download.
 	var build_file: FileAccess = FileAccess.open("res://CHAPOLIN_VERSAO.txt", FileAccess.READ)
@@ -1354,7 +1361,7 @@ func _enemy_collision_height(index: int) -> float:
 	var kind: String = enemy_types[index] if index >= 0 and index < enemy_types.size() else "capanga"
 	var profile: Dictionary = CombatProfiles.enemy(kind)
 	if kind == "tripa_seca":
-		return STAND_HEIGHT * float(profile.get("height_scale", RAMON_TO_CHAPOLIN_SCALE))
+		return CharacterScale.pixels_for_actor("ramon_valdes", STAND_HEIGHT)
 	return ENEMY_HEIGHT * float(profile.get("height_scale", 1.0))
 
 func _enemy_collision_half_width(index: int) -> float:
@@ -1642,11 +1649,11 @@ func _nano_active() -> bool:
 
 func _hero_collision_height() -> float:
 	if _nano_active():
-		return STAND_HEIGHT * NANO_SCALE
+		return STAND_HEIGHT * nano_scale
 	return CROUCH_HEIGHT if is_crouching else STAND_HEIGHT
 
 func _hero_collision_half_width() -> float:
-	return HERO_HALF_WIDTH * NANO_SCALE if _nano_active() else HERO_HALF_WIDTH
+	return HERO_HALF_WIDTH * nano_scale if _nano_active() else HERO_HALF_WIDTH
 
 func _inside_nano_passage() -> bool:
 	# So mantem o efeito ativo enquanto o personagem esta abaixo do telhado.
@@ -1672,7 +1679,7 @@ func _use_nano() -> void:
 	_mark_save_dirty()
 	feedback.burst(hero_pos + Vector2(0.0, -39.0), "nano", "NANICOLINA")
 	_play_sfx("nano")
-	nano_remaining = NANO_DURATION
+	nano_remaining = nano_duration
 	ability_animation_state = "nano"
 	ability_animation_timer = 0.42
 	is_crouching = false
@@ -1689,7 +1696,7 @@ func _collect_nano_pickups() -> void:
 			nano_pickup_collected[i] = true
 			_mark_save_dirty()
 			nano_unlocked = true
-			nano_charges = NANO_MAX_CHARGES
+			nano_charges = nano_max_charges
 			feedback.burst(pickup, "pickup", "NANICOLINA +3")
 			_play_sfx("pickup")
 
@@ -1856,7 +1863,7 @@ func _use_horn() -> void:
 			var kind: String = enemy_types[i] if i < enemy_types.size() else "capanga"
 			var profile: Dictionary = CombatProfiles.enemy(kind)
 			var resistance: float = clampf(float(profile.get("horn_resistance", 1.0)), 0.15, 1.0)
-			enemy_stun[i] = maxf(enemy_stun[i], HORN_STUN_SECONDS * resistance)
+			enemy_stun[i] = maxf(enemy_stun[i], horn_stun_seconds * resistance)
 			enemy_attack_windup[i] = 0.0
 	queue_redraw()
 
@@ -1872,8 +1879,8 @@ func _collect_golden_hearts() -> void:
 		golden_heart_collected[i] = true
 		golden_heart_bank += 1
 		var extra_life := false
-		if golden_heart_bank >= GOLDEN_HEARTS_PER_LIFE and lives < MAX_STORED_LIVES:
-			golden_heart_bank -= GOLDEN_HEARTS_PER_LIFE
+		if golden_heart_bank >= golden_hearts_per_life and lives < MAX_STORED_LIVES:
+			golden_heart_bank -= golden_hearts_per_life
 			lives += 1
 			extra_life = true
 		feedback.burst(heart, "pickup", "VIDA EXTRA!" if extra_life else "+1 CORACAO")
@@ -1897,10 +1904,10 @@ func _collect_combat_pickups() -> void:
 			hammer_unlocked = true
 		elif kind == 2:
 			horn_unlocked = true
-			horn_charges = HORN_MAX_CHARGES
+			horn_charges = horn_max_charges
 		elif kind == 3:
 			horn_unlocked = true
-			horn_charges = HORN_MAX_CHARGES
+			horn_charges = horn_max_charges
 		var caption: String = "MARRETA" if kind == 1 else ("CORNETA" if kind == 2 else "CARGAS +3")
 		feedback.burst(Vector2(pickup.x, pickup.y), "pickup", caption)
 		_play_sfx("pickup")
@@ -2066,7 +2073,7 @@ func _load_game() -> void:
 
 	_load_flags(data, "medals", medal_collected)
 	_load_flags(data, "golden_hearts", golden_heart_collected)
-	golden_heart_bank = clampi(int(data.get("golden_heart_bank", 0)), 0, GOLDEN_HEARTS_PER_LIFE - 1)
+	golden_heart_bank = clampi(int(data.get("golden_heart_bank", 0)), 0, maxi(0, golden_hearts_per_life - 1))
 	_load_flags(data, "combat_pickups", pickup_collected)
 	_load_flags(data, "nano_pickups", nano_pickup_collected)
 	_load_flags(data, "enemy_active", enemy_active)
@@ -2080,9 +2087,9 @@ func _load_game() -> void:
 	lives = clampi(int(data.get("lives", MAX_LIVES)), 0, MAX_STORED_LIVES)
 	hammer_unlocked = bool(data.get("hammer_unlocked", false))
 	horn_unlocked = bool(data.get("horn_unlocked", false))
-	horn_charges = clampi(int(data.get("horn_charges", 0)), 0, HORN_MAX_CHARGES)
+	horn_charges = clampi(int(data.get("horn_charges", 0)), 0, horn_max_charges)
 	nano_unlocked = bool(data.get("nano_unlocked", false))
-	nano_charges = clampi(int(data.get("nano_charges", 0)), 0, NANO_MAX_CHARGES)
+	nano_charges = clampi(int(data.get("nano_charges", 0)), 0, nano_max_charges)
 	stage_complete = bool(data.get("stage_complete", false))
 	game_over = bool(data.get("game_over", false)) or lives == 0
 	# Saves antigos nao devem interromper o jogador com cenas inesperadas.
@@ -2417,7 +2424,7 @@ func _draw() -> void:
 		_draw_ledge_grip()
 
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.
-	var hero_scale: float = NANO_SCALE if _nano_active() else 1.0
+	var hero_scale: float = nano_scale if _nano_active() else 1.0
 	var visual_facing: int = combat_facing if hammer_swing_time > 0.0 else facing
 	draw_set_transform(Vector2(roundf(hero_pos.x - camera_x), roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(visual_facing) * hero_scale, hero_scale))
 	# Pisca durante a invulnerabilidade sem alterar os sprites oficiais.
@@ -2830,7 +2837,7 @@ func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, stat
 	var frame: int = clampi(first_frame + local_frame, 0, atlas_frames - 1)
 	var frame_size := Vector2(float(tex.get_width()) / float(atlas_frames), float(tex.get_height()))
 	var region := Rect2(float(frame) * frame_size.x, 0.0, frame_size.x, frame_size.y)
-	var drawn_height: float = DEMO_VILLAIN_HEIGHT if kind == "tripa_seca" else ENEMY_HEIGHT
+	var drawn_height: float = CharacterScale.pixels_for_actor("ramon_valdes", STAND_HEIGHT) if kind == "tripa_seca" else ENEMY_HEIGHT
 	var drawn_width: float = frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(pos.x - drawn_width * 0.5, pos.y - drawn_height, drawn_width, drawn_height)
 	if direction < 0.0:
@@ -2844,7 +2851,7 @@ func _draw_tripa_seca_enemy(pos: Vector2, direction: float, stunned: bool, hit_f
 	# A resolucao do arquivo nunca define o tamanho do ator na fase.
 	# Escala oficial: Chapolin 1,55 m / Ramon Valdes 1,77 m, medidos sem chapeu.
 	var source_size := Vector2(float(tripa_seca_texture.get_width()), float(tripa_seca_texture.get_height()))
-	var drawn_height: float = DEMO_VILLAIN_HEIGHT
+	var drawn_height: float = CharacterScale.pixels_for_actor("ramon_valdes", STAND_HEIGHT)
 	var drawn_width: float = source_size.x * drawn_height / maxf(1.0, source_size.y)
 	draw_ellipse_shadow(pos, maxf(15.0, drawn_width * 0.30), 4.5, Color(0.02, 0.02, 0.04, 0.34))
 	var flip_x: bool = direction < 0.0
@@ -2866,7 +2873,7 @@ func _draw_alma_negra(pos: Vector2, direction: float, stunned: bool) -> void:
 	# A altura corporal vai dos pes ao topo da cabeca; o tricornio fica fora
 	# da medida oficial, como definido para chapeus, cabelo e outros acessorios.
 	# No desenho-base a cabeca termina em 121 px; o chapeu pode ultrapassar isso.
-	var s: float = DEMO_VILLAIN_HEIGHT / 121.0
+	var s: float = CharacterScale.pixels_for_actor("ramon_valdes", STAND_HEIGHT) / 121.0
 	var skin := Color("#c58b68")
 	var outline := Color("#241f2a")
 	var black := Color("#191923")
@@ -3620,7 +3627,7 @@ func _draw_controls_v3() -> void:
 	if nano_unlocked:
 		draw_string(ThemeDB.fallback_font, Vector2(482.0, 242.0), "%d" % nano_charges, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#d0e3c1"))
 	if _nano_active():
-		var fraction: float = clampf(nano_remaining / NANO_DURATION, 0.0, 1.0)
+		var fraction: float = clampf(nano_remaining / nano_duration, 0.0, 1.0)
 		draw_arc(Vector2(466.0, 260.0), 23.0, -PI * 0.5, -PI * 0.5 + TAU * fraction, 28, Color("#9ff1bb"), 2.5)
 
 	# Controles identicos a arte de referencia: PULO e USAR na base,
@@ -3719,7 +3726,7 @@ func _draw_controls_legacy() -> void:
 	if nano_unlocked:
 		_draw_hud_count(Vector2(609.0, 262.0), nano_charges)
 	if _nano_active():
-		var time_left: float = clampf(nano_remaining / NANO_DURATION, 0.0, 1.0)
+		var time_left: float = clampf(nano_remaining / nano_duration, 0.0, 1.0)
 		draw_arc(Vector2(585.0, 276.0), 21.0, -PI * 0.5, -PI * 0.5 + TAU * time_left, 32, Color("#a7edb9"), 2.5)
 
 	# Topo de 48px: escudo / fase e objetivo / HP / medalhas / pausa.
