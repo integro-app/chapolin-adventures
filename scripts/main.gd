@@ -263,6 +263,7 @@ var idle_texture: Texture2D
 var walk_texture: Texture2D
 var run_texture: Texture2D
 var jump_texture: Texture2D
+var combat_texture: Texture2D
 var tripa_seca_texture: Texture2D
 
 func _ready() -> void:
@@ -352,6 +353,9 @@ func _ready() -> void:
 		run_texture = load("res://assets/chapolin/run.png")
 	if ResourceLoader.exists("res://assets/chapolin/jump.png"):
 		jump_texture = load("res://assets/chapolin/jump.png")
+	# Atlas de combate: 8 quadros, mesma altura oficial do Chapolin.
+	if ResourceLoader.exists("res://assets/chapolin/combat.webp"):
+		combat_texture = load("res://assets/chapolin/combat.webp")
 	# Tripa Seca oficial aprovado: WebP lossless, igual aos assets de HUD que
 	# ja sao carregados corretamente no Godot Android.
 	var tripa_webp_path := "res://assets/enemies/tripa_seca_idle.webp"
@@ -2681,7 +2685,10 @@ func _draw_story_scene() -> void:
 
 func _draw_chapolin() -> void:
 	var sprite: Texture2D = idle_texture
-	if current_animation == "walk" and walk_texture != null:
+	var drawing_combat: bool = hammer_swing_time > 0.0 and combat_texture != null and grounded and not climbing and not swinging and not ledge_hanging and not ledge_climbing
+	if drawing_combat:
+		sprite = combat_texture
+	elif current_animation == "walk" and walk_texture != null:
 		sprite = walk_texture
 	elif current_animation == "run" and run_texture != null:
 		sprite = run_texture
@@ -2695,7 +2702,15 @@ func _draw_chapolin() -> void:
 		return
 
 	var frame: int = 0
-	if current_animation == "jump" and jump_texture != null:
+	if drawing_combat:
+		# Cada golpe usa dois quadros: preparacao e impacto.
+		var attack_progress: float = 1.0 - hammer_swing_time / HAMMER_SWING_DURATION
+		var pair_start: int = clampi((maxi(1, combo_step) - 1) * 2, 0, 6)
+		frame = pair_start + (1 if attack_progress >= 0.48 else 0)
+		# Quadros 6-7 ficam reservados ao finalizador de marreta.
+		if combo_step == 3 and hammer_unlocked:
+			frame = 6 + (1 if attack_progress >= 0.48 else 0)
+	elif current_animation == "jump" and jump_texture != null:
 		if air_time < 0.07:
 			frame = 1
 		elif vertical_speed < -180.0:
