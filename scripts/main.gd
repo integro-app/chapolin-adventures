@@ -200,6 +200,7 @@ var camera_shake_time := 0.0
 var feedback = Feedback.new()
 var enemy_patrols: Array[Vector3] = []
 var enemy_positions: Array[Vector2] = []
+var enemy_types: Array[String] = []
 var enemy_directions: Array[float] = []
 var enemy_active: Array[bool] = []
 var moving_obstacles: Array[Vector3] = []
@@ -302,6 +303,7 @@ func _ready() -> void:
 	ladders = Stage.ladders()
 	ropes = Stage.ropes()
 	enemy_patrols = Stage.enemy_patrols()
+	enemy_types = Stage.enemy_types()
 	moving_obstacles = Stage.moving_obstacles()
 	combat_pickups = Stage.combat_pickups()
 	for _pickup in combat_pickups:
@@ -350,23 +352,15 @@ func _ready() -> void:
 		run_texture = load("res://assets/chapolin/run.png")
 	if ResourceLoader.exists("res://assets/chapolin/jump.png"):
 		jump_texture = load("res://assets/chapolin/jump.png")
-	# Tripa Seca oficial aprovado. No Android, o importador nativo do Godot
-	# e mais confiavel para PNG indexado/transparente que load_png_from_buffer.
-	var tripa_png_path := "res://assets/enemies/tripa_seca_idle.png"
-	if ResourceLoader.exists(tripa_png_path):
-		var tripa_resource = load(tripa_png_path)
+	# Tripa Seca oficial aprovado: WebP lossless, igual aos assets de HUD que
+	# ja sao carregados corretamente no Godot Android.
+	var tripa_webp_path := "res://assets/enemies/tripa_seca_idle.webp"
+	if ResourceLoader.exists(tripa_webp_path):
+		var tripa_resource = load(tripa_webp_path)
 		if tripa_resource is Texture2D:
 			tripa_seca_texture = tripa_resource
-	# Segunda rota: decodificacao direta somente se o recurso importado falhar.
-	if tripa_seca_texture == null and FileAccess.file_exists(tripa_png_path):
-		var tripa_bytes: PackedByteArray = FileAccess.get_file_as_bytes(tripa_png_path)
-		if tripa_bytes.size() >= 8:
-			var tripa_image := Image.new()
-			var tripa_error := tripa_image.load_png_from_buffer(tripa_bytes)
-			if tripa_error == OK and not tripa_image.is_empty():
-				tripa_seca_texture = ImageTexture.create_from_image(tripa_image)
 	if tripa_seca_texture == null:
-		push_error("TRIPA_SECA_ASSET_INVALIDO: falha no ResourceLoader e no decoder PNG")
+		push_error("TRIPA_SECA_ASSET_INVALIDO: falha ao carregar WebP oficial")
 	_setup_sfx()
 	# A tela inicial deixa o jogador escolher continuar ou iniciar a aventura.
 	title_has_save = FileAccess.file_exists(SAVE_PATH)
@@ -1131,9 +1125,7 @@ func _reset_enemies() -> void:
 # Primeiro inimigo da fase demo: Tripa Seca oficial.
 # O corpo usa a escala de Ramon Valdes (1,77 m) contra Chapolin (1,55 m).
 func _is_demo_villain(index: int) -> bool:
-	# Tripa Seca e um encontro especial da fase. Os demais pontos continuam
-	# como capangas comuns para preservar variedade e leitura de importancia.
-	return index == 0
+	return index >= 0 and index < enemy_types.size() and enemy_types[index] == "tripa_seca"
 
 func _enemy_collision_height(index: int) -> float:
 	return DEMO_VILLAIN_HEIGHT if _is_demo_villain(index) else ENEMY_HEIGHT
