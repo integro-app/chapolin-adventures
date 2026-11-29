@@ -2867,83 +2867,6 @@ func _draw_tripa_seca_enemy(pos: Vector2, direction: float, stunned: bool, hit_f
 		draw_arc(pos + Vector2(0.0, head_y), 30.0, 0.0, TAU, 28, Color("#86d7e9"), 2.0)
 		draw_string(ThemeDB.fallback_font, pos + Vector2(-10.0, -drawn_height - 14.0), "ZZ", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#d1f7ff"))
 
-func _draw_alma_negra(pos: Vector2, direction: float, stunned: bool) -> void:
-	# Vilao demo proporcional: 1,77 m / 1,55 m = 1,142x o Chapolin.
-	var look: float = 1.0 if direction >= 0.0 else -1.0
-	# A altura corporal vai dos pes ao topo da cabeca; o tricornio fica fora
-	# da medida oficial, como definido para chapeus, cabelo e outros acessorios.
-	# No desenho-base a cabeca termina em 121 px; o chapeu pode ultrapassar isso.
-	var s: float = CharacterScale.pixels_for_actor("ramon_valdes", STAND_HEIGHT) / 121.0
-	var skin := Color("#c58b68")
-	var outline := Color("#241f2a")
-	var black := Color("#191923")
-	var boot := Color("#25212a")
-	var brown := Color("#4b302b")
-	var bronze := Color("#b4773e")
-	var bronze_light := Color("#d5a261")
-	var wine := Color("#7c2637")
-	var gold := Color("#e6b765")
-
-	# Sombra, botas e pernas.
-	var shadow := PackedVector2Array()
-	for k in range(24):
-		var a := TAU * float(k) / 24.0
-		shadow.append(pos + Vector2(cos(a) * 20.0 * s, sin(a) * 4.0))
-	draw_colored_polygon(shadow, Color(0.03, 0.03, 0.06, 0.42))
-	draw_rect(Rect2(pos.x - 15.0 * s, pos.y - 12.0 * s, 12.0 * s, 12.0 * s), boot)
-	draw_rect(Rect2(pos.x + 3.0 * s, pos.y - 12.0 * s, 12.0 * s, 12.0 * s), boot)
-	draw_line(pos + Vector2(-8.0 * s, -33.0 * s), pos + Vector2(-9.0 * s, -7.0 * s), brown, 8.0 * s)
-	draw_line(pos + Vector2(8.0 * s, -33.0 * s), pos + Vector2(9.0 * s, -7.0 * s), brown, 8.0 * s)
-
-	# Calca, faixa e cinto.
-	draw_colored_polygon(PackedVector2Array([
-		pos + Vector2(-17.0 * s, -58.0 * s), pos + Vector2(16.0 * s, -58.0 * s),
-		pos + Vector2(12.0 * s, -31.0 * s), pos + Vector2(-13.0 * s, -31.0 * s)
-	]), brown)
-	draw_rect(Rect2(pos.x - 19.0 * s, pos.y - 62.0 * s, 38.0 * s, 8.0 * s), wine)
-	draw_rect(Rect2(pos.x - 17.0 * s, pos.y - 67.0 * s, 34.0 * s, 6.0 * s), black)
-	draw_rect(Rect2(pos.x - 3.0 * s, pos.y - 68.0 * s, 7.0 * s, 8.0 * s), gold)
-
-	# Camisa pirata dourada, mangas bufantes e talabarte.
-	draw_colored_polygon(PackedVector2Array([
-		pos + Vector2(-17.0 * s, -96.0 * s), pos + Vector2(17.0 * s, -96.0 * s),
-		pos + Vector2(20.0 * s, -66.0 * s), pos + Vector2(-20.0 * s, -66.0 * s)
-	]), bronze)
-	draw_rect(Rect2(pos.x - 13.0 * s, pos.y - 92.0 * s, 26.0 * s, 4.0 * s), bronze_light)
-	draw_line(pos + Vector2(-16.0 * s, -89.0 * s), pos + Vector2(-27.0 * s, -70.0 * s), bronze, 8.0 * s)
-	draw_line(pos + Vector2(16.0 * s, -89.0 * s), pos + Vector2(28.0 * s, -72.0 * s), bronze, 8.0 * s)
-	draw_circle(pos + Vector2(-29.0 * s, -68.0 * s), 4.2 * s, skin)
-	draw_circle(pos + Vector2(30.0 * s, -69.0 * s), 4.2 * s, skin)
-	draw_line(pos + Vector2(-12.0 * s, -96.0 * s), pos + Vector2(13.0 * s, -63.0 * s), wine, 6.0 * s)
-
-	# Sabre na cintura.
-	draw_line(pos + Vector2(-16.0 * s, -62.0 * s), pos + Vector2(-24.0 * s, -27.0 * s), outline, 5.0 * s)
-	draw_line(pos + Vector2(-24.0 * s, -27.0 * s), pos + Vector2(-30.0 * s, -16.0 * s), gold, 2.5 * s)
-
-	# Rosto-base magro de Ramon, bigode e tapa-olho.
-	draw_rect(Rect2(pos.x - 5.0 * s, pos.y - 101.0 * s, 10.0 * s, 8.0 * s), skin)
-	draw_circle(pos + Vector2(0.0, -108.0 * s), 13.0 * s, skin)
-	draw_circle(pos + Vector2(look * 8.0 * s, -106.0 * s), 4.0 * s, skin)
-	draw_circle(pos + Vector2(look * 4.0 * s, -111.0 * s), 1.6 * s, Color("#261f25"))
-	draw_line(pos + Vector2(-8.0 * s, -101.0 * s), pos + Vector2(7.0 * s, -101.0 * s), outline, 4.0 * s)
-	var patch_x: float = -look * 4.0 * s
-	draw_circle(pos + Vector2(patch_x, -111.0 * s), 4.8 * s, black)
-	draw_line(pos + Vector2(-9.0 * s, -117.0 * s), pos + Vector2(9.0 * s, -108.0 * s), black, 2.0 * s)
-
-	# Tricornio preto, caveira e ossos.
-	draw_colored_polygon(PackedVector2Array([
-		pos + Vector2(-21.0 * s, -123.0 * s), pos + Vector2(0.0, -137.0 * s),
-		pos + Vector2(22.0 * s, -123.0 * s), pos + Vector2(14.0 * s, -118.0 * s),
-		pos + Vector2(-14.0 * s, -118.0 * s)
-	]), black)
-	draw_circle(pos + Vector2(0.0, -126.0 * s), 3.3 * s, Color("#eee1c2"))
-	draw_line(pos + Vector2(-5.0 * s, -121.5 * s), pos + Vector2(5.0 * s, -116.0 * s), Color("#eee1c2"), 1.5 * s)
-	draw_line(pos + Vector2(5.0 * s, -121.5 * s), pos + Vector2(-5.0 * s, -116.0 * s), Color("#eee1c2"), 1.5 * s)
-
-	if stunned:
-		draw_arc(pos + Vector2(0.0, -78.0 * s), 31.0 * s, 0.0, TAU, 28, Color("#86d7e9"), 2.0)
-		draw_string(ThemeDB.fallback_font, pos + Vector2(-10.0 * s, -143.0 * s), "ZZ", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#d1f7ff"))
-
 
 func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_index: int = -1) -> void:
 	var kind: String = enemy_types[enemy_index] if enemy_index >= 0 and enemy_index < enemy_types.size() else "capanga"
@@ -3438,13 +3361,6 @@ func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> 
 	# Luz informa de imediato se a plataforma esta ligada ou aguardando alavanca.
 	draw_circle(Vector2(center_x, rail_y), 5.0, Color("#7ac88f") if powered else Color("#c77b68"))
 
-func _draw_ledge_grab_markers() -> void:
-	# Pequenas marcacoes douradas mostram em quais cantos e possivel agarrar.
-	for grip in ledge_grab_points:
-		var corner := Vector2(grip.x, grip.y)
-		var side: float = float(int(grip.z))
-		draw_line(corner, corner + Vector2(side * 15.0, 0.0), Color("#eac58d"), 3.0)
-		draw_circle(corner + Vector2(side * 5.0, -2.0), 2.0, Color("#f8e1ae"))
 
 func _draw_ledge_grip() -> void:
 	# Marcador discreto do ponto onde as maos seguram o canto.
