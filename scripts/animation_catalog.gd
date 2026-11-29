@@ -1,0 +1,65 @@
+extends RefCounted
+
+# Catalogo unico de animacoes. Uma acao = um atlas/arquivo proprio.
+# Nao reutilizar outra animacao para mascarar asset ausente.
+
+const CHAPOLIN := {
+	"idle": {"path": "res://assets/chapolin_idle.png", "first": 0, "frames": 8, "fps": 4.35, "loop": true},
+	"walk": {"path": "res://assets/chapolin/walk.png", "first": 0, "frames": 8, "fps": 8.3, "loop": true},
+	"run": {"path": "res://assets/chapolin/run.png", "first": 0, "frames": 8, "fps": 11.8, "loop": true},
+	"jump": {"path": "res://assets/chapolin/jump.png", "first": 0, "frames": 8, "fps": 10.0, "loop": false},
+	"attack_1": {"path": "res://assets/chapolin/combat.webp", "first": 0, "frames": 2, "fps": 8.7, "loop": false},
+	"attack_2": {"path": "res://assets/chapolin/combat.webp", "first": 2, "frames": 2, "fps": 8.7, "loop": false},
+	"attack_3": {"path": "res://assets/chapolin/combat.webp", "first": 4, "frames": 2, "fps": 8.7, "loop": false},
+	"hammer": {"path": "res://assets/chapolin/combat.webp", "first": 6, "frames": 2, "fps": 8.7, "loop": false},
+
+	# Estes estados exigem artes proprias. Enquanto os arquivos nao existirem,
+	# o catalogo acusa pendencia em vez de reutilizar jump/idle.
+	"crouch": {"path": "res://assets/chapolin/crouch.webp", "first": 0, "frames": 4, "fps": 7.0, "loop": true},
+	"push": {"path": "res://assets/chapolin/push.webp", "first": 0, "frames": 8, "fps": 7.0, "loop": true},
+	"rope": {"path": "res://assets/chapolin/rope.webp", "first": 0, "frames": 6, "fps": 7.0, "loop": true},
+	"ledge": {"path": "res://assets/chapolin/ledge.webp", "first": 0, "frames": 4, "fps": 6.0, "loop": true},
+	"ledge_climb": {"path": "res://assets/chapolin/ledge_climb.webp", "first": 0, "frames": 6, "fps": 8.0, "loop": false},
+	"hurt": {"path": "res://assets/chapolin/hurt.webp", "first": 0, "frames": 4, "fps": 10.0, "loop": false},
+	"death": {"path": "res://assets/chapolin/death.webp", "first": 0, "frames": 8, "fps": 8.0, "loop": false}
+}
+
+const ENEMIES := {
+	"tripa_seca": {
+		"idle": {"path": "res://assets/enemies/tripa_seca/idle.webp", "first": 0, "frames": 6, "fps": 4.0, "loop": true},
+		"walk": {"path": "res://assets/enemies/tripa_seca/walk.webp", "first": 0, "frames": 8, "fps": 7.0, "loop": true},
+		"alert": {"path": "res://assets/enemies/tripa_seca/alert.webp", "first": 0, "frames": 4, "fps": 7.0, "loop": false},
+		"attack": {"path": "res://assets/enemies/tripa_seca/attack.webp", "first": 0, "frames": 6, "fps": 9.0, "loop": false},
+		"hurt": {"path": "res://assets/enemies/tripa_seca/hurt.webp", "first": 0, "frames": 4, "fps": 10.0, "loop": false},
+		"stun": {"path": "res://assets/enemies/tripa_seca/stun.webp", "first": 0, "frames": 4, "fps": 5.0, "loop": true},
+		"death": {"path": "res://assets/enemies/tripa_seca/death.webp", "first": 0, "frames": 8, "fps": 8.0, "loop": false}
+	},
+	"capanga": {
+		"idle": {"path": "res://assets/enemies/capanga/idle.webp", "first": 0, "frames": 6, "fps": 4.0, "loop": true},
+		"walk": {"path": "res://assets/enemies/capanga/walk.webp", "first": 0, "frames": 8, "fps": 7.0, "loop": true},
+		"attack": {"path": "res://assets/enemies/capanga/attack.webp", "first": 0, "frames": 6, "fps": 9.0, "loop": false},
+		"hurt": {"path": "res://assets/enemies/capanga/hurt.webp", "first": 0, "frames": 4, "fps": 10.0, "loop": false},
+		"death": {"path": "res://assets/enemies/capanga/death.webp", "first": 0, "frames": 8, "fps": 8.0, "loop": false}
+	}
+}
+
+static func chapolin_spec(state: String) -> Dictionary:
+	return CHAPOLIN.get(state, {})
+
+static func enemy_spec(kind: String, state: String) -> Dictionary:
+	var actor: Dictionary = ENEMIES.get(kind, {})
+	return actor.get(state, {})
+
+static func missing_required_assets() -> Array[String]:
+	var missing: Array[String] = []
+	for state in CHAPOLIN.keys():
+		var path: String = String(CHAPOLIN[state].get("path", ""))
+		if not path.is_empty() and not ResourceLoader.exists(path):
+			missing.append("chapolin/%s -> %s" % [state, path])
+	for kind in ENEMIES.keys():
+		var actor: Dictionary = ENEMIES[kind]
+		for state in actor.keys():
+			var path: String = String(actor[state].get("path", ""))
+			if not path.is_empty() and not ResourceLoader.exists(path):
+				missing.append("%s/%s -> %s" % [kind, state, path])
+	return missing
