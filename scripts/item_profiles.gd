@@ -28,13 +28,13 @@ const ITEMS := {
 	"horn": {
 		"category": "ability",
 		"max_charges": 3,
-		"base_stun_seconds": 3.2
+		"base_stun_seconds": 3.5
 	},
 	"nanicolina": {
 		"category": "ability",
 		"max_charges": 3,
-		"duration_seconds": 7.5,
-		"visual_scale": 0.47
+		"duration_seconds": 9.0,
+		"visual_scale": 0.34
 	}
 }
 
