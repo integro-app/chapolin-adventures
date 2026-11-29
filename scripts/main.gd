@@ -1211,35 +1211,41 @@ func _update_enemy_patrols(delta: float) -> void:
 		var patrol: Vector3 = enemy_patrols[i]
 		var enemy_pos: Vector2 = enemy_positions[i]
 		var direction: float = enemy_directions[i]
+		var kind: String = enemy_types[i] if i < enemy_types.size() else "capanga"
+		var profile: Dictionary = CombatProfiles.enemy(kind)
+		var alert_range: float = float(profile.get("alert_range", ENEMY_ALERT_RANGE))
+		var attack_range: float = float(profile.get("attack_range", TRIPA_ATTACK_RANGE))
+		var attack_windup: float = float(profile.get("attack_windup", TRIPA_ATTACK_WINDUP))
+		var attack_cooldown: float = float(profile.get("attack_cooldown", TRIPA_ATTACK_COOLDOWN))
 		var dx: float = hero_pos.x - enemy_pos.x
 		var same_floor: bool = absf(hero_pos.y - enemy_pos.y) <= 54.0
-		var sees_hero: bool = absf(dx) <= ENEMY_ALERT_RANGE and same_floor
+		var sees_hero: bool = absf(dx) <= alert_range and same_floor
 
-		if _is_demo_villain(i) and same_floor and absf(dx) <= TRIPA_ATTACK_RANGE and enemy_attack_cooldown[i] <= 0.0:
+		if _is_demo_villain(i) and same_floor and absf(dx) <= attack_range and enemy_attack_cooldown[i] <= 0.0:
 			direction = 1.0 if dx > 0.0 else -1.0
 			if enemy_attack_windup[i] <= 0.0:
-				enemy_attack_windup[i] = TRIPA_ATTACK_WINDUP
+				enemy_attack_windup[i] = attack_windup
 				_set_enemy_state(i, "alert")
 			else:
 				enemy_attack_windup[i] = maxf(0.0, enemy_attack_windup[i] - delta)
-				if enemy_attack_windup[i] <= TRIPA_ATTACK_WINDUP * 0.48:
+				if enemy_attack_windup[i] <= attack_windup * 0.48:
 					_set_enemy_state(i, "attack")
 				if enemy_attack_windup[i] <= 0.0:
-					if absf(hero_pos.x - enemy_pos.x) <= TRIPA_ATTACK_RANGE + 10.0 and absf(hero_pos.y - enemy_pos.y) <= 58.0:
+					if absf(hero_pos.x - enemy_pos.x) <= attack_range + 10.0 and absf(hero_pos.y - enemy_pos.y) <= 58.0:
 						_take_damage(enemy_pos.x)
 						feedback.burst(enemy_pos + Vector2(float(direction) * 28.0, -72.0), "enemy", "POW!")
 						_add_camera_shake(4.0, 0.18)
-					enemy_attack_cooldown[i] = TRIPA_ATTACK_COOLDOWN
+					enemy_attack_cooldown[i] = attack_cooldown
 			enemy_directions[i] = direction
 			continue
 		else:
 			enemy_attack_windup[i] = 0.0
 
 		_set_enemy_state(i, "walk")
-		var speed: float = ENEMY_SPEED
+		var speed: float = float(profile.get("walk_speed", ENEMY_SPEED))
 		if sees_hero:
 			direction = 1.0 if dx > 0.0 else -1.0
-			speed = ENEMY_CHASE_SPEED
+			speed = float(profile.get("chase_speed", ENEMY_CHASE_SPEED))
 		enemy_pos.x += direction * speed * delta
 		if enemy_pos.x >= patrol.y:
 			enemy_pos.x = patrol.y
@@ -1420,7 +1426,9 @@ func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float
 		enemy_stun[index] = 0.0
 		enemy_knockback[index] = 0.0
 		_set_enemy_state(index, "death")
-		enemy_death_timer[index] = ENEMY_DEATH_DURATION
+		var kind: String = enemy_types[index] if index < enemy_types.size() else "capanga"
+		var profile: Dictionary = CombatProfiles.enemy(kind)
+		enemy_death_timer[index] = float(profile.get("death_duration", ENEMY_DEATH_DURATION))
 		feedback.burst(enemy_pos + Vector2(0.0, -48.0), "enemy", "DERROTADO!")
 		_add_camera_shake(5.2 if _is_demo_villain(index) else 3.2, 0.22)
 		_play_sfx("enemy")
