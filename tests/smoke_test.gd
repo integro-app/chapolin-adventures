@@ -4,12 +4,14 @@ const Stage = preload("res://scripts/stage_test.gd")
 const CombatProfiles = preload("res://scripts/combat_profiles.gd")
 const Progression = preload("res://scripts/progression.gd")
 const RegressionGuard = preload("res://scripts/regression_guard.gd")
+const CombatGeometry = preload("res://scripts/combat_geometry.gd")
 
 var failures: Array[String] = []
 
 func _init() -> void:
 	_check_stage()
 	_check_combat()
+	_check_combat_geometry()
 	_check_progression()
 	_check_assets()
 
@@ -30,6 +32,7 @@ func _check_stage() -> void:
 	var meta: Dictionary = Stage.metadata()
 	_expect(String(meta.get("id", "")).length() > 0, "stage id ausente")
 	_expect(String(meta.get("world_id", "")).length() > 0, "world id ausente")
+	_expect(Stage.sections().size() == 4, "prologo deve manter quatro atos")
 	_expect(Stage.crates().size() == 3, "baseline de 3 caixas alterada")
 	_expect(Stage.pressure_plates().size() >= 1, "placa de pressao ausente")
 	_expect(Stage.golden_hearts().size() >= 10, "coracoes dourados abaixo da baseline")
@@ -53,6 +56,15 @@ func _check_combat() -> void:
 		var profile: Dictionary = CombatProfiles.hero_attack(attack)
 		_expect(int(profile.get("damage", 0)) > 0, "%s sem dano" % attack)
 		_expect(float(profile.get("reach", 0.0)) > 0.0, "%s sem alcance" % attack)
+
+func _check_combat_geometry() -> void:
+	var hero := CombatGeometry.hurtbox(Vector2(100.0, 300.0), 11.0, 101.0)
+	var hit_right := CombatGeometry.melee_hitbox(Vector2(100.0, 300.0), 1, 70.0, 54.0, 4.0, 12.0)
+	var target_right := CombatGeometry.hurtbox(Vector2(145.0, 300.0), 15.0, 115.0)
+	var target_left := CombatGeometry.hurtbox(Vector2(55.0, 300.0), 15.0, 115.0)
+	_expect(hero.size.x > 0.0 and hero.size.y > 0.0, "hurtbox do heroi invalida")
+	_expect(CombatGeometry.overlaps(hit_right, target_right), "hitbox frontal deveria atingir alvo a direita")
+	_expect(not CombatGeometry.overlaps(hit_right, target_left), "hitbox frontal nao deveria atingir alvo atras")
 
 func _check_progression() -> void:
 	var perfect: Dictionary = Progression.evaluate({
