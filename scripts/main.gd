@@ -169,6 +169,7 @@ var joystick_origin := Vector2.ZERO
 var joystick_offset := Vector2.ZERO
 var jump_requested := false
 var jump_cut_requested := false
+var buffered_short_jump := false
 var jump_touch_id := -1
 var desktop_run_held := false
 var gamepad_move_axis := 0.0
@@ -626,6 +627,7 @@ func _physics_process(delta: float) -> void:
 	var jump_pressed := Input.is_action_just_pressed("ui_accept") or jump_requested
 	if jump_pressed:
 		jump_buffer_timer = JUMP_BUFFER_TIME
+		buffered_short_jump = false
 	jump_requested = false
 	if grounded:
 		coyote_timer = COYOTE_TIME
@@ -634,7 +636,8 @@ func _physics_process(delta: float) -> void:
 		feedback.burst(hero_pos + Vector2(0.0, -3.0), "jump")
 		_play_sfx("jump")
 		grounded = false
-		vertical_speed = JUMP_SPEED
+		vertical_speed = JUMP_SPEED * (JUMP_CUT_FACTOR if buffered_short_jump else 1.0)
+		buffered_short_jump = false
 		air_time = 0.0
 		landing_timer = 0.0
 		jump_buffer_timer = 0.0
@@ -649,6 +652,8 @@ func _physics_process(delta: float) -> void:
 		jump_cut_requested = true
 	if jump_cut_requested:
 		jump_cut_requested = false
+		if jump_buffer_timer > 0.0:
+			buffered_short_jump = true
 		if not grounded and vertical_speed < -JUMP_CUT_MIN_SPEED:
 			vertical_speed *= JUMP_CUT_FACTOR
 
@@ -722,14 +727,19 @@ func _physics_process(delta: float) -> void:
 		desired = "run_stop"
 	elif running:
 		desired = "run"
-	elif absf(axis) > 0.1:
+	elif absf(horizontal_velocity) > 12.0:
 		desired = "walk"
 
 	if desired != current_animation:
 		current_animation = desired
 		animation_time = 0.0
 	else:
-		animation_time += delta
+		var animation_rate := 1.0
+		if desired == "walk":
+			animation_rate = clampf(absf(horizontal_velocity) / SPEED, 0.35, 1.15)
+		elif desired == "run":
+			animation_rate = clampf(absf(horizontal_velocity) / RUN_SPEED, 0.55, 1.15)
+		animation_time += delta * animation_rate
 
 	# A camera agora usa o mesmo seguimento em todos os modos.
 	_update_camera(delta)
@@ -828,8 +838,8 @@ func _update_camera(delta: float) -> void:
 		)
 		follow_speed = 9.6
 	else:
-		var movement_strength: float = clampf(maxf(absf(move_axis), absf(gamepad_move_axis)), 0.0, 1.0)
-		var look_ahead: float = float(facing) * CAMERA_LOOK_AHEAD * (0.55 + movement_strength * 0.45)
+		var movement_strength: float = clampf(absf(horizontal_velocity) / RUN_SPEED, 0.0, 1.0)
+		var look_ahead: float = float(facing) * CAMERA_LOOK_AHEAD * movement_strength
 		if swinging or climbing or ledge_hanging or ledge_climbing:
 			look_ahead *= 0.45
 		target = clampf(hero_pos.x - 215.0 + look_ahead, 0.0, Stage.WORLD_WIDTH - SCREEN_WIDTH)
@@ -3781,6 +3791,24 @@ func _draw_controls_legacy() -> void:
 		draw_rect(Rect2(570.0, 57.0, 58.0, 18.0), Color(0.09, 0.20, 0.15, 0.84))
 		draw_string(ThemeDB.fallback_font, Vector2(580.0, 70.0), "SALVO", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#b3dfb4"))
 
+func _clear_gameplay_input() -> void:
+	_release_joystick()
+	jump_touch_id = -1
+	run_touch_id = -1
+	jump_requested = false
+	jump_cut_requested = false
+	jump_buffer_timer = 0.0
+	buffered_short_jump = false
+	desktop_run_held = false
+	gamepad_run_held = false
+	gamepad_jump_held = false
+	gamepad_move_axis = 0.0
+	gamepad_vertical_axis = 0.0
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_clear_gameplay_input()
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var key_event: InputEventKey = event as InputEventKey
@@ -3811,7 +3839,7 @@ func _input(event: InputEvent) -> void:
 					if not title_active and not story_active and not stage_complete and not game_over:
 						pause_menu_open = not pause_menu_open
 						if pause_menu_open:
-							_release_joystick()
+							_clear_gameplay_input()
 						queue_redraw()
 		if not key_event.pressed and (key_event.keycode == KEY_SPACE or key_event.keycode == KEY_ENTER):
 			jump_cut_requested = true
@@ -3859,7 +3887,7 @@ func _input(event: InputEvent) -> void:
 				if joy_button.pressed and not title_active and not story_active and not stage_complete and not game_over:
 					pause_menu_open = not pause_menu_open
 					if pause_menu_open:
-						_release_joystick()
+						_clear_gameplay_input()
 					queue_redraw()
 
 	# Android editor can deliver touch events or mouse events emulated from touch.
@@ -3915,9 +3943,7 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 		return
 	if not stage_complete and not game_over and (HUD_V3_PAUSE_RECT.has_point(pos) if _hud_v3_ready() else HUD_PAUSE_RECT.has_point(pos)):
 		pause_menu_open = true
-		run_touch_id = -1
-		_release_joystick()
-		jump_requested = false
+		_clear_gameplay_input()
 		_save_game()
 		queue_redraw()
 		return
@@ -3930,8 +3956,9 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 				queue_redraw()
 			return
 		if HUD_V3_JUMP_RECT.has_point(pos):
-			jump_touch_id = pointer_id
-			jump_requested = true
+			if jump_touch_id == -1:
+				jump_touch_id = pointer_id
+				jump_requested = true
 			return
 		if HUD_V3_USE_RECT.has_point(pos):
 			if _nearby_lever_index() >= 0:
