@@ -1365,8 +1365,9 @@ func _enemy_state(index: int) -> String:
 func _enemy_collision_height(index: int) -> float:
 	var kind: String = enemy_types[index] if index >= 0 and index < enemy_types.size() else "capanga"
 	var profile: Dictionary = CombatProfiles.enemy(kind)
-	if kind == "tripa_seca":
-		return CharacterScale.pixels_for_actor("ramon_valdes", STAND_HEIGHT)
+	var actor_id: String = String(profile.get("actor_id", ""))
+	if not actor_id.is_empty():
+		return CharacterScale.pixels_for_actor(actor_id, STAND_HEIGHT)
 	return ENEMY_HEIGHT * float(profile.get("height_scale", 1.0))
 
 func _enemy_collision_half_width(index: int) -> float:
@@ -2842,7 +2843,8 @@ func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, stat
 	var frame: int = clampi(first_frame + local_frame, 0, atlas_frames - 1)
 	var frame_size := Vector2(float(tex.get_width()) / float(atlas_frames), float(tex.get_height()))
 	var region := Rect2(float(frame) * frame_size.x, 0.0, frame_size.x, frame_size.y)
-	var drawn_height: float = CharacterScale.pixels_for_actor("ramon_valdes", STAND_HEIGHT) if kind == "tripa_seca" else ENEMY_HEIGHT
+	var actor_id: String = String(CombatProfiles.enemy(kind).get("actor_id", ""))
+	var drawn_height: float = CharacterScale.pixels_for_actor(actor_id, STAND_HEIGHT) if not actor_id.is_empty() else ENEMY_HEIGHT
 	var drawn_width: float = frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(pos.x - drawn_width * 0.5, pos.y - drawn_height, drawn_width, drawn_height)
 	if direction < 0.0:
@@ -2856,7 +2858,9 @@ func _draw_tripa_seca_enemy(pos: Vector2, direction: float, stunned: bool, hit_f
 	# A resolucao do arquivo nunca define o tamanho do ator na fase.
 	# Escala oficial: Chapolin 1,55 m / Ramon Valdes 1,77 m, medidos sem chapeu.
 	var source_size := Vector2(float(tripa_seca_texture.get_width()), float(tripa_seca_texture.get_height()))
-	var drawn_height: float = CharacterScale.pixels_for_actor("ramon_valdes", STAND_HEIGHT)
+	var tripa_profile: Dictionary = CombatProfiles.enemy("tripa_seca")
+	var actor_id: String = String(tripa_profile.get("actor_id", "ramon_valdes"))
+	var drawn_height: float = CharacterScale.pixels_for_actor(actor_id, STAND_HEIGHT)
 	var drawn_width: float = source_size.x * drawn_height / maxf(1.0, source_size.y)
 	draw_ellipse_shadow(pos, maxf(15.0, drawn_width * 0.30), 4.5, Color(0.02, 0.02, 0.04, 0.34))
 	var flip_x: bool = direction < 0.0
