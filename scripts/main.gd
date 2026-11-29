@@ -2816,16 +2816,19 @@ func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, stat
 	if tex == null:
 		return false
 	var spec: Dictionary = AnimCatalog.enemy_spec(kind, state)
-	var frames: int = maxi(1, int(spec.get("frames", 1)))
+	var state_frames: int = maxi(1, int(spec.get("frames", 1)))
+	var atlas_frames: int = maxi(state_frames, int(spec.get("atlas_frames", state_frames)))
+	var first_frame: int = int(spec.get("first", 0))
 	var fps: float = float(spec.get("fps", 6.0))
 	var loop: bool = bool(spec.get("loop", true))
 	var state_time: float = enemy_state_time[enemy_index] if enemy_index >= 0 and enemy_index < enemy_state_time.size() else 0.0
-	var frame: int = int(floor(state_time * fps))
+	var local_frame: int = int(floor(state_time * fps))
 	if loop:
-		frame = frame % frames
+		local_frame %= state_frames
 	else:
-		frame = mini(frames - 1, frame)
-	var frame_size := Vector2(float(tex.get_width()) / float(frames), float(tex.get_height()))
+		local_frame = mini(state_frames - 1, local_frame)
+	var frame: int = clampi(first_frame + local_frame, 0, atlas_frames - 1)
+	var frame_size := Vector2(float(tex.get_width()) / float(atlas_frames), float(tex.get_height()))
 	var region := Rect2(float(frame) * frame_size.x, 0.0, frame_size.x, frame_size.y)
 	var drawn_height: float = DEMO_VILLAIN_HEIGHT if kind == "tripa_seca" else ENEMY_HEIGHT
 	var drawn_width: float = frame_size.x * drawn_height / maxf(1.0, frame_size.y)
