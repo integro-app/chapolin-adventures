@@ -5,6 +5,15 @@ const WORLD_WIDTH := 2400.0
 const FLOOR_Y := 300.0
 const RESPAWN := Vector2(120.0, 300.0)
 
+static func metadata() -> Dictionary:
+	return {
+		"id": "prologo_cidade_papelao",
+		"world_id": "prologo",
+		"world_title": "PROLOGO",
+		"stage_number": 1,
+		"stage_title": "CIDADE DE PAPELAO"
+	}
+
 static func ground() -> Array[Rect2]:
 	return [
 		Rect2(0.0, 300.0, 785.0, 60.0),
