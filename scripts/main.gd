@@ -686,6 +686,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if grounded:
+		if was_grounded and not is_crouching:
+			feedback.footstep(hero_pos, horizontal_velocity, delta)
 		air_attack_used = false
 		if not was_grounded:
 			landing_timer = 0.16
@@ -1173,7 +1175,7 @@ func _handle_ladder(delta: float) -> bool:
 		_update_climb_visuals(delta, "climb")
 	return true
 
-func climb_axis_for_visuals() -> float:
+func _climb_axis_for_visuals() -> float:
 	var axis := Input.get_axis("ui_up", "ui_down")
 	if absf(axis) < 0.1:
 		axis = gamepad_vertical_axis
@@ -1186,7 +1188,7 @@ func _update_climb_visuals(delta: float, desired: String) -> void:
 		current_animation = desired
 		animation_time = 0.0
 	else:
-		var moving := absf(climb_axis_for_visuals()) > 0.1
+		var moving := absf(_climb_axis_for_visuals()) > 0.1
 		if desired != "climb" or moving:
 			animation_time += delta
 	# Todos os estados compartilham a mesma camera; evita tranco ao alternar
@@ -2585,7 +2587,7 @@ func _tutorial_hint() -> String:
 	if x < 244.0:
 		return "DIRECIONAL PARA BAIXO: AGACHE"
 	if x < 420.0:
-		return "CIMA NA ESCADA  /  SEGURE PULO PARA SUBIR MAIS"
+		return "CIMA NA ESCADA  /  SEGURE PULO PARA SALTAR MAIS ALTO"
 	if x >= 550.0 and x < 740.0 and not puzzle_gate_open:
 		return "EMPURRE A CAIXA ATE A PLACA PARA ABRIR A GRADE"
 	if (x >= 765.0 and x <= 850.0) or (x >= 1560.0 and x <= 1635.0):
