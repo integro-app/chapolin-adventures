@@ -5,6 +5,7 @@ const Stage = preload("res://scripts/stage_test.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const CombatProfiles = preload("res://scripts/combat_profiles.gd")
+const RegressionGuard = preload("res://scripts/regression_guard.gd")
 const SPEED := 190.0
 const RUN_SPEED := 290.0
 const RUN_DELAY := 0.48
@@ -395,6 +396,9 @@ func _ready() -> void:
 	missing_animation_assets = AnimCatalog.missing_required_assets()
 	for missing_asset in missing_animation_assets:
 		push_warning("ANIMACAO_PENDENTE: %s" % missing_asset)
+	var regression_errors: Array[String] = RegressionGuard.validate(Stage, enemy_types)
+	for regression_error in regression_errors:
+		push_error("REGRESSION_GUARD: %s" % regression_error)
 	_setup_sfx()
 	# A tela inicial deixa o jogador escolher continuar ou iniciar a aventura.
 	title_has_save = FileAccess.file_exists(SAVE_PATH)
@@ -2507,46 +2511,6 @@ func _draw_alma_negra(pos: Vector2, direction: float, stunned: bool) -> void:
 		draw_arc(pos + Vector2(0.0, -78.0 * s), 31.0 * s, 0.0, TAU, 28, Color("#86d7e9"), 2.0)
 		draw_string(ThemeDB.fallback_font, pos + Vector2(-10.0 * s, -143.0 * s), "ZZ", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#d1f7ff"))
 
-func _draw_tripa_seca_vector_fallback(pos: Vector2, direction: float, stunned: bool) -> void:
-	# Silhueta oficial simplificada para garantir personagem legivel mesmo se
-	# ambos os arquivos de textura falharem no editor Android.
-	var look: float = 1.0 if direction >= 0.0 else -1.0
-	draw_ellipse_shadow(pos, 20.0, 4.5, Color(0.02, 0.02, 0.04, 0.34))
-	# Pernas e sapatos.
-	draw_line(pos + Vector2(-8.0, -50.0), pos + Vector2(-10.0, -7.0), Color("#d8a217"), 10.0)
-	draw_line(pos + Vector2(8.0, -50.0), pos + Vector2(11.0, -7.0), Color("#dfaa1b"), 10.0)
-	draw_rect(Rect2(pos.x - 19.0, pos.y - 8.0, 20.0, 8.0), Color("#6e3e27"))
-	draw_rect(Rect2(pos.x + 1.0, pos.y - 8.0, 23.0, 8.0), Color("#6e3e27"))
-	# Terno amarelo fino.
-	draw_colored_polygon(PackedVector2Array([
-		pos + Vector2(-18.0, -91.0), pos + Vector2(17.0, -91.0),
-		pos + Vector2(14.0, -48.0), pos + Vector2(-15.0, -48.0)
-	]), Color("#e3b31c"))
-	draw_line(pos + Vector2(-16.0, -84.0), pos + Vector2(-28.0, -62.0), Color("#e3b31c"), 8.0)
-	draw_line(pos + Vector2(16.0, -84.0), pos + Vector2(28.0, -62.0), Color("#e3b31c"), 8.0)
-	# Camisa e gravata.
-	draw_colored_polygon(PackedVector2Array([
-		pos + Vector2(-7.0, -91.0), pos + Vector2(7.0, -91.0),
-		pos + Vector2(4.0, -60.0), pos + Vector2(-4.0, -60.0)
-	]), Color("#8a5c30"))
-	draw_line(pos + Vector2(0.0, -87.0), pos + Vector2(2.0, -58.0), Color("#f1e0ca"), 5.0)
-	# Rosto magro e bigode.
-	draw_rect(Rect2(pos.x - 5.0, pos.y - 102.0, 10.0, 10.0), Color("#b96f4f"))
-	draw_circle(pos + Vector2(0.0, -111.0), 14.0, Color("#c9865e"))
-	draw_circle(pos + Vector2(look * 10.0, -109.0), 3.2, Color("#c9865e"))
-	draw_circle(pos + Vector2(-4.0, -114.0), 2.0, Color("#f4ebdd"))
-	draw_circle(pos + Vector2(4.0, -114.0), 2.0, Color("#f4ebdd"))
-	draw_circle(pos + Vector2(-3.0 + look, -114.0), 0.9, Color("#241d1b"))
-	draw_circle(pos + Vector2(5.0 + look, -114.0), 0.9, Color("#241d1b"))
-	draw_line(pos + Vector2(-8.0, -103.0), pos + Vector2(9.0, -103.0), Color("#35241e"), 5.0)
-	# Chapeu verde oliva.
-	draw_colored_polygon(PackedVector2Array([
-		pos + Vector2(-19.0, -124.0), pos + Vector2(-12.0, -137.0),
-		pos + Vector2(10.0, -137.0), pos + Vector2(20.0, -124.0)
-	]), Color("#6f723d"))
-	draw_line(pos + Vector2(-23.0, -123.0), pos + Vector2(24.0, -123.0), Color("#7f8246"), 5.0)
-	if stunned:
-		draw_arc(pos + Vector2(0.0, -90.0), 31.0, 0.0, TAU, 24, Color("#86d7e9"), 2.0)
 
 func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_index: int = -1) -> void:
 	var kind: String = enemy_types[enemy_index] if enemy_index >= 0 and enemy_index < enemy_types.size() else "capanga"
@@ -2811,30 +2775,6 @@ func _draw_story_scene() -> void:
 	var continue_label := "CONTINUAR" if story_step + 1 >= story_pages.size() else "PROXIMO"
 	draw_string(ThemeDB.fallback_font, Vector2(424.0, 309.0), continue_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
 
-func _hero_action_state() -> String:
-	if game_over:
-		return "death"
-	if hurt_grace > 0.0 and not grounded:
-		return "hurt"
-	if hammer_swing_time > 0.0:
-		if combo_step == 3 and hammer_unlocked:
-			return "hammer"
-		return "attack_%d" % clampi(maxi(1, combo_step), 1, 3)
-	if is_crouching:
-		return "crouch"
-	if swinging or current_animation == "rope":
-		return "rope"
-	if ledge_climbing:
-		return "ledge_climb"
-	if ledge_hanging:
-		return "ledge"
-	if not grounded or current_animation == "jump" or current_animation == "land":
-		return "jump"
-	if running:
-		return "run"
-	if absf(move_axis) > 0.05:
-		return "walk"
-	return "idle"
 
 func _draw_chapolin() -> void:
 	var sprite: Texture2D = idle_texture
