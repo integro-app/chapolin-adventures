@@ -1777,9 +1777,7 @@ func _resolve_combo_hit() -> void:
 		break
 
 	if not combo_last_hit:
-		feedback.burst(hero_pos + Vector2(float(facing) * 34.0, -38.0), "jump", "!")
-	else:
-		_play_sfx("enemy")
+		feedback.burst(hero_pos + Vector2(float(combat_facing) * 34.0, -38.0), "jump", "!")
 	_add_camera_shake(1.0 if attack_step < 3 else 2.0, 0.10)
 	if attack_step == 3:
 		combo_timer = 0.0
@@ -1816,26 +1814,40 @@ func _use_hammer() -> void:
 	combat_hit_pending = false
 	_play_sfx("hammer")
 	var hammer_profile: Dictionary = CombatProfiles.hero_attack("hammer")
+	var hammer_box: Rect2 = CombatGeometry.melee_hitbox(
+		hero_pos,
+		combat_facing,
+		float(hammer_profile.get("reach", HAMMER_REACH)),
+		float(hammer_profile.get("hit_height", 70.0)),
+		4.0,
+		float(hammer_profile.get("hit_bottom_offset", 4.0))
+	)
 	for i in range(enemy_positions.size()):
 		if not enemy_active[i]:
 			continue
-		var enemy_pos: Vector2 = enemy_positions[i]
-		var forward: float = float(facing) * (enemy_pos.x - hero_pos.x)
-		if forward >= -8.0 and forward <= float(hammer_profile.get("reach", HAMMER_REACH)) and absf(enemy_pos.y - hero_pos.y) <= 60.0:
-			_enemy_take_hit(
-				i,
-				int(hammer_profile.get("damage", 2)),
-				float(hammer_profile.get("knockback", COMBO_FINISH_KNOCKBACK)),
-				float(hammer_profile.get("stun", COMBO_FINISH_STUN)),
-				String(hammer_profile.get("caption", "MARRETA!"))
-			)
-			break
+		var enemy_box: Rect2 = CombatGeometry.hurtbox(
+			enemy_positions[i],
+			_enemy_collision_half_width(i),
+			_enemy_collision_height(i),
+			2.0,
+			2.0
+		)
+		if not CombatGeometry.overlaps(hammer_box, enemy_box):
+			continue
+		_enemy_take_hit(
+			i,
+			int(hammer_profile.get("damage", 2)),
+			float(hammer_profile.get("knockback", COMBO_FINISH_KNOCKBACK)),
+			float(hammer_profile.get("stun", COMBO_FINISH_STUN)),
+			String(hammer_profile.get("caption", "MARRETA!"))
+		)
+		break
 	for i in range(fragile_walls.size()):
 		if fragile_broken[i]:
 			continue
 		var wall: Rect2 = fragile_walls[i]
-		var near_edge: float = wall.position.x if facing > 0 else wall.end.x
-		var forward: float = float(facing) * (near_edge - hero_pos.x)
+		var near_edge: float = wall.position.x if combat_facing > 0 else wall.end.x
+		var forward: float = float(combat_facing) * (near_edge - hero_pos.x)
 		var vertical_overlap: bool = hero_pos.y - _hero_collision_height() <= wall.end.y and hero_pos.y >= wall.position.y - 12.0
 		if forward >= -5.0 and forward <= HAMMER_REACH and vertical_overlap:
 			fragile_broken[i] = true
