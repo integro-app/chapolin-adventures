@@ -1448,6 +1448,13 @@ func _take_damage(source_x: float) -> void:
 		hammer_unlocked = false
 		hammer_tool_swinging = false
 		hammer_swing_time = 0.0
+		combo_step = 0
+		combo_timer = 0.0
+		combo_display_timer = 0.0
+		combat_attack_step = 0
+		combat_hit_pending = false
+		combat_input_lock = 0.0
+		combat_input_buffer = 0.0
 		hurt_grace = DAMAGE_GRACE
 		hitstop_time = maxf(hitstop_time, HITSTOP_HEAVY)
 		damage_knockback_vx = -DAMAGE_KNOCKBACK * 0.55 if hero_pos.x < source_x else DAMAGE_KNOCKBACK * 0.55
@@ -3590,8 +3597,13 @@ func _input(event: InputEvent) -> void:
 		if key_event.keycode == KEY_SHIFT:
 			desktop_run_held = key_event.pressed
 		if key_event.pressed and not key_event.echo:
-			if title_active and (key_event.keycode == KEY_ENTER or key_event.keycode == KEY_SPACE):
-				_begin_from_title(not title_has_save)
+			if title_active:
+				if key_event.keycode == KEY_ENTER or key_event.keycode == KEY_SPACE:
+					_begin_from_title(not title_has_save)
+				return
+			if story_active:
+				if key_event.keycode == KEY_ENTER or key_event.keycode == KEY_SPACE:
+					_advance_story()
 				return
 			match key_event.keycode:
 				KEY_E, KEY_F:
@@ -3626,6 +3638,12 @@ func _input(event: InputEvent) -> void:
 		match joy_button.button_index:
 			JOY_BUTTON_A:
 				gamepad_jump_held = joy_button.pressed
+				if joy_button.pressed and title_active:
+					_begin_from_title(not title_has_save)
+					return
+				if joy_button.pressed and story_active:
+					_advance_story()
+					return
 				if joy_button.pressed:
 					jump_requested = true
 				else:
