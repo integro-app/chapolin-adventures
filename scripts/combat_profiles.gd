@@ -1,0 +1,70 @@
+extends RefCounted
+
+# Regras de combate separadas da arte. Cada personagem pode ter seu proprio
+# perfil sem duplicar logica dentro do main.gd.
+
+const HERO_ATTACKS := {
+	"attack_1": {
+		"damage": 1,
+		"reach": 70.0,
+		"stun": 0.24,
+		"knockback": 12.0,
+		"caption": "PA!"
+	},
+	"attack_2": {
+		"damage": 1,
+		"reach": 72.0,
+		"stun": 0.32,
+		"knockback": 22.0,
+		"caption": "POF!"
+	},
+	"attack_3": {
+		"damage": 1,
+		"reach": 78.0,
+		"stun": 0.52,
+		"knockback": 48.0,
+		"caption": "TUM!"
+	},
+	"hammer": {
+		"damage": 2,
+		"reach": 78.0,
+		"stun": 0.52,
+		"knockback": 48.0,
+		"caption": "MARRETA!"
+	}
+}
+
+const ENEMIES := {
+	"tripa_seca": {
+		"max_health": 5,
+		"walk_speed": 46.0,
+		"chase_speed": 68.0,
+		"alert_range": 150.0,
+		"attack_range": 58.0,
+		"attack_windup": 0.48,
+		"attack_cooldown": 1.25,
+		"attack_damage": 1,
+		"body_half_width": 15.0,
+		"height_scale": 1.77 / 1.55,
+		"death_duration": 0.82
+	},
+	"capanga": {
+		"max_health": 1,
+		"walk_speed": 46.0,
+		"chase_speed": 58.0,
+		"alert_range": 125.0,
+		"attack_range": 28.0,
+		"attack_windup": 0.30,
+		"attack_cooldown": 1.10,
+		"attack_damage": 1,
+		"body_half_width": 13.0,
+		"height_scale": 1.0,
+		"death_duration": 0.55
+	}
+}
+
+static func hero_attack(state: String) -> Dictionary:
+	return HERO_ATTACKS.get(state, HERO_ATTACKS["attack_1"])
+
+static func enemy(kind: String) -> Dictionary:
+	return ENEMIES.get(kind, ENEMIES["capanga"])
