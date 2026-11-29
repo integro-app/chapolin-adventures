@@ -803,9 +803,13 @@ func _active_duel_enemy_index() -> int:
 	for i in range(enemy_positions.size()):
 		if not enemy_active[i] or not _is_demo_villain(i):
 			continue
-		if absf(hero_pos.y - enemy_positions[i].y) > 70.0:
+		if i >= enemy_engaged.size() or not enemy_engaged[i]:
 			continue
-		if absf(hero_pos.x - enemy_positions[i].x) <= 215.0:
+		if absf(hero_pos.y - enemy_positions[i].y) > 62.0:
+			continue
+		# A camera de duelo entra somente quando o confronto esta realmente
+		# proximo. Isso evita a sensacao de camera "presa" ao avistar o Tripa.
+		if absf(hero_pos.x - enemy_positions[i].x) <= 175.0:
 			return i
 	return -1
 
@@ -822,7 +826,7 @@ func _update_camera(delta: float) -> void:
 			SCREEN_WIDTH,
 			Stage.WORLD_WIDTH
 		)
-		follow_speed = 8.4
+		follow_speed = 9.6
 	else:
 		var movement_strength: float = clampf(maxf(absf(move_axis), absf(gamepad_move_axis)), 0.0, 1.0)
 		var look_ahead: float = float(facing) * CAMERA_LOOK_AHEAD * (0.55 + movement_strength * 0.45)
