@@ -79,11 +79,11 @@ func _check_official_rules() -> void:
 	_expect(ItemProfiles.golden_hearts_per_life() == 100, "100 coracoes dourados devem conceder uma vida")
 	_expect(ItemProfiles.heal_amount("sandwich_common", 1, 3) == 2, "sanduiche comum deve curar um coracao")
 	_expect(ItemProfiles.heal_amount("sandwich_rare", 1, 3) == 3, "sanduiche raro deve restaurar toda a energia")
-	var hammer: Dictionary = ItemProfiles.get("hammer")
+	var hammer: Dictionary = ItemProfiles.profile("hammer")
 	_expect(int(hammer.get("shield_hits", 0)) == 1, "Marreta deve absorver exatamente um dano")
-	var horn: Dictionary = ItemProfiles.get("horn")
+	var horn: Dictionary = ItemProfiles.profile("horn")
 	_expect(int(horn.get("max_charges", 0)) == 3, "cargas da Corneta divergiram da baseline")
-	var nano: Dictionary = ItemProfiles.get("nanicolina")
+	var nano: Dictionary = ItemProfiles.profile("nanicolina")
 	_expect(absf(float(nano.get("duration_seconds", 0.0)) - 9.0) < 0.001, "duracao da Nanicolina divergente")
 
 func _check_boss_director() -> void:
