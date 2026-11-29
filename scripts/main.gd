@@ -885,8 +885,9 @@ func _update_climb_visuals(delta: float, desired: String) -> void:
 		animation_time = 0.0
 	else:
 		animation_time += delta
-	var camera_target := clampf(hero_pos.x - 215.0, 0.0, Stage.WORLD_WIDTH - SCREEN_WIDTH)
-	camera_x = lerpf(camera_x, camera_target, minf(1.0, delta * 6.5))
+	# Todos os estados compartilham a mesma camera; evita tranco ao alternar
+	# entre caminhada, corda, escada e borda.
+	_update_camera(delta)
 	queue_redraw()
 
 func _has_support(x: float, y: float) -> bool:
