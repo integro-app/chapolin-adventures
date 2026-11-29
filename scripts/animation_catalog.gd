@@ -87,3 +87,30 @@ static func missing_planned_assets() -> Array[String]:
 # requisitos para a fase iniciar.
 static func missing_required_assets() -> Array[String]:
 	return missing_planned_assets()
+
+# Validacao compartilhada por carregamento e testes. Atlas horizontal,
+# celulas inteiras e intervalo de quadros dentro dos limites do arquivo.
+static func valid_spec(spec: Dictionary) -> bool:
+	var frames := int(spec.get("frames", 0))
+	var first := int(spec.get("first", -1))
+	var atlas := int(spec.get("atlas_frames", 0))
+	return frames > 0 and first >= 0 and atlas > 0 and first + frames <= atlas and float(spec.get("fps", 0.0)) > 0.0
+
+static func valid_texture(texture: Texture2D, spec: Dictionary) -> bool:
+	if texture == null or not valid_spec(spec):
+		return false
+	var atlas := int(spec["atlas_frames"])
+	return texture.get_width() >= atlas and texture.get_height() > 0 and texture.get_width() % atlas == 0
+
+static func frame_at(spec: Dictionary, elapsed: float, duration: float = 0.0) -> int:
+	if not valid_spec(spec):
+		return 0
+	var count := int(spec["frames"])
+	var local := int(floor(maxf(0.0, elapsed) * float(spec["fps"])))
+	if duration > 0.0:
+		local = int(floor(clampf(elapsed / duration, 0.0, 1.0) * count))
+	if bool(spec.get("loop", false)) and duration <= 0.0:
+		local %= count
+	else:
+		local = mini(count - 1, local)
+	return int(spec["first"]) + local
