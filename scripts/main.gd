@@ -206,6 +206,9 @@ var feedback = Feedback.new()
 var enemy_patrols: Array[Vector3] = []
 var enemy_positions: Array[Vector2] = []
 var enemy_types: Array[String] = []
+var enemy_encounters: Array[Dictionary] = []
+var encounter_started: Array[bool] = []
+var encounter_cleared: Array[bool] = []
 var enemy_directions: Array[float] = []
 var enemy_active: Array[bool] = []
 var moving_obstacles: Array[Vector3] = []
@@ -319,6 +322,10 @@ func _ready() -> void:
 	ropes = Stage.ropes()
 	enemy_patrols = Stage.enemy_patrols()
 	enemy_types = Stage.enemy_types()
+	enemy_encounters = Stage.enemy_encounters()
+	for _encounter in enemy_encounters:
+		encounter_started.append(false)
+		encounter_cleared.append(false)
 	moving_obstacles = Stage.moving_obstacles()
 	combat_pickups = Stage.combat_pickups()
 	for _pickup in combat_pickups:
@@ -461,6 +468,7 @@ func _physics_process(delta: float) -> void:
 	hazard_clock += delta
 	_advance_moving_platforms(delta)
 	_update_enemy_patrols(delta)
+	_update_enemy_encounters()
 	rope_regrab_delay = maxf(0.0, rope_regrab_delay - delta)
 	ledge_cooldown = maxf(0.0, ledge_cooldown - delta)
 	# Depois de soltar, so libera a mesma borda quando o heroi se afasta.
@@ -1083,6 +1091,46 @@ func _try_push_crate(crate_index: int, delta_x: float) -> bool:
 		puzzle_gate_open = true
 	return true
 
+func _encounter_gate_rect(encounter: Dictionary) -> Rect2:
+	var gate_x: float = float(encounter.get("gate_x", 0.0))
+	var gate_top: float = float(encounter.get("gate_top", 170.0))
+	var gate_bottom: float = float(encounter.get("gate_bottom", 300.0))
+	return Rect2(gate_x - 6.0, gate_top, 12.0, gate_bottom - gate_top)
+
+func _encounter_is_closed(index: int) -> bool:
+	if index < 0 or index >= enemy_encounters.size():
+		return false
+	var enemy_index: int = int(enemy_encounters[index].get("enemy_index", -1))
+	return enemy_index >= 0 and enemy_index < enemy_active.size() and enemy_active[enemy_index]
+
+func _update_enemy_encounters() -> void:
+	for i in range(enemy_encounters.size()):
+		var encounter: Dictionary = enemy_encounters[i]
+		var enemy_index: int = int(encounter.get("enemy_index", -1))
+		if enemy_index < 0 or enemy_index >= enemy_active.size():
+			continue
+		var min_x: float = float(encounter.get("min_x", 0.0))
+		var max_x: float = float(encounter.get("max_x", 0.0))
+		if not encounter_started[i] and hero_pos.x >= min_x and hero_pos.x <= max_x:
+			encounter_started[i] = true
+			feedback.burst(hero_pos + Vector2(0.0, -72.0), "enemy", String(encounter.get("title", "COMBATE")))
+			_add_camera_shake(2.0, 0.16)
+		if encounter_started[i] and not encounter_cleared[i] and not enemy_active[enemy_index]:
+			encounter_cleared[i] = true
+			feedback.burst(Vector2(float(encounter.get("gate_x", hero_pos.x)), hero_pos.y - 52.0), "checkpoint", "PASSAGEM LIBERADA")
+			_add_camera_shake(2.8, 0.18)
+
+func _draw_enemy_encounter_gates() -> void:
+	for i in range(enemy_encounters.size()):
+		if not _encounter_is_closed(i):
+			continue
+		var gate: Rect2 = _encounter_gate_rect(enemy_encounters[i])
+		draw_rect(gate, Color("#3b3542"))
+		for bar in range(3):
+			var x: float = gate.position.x + 2.0 + float(bar) * 4.0
+			draw_line(Vector2(x, gate.position.y), Vector2(x, gate.end.y), Color("#b79a72"), 2.0)
+		draw_rect(Rect2(gate.position.x - 3.0, gate.position.y - 8.0, gate.size.x + 6.0, 8.0), Color("#7a5f50"))
+
 func _move_x_with_crates(distance: float) -> float:
 	var half_width: float = _hero_collision_half_width()
 	var next_x: float = clampf(hero_pos.x + distance, half_width, Stage.WORLD_WIDTH - half_width)
@@ -1138,6 +1186,18 @@ func _move_x_with_crates(distance: float) -> float:
 				next_x = gate.position.x - half_width
 			elif distance < 0.0 and hero_pos.x - half_width >= gate.end.x and next_x - half_width < gate.end.x:
 				next_x = gate.end.x + half_width
+
+	# Arenas de combate fecham a passagem ate o inimigo-chave ser derrotado.
+	for encounter_index in range(enemy_encounters.size()):
+		if not _encounter_is_closed(encounter_index):
+			continue
+		var gate: Rect2 = _encounter_gate_rect(enemy_encounters[encounter_index])
+		if head_y >= gate.end.y or hero_pos.y <= gate.position.y:
+			continue
+		if distance > 0.0 and hero_pos.x + half_width <= gate.position.x and next_x + half_width > gate.position.x:
+			next_x = gate.position.x - half_width
+		elif distance < 0.0 and hero_pos.x - half_width >= gate.end.x and next_x - half_width < gate.end.x:
+			next_x = gate.end.x + half_width
 	return next_x
 
 func _reset_enemies() -> void:
@@ -1995,6 +2055,7 @@ func _draw() -> void:
 			_draw_nano_pickup(nano_pickups[i])
 	if horn_effect_time > 0.0:
 		_draw_horn_wave()
+	_draw_enemy_encounter_gates()
 	for i in range(enemy_positions.size()):
 		if enemy_active[i] or (i < enemy_death_timer.size() and enemy_death_timer[i] > 0.0):
 			_draw_paper_enemy(enemy_positions[i], enemy_directions[i], enemy_stun[i] > 0.0, i)
