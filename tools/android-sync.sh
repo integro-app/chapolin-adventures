@@ -15,7 +15,7 @@ if [[ ! -d "$REPO_DIR/.git" ]]; then
   echo "Repositorio local nao encontrado: $REPO_DIR" >&2
   exit 1
 fi
-for binary in git rsync tar mktemp cmp dd; do
+for binary in git rsync tar mktemp cmp dd grep; do
   if ! command -v "$binary" >/dev/null 2>&1; then
     echo "Falta o comando $binary. Execute: pkg install git rsync tar" >&2
     exit 1
@@ -87,8 +87,44 @@ if [[ "$COMBAT_RIFF" != "RIFF" || "$COMBAT_WEBP" != "WEBP" ]]; then
 fi
 echo "Combo do Chapolin validado: atlas WebP de combate copiado para o Android."
 
+
+# Protege sistemas que ja estavam validados antes das evolucoes recentes.
+critical_patterns=(
+  "func _try_push_crate"
+  "func _handle_rope"
+  "func _handle_ladder"
+  "func _try_grab_ledge"
+  "func _activate_nearby_lever"
+  "func _update_level_progress"
+  "func _perform_combo_attack"
+  "func _use_hammer"
+)
+for pattern in "${critical_patterns[@]}"; do
+  if ! grep -Fq "$pattern" "$DEST_DIR/scripts/main.gd"; then
+    echo "ERRO DE REGRESSAO: sistema essencial ausente: $pattern" >&2
+    exit 1
+  fi
+done
+stage_patterns=(
+  "static func pressure_plates"
+  "static func puzzle_gates"
+  "static func levers"
+  "static func moving_platforms"
+  "static func ropes"
+  "static func ladders"
+  "static func checkpoint"
+  "static func exit_door"
+)
+for pattern in "${stage_patterns[@]}"; do
+  if ! grep -Fq "$pattern" "$DEST_DIR/scripts/stage_test.gd"; then
+    echo "ERRO DE REGRESSAO: elemento da fase ausente: $pattern" >&2
+    exit 1
+  fi
+done
+echo "Baseline de jogabilidade validada: caixas, passagens, cordas, escadas, alavancas, checkpoint e combate presentes."
+
 echo
-echo "STATUS DE PRODUCAO DE SPRITES:"
+echo "ARTES DE ANIMACAO PLANEJADAS (nao bloqueiam o jogo):"
 required_optional=(
   "assets/chapolin/crouch.webp"
   "assets/chapolin/push.webp"
@@ -109,12 +145,12 @@ for rel in "${required_optional[@]}"; do
   if [[ -s "$DEST_DIR/$rel" ]]; then
     echo "  OK       $rel"
   else
-    echo "  PENDENTE $rel"
+    echo "  PLANEJADA $rel"
     missing_count=$((missing_count + 1))
   fi
 done
 if [[ "$missing_count" -gt 0 ]]; then
-  echo "ANIMACOES AINDA PENDENTES: $missing_count"
+  echo "ANIMACOES AINDA A PRODUZIR: $missing_count"
 else
   echo "TODAS AS ANIMACOES PRINCIPAIS ESTAO PRESENTES."
 fi
