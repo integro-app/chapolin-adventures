@@ -281,6 +281,7 @@ var enemy_knockback: Array[float] = []
 var enemy_attack_windup: Array[float] = []
 var enemy_attack_cooldown: Array[float] = []
 var enemy_recovery: Array[float] = []
+var enemy_engaged: Array[bool] = []
 var enemy_states: Array[String] = []
 var enemy_state_time: Array[float] = []
 var enemy_death_timer: Array[float] = []
@@ -775,16 +776,33 @@ func _play_sfx(name: String) -> void:
 	if player != null:
 		player.play()
 
+func _active_duel_enemy_index() -> int:
+	for i in range(enemy_positions.size()):
+		if not enemy_active[i] or not _is_demo_villain(i):
+			continue
+		if absf(hero_pos.y - enemy_positions[i].y) > 70.0:
+			continue
+		if absf(hero_pos.x - enemy_positions[i].x) <= 215.0:
+			return i
+	return -1
+
 func _update_camera(delta: float) -> void:
-	# Camera cinematografica 2D: antecipa o lado para onde o jogador olha,
-	# mas volta suavemente ao centro quando para. Corrida recebe resposta mais
-	# rapida para revelar obstaculos sem causar tranco visual.
-	var movement_strength: float = clampf(absf(move_axis), 0.0, 1.0)
-	var look_ahead: float = float(facing) * CAMERA_LOOK_AHEAD * (0.55 + movement_strength * 0.45)
-	if swinging or climbing or ledge_hanging or ledge_climbing:
-		look_ahead *= 0.45
-	var target: float = clampf(hero_pos.x - 215.0 + look_ahead, 0.0, Stage.WORLD_WIDTH - SCREEN_WIDTH)
-	var follow_speed: float = CAMERA_RUN_FOLLOW_SPEED if running else CAMERA_FOLLOW_SPEED
+	# Em duelo proximo, enquadra Chapolin e adversario juntos. Fora dele,
+	# volta ao look-ahead normal de plataforma sem corte de camera.
+	var duel_index := _active_duel_enemy_index()
+	var target: float
+	var follow_speed: float
+	if duel_index >= 0:
+		var duel_center := (hero_pos.x + enemy_positions[duel_index].x) * 0.5
+		target = clampf(duel_center - SCREEN_WIDTH * 0.5, 0.0, Stage.WORLD_WIDTH - SCREEN_WIDTH)
+		follow_speed = 8.4
+	else:
+		var movement_strength: float = clampf(maxf(absf(move_axis), absf(gamepad_move_axis)), 0.0, 1.0)
+		var look_ahead: float = float(facing) * CAMERA_LOOK_AHEAD * (0.55 + movement_strength * 0.45)
+		if swinging or climbing or ledge_hanging or ledge_climbing:
+			look_ahead *= 0.45
+		target = clampf(hero_pos.x - 215.0 + look_ahead, 0.0, Stage.WORLD_WIDTH - SCREEN_WIDTH)
+		follow_speed = CAMERA_RUN_FOLLOW_SPEED if running else CAMERA_FOLLOW_SPEED
 	camera_x = lerpf(camera_x, target, minf(1.0, delta * follow_speed))
 
 func _rope_near(x: float, y: float) -> Vector3:
@@ -1280,6 +1298,7 @@ func _reset_enemies() -> void:
 	enemy_attack_windup.clear()
 	enemy_attack_cooldown.clear()
 	enemy_recovery.clear()
+	enemy_engaged.clear()
 	enemy_states.clear()
 	enemy_state_time.clear()
 	enemy_death_timer.clear()
@@ -1299,6 +1318,7 @@ func _reset_enemies() -> void:
 		enemy_attack_windup.append(0.0)
 		enemy_attack_cooldown.append(0.0)
 		enemy_recovery.append(0.0)
+		enemy_engaged.append(false)
 		enemy_states.append("walk")
 		enemy_state_time.append(0.0)
 		enemy_death_timer.append(0.0)
@@ -1377,6 +1397,10 @@ func _update_enemy_patrols(delta: float) -> void:
 		var dx: float = hero_pos.x - enemy_pos.x
 		var same_floor: bool = absf(hero_pos.y - enemy_pos.y) <= 54.0
 		var sees_hero: bool = absf(dx) <= alert_range and same_floor
+		if _is_demo_villain(i) and sees_hero and not enemy_engaged[i]:
+			enemy_engaged[i] = true
+			feedback.burst(enemy_pos + Vector2(0.0, -112.0), "enemy", "TRIPA SECA!")
+			_add_camera_shake(1.6, 0.12)
 		var retreat_range: float = float(profile.get("retreat_range", 0.0))
 		var retreat_speed: float = float(profile.get("retreat_speed", 40.0))
 
