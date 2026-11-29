@@ -17,9 +17,9 @@ const RUN_DELAY := 0.32
 const RUN_FPS := 11.8
 const JUMP_SPEED := -350.0
 const GRAVITY := 900.0
-const GROUND_ACCEL := 1780.0
-const GROUND_DECEL := 1380.0
-const AIR_ACCEL := 860.0
+const GROUND_ACCEL := 2050.0
+const GROUND_DECEL := 1900.0
+const AIR_ACCEL := 1050.0
 const JUMP_CUT_FACTOR := 0.46
 const JUMP_CUT_MIN_SPEED := 135.0
 const IDLE_FPS := 4.35
@@ -32,7 +32,7 @@ const CROUCH_HEIGHT := 83.0
 const CROUCH_SPEED := 92.0
 const CLIMB_SPEED := 90.0
 const JOYSTICK_RADIUS := 51.0
-const JOYSTICK_DEADZONE := 13.0
+const JOYSTICK_DEADZONE := 9.0
 const MOUSE_POINTER_ID := -2
 const ROPE_FOOT_OFFSET := 82.0
 const ROPE_GRAB_DISTANCE := 18.0
@@ -49,7 +49,7 @@ const ENEMY_SPEED := 46.0
 const ENEMY_CHASE_SPEED := 68.0
 const ENEMY_ALERT_RANGE := 150.0
 const COYOTE_TIME := 0.11
-const JUMP_BUFFER_TIME := 0.13
+const JUMP_BUFFER_TIME := 0.16
 const CAMERA_LOOK_AHEAD := 52.0
 const CAMERA_FOLLOW_SPEED := 8.6
 const CAMERA_RUN_FOLLOW_SPEED := 10.8
@@ -114,12 +114,12 @@ const ACT_BANNER_DURATION := 2.2
 const CAMERA_SHAKE_DECAY := 12.0
 const HUD_PAUSE_RECT := Rect2(572.0, 4.0, 62.0, 48.0)
 # HUD v3 — layout da arte aprovada, em coordenadas 640x360.
-const HUD_V3_PAUSE_RECT := Rect2(600.0, 0.0, 40.0, 27.0)
+const HUD_V3_PAUSE_RECT := Rect2(592.0, 0.0, 48.0, 40.0)
 const HUD_V3_HAMMER_RECT := Rect2(332.0, 299.0, 51.0, 61.0)
 const HUD_V3_HORN_RECT := Rect2(388.0, 299.0, 51.0, 61.0)
 const HUD_V3_NANO_RECT := Rect2(479.0, 218.0, 50.0, 55.0)
 const HUD_V3_USE_RECT := Rect2(476.0, 286.0, 64.0, 73.0)
-const HUD_V3_JUMP_RECT := Rect2(548.0, 280.0, 87.0, 79.0)
+const HUD_V3_JUMP_RECT := Rect2(548.0, 277.0, 92.0, 83.0)
 const HUD_V3_RUN_RECT := Rect2(551.0, 207.0, 78.0, 69.0)
 const SOUND_TOGGLE_RECT := Rect2(420.0, 65.0, 113.0, 36.0)
 
@@ -834,7 +834,7 @@ func _update_camera(delta: float) -> void:
 			look_ahead *= 0.45
 		target = clampf(hero_pos.x - 215.0 + look_ahead, 0.0, Stage.WORLD_WIDTH - SCREEN_WIDTH)
 		follow_speed = CAMERA_RUN_FOLLOW_SPEED if running else CAMERA_FOLLOW_SPEED
-	camera_x = lerpf(camera_x, target, minf(1.0, delta * follow_speed))
+	camera_x = lerpf(camera_x, target, 1.0 - exp(-delta * follow_speed))
 
 func _rope_near(x: float, y: float) -> Vector3:
 	# Colisao real com o corpo: pode agarrar no meio da corda ou na ponta.
@@ -3606,16 +3606,20 @@ func _hud_v3_moved_crates() -> int:
 func _draw_controls_v3() -> void:
 	# Joystick mais baixo e discreto para liberar leitura do cenario.
 	var base: Vector2 = Vector2(82.0, 292.0) if joystick_touch_id == -1 else joystick_origin
-	_draw_hud_v3_control(base, 0, 102.0, 0.40 if joystick_touch_id == -1 else 0.72)
+	if joystick_touch_id != -1:
+		_draw_hud_v3_control(base, 0, 116.0, 0.48)
 	if joystick_touch_id != -1:
 		var knob: Vector2 = base + joystick_offset
 		_draw_hud_v3_control(knob, 1, 41.0, 0.92)
 
 	# Ferramentas ficam em uma faixa secundaria, menores que os comandos
 	# principais e sem competir com PULO/ATAQUE.
-	_draw_hud_v3_tool(Vector2(357.5, 329.5), 9, hammer_unlocked, hammer_cooldown / HAMMER_COOLDOWN)
-	_draw_hud_v3_tool(Vector2(413.5, 329.5), 10, horn_unlocked and horn_charges > 0, horn_cooldown / HORN_COOLDOWN)
-	_draw_hud_v3_tool(Vector2(504.0, 245.5), 11, nano_unlocked and (nano_charges > 0 or _nano_active()))
+	if hammer_unlocked:
+		_draw_hud_v3_tool(Vector2(357.5, 329.5), 9, true, hammer_cooldown / HAMMER_COOLDOWN)
+	if horn_unlocked:
+		_draw_hud_v3_tool(Vector2(413.5, 329.5), 10, horn_charges > 0, horn_cooldown / HORN_COOLDOWN)
+	if nano_unlocked:
+		_draw_hud_v3_tool(Vector2(504.0, 245.5), 11, nano_charges > 0 or _nano_active())
 	if horn_unlocked:
 		draw_string(ThemeDB.fallback_font, Vector2(427.0, 310.0), "%d" % horn_charges, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f6dfb6"))
 	if nano_unlocked:
@@ -3627,8 +3631,8 @@ func _draw_controls_v3() -> void:
 	# Nucleo ergonomico da mao direita: ATAQUE/USAR -> PULO -> CORRER.
 	var can_interact: bool = _nearby_lever_index() >= 0 and not pause_menu_open and not stage_complete and not game_over
 	var can_attack: bool = not can_interact and not pause_menu_open and not stage_complete and not game_over
-	_draw_hud_v3_control(Vector2(508.0, 322.5), 3, 58.0, 0.88 if (can_interact or can_attack) else 0.34)
-	_draw_hud_v3_control(Vector2(591.5, 319.5), 2, 72.0, 0.92)
+	_draw_hud_v3_control(Vector2(508.0, 322.5), 3, 60.0, 0.68 if (can_interact or can_attack) else 0.24)
+	_draw_hud_v3_control(Vector2(594.0, 318.5), 2, 72.0, 0.88 if jump_touch_id != -1 else 0.64)
 	_draw_hud_v3_control(Vector2(590.0, 241.5), 4, 58.0 if run_touch_id != -1 else 54.0, 0.94 if run_touch_id != -1 else 0.64)
 	draw_rect(Rect2(480.0, 279.0, 56.0, 15.0), Color(0.10, 0.09, 0.16, 0.68))
 	draw_string(ThemeDB.fallback_font, Vector2(486.0, 290.0), "USAR" if can_interact else "ATAQUE", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#f6d6a7"))
@@ -3640,13 +3644,14 @@ func _draw_controls_v3() -> void:
 		draw_rect(Rect2(282.0, 63.0, 76.0, 20.0), Color(0.04, 0.05, 0.09, 0.70))
 		draw_string(ThemeDB.fallback_font, Vector2(293.0, 78.0), combo_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, combo_color)
 
-	# HUD premium mais baixa: preserva a arte aprovada e libera area vertical.
-	draw_texture_rect(hud_v4_bar, Rect2(0.0, 0.0, 640.0, 58.0), false)
-
-	# Identidade da fase em duas linhas compactas.
-	draw_string(ThemeDB.fallback_font, Vector2(150.0, 18.0), String(stage_metadata.get("world_title", "PROLOGO")), HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color("#e4bb87"))
-	draw_string(ThemeDB.fallback_font, Vector2(150.0, 31.0), String(stage_metadata.get("stage_title", "CIDADE DE PAPELAO")), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#fff0da"))
-
+	# HUD 16-bit: elementos flutuantes, sem moldura ocupando a tela.
+	for i in range(MAX_HEALTH):
+		_draw_retro_heart(Vector2(12.0 + float(i) * 24.0, 10.0), i < health, false)
+	_draw_hud_v4_status_icon(Vector2(98.0, 19.0), 3, 30.0)
+	_draw_retro_text(Vector2(114.0, 24.0), "x%02d" % lives, 14, Color("#fff0cf"))
+	_draw_retro_heart(Vector2(157.0, 10.0), true, true)
+	_draw_retro_text(Vector2(180.0, 24.0), "%02d" % golden_heart_bank, 14, Color("#ffdc76"))
+	_draw_retro_text(Vector2(245.0, 17.0), String(stage_metadata.get("stage_title", "CIDADE DE PAPELAO")), 12, Color("#fff0cf"))
 	var objective: String = "EMPURRE A CAIXA"
 	if puzzle_gate_open and not checkpoint_active:
 		objective = "SIGA AO CHECKPOINT"
@@ -3658,27 +3663,12 @@ func _draw_controls_v3() -> void:
 		objective = "RESGATE A MORADORA"
 	if stage_complete:
 		objective = "RESGATE CONCLUIDO"
-	_draw_hud_v4_status_icon(Vector2(151.0, 44.0), 7, 9.0)
-	draw_string(ThemeDB.fallback_font, Vector2(161.0, 48.0), objective, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#f7d6aa"))
-
-	# Vida: prioridade visual maxima e leitura imediata.
-	for i in range(MAX_HEALTH):
-		_draw_hud_v4_status_icon(Vector2(334.0 + float(i) * 24.0, 31.0), 0 if i < health else 1, 26.0)
-
-	# Vidas e coracoes dourados agrupados.
-	_draw_hud_v4_status_icon(Vector2(435.0, 31.0), 3, 32.0)
-	draw_string(ThemeDB.fallback_font, Vector2(448.0, 36.0), "x%02d" % lives, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#fff1d5"))
-	draw_string(ThemeDB.fallback_font, Vector2(446.0, 49.0), "%02d/100" % golden_heart_bank, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color("#f3d477"))
-
-	# Colecionaveis e objetivo fisico da fase.
-	_draw_hud_v4_status_icon(Vector2(493.0, 31.0), 4, 27.0)
-	draw_string(ThemeDB.fallback_font, Vector2(510.0, 36.0), "x%03d" % medal_count, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#fff1d5"))
-	_draw_hud_v4_status_icon(Vector2(574.0, 31.0), 5, 27.0)
-	draw_string(ThemeDB.fallback_font, Vector2(592.0, 36.0), "%d/%d" % [_hud_v3_moved_crates(), crates.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#fff1d5"))
-
-	# Pausa discreta no extremo superior direito.
-	draw_rect(Rect2(618.0, 7.0, 3.0, 8.0), Color("#ffe5aa"))
-	draw_rect(Rect2(624.0, 7.0, 3.0, 8.0), Color("#ffe5aa"))
+	_draw_retro_text(Vector2(245.0, 31.0), objective, 10, Color("#f6d38e"))
+	_draw_hud_v4_status_icon(Vector2(485.0, 19.0), 4, 24.0)
+	_draw_retro_text(Vector2(499.0, 24.0), "%02d" % medal_count, 13, Color("#fff0cf"))
+	draw_rect(Rect2(603.0, 7.0, 30.0, 26.0), Color(0.06, 0.05, 0.09, 0.64))
+	draw_rect(Rect2(611.0, 13.0, 4.0, 14.0), Color("#ffe5aa"))
+	draw_rect(Rect2(621.0, 13.0, 4.0, 14.0), Color("#ffe5aa"))
 
 	if ledge_hanging:
 		draw_rect(Rect2(187.0, 60.0, 266.0, 20.0), Color(0.05, 0.07, 0.12, 0.74))
@@ -3686,6 +3676,29 @@ func _draw_controls_v3() -> void:
 	if save_notice_time > 0.0 and not pause_menu_open:
 		draw_rect(Rect2(574.0, 60.0, 54.0, 16.0), Color(0.07, 0.19, 0.14, 0.80))
 		draw_string(ThemeDB.fallback_font, Vector2(582.0, 72.0), "SALVO", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#b3dfb4"))
+
+func _draw_retro_text(pos: Vector2, value: String, size: int, tint: Color) -> void:
+	for offset in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 2)]:
+		draw_string(ThemeDB.fallback_font, pos + offset, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("#211521"))
+	draw_string(ThemeDB.fallback_font, pos, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, tint)
+
+func _draw_retro_heart(pos: Vector2, filled: bool, golden: bool) -> void:
+	var rows := ["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"]
+	var tint := Color("#f6c64d") if golden else Color("#ef4a49")
+	if not filled:
+		tint = Color("#58404b")
+	for y in range(rows.size()):
+		for x in range(7):
+			if rows[y].substr(x, 1) == "1":
+				var pixel := pos + Vector2(x * 3, y * 3)
+				draw_rect(Rect2(pixel - Vector2.ONE, Vector2(5, 5)), Color("#271923"))
+	for y in range(rows.size()):
+		for x in range(7):
+			if rows[y].substr(x, 1) == "1":
+				var shade := tint.darkened(0.30) if y >= 4 else tint
+				draw_rect(Rect2(pos + Vector2(x * 3, y * 3), Vector2(3, 3)), shade)
+	if filled:
+		draw_rect(Rect2(pos + Vector2(3, 3), Vector2(3, 3)), tint.lightened(0.55))
 
 func _draw_controls() -> void:
 	# Um unico caminho de desenho: HUD premium OU fallback — nunca ambas.
