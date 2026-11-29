@@ -155,6 +155,7 @@ var rope_angular_velocity := 0.0
 var rope_release_vx := 0.0
 var rope_regrab_delay := 0.0
 var climb_ladder := Rect2()
+var ladder_cycle_phase := 0.25
 var ledge_hanging := false
 var ledge_climbing := false
 var ledge_edge := Vector2.ZERO
@@ -1164,6 +1165,7 @@ func _handle_ladder(delta: float) -> bool:
 			jump_buffer_timer = 0.0
 			coyote_timer = 0.0
 			climb_ladder = possible
+			ladder_cycle_phase = 0.25
 			grounded = false
 			vertical_speed = 0.0
 			running = false
@@ -1184,7 +1186,9 @@ func _handle_ladder(delta: float) -> bool:
 		return false
 
 	hero_pos.x = climb_ladder.position.x + climb_ladder.size.x / 2.0
+	var before_climb_y := hero_pos.y
 	hero_pos.y = clampf(hero_pos.y + climb_dir * CLIMB_SPEED * delta, climb_ladder.position.y, climb_ladder.end.y)
+	ladder_cycle_phase = AnimCatalog.ladder_phase(ladder_cycle_phase, hero_pos.y - before_climb_y)
 	var at_top := climb_dir < 0.0 and hero_pos.y <= climb_ladder.position.y + 0.01
 	var at_bottom := climb_dir > 0.0 and hero_pos.y >= climb_ladder.end.y - 0.01
 	if at_top or at_bottom:
@@ -2453,6 +2457,7 @@ func _respawn() -> void:
 	rope_regrab_delay = 0.0
 	climbing = false
 	climb_ladder = Rect2()
+	ladder_cycle_phase = 0.25
 	ledge_hanging = false
 	ledge_climbing = false
 	ledge_edge = Vector2.ZERO
@@ -2566,7 +2571,7 @@ func _draw() -> void:
 
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.
 	var hero_scale: float = nano_scale if _nano_active() else 1.0
-	var visual_facing: int = combat_facing if hammer_swing_time > 0.0 else facing
+	var visual_facing: int = 1 if climbing and hero_animation_textures.has("ladder") else (combat_facing if hammer_swing_time > 0.0 else facing)
 	draw_set_transform(Vector2(roundf(hero_pos.x - camera_x), roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(visual_facing) * hero_scale, hero_scale))
 	# Pisca durante a invulnerabilidade sem alterar os sprites oficiais.
 	if hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
@@ -3353,7 +3358,7 @@ func _draw_chapolin() -> void:
 	var sprite: Texture2D = null
 	var frame: int = 0
 	var atlas_frames: int = 8
-	var using_combat: bool = hammer_swing_time > 0.0 and combat_texture != null and combat_attack_state != "air_attack"
+	var using_combat: bool = not climbing and hammer_swing_time > 0.0 and combat_texture != null and combat_attack_state != "air_attack"
 
 	if using_combat:
 		sprite = combat_texture
@@ -3372,6 +3377,8 @@ func _draw_chapolin() -> void:
 			var local_frame: int = 0
 			if state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "ladder":
+				local_frame = AnimCatalog.ladder_frame(ladder_cycle_phase)
 			elif state_key == "push":
 				local_frame = AnimCatalog.push_frame(animation_time)
 			elif state_key == "run_start":

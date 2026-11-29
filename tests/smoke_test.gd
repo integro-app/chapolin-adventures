@@ -28,6 +28,7 @@ func _init() -> void:
 	_check_run_start_animation()
 	_check_run_stop_animation()
 	_check_push_animation()
+	_check_ladder_animation()
 	_check_feedback_limits()
 
 	if failures.is_empty():
@@ -274,3 +275,21 @@ func _check_push_animation() -> void:
 	_expect(not AnimCatalog.can_show_push(true, 1, 1.0, true, false, false), "agachamento nao deve usar pose alta")
 	_expect(not AnimCatalog.can_show_push(true, 1, 1.0, false, true, false), "nanicolina nao deve usar pose alta")
 	_expect(not AnimCatalog.can_show_push(true, 1, 1.0, false, false, true), "combate nao deve usar pose de empurrar")
+
+func _check_ladder_animation() -> void:
+	var spec: Dictionary = AnimCatalog.chapolin_spec("ladder")
+	_expect(int(spec["frames"]) == 8 and int(spec["atlas_frames"]) == 8, "escada deve ter oito quadros")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas aprovado de escada ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de escada invalido")
+		if tex != null:
+			_expect(tex.get_width() == 448 and tex.get_height() == 104, "celulas de escada devem ter 56x104")
+	_expect(AnimCatalog.ladder_frame(0.25) == 2, "escada inicia na pose neutra")
+	_expect(is_equal_approx(AnimCatalog.ladder_phase(0.25, 0.0), 0.25), "parar deve congelar a pose")
+	_expect(is_equal_approx(AnimCatalog.ladder_phase(0.25, -6.0), 0.5), "subida deve avancar o ciclo")
+	_expect(is_equal_approx(AnimCatalog.ladder_phase(0.5, 6.0), 0.25), "descida deve inverter o ciclo")
+	_expect(is_equal_approx(AnimCatalog.ladder_phase(0.25, -24.0), 0.25), "dois degraus devem completar o ciclo")
+	for i in range(8):
+		_expect(AnimCatalog.ladder_frame((float(i) + 0.5) / 8.0) == i, "ordem dos quadros de escada invalida")

@@ -160,3 +160,11 @@ static func push_frame(elapsed: float) -> int:
 
 static func can_show_push(on_ground: bool, direction: int, travel: float, crouching: bool, miniaturized: bool, in_combat: bool) -> bool:
 	return on_ground and direction != 0 and float(direction) * travel > 0.0 and not crouching and not miniaturized and not in_combat
+
+# Um ciclo completo corresponde a dois degraus. A descida percorre
+# os mesmos quadros ao contrario e a pausa preserva o ponto de apoio.
+static func ladder_phase(phase: float, displacement_y: float) -> float:
+	return fposmod(phase - displacement_y / 24.0, 1.0)
+
+static func ladder_frame(phase: float) -> int:
+	return clampi(int(floor(fposmod(phase, 1.0) * 8.0)), 0, 7)
