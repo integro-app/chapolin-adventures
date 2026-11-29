@@ -50,6 +50,13 @@ static func enemy_spec(kind: String, state: String) -> Dictionary:
 	var actor: Dictionary = ENEMIES.get(kind, {})
 	return actor.get(state, {})
 
+static func enemy_states(kind: String) -> Array:
+	var actor: Dictionary = ENEMIES.get(kind, {})
+	return actor.keys()
+
+static func enemy_kinds() -> Array:
+	return ENEMIES.keys()
+
 static func missing_required_assets() -> Array[String]:
 	var missing: Array[String] = []
 	for state in CHAPOLIN.keys():
