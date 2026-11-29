@@ -248,6 +248,7 @@ var enemy_hit_flash: Array[float] = []
 var enemy_knockback: Array[float] = []
 var enemy_attack_windup: Array[float] = []
 var enemy_attack_cooldown: Array[float] = []
+var enemy_recovery: Array[float] = []
 var enemy_states: Array[String] = []
 var enemy_state_time: Array[float] = []
 var enemy_death_timer: Array[float] = []
@@ -1176,6 +1177,7 @@ func _reset_enemies() -> void:
 	enemy_knockback.clear()
 	enemy_attack_windup.clear()
 	enemy_attack_cooldown.clear()
+	enemy_recovery.clear()
 	enemy_states.clear()
 	enemy_state_time.clear()
 	enemy_death_timer.clear()
@@ -1194,6 +1196,7 @@ func _reset_enemies() -> void:
 		enemy_knockback.append(0.0)
 		enemy_attack_windup.append(0.0)
 		enemy_attack_cooldown.append(0.0)
+		enemy_recovery.append(0.0)
 		enemy_states.append("walk")
 		enemy_state_time.append(0.0)
 		enemy_death_timer.append(0.0)
@@ -1239,6 +1242,7 @@ func _update_enemy_patrols(delta: float) -> void:
 
 		enemy_hit_flash[i] = maxf(0.0, enemy_hit_flash[i] - delta)
 		enemy_attack_cooldown[i] = maxf(0.0, enemy_attack_cooldown[i] - delta)
+		enemy_recovery[i] = maxf(0.0, enemy_recovery[i] - delta)
 
 		if absf(enemy_knockback[i]) > 0.1:
 			var patrol_knock: Vector3 = enemy_patrols[i]
@@ -1271,6 +1275,28 @@ func _update_enemy_patrols(delta: float) -> void:
 		var dx: float = hero_pos.x - enemy_pos.x
 		var same_floor: bool = absf(hero_pos.y - enemy_pos.y) <= 54.0
 		var sees_hero: bool = absf(dx) <= alert_range and same_floor
+		var retreat_range: float = float(profile.get("retreat_range", 0.0))
+		var retreat_speed: float = float(profile.get("retreat_speed", 40.0))
+
+		# Tripa Seca nao fica colado no jogador depois de atacar. Ele recupera
+		# espaco dentro do proprio trecho de patrulha, criando ritmo de duelo.
+		if enemy_recovery[i] > 0.0 and same_floor:
+			_set_enemy_state(i, "walk")
+			direction = -1.0 if dx > 0.0 else 1.0
+			enemy_pos.x = clampf(enemy_pos.x + direction * retreat_speed * delta, patrol.x, patrol.y)
+			enemy_positions[i] = enemy_pos
+			enemy_directions[i] = 1.0 if dx > 0.0 else -1.0
+			continue
+
+		# Se o Chapolin entra dentro do espaco minimo, o Tripa recua antes de
+		# preparar outro ataque. Capangas comuns podem manter retreat_range=0.
+		if _is_demo_villain(i) and same_floor and retreat_range > 0.0 and absf(dx) < retreat_range and enemy_attack_cooldown[i] > 0.0:
+			_set_enemy_state(i, "walk")
+			direction = -1.0 if dx > 0.0 else 1.0
+			enemy_pos.x = clampf(enemy_pos.x + direction * retreat_speed * delta, patrol.x, patrol.y)
+			enemy_positions[i] = enemy_pos
+			enemy_directions[i] = 1.0 if dx > 0.0 else -1.0
+			continue
 
 		if _is_demo_villain(i) and same_floor and absf(dx) <= attack_range and enemy_attack_cooldown[i] <= 0.0:
 			direction = 1.0 if dx > 0.0 else -1.0
@@ -1287,6 +1313,7 @@ func _update_enemy_patrols(delta: float) -> void:
 						feedback.burst(enemy_pos + Vector2(float(direction) * 28.0, -72.0), "enemy", "POW!")
 						_add_camera_shake(4.0, 0.18)
 					enemy_attack_cooldown[i] = attack_cooldown
+					enemy_recovery[i] = float(profile.get("post_attack_recovery", 0.24))
 			enemy_directions[i] = direction
 			continue
 		else:
@@ -1631,7 +1658,11 @@ func _use_horn() -> void:
 		var enemy_pos: Vector2 = enemy_positions[i]
 		var forward: float = float(facing) * (enemy_pos.x - hero_pos.x)
 		if forward >= -8.0 and forward <= HORN_RANGE and absf(enemy_pos.y - hero_pos.y) <= 68.0:
-			enemy_stun[i] = HORN_STUN_SECONDS
+			var kind: String = enemy_types[i] if i < enemy_types.size() else "capanga"
+			var profile: Dictionary = CombatProfiles.enemy(kind)
+			var resistance: float = clampf(float(profile.get("horn_resistance", 1.0)), 0.15, 1.0)
+			enemy_stun[i] = maxf(enemy_stun[i], HORN_STUN_SECONDS * resistance)
+			enemy_attack_windup[i] = 0.0
 	queue_redraw()
 
 func _collect_combat_pickups() -> void:
@@ -2620,10 +2651,18 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 			_draw_tripa_seca_enemy(pos, direction, stunned, hit_flash)
 		if enemy_index >= 0 and enemy_index < enemy_health.size():
 			var hp_ratio: float = float(enemy_health[enemy_index]) / maxf(1.0, float(enemy_max_health[enemy_index]))
-			var bar_pos := pos + Vector2(-31.0, -151.0)
-			draw_rect(Rect2(bar_pos, Vector2(62.0, 7.0)), Color(0.04, 0.03, 0.06, 0.86))
-			draw_rect(Rect2(bar_pos + Vector2(2.0, 2.0), Vector2(58.0 * hp_ratio, 3.0)), Color("#d75b4f"))
-			draw_string(ThemeDB.fallback_font, pos + Vector2(-31.0, -158.0), "TRIPA SECA", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ffe0b5"))
+			var same_floor: bool = absf(hero_pos.y - pos.y) <= 62.0
+			var duel_visible: bool = same_floor and (
+				absf(hero_pos.x - pos.x) <= alert_range * 1.18
+				or (enemy_health[enemy_index] < enemy_max_health[enemy_index] and absf(hero_pos.x - pos.x) <= 240.0)
+				or enemy_attack_windup[enemy_index] > 0.0
+				or enemy_stun[enemy_index] > 0.0
+			)
+			if duel_visible:
+				var bar_pos := pos + Vector2(-31.0, -151.0)
+				draw_rect(Rect2(bar_pos, Vector2(62.0, 7.0)), Color(0.04, 0.03, 0.06, 0.86))
+				draw_rect(Rect2(bar_pos + Vector2(2.0, 2.0), Vector2(58.0 * hp_ratio, 3.0)), Color("#d75b4f"))
+				draw_string(ThemeDB.fallback_font, pos + Vector2(-31.0, -158.0), "TRIPA SECA", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ffe0b5"))
 			if enemy_attack_windup[enemy_index] > 0.0:
 				var windup: float = maxf(0.01, float(profile.get("attack_windup", TRIPA_ATTACK_WINDUP)))
 				var attack_ratio: float = 1.0 - enemy_attack_windup[enemy_index] / windup
