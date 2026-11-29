@@ -264,7 +264,9 @@ var combo_timer := 0.0
 var combo_display_timer := 0.0
 var combo_last_hit := false
 var combat_attack_step := 0
+var combat_attack_state := ""
 var combat_facing := 1
+var air_attack_used := false
 var combat_hit_pending := false
 var combat_input_lock := 0.0
 var combat_input_buffer := 0.0
@@ -672,6 +674,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if grounded:
+		air_attack_used = false
 		if not was_grounded:
 			landing_timer = 0.16
 			feedback.burst(hero_pos + Vector2(0.0, -2.0), "land")
@@ -696,7 +699,9 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var desired := "idle"
-	if hurt_animation_timer > 0.0:
+	if hammer_swing_time > 0.0 and combat_attack_state == "air_attack":
+		desired = "air_attack"
+	elif hurt_animation_timer > 0.0:
 		desired = "hurt"
 	elif ability_animation_timer > 0.0 and not ability_animation_state.is_empty():
 		desired = ability_animation_state
@@ -1588,6 +1593,7 @@ func _take_damage(source_x: float) -> void:
 	combo_timer = 0.0
 	combo_display_timer = 0.0
 	combat_attack_step = 0
+	combat_attack_state = ""
 	combat_facing = facing
 	combat_hit_pending = false
 	combat_input_lock = 0.0
@@ -1741,7 +1747,7 @@ func _resolve_combo_hit() -> void:
 	combat_hit_pending = false
 	combo_last_hit = false
 	var attack_step: int = clampi(combat_attack_step, 1, COMBO_MAX)
-	var attack_state: String = "attack_%d" % attack_step
+	var attack_state: String = combat_attack_state if not combat_attack_state.is_empty() else "attack_%d" % attack_step
 	var attack_profile: Dictionary = CombatProfiles.hero_attack(attack_state)
 	var attack_reach: float = float(attack_profile.get("reach", COMBO_REACH))
 	var attack_height: float = float(attack_profile.get("hit_height", 56.0))
@@ -1779,12 +1785,18 @@ func _resolve_combo_hit() -> void:
 	if not combo_last_hit:
 		feedback.burst(hero_pos + Vector2(float(combat_facing) * 34.0, -38.0), "jump", "!")
 	_add_camera_shake(1.0 if attack_step < 3 else 2.0, 0.10)
-	if attack_step == 3:
+	if attack_state == "air_attack" and combo_last_hit:
+		vertical_speed = minf(vertical_speed, -145.0)
+		air_time = 0.0
+	if attack_state == "attack_3":
 		combo_timer = 0.0
 	queue_redraw()
 
 func _perform_combo_attack() -> void:
 	if stage_complete or game_over or swinging or climbing or ledge_hanging or ledge_climbing:
+		return
+	if not grounded:
+		_perform_air_attack()
 		return
 	if combat_input_lock > 0.0:
 		combat_input_buffer = COMBAT_INPUT_BUFFER
@@ -1793,6 +1805,7 @@ func _perform_combo_attack() -> void:
 	# dois quadros por golpe e o dano e resolvido apenas no quadro de impacto.
 	combo_step = 1 if combo_timer <= 0.0 else mini(COMBO_MAX, combo_step + 1)
 	combat_attack_step = combo_step
+	combat_attack_state = "attack_%d" % combo_step
 	combat_facing = facing
 	combo_timer = COMBO_WINDOW
 	combo_display_timer = COMBO_WINDOW
@@ -1803,6 +1816,27 @@ func _perform_combo_attack() -> void:
 	hammer_swing_time = HAMMER_SWING_DURATION
 	queue_redraw()
 
+func _perform_air_attack() -> void:
+	if grounded or air_attack_used or stage_complete or game_over:
+		return
+	if combat_input_lock > 0.0:
+		combat_input_buffer = COMBAT_INPUT_BUFFER
+		return
+	air_attack_used = true
+	combat_attack_step = 1
+	combat_attack_state = "air_attack"
+	combat_facing = facing
+	combo_step = 0
+	combo_timer = 0.0
+	combo_display_timer = 0.0
+	combat_hit_pending = true
+	combat_input_lock = COMBAT_INPUT_LOCK
+	hammer_tool_swinging = false
+	hammer_swing_time = HAMMER_SWING_DURATION
+	current_animation = "air_attack"
+	animation_time = 0.0
+	queue_redraw()
+
 func _use_hammer() -> void:
 	if stage_complete or game_over or not hammer_unlocked or hammer_cooldown > 0.0:
 		return
@@ -1810,6 +1844,7 @@ func _use_hammer() -> void:
 	hammer_swing_time = HAMMER_SWING_DURATION
 	hammer_tool_swinging = true
 	combat_attack_step = 3
+	combat_attack_state = "hammer"
 	combat_facing = facing
 	combat_hit_pending = false
 	_play_sfx("hammer")
@@ -2347,6 +2382,7 @@ func _respawn() -> void:
 	jump_requested = false
 	jump_cut_requested = false
 	jump_touch_id = -1
+	air_attack_used = false
 	air_time = 0.0
 	landing_timer = 0.0
 	push_animation_timer = 0.0
@@ -3172,7 +3208,7 @@ func _draw_chapolin() -> void:
 	var sprite: Texture2D = null
 	var frame: int = 0
 	var atlas_frames: int = 8
-	var using_combat: bool = hammer_swing_time > 0.0 and combat_texture != null
+	var using_combat: bool = hammer_swing_time > 0.0 and combat_texture != null and combat_attack_state != "air_attack"
 
 	if using_combat:
 		sprite = combat_texture
@@ -3259,6 +3295,10 @@ func _draw_chapolin() -> void:
 				sprite = jump_texture if jump_texture != null else idle_texture
 				atlas_frames = 8
 				frame = 2
+			"air_attack":
+				sprite = jump_texture if jump_texture != null else idle_texture
+				atlas_frames = 8
+				frame = 4
 			"hurt":
 				sprite = jump_texture if jump_texture != null else idle_texture
 				atlas_frames = 8
