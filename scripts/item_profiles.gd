@@ -38,14 +38,14 @@ const ITEMS := {
 	}
 }
 
-static func get(item_id: String) -> Dictionary:
+static func profile(item_id: String) -> Dictionary:
 	return ITEMS.get(item_id, {})
 
 static func golden_hearts_per_life() -> int:
 	return int(ITEMS["golden_heart"]["per_extra_life"])
 
 static func heal_amount(item_id: String, current_health: int, max_health: int) -> int:
-	var item: Dictionary = get(item_id)
+	var item: Dictionary = profile(item_id)
 	if item.is_empty() or String(item.get("category", "")) != "heal":
 		return current_health
 	if bool(item.get("full_heal", false)):
