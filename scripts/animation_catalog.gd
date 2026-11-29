@@ -16,6 +16,7 @@ const CHAPOLIN := {
 	"attack_2": {"path": "res://assets/chapolin/combat.webp", "first": 2, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
 	"attack_3": {"path": "res://assets/chapolin/combat.webp", "first": 4, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
 	"hammer": {"path": "res://assets/chapolin/combat.webp", "first": 6, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
+	"air_attack": {"path": "res://assets/chapolin/air_attack.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
 
 	# Estes estados exigem artes proprias. Enquanto os arquivos nao existirem,
 	# o catalogo acusa pendencia em vez de reutilizar jump/idle.
