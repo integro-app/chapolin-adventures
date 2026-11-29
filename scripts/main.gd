@@ -7,6 +7,7 @@ const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const CombatProfiles = preload("res://scripts/combat_profiles.gd")
 const RegressionGuard = preload("res://scripts/regression_guard.gd")
 const Progression = preload("res://scripts/progression.gd")
+const CombatGeometry = preload("res://scripts/combat_geometry.gd")
 const SPEED := 190.0
 const RUN_SPEED := 290.0
 const RUN_DELAY := 0.48
@@ -1373,7 +1374,20 @@ func _update_enemy_patrols(delta: float) -> void:
 				if enemy_attack_windup[i] <= attack_windup * 0.48:
 					_set_enemy_state(i, "attack")
 				if enemy_attack_windup[i] <= 0.0:
-					if absf(hero_pos.x - enemy_pos.x) <= attack_range + 10.0 and absf(hero_pos.y - enemy_pos.y) <= 58.0:
+					var enemy_attack_box: Rect2 = CombatGeometry.melee_hitbox(
+						enemy_pos,
+						int(direction),
+						attack_range + 10.0,
+						float(profile.get("attack_hit_height", 70.0)),
+						2.0,
+						float(profile.get("attack_hit_bottom_offset", 6.0))
+					)
+					var hero_hurtbox: Rect2 = CombatGeometry.hurtbox(
+						hero_pos,
+						_hero_collision_half_width(),
+						_hero_collision_height()
+					)
+					if CombatGeometry.overlaps(enemy_attack_box, hero_hurtbox):
 						_take_damage(enemy_pos.x)
 						feedback.burst(enemy_pos + Vector2(float(direction) * 28.0, -72.0), "enemy", "POW!")
 						_add_camera_shake(4.0, 0.18)
@@ -1410,7 +1424,7 @@ func _check_threat_collisions(previous_foot_y: float) -> bool:
 		return false
 	var hero_height: float = _hero_collision_height()
 	var hero_width: float = _hero_collision_half_width()
-	var hero_box := Rect2(hero_pos.x - hero_width, hero_pos.y - hero_height, hero_width * 2.0, hero_height)
+	var hero_box: Rect2 = CombatGeometry.hurtbox(hero_pos, hero_width, hero_height)
 	for i in range(enemy_positions.size()):
 		if not enemy_active[i]:
 			continue
@@ -1421,8 +1435,8 @@ func _check_threat_collisions(previous_foot_y: float) -> bool:
 		var enemy_height: float = _enemy_collision_height(i)
 		var enemy_half_width: float = _enemy_collision_half_width(i)
 		var enemy_top: float = enemy_pos.y - enemy_height
-		var enemy_box := Rect2(enemy_pos.x - enemy_half_width, enemy_top, enemy_half_width * 2.0, enemy_height)
-		if not hero_box.intersects(enemy_box):
+		var enemy_box: Rect2 = CombatGeometry.hurtbox(enemy_pos, enemy_half_width, enemy_height)
+		if not CombatGeometry.overlaps(hero_box, enemy_box):
 			continue
 		# Tripa Seca usa ataque telegrafado; contato lateral sozinho nao causa dano.
 		if _is_demo_villain(i) and not (previous_foot_y <= enemy_top + 6.0 and hero_pos.y > previous_foot_y + 0.1):
@@ -1442,7 +1456,7 @@ func _check_threat_collisions(previous_foot_y: float) -> bool:
 	for i in range(moving_obstacles.size()):
 		var center: Vector2 = _obstacle_position(moving_obstacles[i], i)
 		var obstacle_box := Rect2(center.x - OBSTACLE_RADIUS, center.y - OBSTACLE_RADIUS, OBSTACLE_RADIUS * 2.0, OBSTACLE_RADIUS * 2.0)
-		if hero_box.intersects(obstacle_box):
+		if CombatGeometry.overlaps(hero_box, obstacle_box):
 			_take_damage(center.x)
 			return true
 	return false
@@ -1633,12 +1647,27 @@ func _resolve_combo_hit() -> void:
 	var attack_state: String = "attack_%d" % attack_step
 	var attack_profile: Dictionary = CombatProfiles.hero_attack(attack_state)
 	var attack_reach: float = float(attack_profile.get("reach", COMBO_REACH))
+	var attack_height: float = float(attack_profile.get("hit_height", 56.0))
+	var bottom_offset: float = float(attack_profile.get("hit_bottom_offset", 8.0))
+	var attack_box: Rect2 = CombatGeometry.melee_hitbox(
+		hero_pos,
+		facing,
+		attack_reach,
+		attack_height,
+		4.0,
+		bottom_offset
+	)
 	for i in range(enemy_positions.size()):
 		if not enemy_active[i]:
 			continue
-		var enemy_pos: Vector2 = enemy_positions[i]
-		var forward: float = float(facing) * (enemy_pos.x - hero_pos.x)
-		if forward < -8.0 or forward > attack_reach or absf(enemy_pos.y - hero_pos.y) > 62.0:
+		var enemy_box: Rect2 = CombatGeometry.hurtbox(
+			enemy_positions[i],
+			_enemy_collision_half_width(i),
+			_enemy_collision_height(i),
+			2.0,
+			2.0
+		)
+		if not CombatGeometry.overlaps(attack_box, enemy_box):
 			continue
 		combo_last_hit = true
 		_enemy_take_hit(
@@ -1649,7 +1678,6 @@ func _resolve_combo_hit() -> void:
 			String(attack_profile.get("caption", "HIT!"))
 		)
 		break
-
 
 	if not combo_last_hit:
 		feedback.burst(hero_pos + Vector2(float(facing) * 34.0, -38.0), "jump", "!")
