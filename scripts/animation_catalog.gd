@@ -46,6 +46,9 @@ const ENEMIES := {
 static func chapolin_spec(state: String) -> Dictionary:
 	return CHAPOLIN.get(state, {})
 
+static func chapolin_states() -> Array:
+	return CHAPOLIN.keys()
+
 static func enemy_spec(kind: String, state: String) -> Dictionary:
 	var actor: Dictionary = ENEMIES.get(kind, {})
 	return actor.get(state, {})
