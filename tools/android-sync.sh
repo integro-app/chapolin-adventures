@@ -49,6 +49,13 @@ if ! cmp -s "$TEMP_DIR/scripts/main.gd" "$DEST_DIR/scripts/main.gd"; then
   echo "ERRO: scripts/main.gd divergiu na pasta do Godot." >&2
   exit 1
 fi
+
+for core_file in scripts/progression.gd scripts/combat_geometry.gd scripts/regression_guard.gd tests/smoke_test.gd; do
+  if [[ ! -s "$DEST_DIR/$core_file" ]]; then
+    echo "ERRO: modulo essencial nao copiado: $core_file" >&2
+    exit 1
+  fi
+done
 for asset in hud_controls.webp hud_icons.webp; do
   if [[ ! -s "$DEST_DIR/assets/hud/v3/$asset" ]]; then
     echo "ERRO: controle legado de habilidade nao copiado: $asset" >&2
@@ -98,6 +105,8 @@ critical_patterns=(
   "func _update_level_progress"
   "func _perform_combo_attack"
   "func _use_hammer"
+  "func _collect_golden_hearts"
+  "func _record_stage_result"
 )
 for pattern in "${critical_patterns[@]}"; do
   if ! grep -Fq "$pattern" "$DEST_DIR/scripts/main.gd"; then
@@ -106,6 +115,9 @@ for pattern in "${critical_patterns[@]}"; do
   fi
 done
 stage_patterns=(
+  "static func metadata"
+  "static func sections"
+  "static func golden_hearts"
   "static func pressure_plates"
   "static func puzzle_gates"
   "static func levers"
@@ -121,18 +133,26 @@ for pattern in "${stage_patterns[@]}"; do
     exit 1
   fi
 done
-echo "Baseline de jogabilidade validada: caixas, passagens, cordas, escadas, alavancas, checkpoint e combate presentes."
+echo "Baseline validada: puzzles, mobilidade, combate, 4 atos, coracoes dourados e progressao persistente presentes."
 
 echo
 echo "ARTES DE ANIMACAO PLANEJADAS (nao bloqueiam o jogo):"
 required_optional=(
+  "assets/chapolin/run_start.webp"
+  "assets/chapolin/run_stop.webp"
+  "assets/chapolin/fall.webp"
+  "assets/chapolin/land.webp"
   "assets/chapolin/crouch.webp"
   "assets/chapolin/push.webp"
+  "assets/chapolin/ladder.webp"
   "assets/chapolin/rope.webp"
   "assets/chapolin/ledge.webp"
   "assets/chapolin/ledge_climb.webp"
+  "assets/chapolin/horn.webp"
+  "assets/chapolin/nano.webp"
   "assets/chapolin/hurt.webp"
   "assets/chapolin/death.webp"
+  "assets/chapolin/victory.webp"
   "assets/enemies/tripa_seca/walk.webp"
   "assets/enemies/tripa_seca/alert.webp"
   "assets/enemies/tripa_seca/attack.webp"
