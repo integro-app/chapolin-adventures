@@ -2293,9 +2293,18 @@ func _draw_title_screen() -> void:
 	var main_label := "CONTINUAR" if title_has_save else "JOGAR"
 	draw_string(ThemeDB.fallback_font, Vector2(100.0, 280.0), main_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color("#fff2dc"))
 	draw_string(ThemeDB.fallback_font, Vector2(314.0, 280.0), "NOVO JOGO", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#f0d7bb"))
-	draw_string(ThemeDB.fallback_font, Vector2(68.0, 324.0), "AVENTURA 01  |  CIDADE DE PAPELAO", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c4aa94"))
+	draw_string(ThemeDB.fallback_font, Vector2(68.0, 324.0), "AVENTURA 01  |  %s" % String(stage_metadata.get("stage_title", "CIDADE DE PAPELAO")), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c4aa94"))
+	var stage_id: String = String(stage_metadata.get("id", "prologo_cidade_papelao"))
+	if stage_records.has(stage_id) and stage_records[stage_id] is Dictionary:
+		var record: Dictionary = stage_records[stage_id]
+		var best_rank: String = String(record.get("best_rank", "--"))
+		var best_time: float = float(record.get("best_time_seconds", 0.0))
+		var record_text := "RECORDE  RANK %s" % best_rank
+		if best_time > 0.0:
+			record_text += "  |  %s" % _format_stage_time(best_time)
+		draw_string(ThemeDB.fallback_font, Vector2(68.0, 343.0), record_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
 	if title_has_save:
-		draw_string(ThemeDB.fallback_font, Vector2(318.0, 310.0), "REINICIA O PROGRESSO", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#b9a498"))
+		draw_string(ThemeDB.fallback_font, Vector2(318.0, 310.0), "REINICIA A FASE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#b9a498"))
 
 func _draw_far_buildings() -> void:
 	if city_bg_art != null:
