@@ -350,10 +350,15 @@ func _ready() -> void:
 		run_texture = load("res://assets/chapolin/run.png")
 	if ResourceLoader.exists("res://assets/chapolin/jump.png"):
 		jump_texture = load("res://assets/chapolin/jump.png")
-	# Tripa Seca oficial aprovado: carrega o PNG diretamente do buffer para
-	# evitar depender do cache de importacao do editor Android.
+	# Tripa Seca oficial aprovado. No Android, o importador nativo do Godot
+	# e mais confiavel para PNG indexado/transparente que load_png_from_buffer.
 	var tripa_png_path := "res://assets/enemies/tripa_seca_idle.png"
-	if FileAccess.file_exists(tripa_png_path):
+	if ResourceLoader.exists(tripa_png_path):
+		var tripa_resource = load(tripa_png_path)
+		if tripa_resource is Texture2D:
+			tripa_seca_texture = tripa_resource
+	# Segunda rota: decodificacao direta somente se o recurso importado falhar.
+	if tripa_seca_texture == null and FileAccess.file_exists(tripa_png_path):
 		var tripa_bytes: PackedByteArray = FileAccess.get_file_as_bytes(tripa_png_path)
 		if tripa_bytes.size() >= 8:
 			var tripa_image := Image.new()
@@ -361,7 +366,7 @@ func _ready() -> void:
 			if tripa_error == OK and not tripa_image.is_empty():
 				tripa_seca_texture = ImageTexture.create_from_image(tripa_image)
 	if tripa_seca_texture == null:
-		push_error("TRIPA_SECA_ASSET_INVALIDO: res://assets/enemies/tripa_seca_idle.png")
+		push_error("TRIPA_SECA_ASSET_INVALIDO: falha no ResourceLoader e no decoder PNG")
 	_setup_sfx()
 	# A tela inicial deixa o jogador escolher continuar ou iniciar a aventura.
 	title_has_save = FileAccess.file_exists(SAVE_PATH)
