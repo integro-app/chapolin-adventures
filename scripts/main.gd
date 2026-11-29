@@ -2752,9 +2752,36 @@ func _draw_story_scene() -> void:
 	var continue_label := "CONTINUAR" if story_step + 1 >= story_pages.size() else "PROXIMO"
 	draw_string(ThemeDB.fallback_font, Vector2(424.0, 309.0), continue_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
 
+func _hero_action_state() -> String:
+	if game_over:
+		return "death"
+	if hurt_grace > 0.0 and not grounded:
+		return "hurt"
+	if hammer_swing_time > 0.0:
+		if combo_step == 3 and hammer_unlocked:
+			return "hammer"
+		return "attack_%d" % clampi(maxi(1, combo_step), 1, 3)
+	if is_crouching:
+		return "crouch"
+	if swinging or current_animation == "rope":
+		return "rope"
+	if ledge_climbing:
+		return "ledge_climb"
+	if ledge_hanging:
+		return "ledge"
+	if not grounded or current_animation == "jump" or current_animation == "land":
+		return "jump"
+	if running:
+		return "run"
+	if absf(move_axis) > 0.05:
+		return "walk"
+	return "idle"
+
 func _draw_chapolin() -> void:
+	var hero_state: String = _hero_action_state()
 	var sprite: Texture2D = idle_texture
-	var drawing_combat: bool = hammer_swing_time > 0.0 and combat_texture != null and grounded and not climbing and not swinging and not ledge_hanging and not ledge_climbing
+	var drawing_combat: bool = hero_state.begins_with("attack_") or hero_state == "hammer"
+	drawing_combat = drawing_combat and combat_texture != null and grounded and not climbing and not swinging and not ledge_hanging and not ledge_climbing
 	if drawing_combat:
 		sprite = combat_texture
 	elif current_animation == "walk" and walk_texture != null:
@@ -2772,13 +2799,11 @@ func _draw_chapolin() -> void:
 
 	var frame: int = 0
 	if drawing_combat:
-		# Cada golpe usa dois quadros: preparacao e impacto.
+		# O estado da acao define exatamente qual par de quadros usar.
 		var attack_progress: float = 1.0 - hammer_swing_time / HAMMER_SWING_DURATION
-		var pair_start: int = clampi((maxi(1, combo_step) - 1) * 2, 0, 6)
-		frame = pair_start + (1 if attack_progress >= 0.48 else 0)
-		# Quadros 6-7 ficam reservados ao finalizador de marreta.
-		if combo_step == 3 and hammer_unlocked:
-			frame = 6 + (1 if attack_progress >= 0.48 else 0)
+		var spec: Dictionary = AnimCatalog.chapolin_spec(hero_state)
+		var first_frame: int = int(spec.get("first", 0))
+		frame = first_frame + (1 if attack_progress >= 0.48 else 0)
 	elif current_animation == "jump" and jump_texture != null:
 		if air_time < 0.07:
 			frame = 1
