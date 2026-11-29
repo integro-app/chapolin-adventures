@@ -3,6 +3,7 @@ extends Node2D
 # Cenário de testes horizontal. Toda a arte oficial do Chapolin segue intacta.
 const Stage = preload("res://scripts/stage_test.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
+const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const SPEED := 190.0
 const RUN_SPEED := 290.0
 const RUN_DELAY := 0.48
@@ -270,6 +271,7 @@ var run_texture: Texture2D
 var jump_texture: Texture2D
 var combat_texture: Texture2D
 var tripa_seca_texture: Texture2D
+var missing_animation_assets: Array[String] = []
 
 func _ready() -> void:
 	# A revisao mostrada no menu identifica QUAL copia foi aberta no Godot.
@@ -363,13 +365,16 @@ func _ready() -> void:
 		combat_texture = load("res://assets/chapolin/combat.webp")
 	# Tripa Seca oficial aprovado: WebP lossless, igual aos assets de HUD que
 	# ja sao carregados corretamente no Godot Android.
-	var tripa_webp_path := "res://assets/enemies/tripa_seca_idle.webp"
+	var tripa_webp_path := "res://assets/enemies/tripa_seca/idle.webp"
 	if ResourceLoader.exists(tripa_webp_path):
 		var tripa_resource = load(tripa_webp_path)
 		if tripa_resource is Texture2D:
 			tripa_seca_texture = tripa_resource
 	if tripa_seca_texture == null:
 		push_error("TRIPA_SECA_ASSET_INVALIDO: falha ao carregar WebP oficial")
+	missing_animation_assets = AnimCatalog.missing_required_assets()
+	for missing_asset in missing_animation_assets:
+		push_warning("ANIMACAO_PENDENTE: %s" % missing_asset)
 	_setup_sfx()
 	# A tela inicial deixa o jogador escolher continuar ou iniciar a aventura.
 	title_has_save = FileAccess.file_exists(SAVE_PATH)
