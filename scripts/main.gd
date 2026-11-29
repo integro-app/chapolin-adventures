@@ -12,6 +12,11 @@ const RUN_DELAY := 0.48
 const RUN_FPS := 11.8
 const JUMP_SPEED := -350.0
 const GRAVITY := 900.0
+const GROUND_ACCEL := 1500.0
+const GROUND_DECEL := 1850.0
+const AIR_ACCEL := 720.0
+const JUMP_CUT_FACTOR := 0.46
+const JUMP_CUT_MIN_SPEED := 135.0
 const IDLE_FPS := 4.35
 const WALK_FPS := 8.3
 const SCREEN_WIDTH := 640.0
@@ -116,6 +121,7 @@ const SOUND_TOGGLE_RECT := Rect2(420.0, 65.0, 113.0, 36.0)
 
 var hero_pos := Vector2(120.0, 300.0)
 var vertical_speed := 0.0
+var horizontal_velocity := 0.0
 var grounded := true
 var move_axis := 0.0
 var run_hold_time := 0.0
@@ -151,6 +157,8 @@ var run_touch_id := -1
 var joystick_origin := Vector2.ZERO
 var joystick_offset := Vector2.ZERO
 var jump_requested := false
+var jump_cut_requested := false
+var jump_touch_id := -1
 var facing := 1
 var animation_time := 0.0
 var current_animation := "idle"
@@ -226,6 +234,8 @@ var combo_last_hit := false
 var combat_attack_step := 0
 var combat_hit_pending := false
 var combat_input_lock := 0.0
+var combat_input_buffer := 0.0
+var hitstop_time := 0.0
 var hammer_tool_swinging := false
 var horn_cooldown := 0.0
 var horn_effect_time := 0.0
@@ -426,6 +436,10 @@ func _physics_process(delta: float) -> void:
 	if pause_menu_open:
 		queue_redraw()
 		return
+	if hitstop_time > 0.0:
+		hitstop_time = maxf(0.0, hitstop_time - delta)
+		queue_redraw()
+		return
 	feedback.tick(delta)
 	scene_ambience_clock += delta
 	stage_banner_timer = maxf(0.0, stage_banner_timer - delta)
@@ -447,6 +461,10 @@ func _physics_process(delta: float) -> void:
 	if previous_swing_time > 0.0 and hammer_swing_time <= 0.0:
 		hammer_tool_swinging = false
 	combat_input_lock = maxf(0.0, combat_input_lock - delta)
+	combat_input_buffer = maxf(0.0, combat_input_buffer - delta)
+	if combat_input_buffer > 0.0 and combat_input_lock <= 0.0:
+		combat_input_buffer = 0.0
+		_perform_combo_attack()
 	if combat_hit_pending and previous_swing_time > COMBAT_HIT_TIME and hammer_swing_time <= COMBAT_HIT_TIME:
 		_resolve_combo_hit()
 	combo_timer = maxf(0.0, combo_timer - delta)
@@ -503,11 +521,18 @@ func _physics_process(delta: float) -> void:
 	run_direction = direction
 	running = direction != 0 and grounded and not is_crouching and (run_hold_time >= RUN_DELAY or run_touch_id != -1) and run_texture != null
 	var move_speed := NANO_SPEED if _nano_active() else (CROUCH_SPEED if is_crouching else (RUN_SPEED if running else SPEED))
-	var travel := axis * move_speed * delta
+	var target_velocity_x: float = axis * move_speed
+	if grounded:
+		var ground_rate: float = GROUND_ACCEL if absf(axis) > 0.1 else GROUND_DECEL
+		horizontal_velocity = move_toward(horizontal_velocity, target_velocity_x, ground_rate * delta)
+	else:
+		horizontal_velocity = move_toward(horizontal_velocity, target_velocity_x, AIR_ACCEL * delta)
+	var travel := horizontal_velocity * delta
 	if not grounded and absf(rope_release_vx) > 0.1:
 		# Preserva a velocidade do pendulo depois do salto; o joystick so faz
 		# uma correcao leve na trajetoria, em vez de apagar o impulso.
-		travel = (rope_release_vx + axis * ROPE_AIR_STEERING) * delta
+		horizontal_velocity = rope_release_vx + axis * ROPE_AIR_STEERING
+		travel = horizontal_velocity * delta
 		rope_release_vx = move_toward(rope_release_vx, 0.0, ROPE_AIR_MOMENTUM_DRAG * delta)
 	elif grounded:
 		rope_release_vx = 0.0
@@ -541,6 +566,13 @@ func _physics_process(delta: float) -> void:
 		# uma pequena janela de coyote-time para o toque ainda parecer justo.
 		grounded = false
 		vertical_speed = 0.0
+
+	if Input.is_action_just_released("ui_accept"):
+		jump_cut_requested = true
+	if jump_cut_requested:
+		jump_cut_requested = false
+		if not grounded and vertical_speed < -JUMP_CUT_MIN_SPEED:
+			vertical_speed *= JUMP_CUT_FACTOR
 
 	if not grounded:
 		var last_y := hero_pos.y
@@ -1326,6 +1358,20 @@ func _check_threat_collisions(previous_foot_y: float) -> bool:
 func _take_damage(source_x: float) -> void:
 	if hurt_grace > 0.0 or game_over or stage_complete:
 		return
+	# Regra oficial: a Marreta Bionica absorve um dano e e perdida.
+	if hammer_unlocked:
+		hammer_unlocked = false
+		hammer_tool_swinging = false
+		hammer_swing_time = 0.0
+		hurt_grace = DAMAGE_GRACE
+		hitstop_time = maxf(hitstop_time, HITSTOP_HEAVY)
+		damage_knockback_vx = -DAMAGE_KNOCKBACK * 0.55 if hero_pos.x < source_x else DAMAGE_KNOCKBACK * 0.55
+		feedback.burst(hero_pos + Vector2(0.0, -48.0), "hurt", "MARRETA PROTEGEU!")
+		_play_sfx("hammer")
+		_add_camera_shake(4.0, 0.18)
+		_mark_save_dirty()
+		queue_redraw()
+		return
 	health -= 1
 	combo_step = 0
 	combo_timer = 0.0
@@ -1333,9 +1379,12 @@ func _take_damage(source_x: float) -> void:
 	combat_attack_step = 0
 	combat_hit_pending = false
 	combat_input_lock = 0.0
+	combat_input_buffer = 0.0
+	hitstop_time = 0.0
 	hammer_tool_swinging = false
 	_mark_save_dirty()
 	feedback.burst(hero_pos + Vector2(0.0, -48.0), "hurt", "-1 CORACAO")
+	hitstop_time = maxf(hitstop_time, HITSTOP_HEAVY)
 	_add_camera_shake(5.2, 0.24)
 	_play_sfx("hurt")
 	if health <= 0:
@@ -1459,10 +1508,12 @@ func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float
 		var profile: Dictionary = CombatProfiles.enemy(kind)
 		enemy_death_timer[index] = float(profile.get("death_duration", ENEMY_DEATH_DURATION))
 		feedback.burst(enemy_pos + Vector2(0.0, -48.0), "enemy", "DERROTADO!")
+			hitstop_time = maxf(hitstop_time, HITSTOP_HEAVY)
 		_add_camera_shake(5.2 if _is_demo_villain(index) else 3.2, 0.22)
 		_play_sfx("enemy")
 		_mark_save_dirty()
 		return true
+	hitstop_time = maxf(hitstop_time, HITSTOP_LIGHT if damage <= 1 else HITSTOP_HEAVY)
 	_add_camera_shake(2.6 if damage <= 1 else 4.0, 0.12)
 	_play_sfx("enemy")
 	return false
@@ -1507,6 +1558,7 @@ func _perform_combo_attack() -> void:
 	if stage_complete or game_over or swinging or climbing or ledge_hanging or ledge_climbing:
 		return
 	if combat_input_lock > 0.0:
+		combat_input_buffer = COMBAT_INPUT_BUFFER
 		return
 	# Cada toque dentro da janela avanca 1 -> 2 -> 3. A arte de combate usa
 	# dois quadros por golpe e o dano e resolvido apenas no quadro de impacto.
@@ -1929,6 +1981,7 @@ func _respawn() -> void:
 	hurt_grace = DAMAGE_GRACE
 	damage_knockback_vx = 0.0
 	vertical_speed = 0.0
+	horizontal_velocity = 0.0
 	grounded = true
 	move_axis = 0.0
 	running = false
@@ -1956,6 +2009,8 @@ func _respawn() -> void:
 	run_hold_time = 0.0
 	run_direction = 0
 	jump_requested = false
+	jump_cut_requested = false
+	jump_touch_id = -1
 	air_time = 0.0
 	landing_timer = 0.0
 	coyote_timer = 0.0
@@ -3382,6 +3437,7 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 				queue_redraw()
 			return
 		if HUD_V3_JUMP_RECT.has_point(pos):
+			jump_touch_id = pointer_id
 			jump_requested = true
 			return
 		if HUD_V3_USE_RECT.has_point(pos):
@@ -3429,6 +3485,7 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 		_use_nano()
 	elif pos.x >= 535.0 and pos.x <= 640.0 and pos.y >= 300.0 and pos.y <= 360.0:
 		# Keep PULO independent from the joystick finger.
+		jump_touch_id = pointer_id
 		jump_requested = true
 
 func _pointer_moved(pos: Vector2, pointer_id: int) -> void:
@@ -3439,6 +3496,9 @@ func _pointer_moved(pos: Vector2, pointer_id: int) -> void:
 	queue_redraw()
 
 func _pointer_released(pointer_id: int) -> void:
+	if pointer_id == jump_touch_id:
+		jump_touch_id = -1
+		jump_cut_requested = true
 	if pointer_id == run_touch_id:
 		run_touch_id = -1
 		queue_redraw()
