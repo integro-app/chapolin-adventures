@@ -444,9 +444,9 @@ func _ready() -> void:
 				var tex = load(path)
 				if tex is Texture2D:
 					enemy_animation_textures["%s:%s" % [String(kind), String(state)]] = tex
-	missing_animation_assets = AnimCatalog.missing_required_assets()
-	for missing_asset in missing_animation_assets:
-		push_warning("ANIMACAO_PENDENTE: %s" % missing_asset)
+	missing_animation_assets = AnimCatalog.missing_planned_assets()
+	if not missing_animation_assets.is_empty():
+		print("Chapolin Adventures: %d animacoes planejadas ainda aguardam arte definitiva." % missing_animation_assets.size())
 	var regression_errors: Array[String] = RegressionGuard.validate(Stage, enemy_types)
 	for regression_error in regression_errors:
 		push_error("REGRESSION_GUARD: %s" % regression_error)
