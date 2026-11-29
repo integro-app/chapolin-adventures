@@ -44,6 +44,11 @@ const ENEMIES := {
 		"attack_windup": 0.48,
 		"attack_cooldown": 1.25,
 		"attack_damage": 1,
+		"preferred_range": 46.0,
+		"retreat_range": 28.0,
+		"retreat_speed": 52.0,
+		"post_attack_recovery": 0.42,
+		"horn_resistance": 0.72,
 		"body_half_width": 15.0,
 		"height_scale": 1.77 / 1.55,
 		"death_duration": 0.82
@@ -57,6 +62,11 @@ const ENEMIES := {
 		"attack_windup": 0.30,
 		"attack_cooldown": 1.10,
 		"attack_damage": 1,
+		"preferred_range": 24.0,
+		"retreat_range": 0.0,
+		"retreat_speed": 40.0,
+		"post_attack_recovery": 0.24,
+		"horn_resistance": 1.0,
 		"body_half_width": 13.0,
 		"height_scale": 1.0,
 		"death_duration": 0.55
