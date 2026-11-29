@@ -26,6 +26,7 @@ func _init() -> void:
 	_check_landing_animation()
 	_check_fall_animation()
 	_check_run_start_animation()
+	_check_run_stop_animation()
 	_check_feedback_limits()
 
 	if failures.is_empty():
@@ -226,3 +227,25 @@ func _check_run_start_animation() -> void:
 	for i in range(4):
 		_expect(AnimCatalog.frame_at(spec, (float(i) + 0.5) * 0.05, 0.20) == i, "ordem do inicio de corrida invalida")
 	_expect(AnimCatalog.frame_at(spec, 1.0, 0.20) == 3, "inicio de corrida deve manter ultimo quadro")
+
+func _check_run_stop_animation() -> void:
+	var spec: Dictionary = AnimCatalog.chapolin_spec("run_stop")
+	_expect(int(spec["frames"]) == 6 and int(spec["atlas_frames"]) == 6, "frenagem deve ter seis quadros")
+	_expect(not bool(spec["loop"]), "frenagem nao pode repetir em loop")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas aprovado de frenagem ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de frenagem invalido")
+		if tex != null:
+			_expect(tex.get_width() == 528 and tex.get_height() == 104, "celulas de frenagem devem ter 88x104")
+	for i in range(6):
+		_expect(AnimCatalog.frame_at(spec, (float(i) + 0.5) * 0.04, 0.24) == i, "ordem dos quadros de frenagem invalida")
+	_expect(AnimCatalog.frame_at(spec, 1.0, 0.24) == 5, "frenagem deve terminar no ultimo quadro")
+	_expect(AnimCatalog.should_start_run_stop(true, false, true, 0, false, false), "soltar direcional apos corrida deve frear")
+	_expect(not AnimCatalog.should_start_run_stop(false, false, true, 0, false, false), "parado nao deve reiniciar frenagem")
+	_expect(not AnimCatalog.should_start_run_stop(true, true, true, 1, false, false), "corrida ativa nao deve frear")
+	_expect(not AnimCatalog.should_start_run_stop(true, false, true, -1, false, false), "inversao deve responder imediatamente")
+	_expect(not AnimCatalog.should_start_run_stop(true, false, false, 0, false, false), "salto nao deve frear")
+	_expect(not AnimCatalog.should_start_run_stop(true, false, true, 0, true, false), "agachamento nao deve frear")
+	_expect(not AnimCatalog.should_start_run_stop(true, false, true, 0, false, true), "nanicolina nao deve frear")

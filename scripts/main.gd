@@ -108,7 +108,7 @@ const BREAK_EFFECT_SECONDS := 0.42
 const PUSH_ANIMATION_HOLD := 0.16
 const HURT_ANIMATION_HOLD := 0.28
 const RUN_START_HOLD := 0.20
-const RUN_STOP_HOLD := 0.14
+const RUN_STOP_HOLD := 0.24
 const STORY_SKIP_RECT := Rect2(63.0, 278.0, 157.0, 48.0)
 const STORY_NEXT_RECT := Rect2(403.0, 278.0, 169.0, 48.0)
 const TITLE_PLAY_RECT := Rect2(60.0, 245.0, 211.0, 54.0)
@@ -597,7 +597,7 @@ func _physics_process(delta: float) -> void:
 	is_crouching = grounded and not _nano_active() and (wants_crouch or _under_low_beam(hero_pos.x, hero_pos.y))
 	if direction == 0 or direction != run_direction or not grounded or is_crouching:
 		run_hold_time = 0.0
-		if direction != run_direction or not grounded or is_crouching:
+		if (direction != 0 and direction != run_direction) or not grounded or is_crouching:
 			was_running_last_frame = false
 			run_start_timer = 0.0
 	else:
@@ -607,9 +607,11 @@ func _physics_process(delta: float) -> void:
 	if running and not was_running_last_frame:
 		run_start_timer = RUN_START_HOLD
 		run_stop_timer = 0.0
-	elif not running and was_running_last_frame and grounded:
+	elif AnimCatalog.should_start_run_stop(was_running_last_frame, running, grounded, direction, is_crouching, _nano_active()):
 		run_stop_timer = RUN_STOP_HOLD
 		run_start_timer = 0.0
+	if direction != 0 or not grounded or is_crouching or _nano_active():
+		run_stop_timer = 0.0
 	was_running_last_frame = running
 	var move_speed := NANO_SPEED if _nano_active() else (CROUCH_SPEED if is_crouching else (RUN_SPEED if running else SPEED))
 	var target_velocity_x: float = axis * move_speed
@@ -743,7 +745,7 @@ func _physics_process(delta: float) -> void:
 		desired = "land"
 	elif run_start_timer > 0.0 and running:
 		desired = "run_start"
-	elif run_stop_timer > 0.0 and not running:
+	elif run_stop_timer > 0.0 and not running and direction == 0:
 		desired = "run_stop"
 	elif running:
 		desired = "run"
@@ -3365,6 +3367,8 @@ func _draw_chapolin() -> void:
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
 			elif state_key == "run_start":
 				local_frame = AnimCatalog.frame_at(spec, RUN_START_HOLD - run_start_timer, RUN_START_HOLD) - first_frame
+			elif state_key == "run_stop":
+				local_frame = AnimCatalog.frame_at(spec, RUN_STOP_HOLD - run_stop_timer, RUN_STOP_HOLD) - first_frame
 			elif state_key == "fall":
 				local_frame = AnimCatalog.fall_frame(animation_time)
 			elif state_key == "land_approach":
@@ -3385,7 +3389,6 @@ func _draw_chapolin() -> void:
 			else:
 				var duration := 0.0
 				match state_key:
-					"run_stop": duration = RUN_STOP_HOLD
 					"hurt": duration = HURT_ANIMATION_HOLD
 					"air_attack": duration = HAMMER_SWING_DURATION
 					"ledge_climb": duration = LEDGE_CLIMB_SECONDS
@@ -3463,7 +3466,7 @@ func _draw_chapolin() -> void:
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
-	if (state_key == "run" or state_key == "run_stop" or (state_key == "run_start" and not hero_animation_textures.has("run_start"))) and not using_combat:
+	if (state_key == "run" or (state_key == "run_stop" and not hero_animation_textures.has("run_stop")) or (state_key == "run_start" and not hero_animation_textures.has("run_start"))) and not using_combat:
 		dest.position.y += 4.0
 	draw_texture_rect_region(sprite, dest, region, Color.WHITE, false, true)
 

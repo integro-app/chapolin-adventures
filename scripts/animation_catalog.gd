@@ -12,7 +12,7 @@ const CHAPOLIN := {
 	"land_approach": {"path": "res://assets/chapolin/land.webp", "first": 0, "frames": 2, "atlas_frames": 8, "fps": 20.0, "loop": false},
 	"land": {"path": "res://assets/chapolin/land.webp", "first": 2, "frames": 6, "atlas_frames": 8, "fps": 25.0, "loop": false},
 	"run_start": {"path": "res://assets/chapolin/run_start.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 20.0, "loop": false},
-	"run_stop": {"path": "res://assets/chapolin/run_stop.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
+	"run_stop": {"path": "res://assets/chapolin/run_stop.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 25.0, "loop": false},
 	"attack_1": {"path": "res://assets/chapolin/combat.webp", "first": 0, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
 	"attack_2": {"path": "res://assets/chapolin/combat.webp", "first": 2, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
 	"attack_3": {"path": "res://assets/chapolin/combat.webp", "first": 4, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
@@ -142,3 +142,8 @@ static func fall_frame(elapsed: float) -> int:
 	if time < 0.16:
 		return 1
 	return 2 + int(floor((time - 0.16) / 0.12)) % 2
+
+# Frear ao soltar o direcional depois da corrida; nao ao inverter,
+# saltar ou agachar. A animacao nunca bloqueia os comandos.
+static func should_start_run_stop(was_running: bool, is_running: bool, on_ground: bool, direction: int, crouching: bool, miniaturized: bool) -> bool:
+	return was_running and not is_running and on_ground and direction == 0 and not crouching and not miniaturized
