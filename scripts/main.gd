@@ -276,6 +276,7 @@ var run_texture: Texture2D
 var jump_texture: Texture2D
 var combat_texture: Texture2D
 var tripa_seca_texture: Texture2D
+var enemy_animation_textures: Dictionary = {}
 var missing_animation_assets: Array[String] = []
 
 func _ready() -> void:
@@ -377,6 +378,15 @@ func _ready() -> void:
 			tripa_seca_texture = tripa_resource
 	if tripa_seca_texture == null:
 		push_error("TRIPA_SECA_ASSET_INVALIDO: falha ao carregar WebP oficial")
+	enemy_animation_textures.clear()
+	for kind in AnimCatalog.enemy_kinds():
+		for state in AnimCatalog.enemy_states(String(kind)):
+			var spec: Dictionary = AnimCatalog.enemy_spec(String(kind), String(state))
+			var path: String = String(spec.get("path", ""))
+			if not path.is_empty() and ResourceLoader.exists(path):
+				var tex = load(path)
+				if tex is Texture2D:
+					enemy_animation_textures["%s:%s" % [String(kind), String(state)]] = tex
 	missing_animation_assets = AnimCatalog.missing_required_assets()
 	for missing_asset in missing_animation_assets:
 		push_warning("ANIMACAO_PENDENTE: %s" % missing_asset)
@@ -2377,6 +2387,41 @@ func draw_ellipse_shadow(center: Vector2, radius_x: float, radius_y: float, colo
 		points.append(center + Vector2(cos(angle) * radius_x, sin(angle) * radius_y))
 	draw_colored_polygon(points, color)
 
+func _enemy_texture(kind: String, state: String) -> Texture2D:
+	var key := "%s:%s" % [kind, state]
+	if enemy_animation_textures.has(key):
+		return enemy_animation_textures[key] as Texture2D
+	return null
+
+func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, state: String, hit_flash: float = 0.0) -> bool:
+	var tex: Texture2D = _enemy_texture(kind, state)
+	if tex == null:
+		return false
+	var spec: Dictionary = AnimCatalog.enemy_spec(kind, state)
+	var frames: int = maxi(1, int(spec.get("frames", 1)))
+	var fps: float = float(spec.get("fps", 6.0))
+	var loop: bool = bool(spec.get("loop", true))
+	var state_time: float = 0.0
+	if kind == "tripa_seca":
+		# O renderer recebe o tempo real do estado pelo indice quando chamado.
+		state_time = scene_ambience_clock
+	var frame: int = int(floor(state_time * fps))
+	if loop:
+		frame = frame % frames
+	else:
+		frame = mini(frames - 1, frame)
+	var frame_size := Vector2(float(tex.get_width()) / float(frames), float(tex.get_height()))
+	var region := Rect2(float(frame) * frame_size.x, 0.0, frame_size.x, frame_size.y)
+	var drawn_height: float = DEMO_VILLAIN_HEIGHT if kind == "tripa_seca" else ENEMY_HEIGHT
+	var drawn_width: float = frame_size.x * drawn_height / maxf(1.0, frame_size.y)
+	var dest := Rect2(pos.x - drawn_width * 0.5, pos.y - drawn_height, drawn_width, drawn_height)
+	if direction < 0.0:
+		region.position.x += region.size.x
+		region.size.x = -region.size.x
+	var modulate := Color(1.0, 0.58, 0.58, 1.0) if hit_flash > 0.0 else Color.WHITE
+	draw_texture_rect_region(tex, dest, region, modulate, false)
+	return true
+
 func _draw_tripa_seca_enemy(pos: Vector2, direction: float, stunned: bool, hit_flash: float = 0.0) -> void:
 	# Usa diretamente a arte oficial aprovada, sem redesenhar rosto/corpo.
 	# A sombra ancora o personagem no piso e o sprite acompanha a direcao real.
@@ -2520,8 +2565,14 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 		draw_circle(pos + Vector2(0.0, alert_y), 9.0 * pulse, Color(0.55, 0.12, 0.12, 0.78))
 		draw_string(ThemeDB.fallback_font, pos + Vector2(-3.0, alert_y + 4.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fff2d7"))
 	if _is_demo_villain(enemy_index):
-		if tripa_seca_texture != null:
-			_draw_tripa_seca_enemy(pos, direction, stunned, enemy_hit_flash[enemy_index] if enemy_index >= 0 and enemy_index < enemy_hit_flash.size() else 0.0)
+		var tripa_state: String = _enemy_state(enemy_index)
+		var hit_flash: float = enemy_hit_flash[enemy_index] if enemy_index >= 0 and enemy_index < enemy_hit_flash.size() else 0.0
+		var drew_state: bool = _draw_enemy_state_sprite(pos, direction, "tripa_seca", tripa_state, hit_flash)
+		if not drew_state and tripa_state == "idle" and tripa_seca_texture != null:
+			_draw_tripa_seca_enemy(pos, direction, stunned, hit_flash)
+		elif not drew_state and tripa_state != "idle":
+			# Estado logico existe, mas a arte especifica ainda nao foi produzida.
+			draw_string(ThemeDB.fallback_font, pos + Vector2(-42.0, -118.0), "ANIM %s PENDENTE" % tripa_state.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#ffd680"))
 			if enemy_index >= 0 and enemy_index < enemy_health.size():
 				var hp_ratio: float = float(enemy_health[enemy_index]) / maxf(1.0, float(enemy_max_health[enemy_index]))
 				var bar_pos := pos + Vector2(-31.0, -151.0)
