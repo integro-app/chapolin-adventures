@@ -2393,7 +2393,7 @@ func _enemy_texture(kind: String, state: String) -> Texture2D:
 		return enemy_animation_textures[key] as Texture2D
 	return null
 
-func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, state: String, hit_flash: float = 0.0) -> bool:
+func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, state: String, enemy_index: int, hit_flash: float = 0.0) -> bool:
 	var tex: Texture2D = _enemy_texture(kind, state)
 	if tex == null:
 		return false
@@ -2401,10 +2401,7 @@ func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, stat
 	var frames: int = maxi(1, int(spec.get("frames", 1)))
 	var fps: float = float(spec.get("fps", 6.0))
 	var loop: bool = bool(spec.get("loop", true))
-	var state_time: float = 0.0
-	if kind == "tripa_seca":
-		# O renderer recebe o tempo real do estado pelo indice quando chamado.
-		state_time = scene_ambience_clock
+	var state_time: float = enemy_state_time[enemy_index] if enemy_index >= 0 and enemy_index < enemy_state_time.size() else 0.0
 	var frame: int = int(floor(state_time * fps))
 	if loop:
 		frame = frame % frames
@@ -2567,7 +2564,7 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 	if _is_demo_villain(enemy_index):
 		var tripa_state: String = _enemy_state(enemy_index)
 		var hit_flash: float = enemy_hit_flash[enemy_index] if enemy_index >= 0 and enemy_index < enemy_hit_flash.size() else 0.0
-		var drew_state: bool = _draw_enemy_state_sprite(pos, direction, "tripa_seca", tripa_state, hit_flash)
+		var drew_state: bool = _draw_enemy_state_sprite(pos, direction, "tripa_seca", tripa_state, enemy_index, hit_flash)
 		if not drew_state and tripa_state == "idle" and tripa_seca_texture != null:
 			_draw_tripa_seca_enemy(pos, direction, stunned, hit_flash)
 		elif not drew_state and tripa_state != "idle":
