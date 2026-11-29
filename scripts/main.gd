@@ -226,6 +226,7 @@ var combo_last_hit := false
 var combat_attack_step := 0
 var combat_hit_pending := false
 var combat_input_lock := 0.0
+var hammer_tool_swinging := false
 var horn_cooldown := 0.0
 var horn_effect_time := 0.0
 var horn_blast_origin := Vector2.ZERO
@@ -443,6 +444,8 @@ func _physics_process(delta: float) -> void:
 	hammer_cooldown = maxf(0.0, hammer_cooldown - delta)
 	var previous_swing_time: float = hammer_swing_time
 	hammer_swing_time = maxf(0.0, hammer_swing_time - delta)
+	if previous_swing_time > 0.0 and hammer_swing_time <= 0.0:
+		hammer_tool_swinging = false
 	combat_input_lock = maxf(0.0, combat_input_lock - delta)
 	if combat_hit_pending and previous_swing_time > COMBAT_HIT_TIME and hammer_swing_time <= COMBAT_HIT_TIME:
 		_resolve_combo_hit()
@@ -1324,6 +1327,7 @@ func _take_damage(source_x: float) -> void:
 	combat_attack_step = 0
 	combat_hit_pending = false
 	combat_input_lock = 0.0
+	hammer_tool_swinging = false
 	_mark_save_dirty()
 	feedback.burst(hero_pos + Vector2(0.0, -48.0), "hurt", "-1 CORACAO")
 	_add_camera_shake(5.2, 0.24)
@@ -1477,8 +1481,9 @@ func _resolve_combo_hit() -> void:
 
 	if not combo_last_hit:
 		feedback.burst(hero_pos + Vector2(float(facing) * 34.0, -38.0), "jump", "!")
+	else:
+		_play_sfx("enemy")
 	_add_camera_shake(1.0 if attack_step < 3 else 2.0, 0.10)
-	_play_sfx("enemy")
 	if attack_step == 3:
 		combo_timer = 0.0
 	queue_redraw()
@@ -1495,6 +1500,7 @@ func _perform_combo_attack() -> void:
 	combo_timer = COMBO_WINDOW
 	combo_display_timer = COMBO_WINDOW
 	combo_last_hit = false
+	hammer_tool_swinging = false
 	combat_hit_pending = true
 	combat_input_lock = COMBAT_INPUT_LOCK
 	hammer_swing_time = HAMMER_SWING_DURATION
@@ -1505,6 +1511,7 @@ func _use_hammer() -> void:
 		return
 	hammer_cooldown = HAMMER_COOLDOWN
 	hammer_swing_time = HAMMER_SWING_DURATION
+	hammer_tool_swinging = true
 	combat_attack_step = 3
 	combat_hit_pending = false
 	_play_sfx("hammer")
@@ -1855,6 +1862,7 @@ func _restart_stage() -> void:
 	combat_attack_step = 0
 	combat_hit_pending = false
 	combat_input_lock = 0.0
+	hammer_tool_swinging = false
 	horn_cooldown = 0.0
 	horn_effect_time = 0.0
 	for i in range(pickup_collected.size()):
@@ -2004,7 +2012,7 @@ func _draw() -> void:
 		_draw_rolling_obstacle(_obstacle_position(moving_obstacles[i], i))
 	if hurt_grace > 0.0:
 		_draw_respawn_shield()
-	if hammer_swing_time > 0.0 and combat_texture == null:
+	if hammer_tool_swinging and hammer_swing_time > 0.0 and combat_texture == null:
 		_draw_hammer_swing()
 	if ledge_hanging:
 		_draw_ledge_grip()
@@ -2785,7 +2793,7 @@ func _draw_chapolin() -> void:
 	if using_combat:
 		sprite = combat_texture
 		var attack_progress: float = 1.0 - hammer_swing_time / HAMMER_SWING_DURATION
-		var pair_start: int = 6 if (hammer_unlocked and combat_attack_step == 3 and not combat_hit_pending) else clampi((maxi(1, combat_attack_step) - 1) * 2, 0, 4)
+		var pair_start: int = 6 if hammer_tool_swinging else clampi((maxi(1, combat_attack_step) - 1) * 2, 0, 4)
 		frame = pair_start + (1 if attack_progress >= 0.48 else 0)
 	elif current_animation == "walk" and walk_texture != null:
 		sprite = walk_texture
