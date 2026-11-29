@@ -2788,21 +2788,24 @@ func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, stat
 	return true
 
 func _draw_tripa_seca_enemy(pos: Vector2, direction: float, stunned: bool, hit_flash: float = 0.0) -> void:
-	# Usa diretamente a arte oficial aprovada, sem redesenhar rosto/corpo.
-	# A sombra ancora o personagem no piso e o sprite acompanha a direcao real.
-	var size := Vector2(float(tripa_seca_texture.get_width()), float(tripa_seca_texture.get_height()))
-	draw_ellipse_shadow(pos, 19.0, 4.5, Color(0.02, 0.02, 0.04, 0.34))
+	# A resolucao do arquivo nunca define o tamanho do ator na fase.
+	# Escala oficial: Chapolin 1,55 m / Ramon Valdes 1,77 m, medidos sem chapeu.
+	var source_size := Vector2(float(tripa_seca_texture.get_width()), float(tripa_seca_texture.get_height()))
+	var drawn_height: float = DEMO_VILLAIN_HEIGHT
+	var drawn_width: float = source_size.x * drawn_height / maxf(1.0, source_size.y)
+	draw_ellipse_shadow(pos, maxf(15.0, drawn_width * 0.30), 4.5, Color(0.02, 0.02, 0.04, 0.34))
 	var flip_x: bool = direction < 0.0
-	var dest := Rect2(pos.x - size.x * 0.5, pos.y - size.y, size.x, size.y)
-	var source := Rect2(0.0, 0.0, size.x, size.y)
+	var dest := Rect2(pos.x - drawn_width * 0.5, pos.y - drawn_height, drawn_width, drawn_height)
+	var source := Rect2(0.0, 0.0, source_size.x, source_size.y)
 	if flip_x:
-		source.position.x = size.x
-		source.size.x = -size.x
+		source.position.x = source_size.x
+		source.size.x = -source_size.x
 	var modulate := Color(1.0, 0.58, 0.58, 1.0) if hit_flash > 0.0 else Color.WHITE
 	draw_texture_rect_region(tripa_seca_texture, dest, source, modulate, false)
 	if stunned:
-		draw_arc(pos + Vector2(0.0, -78.0), 33.0, 0.0, TAU, 28, Color("#86d7e9"), 2.0)
-		draw_string(ThemeDB.fallback_font, pos + Vector2(-10.0, -136.0), "ZZ", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#d1f7ff"))
+		var head_y := -drawn_height * 0.72
+		draw_arc(pos + Vector2(0.0, head_y), 30.0, 0.0, TAU, 28, Color("#86d7e9"), 2.0)
+		draw_string(ThemeDB.fallback_font, pos + Vector2(-10.0, -drawn_height - 14.0), "ZZ", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#d1f7ff"))
 
 func _draw_alma_negra(pos: Vector2, direction: float, stunned: bool) -> void:
 	# Vilao demo proporcional: 1,77 m / 1,55 m = 1,142x o Chapolin.
