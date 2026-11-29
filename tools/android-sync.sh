@@ -86,6 +86,38 @@ if [[ "$COMBAT_RIFF" != "RIFF" || "$COMBAT_WEBP" != "WEBP" ]]; then
   exit 1
 fi
 echo "Combo do Chapolin validado: atlas WebP de combate copiado para o Android."
+
+echo
+echo "STATUS DE PRODUCAO DE SPRITES:"
+required_optional=(
+  "assets/chapolin/crouch.webp"
+  "assets/chapolin/push.webp"
+  "assets/chapolin/rope.webp"
+  "assets/chapolin/ledge.webp"
+  "assets/chapolin/ledge_climb.webp"
+  "assets/chapolin/hurt.webp"
+  "assets/chapolin/death.webp"
+  "assets/enemies/tripa_seca/walk.webp"
+  "assets/enemies/tripa_seca/alert.webp"
+  "assets/enemies/tripa_seca/attack.webp"
+  "assets/enemies/tripa_seca/hurt.webp"
+  "assets/enemies/tripa_seca/stun.webp"
+  "assets/enemies/tripa_seca/death.webp"
+)
+missing_count=0
+for rel in "${required_optional[@]}"; do
+  if [[ -s "$DEST_DIR/$rel" ]]; then
+    echo "  OK       $rel"
+  else
+    echo "  PENDENTE $rel"
+    missing_count=$((missing_count + 1))
+  fi
+done
+if [[ "$missing_count" -gt 0 ]]; then
+  echo "ANIMACOES AINDA PENDENTES: $missing_count"
+else
+  echo "TODAS AS ANIMACOES PRINCIPAIS ESTAO PRESENTES."
+fi
 # Impede que a barra v3 gravada com coracoes falsos fique no projeto instalado.
 if [[ -e "$DEST_DIR/assets/hud/v3/hud_bar.webp" ]]; then
   echo "ERRO: arquivo de barra v3 antigo ainda existe no projeto Godot." >&2
