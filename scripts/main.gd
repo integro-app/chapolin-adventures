@@ -1574,6 +1574,8 @@ func _take_damage(source_x: float) -> void:
 		combo_timer = 0.0
 		combo_display_timer = 0.0
 		combat_attack_step = 0
+		combat_attack_state = ""
+		combat_facing = facing
 		combat_hit_pending = false
 		combat_input_lock = 0.0
 		combat_input_buffer = 0.0
@@ -1634,8 +1636,11 @@ func _lose_life() -> void:
 	combo_timer = 0.0
 	combo_display_timer = 0.0
 	combat_attack_step = 0
+	combat_attack_state = ""
+	combat_facing = facing
 	combat_hit_pending = false
 	combat_input_lock = 0.0
+	combat_input_buffer = 0.0
 	hammer_swing_time = 0.0
 	hammer_tool_swinging = false
 	horn_effect_time = 0.0
@@ -2286,8 +2291,12 @@ func _restart_stage() -> void:
 	combo_timer = 0.0
 	combo_display_timer = 0.0
 	combat_attack_step = 0
+	combat_attack_state = ""
+	combat_facing = facing
 	combat_hit_pending = false
 	combat_input_lock = 0.0
+	combat_input_buffer = 0.0
+	hitstop_time = 0.0
 	hammer_tool_swinging = false
 	horn_cooldown = 0.0
 	horn_effect_time = 0.0
@@ -2343,6 +2352,8 @@ func _respawn() -> void:
 	combo_timer = 0.0
 	combo_display_timer = 0.0
 	combat_attack_step = 0
+	combat_attack_state = ""
+	combat_facing = facing
 	combat_hit_pending = false
 	combat_input_lock = 0.0
 	combat_input_buffer = 0.0
