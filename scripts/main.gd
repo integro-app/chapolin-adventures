@@ -63,6 +63,8 @@ const COMBO_HIT_STUN := 0.24
 const COMBO_FINISH_STUN := 0.52
 const COMBO_KNOCKBACK := 22.0
 const COMBO_FINISH_KNOCKBACK := 48.0
+const COMBAT_INPUT_LOCK := 0.12
+const COMBAT_HIT_TIME := HAMMER_SWING_DURATION * 0.48
 const TRIPA_MAX_HEALTH := 5
 const TRIPA_ATTACK_RANGE := 58.0
 const TRIPA_ATTACK_WINDUP := 0.48
@@ -221,6 +223,9 @@ var combo_step := 0
 var combo_timer := 0.0
 var combo_display_timer := 0.0
 var combo_last_hit := false
+var combat_attack_step := 0
+var combat_hit_pending := false
+var combat_input_lock := 0.0
 var horn_cooldown := 0.0
 var horn_effect_time := 0.0
 var horn_blast_origin := Vector2.ZERO
@@ -409,7 +414,11 @@ func _physics_process(delta: float) -> void:
 		break_effects[i] = maxf(0.0, break_effects[i] - delta)
 	_update_nano_timer(delta)
 	hammer_cooldown = maxf(0.0, hammer_cooldown - delta)
+	var previous_swing_time: float = hammer_swing_time
 	hammer_swing_time = maxf(0.0, hammer_swing_time - delta)
+	combat_input_lock = maxf(0.0, combat_input_lock - delta)
+	if combat_hit_pending and previous_swing_time > COMBAT_HIT_TIME and hammer_swing_time <= COMBAT_HIT_TIME:
+		_resolve_combo_hit()
 	combo_timer = maxf(0.0, combo_timer - delta)
 	combo_display_timer = maxf(0.0, combo_display_timer - delta)
 	if combo_timer <= 0.0:
@@ -1251,6 +1260,9 @@ func _take_damage(source_x: float) -> void:
 	combo_step = 0
 	combo_timer = 0.0
 	combo_display_timer = 0.0
+	combat_attack_step = 0
+	combat_hit_pending = false
+	combat_input_lock = 0.0
 	_mark_save_dirty()
 	feedback.burst(hero_pos + Vector2(0.0, -48.0), "hurt", "-1 CORACAO")
 	_add_camera_shake(5.2, 0.24)
@@ -1370,17 +1382,13 @@ func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float
 	_play_sfx("enemy")
 	return false
 
-func _perform_combo_attack() -> void:
-	if stage_complete or game_over or swinging or climbing or ledge_hanging or ledge_climbing:
+func _resolve_combo_hit() -> void:
+	if not combat_hit_pending:
 		return
-	# Cada toque dentro da janela avanca: 1 -> 2 -> 3. O terceiro golpe tem
-	# mais impacto, mas nao torna o Chapolin subitamente um lutador poderoso.
-	combo_step = 1 if combo_timer <= 0.0 else mini(COMBO_MAX, combo_step + 1)
-	combo_timer = COMBO_WINDOW
-	combo_display_timer = COMBO_WINDOW
+	combat_hit_pending = false
 	combo_last_hit = false
-	hammer_swing_time = HAMMER_SWING_DURATION
-	var attack_reach: float = COMBO_REACH + (8.0 if combo_step == 3 else 0.0)
+	var attack_step: int = clampi(combat_attack_step, 1, COMBO_MAX)
+	var attack_reach: float = COMBO_REACH + (8.0 if attack_step == 3 else 0.0)
 	for i in range(enemy_positions.size()):
 		if not enemy_active[i]:
 			continue
@@ -1389,46 +1397,65 @@ func _perform_combo_attack() -> void:
 		if forward < -8.0 or forward > attack_reach or absf(enemy_pos.y - hero_pos.y) > 62.0:
 			continue
 		combo_last_hit = true
-		if combo_step == 1:
+		if attack_step == 1:
 			_enemy_take_hit(i, 1, COMBO_KNOCKBACK * 0.55, COMBO_HIT_STUN, "PÁ!")
-		elif combo_step == 2:
+		elif attack_step == 2:
 			_enemy_take_hit(i, 1, COMBO_KNOCKBACK, COMBO_HIT_STUN + 0.08, "POF!")
 		else:
-			# Com a Marreta desbloqueada, o terceiro golpe vira o finisher clássico.
 			var finisher_damage: int = 2 if hammer_unlocked else 1
 			_enemy_take_hit(i, finisher_damage, COMBO_FINISH_KNOCKBACK, COMBO_FINISH_STUN, "MARRETA!" if hammer_unlocked else "TUM!")
-			combo_timer = 0.0
 		break
+
+	# O terceiro golpe com a Marreta tambem quebra os paineis, no mesmo frame
+	# de impacto visual do spritesheet.
+	if attack_step == 3 and hammer_unlocked:
+		for i in range(fragile_walls.size()):
+			if fragile_broken[i]:
+				continue
+			var wall: Rect2 = fragile_walls[i]
+			var near_edge: float = wall.position.x if facing > 0 else wall.end.x
+			var forward: float = float(facing) * (near_edge - hero_pos.x)
+			var vertical_overlap: bool = hero_pos.y - _hero_collision_height() <= wall.end.y and hero_pos.y >= wall.position.y - 12.0
+			if forward >= -5.0 and forward <= HAMMER_REACH and vertical_overlap:
+				fragile_broken[i] = true
+				break_effects[i] = BREAK_EFFECT_SECONDS
+				_mark_save_dirty()
+				feedback.burst(wall.get_center(), "wood", "SEGREDO!")
+				_add_camera_shake(4.2, 0.22)
+				combo_last_hit = true
+				break
+
 	if not combo_last_hit:
 		feedback.burst(hero_pos + Vector2(float(facing) * 34.0, -38.0), "jump", "!")
-	_add_camera_shake(1.0 if combo_step < 3 else 2.0, 0.10)
+	_add_camera_shake(1.0 if attack_step < 3 else 2.0, 0.10)
 	_play_sfx("hammer")
+	if attack_step == 3:
+		combo_timer = 0.0
+	queue_redraw()
+
+func _perform_combo_attack() -> void:
+	if stage_complete or game_over or swinging or climbing or ledge_hanging or ledge_climbing:
+		return
+	if combat_input_lock > 0.0:
+		return
+	# Cada toque dentro da janela avanca 1 -> 2 -> 3. A arte de combate usa
+	# dois quadros por golpe e o dano e resolvido apenas no quadro de impacto.
+	combo_step = 1 if combo_timer <= 0.0 else mini(COMBO_MAX, combo_step + 1)
+	combat_attack_step = combo_step
+	combo_timer = COMBO_WINDOW
+	combo_display_timer = COMBO_WINDOW
+	combo_last_hit = false
+	combat_hit_pending = true
+	combat_input_lock = COMBAT_INPUT_LOCK
+	hammer_swing_time = HAMMER_SWING_DURATION
 	queue_redraw()
 
 func _use_hammer() -> void:
-	# O mesmo botao agora e o botao de ataque. Antes da Marreta, Chapolin usa
-	# golpes atrapalhados; depois de desbloquea-la, o terceiro toque finaliza
-	# o combo com a arma. Isso mantem o controle mobile simples.
+	# Botao unico de ataque. O spritesheet define o soco, empurrao/chute e,
+	# quando desbloqueada, a finalizacao com a Marreta Bionica.
 	if stage_complete or game_over:
 		return
 	_perform_combo_attack()
-	# A Marreta desbloqueada continua servindo para quebrar paineis.
-	if not hammer_unlocked:
-		return
-	for i in range(fragile_walls.size()):
-		if fragile_broken[i]:
-			continue
-		var wall: Rect2 = fragile_walls[i]
-		var near_edge: float = wall.position.x if facing > 0 else wall.end.x
-		var forward: float = float(facing) * (near_edge - hero_pos.x)
-		var vertical_overlap: bool = hero_pos.y - _hero_collision_height() <= wall.end.y and hero_pos.y >= wall.position.y - 12.0
-		if combo_step == 3 and forward >= -5.0 and forward <= HAMMER_REACH and vertical_overlap:
-			fragile_broken[i] = true
-			break_effects[i] = BREAK_EFFECT_SECONDS
-			_mark_save_dirty()
-			feedback.burst(wall.get_center(), "wood", "SEGREDO!")
-			_add_camera_shake(4.2, 0.22)
-	queue_redraw()
 
 func _use_horn() -> void:
 	if stage_complete or game_over or not horn_unlocked or horn_charges <= 0 or horn_cooldown > 0.0:
@@ -1743,6 +1770,9 @@ func _restart_stage() -> void:
 	combo_step = 0
 	combo_timer = 0.0
 	combo_display_timer = 0.0
+	combat_attack_step = 0
+	combat_hit_pending = false
+	combat_input_lock = 0.0
 	horn_cooldown = 0.0
 	horn_effect_time = 0.0
 	for i in range(pickup_collected.size()):
@@ -1894,7 +1924,7 @@ func _draw() -> void:
 		_draw_rolling_obstacle(_obstacle_position(moving_obstacles[i], i))
 	if hurt_grace > 0.0:
 		_draw_respawn_shield()
-	if hammer_swing_time > 0.0:
+	if hammer_swing_time > 0.0 and combat_texture == null:
 		_draw_hammer_swing()
 	if ledge_hanging:
 		_draw_ledge_grip()
