@@ -3989,9 +3989,13 @@ func _pointer_released(pointer_id: int) -> void:
 func _update_joystick_axes() -> void:
 	var horizontal := joystick_offset.x
 	var vertical := joystick_offset.y
-	# Mantem um setor amplo para as diagonais baixo/esquerda e baixo/direita.
+	# Joystick realmente analogico: depois da zona morta, a intensidade do
+	# polegar controla a velocidade em vez de saltar direto para -1/+1.
 	if absf(horizontal) > JOYSTICK_DEADZONE and absf(horizontal) > absf(vertical) * 0.38:
-		move_axis = 1.0 if horizontal > 0.0 else -1.0
+		var raw_axis: float = clampf(horizontal / JOYSTICK_RADIUS, -1.0, 1.0)
+		var deadzone_ratio: float = JOYSTICK_DEADZONE / JOYSTICK_RADIUS
+		var magnitude: float = clampf((absf(raw_axis) - deadzone_ratio) / maxf(0.01, 1.0 - deadzone_ratio), 0.0, 1.0)
+		move_axis = magnitude if raw_axis > 0.0 else -magnitude
 	else:
 		move_axis = 0.0
 	# Somente um gesto essencialmente vertical aciona a escada.
