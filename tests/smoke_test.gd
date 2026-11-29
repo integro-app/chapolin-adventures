@@ -1,0 +1,79 @@
+extends SceneTree
+
+const Stage = preload("res://scripts/stage_test.gd")
+const CombatProfiles = preload("res://scripts/combat_profiles.gd")
+const Progression = preload("res://scripts/progression.gd")
+const RegressionGuard = preload("res://scripts/regression_guard.gd")
+
+var failures: Array[String] = []
+
+func _init() -> void:
+	_check_stage()
+	_check_combat()
+	_check_progression()
+	_check_assets()
+
+	if failures.is_empty():
+		print("CHAPOLIN_SMOKE_OK")
+		quit(0)
+		return
+
+	for failure in failures:
+		push_error("CHAPOLIN_SMOKE_FAIL: %s" % failure)
+	quit(1)
+
+func _expect(condition: bool, message: String) -> void:
+	if not condition:
+		failures.append(message)
+
+func _check_stage() -> void:
+	var meta: Dictionary = Stage.metadata()
+	_expect(String(meta.get("id", "")).length() > 0, "stage id ausente")
+	_expect(String(meta.get("world_id", "")).length() > 0, "world id ausente")
+	_expect(Stage.crates().size() == 3, "baseline de 3 caixas alterada")
+	_expect(Stage.pressure_plates().size() >= 1, "placa de pressao ausente")
+	_expect(Stage.puzzle_gates().size() >= 1, "grade de puzzle ausente")
+	_expect(Stage.levers().size() >= 2, "alavancas obrigatorias ausentes")
+	_expect(Stage.moving_platforms().size() >= 2, "plataformas moveis ausentes")
+	_expect(Stage.ropes().size() >= 2, "cordas abaixo da baseline")
+	_expect(Stage.ladders().size() >= 4, "escadas abaixo da baseline")
+	_expect(Stage.ledge_grab_points().size() >= 2, "agarras de borda ausentes")
+	_expect(Stage.enemy_patrols().size() == Stage.enemy_types().size(), "tipos de inimigo nao correspondem as patrulhas")
+
+func _check_combat() -> void:
+	var tripa: Dictionary = CombatProfiles.enemy("tripa_seca")
+	_expect(int(tripa.get("max_health", 0)) >= 5, "Tripa Seca sem vida de duelo")
+	_expect(float(tripa.get("height_scale", 0.0)) > 1.0, "escala do Tripa Seca invalida")
+	_expect(float(tripa.get("attack_windup", 0.0)) > 0.0, "ataque do Tripa sem telegraph")
+	_expect(float(tripa.get("post_attack_recovery", 0.0)) > 0.0, "Tripa sem recuperacao pos-ataque")
+	_expect(float(tripa.get("horn_resistance", 0.0)) > 0.0, "resistencia a Corneta invalida")
+
+	for attack in ["attack_1", "attack_2", "attack_3", "hammer"]:
+		var profile: Dictionary = CombatProfiles.hero_attack(attack)
+		_expect(int(profile.get("damage", 0)) > 0, "%s sem dano" % attack)
+		_expect(float(profile.get("reach", 0.0)) > 0.0, "%s sem alcance" % attack)
+
+func _check_progression() -> void:
+	var perfect: Dictionary = Progression.evaluate({
+		"medals": 6,
+		"medals_total": 6,
+		"enemies": 3,
+		"enemies_total": 3,
+		"secrets": 2,
+		"secrets_total": 2,
+		"perfect_health": true,
+		"time_seconds": 100.0,
+		"damage_taken": 0,
+		"lives_lost": 0
+	})
+	_expect(String(perfect.get("rank", "")) == "S", "resultado perfeito deveria ser rank S")
+
+	var record: Dictionary = Progression.merge_record({}, perfect)
+	_expect(int(record.get("clears", 0)) == 1, "primeiro clear nao registrado")
+	_expect(String(record.get("best_rank", "")) == "S", "melhor rank nao registrado")
+	_expect(absf(float(record.get("best_time_seconds", 0.0)) - 100.0) < 0.01, "melhor tempo nao registrado")
+
+func _check_assets() -> void:
+	var errors: Array[String] = RegressionGuard.validate(Stage, Stage.enemy_types())
+	for error in errors:
+		failures.append(error)
