@@ -11,7 +11,7 @@ const CHAPOLIN := {
 	"fall": {"path": "res://assets/chapolin/fall.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 12.5, "loop": true},
 	"land_approach": {"path": "res://assets/chapolin/land.webp", "first": 0, "frames": 2, "atlas_frames": 8, "fps": 20.0, "loop": false},
 	"land": {"path": "res://assets/chapolin/land.webp", "first": 2, "frames": 6, "atlas_frames": 8, "fps": 25.0, "loop": false},
-	"run_start": {"path": "res://assets/chapolin/run_start.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
+	"run_start": {"path": "res://assets/chapolin/run_start.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 20.0, "loop": false},
 	"run_stop": {"path": "res://assets/chapolin/run_stop.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
 	"attack_1": {"path": "res://assets/chapolin/combat.webp", "first": 0, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
 	"attack_2": {"path": "res://assets/chapolin/combat.webp", "first": 2, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},

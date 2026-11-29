@@ -25,6 +25,7 @@ func _init() -> void:
 	_check_crouch_animation()
 	_check_landing_animation()
 	_check_fall_animation()
+	_check_run_start_animation()
 	_check_feedback_limits()
 
 	if failures.is_empty():
@@ -210,3 +211,18 @@ func _check_fall_animation() -> void:
 	for i in range(100):
 		var frame := AnimCatalog.fall_frame(0.17 + float(i) * 0.1)
 		_expect(frame == 2 or frame == 3, "queda sustentada nao deve voltar a entrada")
+
+func _check_run_start_animation() -> void:
+	var spec: Dictionary = AnimCatalog.chapolin_spec("run_start")
+	_expect(int(spec["frames"]) == 4 and int(spec["atlas_frames"]) == 4, "inicio de corrida deve ter quatro quadros")
+	_expect(not bool(spec["loop"]), "inicio de corrida nao pode repetir em loop")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas aprovado de inicio de corrida ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de inicio de corrida invalido")
+		if tex != null:
+			_expect(tex.get_width() == 352 and tex.get_height() == 104, "celulas de inicio de corrida devem ter 88x104")
+	for i in range(4):
+		_expect(AnimCatalog.frame_at(spec, (float(i) + 0.5) * 0.05, 0.20) == i, "ordem do inicio de corrida invalida")
+	_expect(AnimCatalog.frame_at(spec, 1.0, 0.20) == 3, "inicio de corrida deve manter ultimo quadro")

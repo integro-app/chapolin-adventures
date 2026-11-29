@@ -107,7 +107,7 @@ const MAX_STORED_LIVES := 99
 const BREAK_EFFECT_SECONDS := 0.42
 const PUSH_ANIMATION_HOLD := 0.16
 const HURT_ANIMATION_HOLD := 0.28
-const RUN_START_HOLD := 0.16
+const RUN_START_HOLD := 0.20
 const RUN_STOP_HOLD := 0.14
 const STORY_SKIP_RECT := Rect2(63.0, 278.0, 157.0, 48.0)
 const STORY_NEXT_RECT := Rect2(403.0, 278.0, 169.0, 48.0)
@@ -597,10 +597,13 @@ func _physics_process(delta: float) -> void:
 	is_crouching = grounded and not _nano_active() and (wants_crouch or _under_low_beam(hero_pos.x, hero_pos.y))
 	if direction == 0 or direction != run_direction or not grounded or is_crouching:
 		run_hold_time = 0.0
+		if direction != run_direction or not grounded or is_crouching:
+			was_running_last_frame = false
+			run_start_timer = 0.0
 	else:
 		run_hold_time += delta
 	run_direction = direction
-	running = direction != 0 and grounded and not is_crouching and (run_hold_time >= RUN_DELAY or run_touch_id != -1 or desktop_run_held or gamepad_run_held) and run_texture != null
+	running = direction != 0 and grounded and not is_crouching and not _nano_active() and (run_hold_time >= RUN_DELAY or run_touch_id != -1 or desktop_run_held or gamepad_run_held) and run_texture != null
 	if running and not was_running_last_frame:
 		run_start_timer = RUN_START_HOLD
 		run_stop_timer = 0.0
@@ -3360,6 +3363,8 @@ func _draw_chapolin() -> void:
 			var local_frame: int = 0
 			if state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "run_start":
+				local_frame = AnimCatalog.frame_at(spec, RUN_START_HOLD - run_start_timer, RUN_START_HOLD) - first_frame
 			elif state_key == "fall":
 				local_frame = AnimCatalog.fall_frame(animation_time)
 			elif state_key == "land_approach":
@@ -3380,7 +3385,6 @@ func _draw_chapolin() -> void:
 			else:
 				var duration := 0.0
 				match state_key:
-					"run_start": duration = RUN_START_HOLD
 					"run_stop": duration = RUN_STOP_HOLD
 					"hurt": duration = HURT_ANIMATION_HOLD
 					"air_attack": duration = HAMMER_SWING_DURATION
@@ -3459,7 +3463,7 @@ func _draw_chapolin() -> void:
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
-	if (state_key == "run" or state_key == "run_start" or state_key == "run_stop") and not using_combat:
+	if (state_key == "run" or state_key == "run_stop" or (state_key == "run_start" and not hero_animation_textures.has("run_start"))) and not using_combat:
 		dest.position.y += 4.0
 	draw_texture_rect_region(sprite, dest, region, Color.WHITE, false, true)
 
