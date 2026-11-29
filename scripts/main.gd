@@ -1508,7 +1508,7 @@ func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float
 		var profile: Dictionary = CombatProfiles.enemy(kind)
 		enemy_death_timer[index] = float(profile.get("death_duration", ENEMY_DEATH_DURATION))
 		feedback.burst(enemy_pos + Vector2(0.0, -48.0), "enemy", "DERROTADO!")
-			hitstop_time = maxf(hitstop_time, HITSTOP_HEAVY)
+		hitstop_time = maxf(hitstop_time, HITSTOP_HEAVY)
 		_add_camera_shake(5.2 if _is_demo_villain(index) else 3.2, 0.22)
 		_play_sfx("enemy")
 		_mark_save_dirty()
@@ -1976,6 +1976,8 @@ func _respawn() -> void:
 	combat_attack_step = 0
 	combat_hit_pending = false
 	combat_input_lock = 0.0
+	combat_input_buffer = 0.0
+	hitstop_time = 0.0
 	hammer_tool_swinging = false
 	horn_effect_time = 0.0
 	hurt_grace = DAMAGE_GRACE
