@@ -20,6 +20,8 @@ const GRAVITY := 900.0
 const GROUND_ACCEL := 2050.0
 const GROUND_DECEL := 1900.0
 const AIR_ACCEL := 1050.0
+const LAND_DURATION := 0.24
+const LAND_APPROACH_DISTANCE := 28.0
 const JUMP_CUT_FACTOR := 0.46
 const JUMP_CUT_MIN_SPEED := 135.0
 const IDLE_FPS := 4.35
@@ -695,7 +697,7 @@ func _physics_process(delta: float) -> void:
 			feedback.footstep(hero_pos, horizontal_velocity, delta)
 		air_attack_used = false
 		if not was_grounded:
-			landing_timer = 0.16
+			landing_timer = LAND_DURATION
 			feedback.burst(hero_pos + Vector2(0.0, -2.0), "land")
 			_play_sfx("land")
 		else:
@@ -728,7 +730,10 @@ func _physics_process(delta: float) -> void:
 	elif push_animation_timer > 0.0 and grounded:
 		desired = "push"
 	elif not grounded:
-		desired = "fall" if vertical_speed >= 70.0 else "jump"
+		if vertical_speed >= 70.0 and hero_animation_textures.has("land_approach") and _landing_approach_distance() <= LAND_APPROACH_DISTANCE:
+			desired = "land_approach"
+		else:
+			desired = "fall" if vertical_speed >= 70.0 else "jump"
 	elif is_crouching or (grounded and crouch_amount > 0.0):
 		desired = "crouch"
 	elif landing_timer > 0.0:
@@ -1024,7 +1029,7 @@ func _handle_ledge(delta: float) -> void:
 			ledge_climbing = false
 			grounded = true
 			vertical_speed = 0.0
-			landing_timer = 0.10
+			landing_timer = 0.0
 			ledge_cooldown = LEDGE_RELEASE_DELAY
 			_update_climb_visuals(delta, "idle")
 		else:
@@ -1222,6 +1227,10 @@ func _has_support(x: float, y: float) -> bool:
 
 func _on_surface(x: float, y: float, surface: Rect2) -> bool:
 	return absf(y - surface.position.y) <= 1.0 and x + 6.0 > surface.position.x and x - 6.0 < surface.end.x
+
+func _landing_approach_distance() -> float:
+	var top := _find_landing_surface(hero_pos.y, hero_pos.y + LAND_APPROACH_DISTANCE, hero_pos.x)
+	return maxf(0.0, top - hero_pos.y)
 
 func _find_landing_surface(from_y: float, to_y: float, x: float) -> float:
 	var landing := INF
@@ -3351,6 +3360,10 @@ func _draw_chapolin() -> void:
 			var local_frame: int = 0
 			if state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "land_approach":
+				local_frame = AnimCatalog.landing_approach_frame(_landing_approach_distance())
+			elif state_key == "land":
+				local_frame = AnimCatalog.frame_at(spec, LAND_DURATION - landing_timer, LAND_DURATION) - first_frame
 			elif state_key == "jump":
 				if air_time < 0.07:
 					local_frame = 1
@@ -3365,7 +3378,6 @@ func _draw_chapolin() -> void:
 			else:
 				var duration := 0.0
 				match state_key:
-					"land": duration = 0.16
 					"run_start": duration = RUN_START_HOLD
 					"run_stop": duration = RUN_STOP_HOLD
 					"hurt": duration = HURT_ANIMATION_HOLD

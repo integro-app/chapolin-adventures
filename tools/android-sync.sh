@@ -99,6 +99,12 @@ if [[ ! -s "$CROUCH_ASSET" ]] || [[ "$(dd if="$CROUCH_ASSET" bs=1 count=4 status
   exit 1
 fi
 echo "Agachamento oficial validado: oito quadros copiados para o Android."
+LAND_ASSET="$DEST_DIR/assets/chapolin/land.webp"
+if [[ ! -s "$LAND_ASSET" ]] || [[ "$(dd if="$LAND_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$LAND_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
+  echo "ERRO: atlas aprovado de aterrissagem ausente ou invalido." >&2
+  exit 1
+fi
+echo "Aterrissagem oficial validada: oito quadros copiados para o Android."
 
 
 # Protege sistemas que ja estavam validados antes das evolucoes recentes.
@@ -169,7 +175,6 @@ required_optional=(
   "assets/chapolin/run_start.webp"
   "assets/chapolin/run_stop.webp"
   "assets/chapolin/fall.webp"
-  "assets/chapolin/land.webp"
   "assets/chapolin/push.webp"
   "assets/chapolin/ladder.webp"
   "assets/chapolin/rope.webp"

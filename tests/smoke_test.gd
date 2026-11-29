@@ -23,6 +23,7 @@ func _init() -> void:
 	_check_assets()
 	_check_animation_catalog()
 	_check_crouch_animation()
+	_check_landing_animation()
 	_check_feedback_limits()
 
 	if failures.is_empty():
@@ -173,3 +174,20 @@ func _check_crouch_animation() -> void:
 	_expect(AnimCatalog.crouch_frame(0.5, false, true, 0.0) == 6, "saida de agachamento invalida")
 	_expect(AnimCatalog.crouch_frame(0.1, false, true, 0.0) == 7, "fim de saida invalido")
 	_expect(AnimCatalog.crouch_frame(0.3, false, false, 0.0) <= 2, "toque curto deve retornar sem saltar para a pose profunda")
+
+func _check_landing_animation() -> void:
+	var approach: Dictionary = AnimCatalog.chapolin_spec("land_approach")
+	var impact: Dictionary = AnimCatalog.chapolin_spec("land")
+	_expect(int(approach["first"]) == 0 and int(approach["frames"]) == 2, "aproximacao deve usar dois quadros aereos")
+	_expect(int(impact["first"]) == 2 and int(impact["frames"]) == 6, "pouso deve usar seis quadros no solo")
+	_expect(AnimCatalog.landing_approach_frame(25.0) == 0 and AnimCatalog.landing_approach_frame(5.0) == 1, "aproximacao fora de ordem")
+	_expect(AnimCatalog.frame_at(impact, 0.0, 0.24) == 2, "pouso deve iniciar no contato")
+	_expect(AnimCatalog.frame_at(impact, 0.24, 0.24) == 7, "pouso deve terminar na pose final")
+	_expect(AnimCatalog.frame_at(impact, 1.0, 0.24) == 7, "pouso nao pode repetir")
+	var path := String(impact["path"])
+	_expect(ResourceLoader.exists(path), "atlas aprovado de aterrissagem ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, impact), "atlas de aterrissagem invalido")
+		if tex != null:
+			_expect(tex.get_width() == 576 and tex.get_height() == 104, "celulas de aterrissagem devem ter 72x104")

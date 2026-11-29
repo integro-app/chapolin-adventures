@@ -9,7 +9,8 @@ const CHAPOLIN := {
 	"run": {"path": "res://assets/chapolin/run.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 11.8, "loop": true},
 	"jump": {"path": "res://assets/chapolin/jump.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 10.0, "loop": false},
 	"fall": {"path": "res://assets/chapolin/fall.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 8.0, "loop": true},
-	"land": {"path": "res://assets/chapolin/land.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
+	"land_approach": {"path": "res://assets/chapolin/land.webp", "first": 0, "frames": 2, "atlas_frames": 8, "fps": 20.0, "loop": false},
+	"land": {"path": "res://assets/chapolin/land.webp", "first": 2, "frames": 6, "atlas_frames": 8, "fps": 25.0, "loop": false},
 	"run_start": {"path": "res://assets/chapolin/run_start.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
 	"run_stop": {"path": "res://assets/chapolin/run_stop.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
 	"attack_1": {"path": "res://assets/chapolin/combat.webp", "first": 0, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
@@ -128,3 +129,7 @@ static func crouch_frame(amount: float, held: bool, reached_bottom: bool, hold_t
 			return 5
 		return 6 if progress > 0.25 else 7
 	return clampi(int(floor(progress * 5.0)), 0, 4)
+
+# Os dois primeiros quadros pertencem ao ar; o impacto comeca no terceiro.
+static func landing_approach_frame(distance: float) -> int:
+	return 0 if distance > 12.0 else 1
