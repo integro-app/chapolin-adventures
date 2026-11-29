@@ -114,6 +114,21 @@ static func enemy_patrols() -> Array[Vector3]:
 static func enemy_types() -> Array[String]:
 	return ["tripa_seca", "capanga", "capanga"]
 
+# Encontros obrigatorios de combate. A passagem permanece fechada enquanto
+# o inimigo do encontro estiver ativo.
+static func enemy_encounters() -> Array[Dictionary]:
+	return [
+		{
+			"enemy_index": 0,
+			"min_x": 835.0,
+			"max_x": 1035.0,
+			"gate_x": 1024.0,
+			"gate_top": 168.0,
+			"gate_bottom": 300.0,
+			"title": "TRIPA SECA"
+		}
+	]
+
 # Rolos de cenografia se movimentam sobre o piso, de um lado para o outro.
 static func moving_obstacles() -> Array[Vector3]:
 	return [
