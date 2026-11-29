@@ -3643,7 +3643,7 @@ func _draw_controls_v3() -> void:
 	var can_attack: bool = not can_interact and not pause_menu_open and not stage_complete and not game_over
 	_draw_hud_v3_control(Vector2(508.0, 322.5), 3, 60.0, 0.68 if (can_interact or can_attack) else 0.24)
 	_draw_hud_v3_control(Vector2(594.0, 318.5), 2, 72.0, 0.88 if jump_touch_id != -1 else 0.64)
-	_draw_hud_v3_control(Vector2(590.0, 241.5), 4, 58.0 if run_touch_id != -1 else 54.0, 0.94 if run_touch_id != -1 else 0.64)
+	_draw_hud_v3_control(Vector2(590.0, 241.5), 4, 58.0 if run_touch_id != -1 else 54.0, 0.90 if run_touch_id != -1 else 0.48)
 	draw_rect(Rect2(480.0, 279.0, 56.0, 15.0), Color(0.10, 0.09, 0.16, 0.68))
 	draw_string(ThemeDB.fallback_font, Vector2(486.0, 290.0), "USAR" if can_interact else "ATAQUE", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#f6d6a7"))
 
@@ -3695,6 +3695,8 @@ func _draw_retro_text(pos: Vector2, value: String, size: int, tint: Color) -> vo
 func _draw_retro_heart(pos: Vector2, filled: bool, golden: bool) -> void:
 	var rows := ["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"]
 	var tint := Color("#f6c64d") if golden else Color("#ef4a49")
+	if filled and not golden and hurt_animation_timer > 0.0:
+		tint = tint.lerp(Color.WHITE, clampf(hurt_animation_timer / HURT_ANIMATION_HOLD, 0.0, 1.0) * 0.55)
 	if not filled:
 		tint = Color("#58404b")
 	for y in range(rows.size()):
@@ -3797,6 +3799,7 @@ func _clear_gameplay_input() -> void:
 	run_touch_id = -1
 	jump_requested = false
 	jump_cut_requested = false
+	buffered_short_jump = false
 	jump_buffer_timer = 0.0
 	buffered_short_jump = false
 	desktop_run_held = false
@@ -3966,13 +3969,13 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 			else:
 				_perform_combo_attack()
 			return
-		if HUD_V3_NANO_RECT.has_point(pos):
+		if nano_unlocked and HUD_V3_NANO_RECT.has_point(pos):
 			_use_nano()
 			return
-		if HUD_V3_HORN_RECT.has_point(pos):
+		if horn_unlocked and HUD_V3_HORN_RECT.has_point(pos):
 			_use_horn()
 			return
-		if HUD_V3_HAMMER_RECT.has_point(pos):
+		if hammer_unlocked and HUD_V3_HAMMER_RECT.has_point(pos):
 			_use_hammer()
 			return
 		if joystick_touch_id == -1 and pos.x >= 0.0 and pos.x <= 320.0 and pos.y >= 90.0 and pos.y <= 360.0:
