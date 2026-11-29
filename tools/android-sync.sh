@@ -141,6 +141,19 @@ if grep -R -n -E '^[[:space:]]*static func (get|set|free|duplicate|get_class|is_
   exit 1
 fi
 
+combat_constants=(
+  "const COMBAT_INPUT_LOCK"
+  "const COMBAT_INPUT_BUFFER"
+  "const HITSTOP_LIGHT"
+  "const HITSTOP_HEAVY"
+)
+for pattern in "${combat_constants[@]}"; do
+  if ! grep -Fq "$pattern" "$DEST_DIR/scripts/main.gd"; then
+    echo "ERRO DE REGRESSAO: constante essencial de combate ausente: $pattern" >&2
+    exit 1
+  fi
+done
+
 echo "Baseline validada: puzzles, mobilidade, combate, 4 atos, coracoes dourados e progressao persistente presentes."
 
 echo
