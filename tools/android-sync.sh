@@ -138,6 +138,7 @@ echo "Baseline validada: puzzles, mobilidade, combate, 4 atos, coracoes dourados
 echo
 echo "ARTES DE ANIMACAO PLANEJADAS (nao bloqueiam o jogo):"
 required_optional=(
+  "assets/chapolin/air_attack.webp"
   "assets/chapolin/run_start.webp"
   "assets/chapolin/run_stop.webp"
   "assets/chapolin/fall.webp"
