@@ -1871,8 +1871,6 @@ func _restart_stage() -> void:
 	finish_medals = 0
 	medal_count = 0
 	hazard_clock = 0.0
-	active_section_index = -1
-	section_banner_timer = 0.0
 	camera_shake_strength = 0.0
 	camera_shake_time = 0.0
 	_setup_moving_platforms()
