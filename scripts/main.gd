@@ -114,6 +114,7 @@ const STORY_NEXT_RECT := Rect2(403.0, 278.0, 169.0, 48.0)
 const TITLE_PLAY_RECT := Rect2(60.0, 245.0, 211.0, 54.0)
 const TITLE_NEW_RECT := Rect2(286.0, 245.0, 211.0, 54.0)
 const STAGE_BANNER_DURATION := 3.4
+const ACT_BANNER_DURATION := 2.2
 const CAMERA_SHAKE_DECAY := 12.0
 const HUD_PAUSE_RECT := Rect2(572.0, 4.0, 62.0, 48.0)
 # HUD v3 — layout da arte aprovada, em coordenadas 640x360.
@@ -216,6 +217,9 @@ var checkpoint_active := false
 var stage_complete := false
 var finish_medals := 0
 var stage_metadata: Dictionary = {}
+var stage_sections: Array[Dictionary] = []
+var active_act_index := -1
+var act_banner_timer := 0.0
 var stage_elapsed := 0.0
 var damage_taken_count := 0
 var lives_lost_count := 0
@@ -329,6 +333,7 @@ func _ready() -> void:
 	# Pixel-art filtering prevents neighboring atlas pixels bleeding into frames.
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	stage_metadata = Stage.metadata()
+	stage_sections = Stage.sections()
 	ground_segments = Stage.ground()
 	raised_platforms = Stage.platforms()
 	moving_platform_specs = Stage.moving_platforms()
@@ -477,6 +482,8 @@ func _physics_process(delta: float) -> void:
 	stage_elapsed += delta
 	scene_ambience_clock += delta
 	stage_banner_timer = maxf(0.0, stage_banner_timer - delta)
+	act_banner_timer = maxf(0.0, act_banner_timer - delta)
+	_update_stage_act()
 	push_animation_timer = maxf(0.0, push_animation_timer - delta)
 	hurt_animation_timer = maxf(0.0, hurt_animation_timer - delta)
 	ability_animation_timer = maxf(0.0, ability_animation_timer - delta)
@@ -705,6 +712,35 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
+
+func _update_stage_act() -> void:
+	if stage_sections.is_empty():
+		return
+	var next_index := 0
+	for i in range(stage_sections.size()):
+		if hero_pos.x >= float(stage_sections[i].get("x", 0.0)):
+			next_index = i
+		else:
+			break
+	if next_index == active_act_index:
+		return
+	active_act_index = next_index
+	act_banner_timer = ACT_BANNER_DURATION
+
+func _draw_act_banner() -> void:
+	if act_banner_timer <= 0.0 or active_act_index < 0 or active_act_index >= stage_sections.size():
+		return
+	var act: Dictionary = stage_sections[active_act_index]
+	var elapsed := ACT_BANNER_DURATION - act_banner_timer
+	var fade_in := clampf(elapsed / 0.22, 0.0, 1.0)
+	var fade_out := clampf(act_banner_timer / 0.38, 0.0, 1.0)
+	var alpha := minf(fade_in, fade_out)
+	var title := String(act.get("title", "ATO"))
+	var subtitle := String(act.get("subtitle", ""))
+	draw_rect(Rect2(192.0, 72.0, 256.0, 42.0), Color(0.035, 0.035, 0.07, 0.82 * alpha))
+	draw_rect(Rect2(192.0, 72.0, 3.0, 42.0), Color(0.86, 0.58, 0.30, alpha))
+	draw_string(ThemeDB.fallback_font, Vector2(207.0, 90.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.91, 0.72, 0.49, alpha))
+	draw_string(ThemeDB.fallback_font, Vector2(207.0, 106.0), subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.93, 0.84, alpha))
 
 func _add_camera_shake(strength: float, duration: float = 0.18) -> void:
 	camera_shake_strength = maxf(camera_shake_strength, strength)
@@ -2167,6 +2203,8 @@ func _restart_stage() -> void:
 	stage_result_recorded = false
 	medal_count = 0
 	hazard_clock = 0.0
+	active_act_index = -1
+	act_banner_timer = 0.0
 	camera_shake_strength = 0.0
 	camera_shake_time = 0.0
 	_setup_moving_platforms()
@@ -2343,6 +2381,7 @@ func _draw() -> void:
 		# feixes e cortinas se sobrepoem a cena, nunca aos controles.
 		draw_texture_rect(city_lights_art, Rect2(0.0, 0.0, SCREEN_WIDTH, 360.0), false, Color(1.0, 1.0, 1.0, 0.67))
 	_draw_cinematic_atmosphere()
+	_draw_act_banner()
 	_draw_controls()
 	# A cartela antiga de prologo foi aposentada: a HUD v3 ja mostra
 	# titulo e objetivo. Nao desenhar nenhum segundo banner durante a fase.
