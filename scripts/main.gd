@@ -529,7 +529,7 @@ func _physics_process(delta: float) -> void:
 		hammer_tool_swinging = false
 	combat_input_lock = maxf(0.0, combat_input_lock - delta)
 	combat_input_buffer = maxf(0.0, combat_input_buffer - delta)
-	if combat_input_buffer > 0.0 and combat_input_lock <= 0.0:
+	if combat_input_buffer > 0.0 and combat_input_lock <= 0.0 and not combat_hit_pending and not hammer_tool_swinging:
 		combat_input_buffer = 0.0
 		_perform_combo_attack()
 	if combat_hit_pending and previous_swing_time > COMBAT_HIT_TIME and hammer_swing_time <= COMBAT_HIT_TIME:
@@ -868,6 +868,9 @@ func _handle_rope(delta: float) -> bool:
 			return false
 		# Agarra automaticamente; dispensa apertar CIMA.
 		swinging = true
+		horizontal_velocity = 0.0
+		jump_buffer_timer = 0.0
+		coyote_timer = 0.0
 		rope_anchor = Vector2(nearby.x, nearby.y)
 		rope_length = nearby.z
 		rope_grip_distance = clampf(hero_pos.y - ROPE_FOOT_OFFSET - nearby.y, ROPE_MIN_GRIP, rope_length)
@@ -1129,6 +1132,9 @@ func _handle_ladder(delta: float) -> bool:
 		var descending := climb_dir > 0.0 and hero_pos.y < possible.end.y - 1.0
 		if possible.size.x > 0.0 and (ascending or descending):
 			climbing = true
+			horizontal_velocity = 0.0
+			jump_buffer_timer = 0.0
+			coyote_timer = 0.0
 			climb_ladder = possible
 			grounded = false
 			vertical_speed = 0.0
@@ -1482,9 +1488,9 @@ func _update_enemy_patrols(delta: float) -> void:
 			enemy_directions[i] = 1.0 if dx > 0.0 else -1.0
 			continue
 
-		if _is_demo_villain(i) and same_floor and absf(dx) <= attack_range and enemy_attack_cooldown[i] <= 0.0:
-			direction = 1.0 if dx > 0.0 else -1.0
+		if _is_demo_villain(i) and (enemy_attack_windup[i] > 0.0 or (same_floor and absf(dx) <= attack_range and enemy_attack_cooldown[i] <= 0.0)):
 			if enemy_attack_windup[i] <= 0.0:
+				direction = 1.0 if dx > 0.0 else -1.0
 				enemy_attack_windup[i] = attack_windup
 				_set_enemy_state(i, "alert")
 			else:
@@ -1705,7 +1711,7 @@ func _update_nano_timer(delta: float) -> void:
 		nano_remaining = 0.12
 
 func _use_nano() -> void:
-	if game_over or stage_complete or not nano_unlocked or nano_charges <= 0 or _nano_active():
+	if pause_menu_open or title_active or story_active or game_over or stage_complete or not nano_unlocked or nano_charges <= 0 or _nano_active() or combat_hit_pending or ledge_hanging or ledge_climbing:
 		return
 	if swinging or climbing:
 		return
@@ -1740,6 +1746,7 @@ func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float
 	enemy_health[index] = maxi(0, enemy_health[index] - damage)
 	enemy_stun[index] = maxf(enemy_stun[index], stun_time)
 	enemy_hit_flash[index] = 0.12
+	enemy_attack_windup[index] = 0.0
 	enemy_knockback[index] = float(combat_facing if hammer_swing_time > 0.0 else facing) * knockback * 8.0
 	_set_enemy_state(index, "hurt")
 	var enemy_pos: Vector2 = enemy_positions[index]
@@ -1805,6 +1812,9 @@ func _resolve_combo_hit() -> void:
 		break
 
 	if not combo_last_hit:
+		combo_timer = 0.0
+		combo_step = 0
+		combo_display_timer = 0.0
 		feedback.burst(hero_pos + Vector2(float(combat_facing) * 34.0, -38.0), "jump", "!")
 	_add_camera_shake(1.0 if attack_step < 3 else 2.0, 0.10)
 	if attack_state == "air_attack" and combo_last_hit:
@@ -1815,12 +1825,12 @@ func _resolve_combo_hit() -> void:
 	queue_redraw()
 
 func _perform_combo_attack() -> void:
-	if stage_complete or game_over or swinging or climbing or ledge_hanging or ledge_climbing:
+	if pause_menu_open or title_active or story_active or stage_complete or game_over or swinging or climbing or ledge_hanging or ledge_climbing or hurt_animation_timer > 0.0:
 		return
 	if not grounded:
 		_perform_air_attack()
 		return
-	if combat_input_lock > 0.0:
+	if combat_input_lock > 0.0 or combat_hit_pending or hammer_tool_swinging:
 		combat_input_buffer = COMBAT_INPUT_BUFFER
 		return
 	# Cada toque dentro da janela avanca 1 -> 2 -> 3. A arte de combate usa
@@ -1841,7 +1851,7 @@ func _perform_combo_attack() -> void:
 func _perform_air_attack() -> void:
 	if grounded or air_attack_used or stage_complete or game_over:
 		return
-	if combat_input_lock > 0.0:
+	if combat_input_lock > 0.0 or combat_hit_pending or hammer_tool_swinging:
 		combat_input_buffer = COMBAT_INPUT_BUFFER
 		return
 	air_attack_used = true
@@ -1860,7 +1870,7 @@ func _perform_air_attack() -> void:
 	queue_redraw()
 
 func _use_hammer() -> void:
-	if stage_complete or game_over or not hammer_unlocked or hammer_cooldown > 0.0:
+	if pause_menu_open or title_active or story_active or stage_complete or game_over or not hammer_unlocked or hammer_cooldown > 0.0 or combat_hit_pending or swinging or climbing or ledge_hanging or ledge_climbing or hurt_animation_timer > 0.0:
 		return
 	hammer_cooldown = HAMMER_COOLDOWN
 	hammer_swing_time = HAMMER_SWING_DURATION
@@ -1916,7 +1926,7 @@ func _use_hammer() -> void:
 	queue_redraw()
 
 func _use_horn() -> void:
-	if stage_complete or game_over or not horn_unlocked or horn_charges <= 0 or horn_cooldown > 0.0:
+	if pause_menu_open or title_active or story_active or stage_complete or game_over or not horn_unlocked or horn_charges <= 0 or horn_cooldown > 0.0 or swinging or climbing or ledge_hanging or ledge_climbing or combat_hit_pending:
 		return
 	horn_charges -= 1
 	_mark_save_dirty()
@@ -2278,7 +2288,7 @@ func _update_level_progress() -> void:
 
 func _restart_stage() -> void:
 	# Recomeca a fase inteira; cair ou levar dano nao apaga o progresso.
-	run_touch_id = -1
+	_clear_gameplay_input()
 	feedback.reset()
 	title_active = false
 	stage_banner_timer = 0.0
