@@ -1103,6 +1103,13 @@ func _encounter_is_closed(index: int) -> bool:
 	var enemy_index: int = int(enemy_encounters[index].get("enemy_index", -1))
 	return enemy_index >= 0 and enemy_index < enemy_active.size() and enemy_active[enemy_index]
 
+func _all_required_encounters_cleared() -> bool:
+	for i in range(enemy_encounters.size()):
+		var enemy_index: int = int(enemy_encounters[i].get("enemy_index", -1))
+		if enemy_index >= 0 and enemy_index < enemy_active.size() and enemy_active[enemy_index]:
+			return false
+	return true
+
 func _update_enemy_encounters() -> void:
 	for i in range(enemy_encounters.size()):
 		var encounter: Dictionary = enemy_encounters[i]
@@ -1869,7 +1876,7 @@ func _update_level_progress() -> void:
 				_start_story("checkpoint")
 
 	var door: Rect2 = Stage.exit_door()
-	if not stage_complete and puzzle_gate_open and grounded:
+	if not stage_complete and puzzle_gate_open and _all_required_encounters_cleared() and grounded:
 		if hero_pos.x >= door.position.x - 4.0 and hero_pos.x <= door.end.x + 4.0:
 			if absf(hero_pos.y - door.end.y) < 8.0:
 				finish_medals = medal_count
