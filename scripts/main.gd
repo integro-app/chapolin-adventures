@@ -2879,8 +2879,6 @@ func _draw_rope(rope: Vector3) -> void:
 	if swinging and absf(rope_anchor.x - rope.x) < 1.0:
 		var grip_point := rope_anchor + Vector2(sin(rope_angle), cos(rope_angle)) * rope_grip_distance
 		draw_circle(grip_point, 4.0, Color("#f0cf9e"))
-	if not swinging:
-		draw_string(ThemeDB.fallback_font, Vector2(rope.x - 22.0, rope.y + 16.0), "CORDA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f0ce9e"))
 
 func _draw_ladder(ladder: Rect2) -> void:
 	if city_set_art != null:
@@ -3103,14 +3101,12 @@ func _draw_lever_gate() -> void:
 	draw_rect(Rect2(gate.position.x - 4.0, gate.position.y - 5.0, gate.size.x + 8.0, gate.size.y + 5.0), Color("#493a42"), false, 3.0)
 	if opened:
 		draw_rect(Rect2(gate.position.x + 4.0, gate.position.y - 4.0, gate.size.x - 8.0, 6.0), Color("#82be92"))
-		draw_string(ThemeDB.fallback_font, Vector2(gate.position.x - 13.0, gate.position.y - 13.0), "ON", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#9cd7a4"))
 	else:
 		draw_rect(gate, Color("#534850"))
 		draw_rect(Rect2(gate.position.x + 4.0, gate.position.y, gate.size.x - 8.0, gate.size.y), Color("#b27f60"))
 		for i in range(6):
 			var y: float = gate.position.y + 15.0 + float(i) * 24.0
 			draw_line(Vector2(gate.position.x + 1.0, y), Vector2(gate.end.x - 1.0, y), Color("#e3bf8c"), 3.0)
-		draw_string(ThemeDB.fallback_font, Vector2(gate.position.x - 13.0, gate.position.y - 13.0), "OFF", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#e6a879"))
 
 func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> void:
 	# Trilho de estúdio com uma plataforma deslizante de madeira e ferro.
@@ -3129,8 +3125,6 @@ func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> 
 		draw_circle(Vector2(bolt_x, platform.position.y + 8.0), 1.5, Color("#564449"))
 	# Luz informa de imediato se a plataforma esta ligada ou aguardando alavanca.
 	draw_circle(Vector2(center_x, rail_y), 5.0, Color("#7ac88f") if powered else Color("#c77b68"))
-	if not powered:
-		draw_string(ThemeDB.fallback_font, Vector2(center_x - 12.0, rail_y - 12.0), "OFF", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e4ac91"))
 
 func _draw_ledge_grab_markers() -> void:
 	# Pequenas marcacoes douradas mostram em quais cantos e possivel agarrar.
