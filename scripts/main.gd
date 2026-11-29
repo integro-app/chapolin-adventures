@@ -3600,51 +3600,49 @@ func _hud_v3_moved_crates() -> int:
 	return moved
 
 func _draw_controls_v3() -> void:
-	# Joystick com referencia visual permanente. O toque real continua
-	# flutuante, sem exigir que o dedo comece no centro do anel.
-	var base: Vector2 = Vector2(80.0, 296.0) if joystick_touch_id == -1 else joystick_origin
-	_draw_hud_v3_control(base, 0, 108.0, 0.48 if joystick_touch_id == -1 else 0.78)
+	# Joystick mais baixo e discreto para liberar leitura do cenario.
+	var base: Vector2 = Vector2(82.0, 292.0) if joystick_touch_id == -1 else joystick_origin
+	_draw_hud_v3_control(base, 0, 102.0, 0.40 if joystick_touch_id == -1 else 0.72)
 	if joystick_touch_id != -1:
 		var knob: Vector2 = base + joystick_offset
-		_draw_hud_v3_control(knob, 1, 43.0, 0.94)
+		_draw_hud_v3_control(knob, 1, 41.0, 0.92)
 
-	# Ferramentas especiais ocupam uma faixa secundaria; nenhum botao
-	# sobrepoe as hitboxes de PULO, USAR ou CORRER.
-	_draw_hud_v3_tool(Vector2(354.0, 327.0), 9, hammer_unlocked, hammer_cooldown / HAMMER_COOLDOWN)
-	_draw_hud_v3_tool(Vector2(414.0, 327.0), 10, horn_unlocked and horn_charges > 0, horn_cooldown / HORN_COOLDOWN)
-	_draw_hud_v3_tool(Vector2(466.0, 260.0), 11, nano_unlocked and (nano_charges > 0 or _nano_active()))
+	# Ferramentas ficam em uma faixa secundaria, menores que os comandos
+	# principais e sem competir com PULO/ATAQUE.
+	_draw_hud_v3_tool(Vector2(357.5, 329.5), 9, hammer_unlocked, hammer_cooldown / HAMMER_COOLDOWN)
+	_draw_hud_v3_tool(Vector2(413.5, 329.5), 10, horn_unlocked and horn_charges > 0, horn_cooldown / HORN_COOLDOWN)
+	_draw_hud_v3_tool(Vector2(504.0, 245.5), 11, nano_unlocked and (nano_charges > 0 or _nano_active()))
 	if horn_unlocked:
-		draw_string(ThemeDB.fallback_font, Vector2(431.0, 309.0), "%d" % horn_charges, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#f6dfb6"))
+		draw_string(ThemeDB.fallback_font, Vector2(427.0, 310.0), "%d" % horn_charges, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f6dfb6"))
 	if nano_unlocked:
-		draw_string(ThemeDB.fallback_font, Vector2(482.0, 242.0), "%d" % nano_charges, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#d0e3c1"))
+		draw_string(ThemeDB.fallback_font, Vector2(519.0, 228.0), "%d" % nano_charges, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#d0e3c1"))
 	if _nano_active():
 		var fraction: float = clampf(nano_remaining / nano_duration, 0.0, 1.0)
-		draw_arc(Vector2(466.0, 260.0), 23.0, -PI * 0.5, -PI * 0.5 + TAU * fraction, 28, Color("#9ff1bb"), 2.5)
+		draw_arc(Vector2(504.0, 245.5), 22.0, -PI * 0.5, -PI * 0.5 + TAU * fraction, 28, Color("#9ff1bb"), 2.2)
 
-	# Controles identicos a arte de referencia: PULO e USAR na base,
-	# CORRER logo acima. USAR so funciona junto a alavanca valida.
+	# Nucleo ergonomico da mao direita: ATAQUE/USAR -> PULO -> CORRER.
 	var can_interact: bool = _nearby_lever_index() >= 0 and not pause_menu_open and not stage_complete and not game_over
 	var can_attack: bool = not can_interact and not pause_menu_open and not stage_complete and not game_over
-	_draw_hud_v3_control(Vector2(508.0, 323.0), 3, 59.0, 0.91 if (can_interact or can_attack) else 0.40)
-	_draw_hud_v3_control(Vector2(585.0, 323.0), 2, 73.0, 0.94)
-	_draw_hud_v3_control(Vector2(588.0, 244.0), 4, 62.0 if run_touch_id != -1 else 59.0, 0.97 if run_touch_id != -1 else 0.73)
-	draw_rect(Rect2(482.0, 282.0, 54.0, 16.0), Color(0.10, 0.09, 0.16, 0.78))
-	draw_string(ThemeDB.fallback_font, Vector2(488.0, 294.0), "USAR" if can_interact else "ATAQUE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f6d6a7"))
+	_draw_hud_v3_control(Vector2(508.0, 322.5), 3, 58.0, 0.88 if (can_interact or can_attack) else 0.34)
+	_draw_hud_v3_control(Vector2(591.5, 319.5), 2, 72.0, 0.92)
+	_draw_hud_v3_control(Vector2(590.0, 241.5), 4, 58.0 if run_touch_id != -1 else 54.0, 0.94 if run_touch_id != -1 else 0.64)
+	draw_rect(Rect2(480.0, 279.0, 56.0, 15.0), Color(0.10, 0.09, 0.16, 0.68))
+	draw_string(ThemeDB.fallback_font, Vector2(486.0, 290.0), "USAR" if can_interact else "ATAQUE", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#f6d6a7"))
 
-	# Indicador curto de combo: aparece somente enquanto a janela esta ativa.
+	# Feedback de combo compacto, sem cobrir o centro da acao.
 	if combo_display_timer > 0.0 and combo_step > 0:
 		var combo_label := "COMBO x%d" % combo_step
 		var combo_color := Color("#ffe19a") if combo_step < 3 else Color("#ffb765")
-		draw_rect(Rect2(277.0, 74.0, 86.0, 24.0), Color(0.04, 0.05, 0.09, 0.78))
-		draw_string(ThemeDB.fallback_font, Vector2(292.0, 91.0), combo_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, combo_color)
-		if combo_step == 3:
-			draw_string(ThemeDB.fallback_font, Vector2(281.0, 108.0), "FINALIZADOR!", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ffcc84"))
+		draw_rect(Rect2(282.0, 63.0, 76.0, 20.0), Color(0.04, 0.05, 0.09, 0.70))
+		draw_string(ThemeDB.fallback_font, Vector2(293.0, 78.0), combo_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, combo_color)
 
-	# Topo HUD v4: UMA textura limpa, sem texto ou contadores embutidos.
-	# Barras e imagens antigas foram removidas da composicao oficial.
-	draw_texture_rect(hud_v4_bar, Rect2(0.0, 0.0, 640.0, 65.0), false)
-	draw_string(ThemeDB.fallback_font, Vector2(152.0, 21.0), String(stage_metadata.get("world_title", "PROLOGO")), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#e4bb87"))
-	draw_string(ThemeDB.fallback_font, Vector2(152.0, 35.0), String(stage_metadata.get("stage_title", "CIDADE DE PAPELAO")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#fff0da"))
+	# HUD premium mais baixa: preserva a arte aprovada e libera area vertical.
+	draw_texture_rect(hud_v4_bar, Rect2(0.0, 0.0, 640.0, 58.0), false)
+
+	# Identidade da fase em duas linhas compactas.
+	draw_string(ThemeDB.fallback_font, Vector2(150.0, 18.0), String(stage_metadata.get("world_title", "PROLOGO")), HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color("#e4bb87"))
+	draw_string(ThemeDB.fallback_font, Vector2(150.0, 31.0), String(stage_metadata.get("stage_title", "CIDADE DE PAPELAO")), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#fff0da"))
+
 	var objective: String = "EMPURRE A CAIXA"
 	if puzzle_gate_open and not checkpoint_active:
 		objective = "SIGA AO CHECKPOINT"
@@ -3656,32 +3654,34 @@ func _draw_controls_v3() -> void:
 		objective = "RESGATE A MORADORA"
 	if stage_complete:
 		objective = "RESGATE CONCLUIDO"
-	_draw_hud_v4_status_icon(Vector2(152.0, 50.0), 7, 10.0)
-	draw_string(ThemeDB.fallback_font, Vector2(163.0, 55.0), objective, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f7d6aa"))
+	_draw_hud_v4_status_icon(Vector2(151.0, 44.0), 7, 9.0)
+	draw_string(ThemeDB.fallback_font, Vector2(161.0, 48.0), objective, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#f7d6aa"))
 
-	# Vida: tres icones independentes, sem molduras de coracao duplicadas.
+	# Vida: prioridade visual maxima e leitura imediata.
 	for i in range(MAX_HEALTH):
-		_draw_hud_v4_status_icon(Vector2(341.0 + float(i) * 25.0, 36.0), 0 if i < health else 1, 28.0)
+		_draw_hud_v4_status_icon(Vector2(334.0 + float(i) * 24.0, 31.0), 0 if i < health else 1, 26.0)
 
-	# Retrato, vidas, medalhas e caixas: valores reais do estado do jogo.
-	_draw_hud_v4_status_icon(Vector2(452.0, 36.0), 3, 37.0)
-	draw_string(ThemeDB.fallback_font, Vector2(460.0, 52.0), "x%02d" % lives, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#fff1d5"))
-	draw_string(ThemeDB.fallback_font, Vector2(448.0, 62.0), "%02d/100" % golden_heart_bank, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color("#f3d477"))
-	_draw_hud_v4_status_icon(Vector2(491.0, 38.0), 4, 30.0)
-	draw_string(ThemeDB.fallback_font, Vector2(512.0, 43.0), "x%03d" % medal_count, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#fff1d5"))
-	_draw_hud_v4_status_icon(Vector2(581.0, 37.0), 5, 29.0)
-	draw_string(ThemeDB.fallback_font, Vector2(601.0, 43.0), "%d/%d" % [_hud_v3_moved_crates(), crates.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#fff1d5"))
+	# Vidas e coracoes dourados agrupados.
+	_draw_hud_v4_status_icon(Vector2(435.0, 31.0), 3, 32.0)
+	draw_string(ThemeDB.fallback_font, Vector2(448.0, 36.0), "x%02d" % lives, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#fff1d5"))
+	draw_string(ThemeDB.fallback_font, Vector2(446.0, 49.0), "%02d/100" % golden_heart_bank, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color("#f3d477"))
 
-	# Pausa: apenas o simbolo sobre o circulo vazio ja presente na moldura.
-	draw_rect(Rect2(618.0, 8.0, 3.0, 9.0), Color("#ffe5aa"))
-	draw_rect(Rect2(624.0, 8.0, 3.0, 9.0), Color("#ffe5aa"))
+	# Colecionaveis e objetivo fisico da fase.
+	_draw_hud_v4_status_icon(Vector2(493.0, 31.0), 4, 27.0)
+	draw_string(ThemeDB.fallback_font, Vector2(510.0, 36.0), "x%03d" % medal_count, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#fff1d5"))
+	_draw_hud_v4_status_icon(Vector2(574.0, 31.0), 5, 27.0)
+	draw_string(ThemeDB.fallback_font, Vector2(592.0, 36.0), "%d/%d" % [_hud_v3_moved_crates(), crates.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#fff1d5"))
+
+	# Pausa discreta no extremo superior direito.
+	draw_rect(Rect2(618.0, 7.0, 3.0, 8.0), Color("#ffe5aa"))
+	draw_rect(Rect2(624.0, 7.0, 3.0, 8.0), Color("#ffe5aa"))
 
 	if ledge_hanging:
-		draw_rect(Rect2(178.0, 68.0, 276.0, 22.0), Color(0.05, 0.07, 0.12, 0.80))
-		draw_string(ThemeDB.fallback_font, Vector2(190.0, 83.0), "CIMA: SUBIR   BAIXO: SOLTAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#ffe4b4"))
+		draw_rect(Rect2(187.0, 60.0, 266.0, 20.0), Color(0.05, 0.07, 0.12, 0.74))
+		draw_string(ThemeDB.fallback_font, Vector2(199.0, 74.0), "CIMA: SUBIR   BAIXO: SOLTAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#ffe4b4"))
 	if save_notice_time > 0.0 and not pause_menu_open:
-		draw_rect(Rect2(570.0, 68.0, 60.0, 17.0), Color(0.07, 0.19, 0.14, 0.85))
-		draw_string(ThemeDB.fallback_font, Vector2(579.0, 81.0), "SALVO", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#b3dfb4"))
+		draw_rect(Rect2(574.0, 60.0, 54.0, 16.0), Color(0.07, 0.19, 0.14, 0.80))
+		draw_string(ThemeDB.fallback_font, Vector2(582.0, 72.0), "SALVO", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#b3dfb4"))
 
 func _draw_controls() -> void:
 	# Um unico caminho de desenho: HUD premium OU fallback — nunca ambas.
