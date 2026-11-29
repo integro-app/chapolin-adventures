@@ -4,6 +4,7 @@ extends Node2D
 const Stage = preload("res://scripts/stage_test.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
+const CombatProfiles = preload("res://scripts/combat_profiles.gd")
 const SPEED := 190.0
 const RUN_SPEED := 290.0
 const RUN_DELAY := 0.48
@@ -1139,7 +1140,9 @@ func _reset_enemies() -> void:
 		enemy_directions.append(1.0)
 		enemy_active.append(true)
 		enemy_stun.append(0.0)
-		var hp: int = TRIPA_MAX_HEALTH if _is_demo_villain(i) else 1
+		var kind: String = enemy_types[i] if i < enemy_types.size() else "capanga"
+		var profile: Dictionary = CombatProfiles.enemy(kind)
+		var hp: int = int(profile.get("max_health", 1))
 		enemy_health.append(hp)
 		enemy_max_health.append(hp)
 		enemy_hit_flash.append(0.0)
@@ -1169,10 +1172,16 @@ func _enemy_state(index: int) -> String:
 	return enemy_states[index]
 
 func _enemy_collision_height(index: int) -> float:
-	return DEMO_VILLAIN_HEIGHT if _is_demo_villain(index) else ENEMY_HEIGHT
+	var kind: String = enemy_types[index] if index >= 0 and index < enemy_types.size() else "capanga"
+	var profile: Dictionary = CombatProfiles.enemy(kind)
+	if kind == "tripa_seca":
+		return STAND_HEIGHT * float(profile.get("height_scale", RAMON_TO_CHAPOLIN_SCALE))
+	return ENEMY_HEIGHT * float(profile.get("height_scale", 1.0))
 
 func _enemy_collision_half_width(index: int) -> float:
-	return DEMO_VILLAIN_HALF_WIDTH if _is_demo_villain(index) else ENEMY_HALF_WIDTH
+	var kind: String = enemy_types[index] if index >= 0 and index < enemy_types.size() else "capanga"
+	var profile: Dictionary = CombatProfiles.enemy(kind)
+	return float(profile.get("body_half_width", ENEMY_HALF_WIDTH))
 
 func _update_enemy_patrols(delta: float) -> void:
 	for i in range(enemy_positions.size()):
@@ -1427,7 +1436,9 @@ func _resolve_combo_hit() -> void:
 	combat_hit_pending = false
 	combo_last_hit = false
 	var attack_step: int = clampi(combat_attack_step, 1, COMBO_MAX)
-	var attack_reach: float = COMBO_REACH + (8.0 if attack_step == 3 else 0.0)
+	var attack_state: String = "hammer" if attack_step == 3 and hammer_unlocked else "attack_%d" % attack_step
+	var attack_profile: Dictionary = CombatProfiles.hero_attack(attack_state)
+	var attack_reach: float = float(attack_profile.get("reach", COMBO_REACH))
 	for i in range(enemy_positions.size()):
 		if not enemy_active[i]:
 			continue
@@ -1436,13 +1447,13 @@ func _resolve_combo_hit() -> void:
 		if forward < -8.0 or forward > attack_reach or absf(enemy_pos.y - hero_pos.y) > 62.0:
 			continue
 		combo_last_hit = true
-		if attack_step == 1:
-			_enemy_take_hit(i, 1, COMBO_KNOCKBACK * 0.55, COMBO_HIT_STUN, "PÁ!")
-		elif attack_step == 2:
-			_enemy_take_hit(i, 1, COMBO_KNOCKBACK, COMBO_HIT_STUN + 0.08, "POF!")
-		else:
-			var finisher_damage: int = 2 if hammer_unlocked else 1
-			_enemy_take_hit(i, finisher_damage, COMBO_FINISH_KNOCKBACK, COMBO_FINISH_STUN, "MARRETA!" if hammer_unlocked else "TUM!")
+		_enemy_take_hit(
+			i,
+			int(attack_profile.get("damage", 1)),
+			float(attack_profile.get("knockback", COMBO_KNOCKBACK)),
+			float(attack_profile.get("stun", COMBO_HIT_STUN)),
+			String(attack_profile.get("caption", "HIT!"))
+		)
 		break
 
 	# O terceiro golpe com a Marreta tambem quebra os paineis, no mesmo frame
