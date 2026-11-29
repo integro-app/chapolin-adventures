@@ -133,6 +133,14 @@ for pattern in "${stage_patterns[@]}"; do
     exit 1
   fi
 done
+# GDScript: evita colisao com metodos nativos de Object/RefCounted que
+# impedem o parser de resolver APIs estaticas.
+if grep -R -n -E '^[[:space:]]*static func (get|set|free|duplicate|get_class|is_class|to_string|connect|disconnect|call|call_deferred)[[:space:]]*\(' "$DEST_DIR/scripts" >/dev/null 2>&1; then
+  echo "ERRO: API GDScript colide com metodo nativo de Object/RefCounted." >&2
+  grep -R -n -E '^[[:space:]]*static func (get|set|free|duplicate|get_class|is_class|to_string|connect|disconnect|call|call_deferred)[[:space:]]*\(' "$DEST_DIR/scripts" >&2 || true
+  exit 1
+fi
+
 echo "Baseline validada: puzzles, mobilidade, combate, 4 atos, coracoes dourados e progressao persistente presentes."
 
 echo
