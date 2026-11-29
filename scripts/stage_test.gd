@@ -14,6 +14,16 @@ static func metadata() -> Dictionary:
 		"stage_title": "CIDADE DE PAPELAO"
 	}
 
+# Atos narrativos nao bloqueantes. Servem apenas para ritmo, HUD e direcao
+# cinematografica; nunca criam colisao, grade ou requisito de progressao.
+static func sections() -> Array[Dictionary]:
+	return [
+		{"x": 0.0, "title": "ATO I", "subtitle": "BASTIDORES"},
+		{"x": 760.0, "title": "ATO II", "subtitle": "CIDADE FALSA"},
+		{"x": 1435.0, "title": "ATO III", "subtitle": "NAO CONTAVAM COM MINHA ASTUCIA"},
+		{"x": 2050.0, "title": "ATO FINAL", "subtitle": "O RESGATE"}
+	]
+
 static func ground() -> Array[Rect2]:
 	return [
 		Rect2(0.0, 300.0, 785.0, 60.0),
