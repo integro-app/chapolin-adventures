@@ -7,6 +7,7 @@ const RegressionGuard = preload("res://scripts/regression_guard.gd")
 const CombatGeometry = preload("res://scripts/combat_geometry.gd")
 const CharacterScale = preload("res://scripts/character_scale.gd")
 const ItemProfiles = preload("res://scripts/item_profiles.gd")
+const BossDirector = preload("res://scripts/boss_director.gd")
 
 var failures: Array[String] = []
 
@@ -15,6 +16,7 @@ func _init() -> void:
 	_check_combat()
 	_check_combat_geometry()
 	_check_official_rules()
+	_check_boss_director()
 	_check_progression()
 	_check_assets()
 
@@ -83,6 +85,13 @@ func _check_official_rules() -> void:
 	_expect(int(horn.get("max_charges", 0)) == 3, "cargas da Corneta divergiram da baseline")
 	var nano: Dictionary = ItemProfiles.get("nanicolina")
 	_expect(absf(float(nano.get("duration_seconds", 0.0)) - 9.0) < 0.001, "duracao da Nanicolina divergente")
+
+func _check_boss_director() -> void:
+	_expect(BossDirector.phase_from_thresholds(5, 5, [0.40]) == 1, "fase inicial de duelo invalida")
+	_expect(BossDirector.phase_from_thresholds(2, 5, [0.40]) == 2, "segunda fase deveria iniciar em 40%")
+	_expect(BossDirector.phase_changed(1, 2), "transicao de fase deveria ser detectada")
+	var camera_x := BossDirector.duel_camera_x(900.0, 980.0, 640.0, Stage.WORLD_WIDTH)
+	_expect(camera_x >= 0.0 and camera_x <= Stage.WORLD_WIDTH - 640.0, "camera de duelo fora dos limites")
 
 func _check_progression() -> void:
 	var perfect: Dictionary = Progression.evaluate({
