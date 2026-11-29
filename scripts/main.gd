@@ -103,6 +103,10 @@ const LEVER_REACH := 43.0
 const LEVER_HEIGHT_REACH := 58.0
 const SECRET_LIFE_LIMIT := 5
 const BREAK_EFFECT_SECONDS := 0.42
+const PUSH_ANIMATION_HOLD := 0.16
+const HURT_ANIMATION_HOLD := 0.28
+const RUN_START_HOLD := 0.16
+const RUN_STOP_HOLD := 0.14
 const STORY_SKIP_RECT := Rect2(63.0, 278.0, 157.0, 48.0)
 const STORY_NEXT_RECT := Rect2(403.0, 278.0, 169.0, 48.0)
 const TITLE_PLAY_RECT := Rect2(60.0, 245.0, 211.0, 54.0)
@@ -170,6 +174,13 @@ var animation_time := 0.0
 var current_animation := "idle"
 var air_time := 0.0
 var landing_timer := 0.0
+var push_animation_timer := 0.0
+var hurt_animation_timer := 0.0
+var ability_animation_timer := 0.0
+var ability_animation_state := ""
+var run_start_timer := 0.0
+var run_stop_timer := 0.0
+var was_running_last_frame := false
 var coyote_timer := 0.0
 var jump_buffer_timer := 0.0
 var camera_x := 0.0
@@ -458,6 +469,13 @@ func _physics_process(delta: float) -> void:
 	stage_elapsed += delta
 	scene_ambience_clock += delta
 	stage_banner_timer = maxf(0.0, stage_banner_timer - delta)
+	push_animation_timer = maxf(0.0, push_animation_timer - delta)
+	hurt_animation_timer = maxf(0.0, hurt_animation_timer - delta)
+	ability_animation_timer = maxf(0.0, ability_animation_timer - delta)
+	run_start_timer = maxf(0.0, run_start_timer - delta)
+	run_stop_timer = maxf(0.0, run_stop_timer - delta)
+	if ability_animation_timer <= 0.0:
+		ability_animation_state = ""
 	camera_shake_time = maxf(0.0, camera_shake_time - delta)
 	camera_shake_strength = move_toward(camera_shake_strength, 0.0, CAMERA_SHAKE_DECAY * delta)
 	if stage_complete or game_over:
@@ -537,6 +555,13 @@ func _physics_process(delta: float) -> void:
 		run_hold_time += delta
 	run_direction = direction
 	running = direction != 0 and grounded and not is_crouching and (run_hold_time >= RUN_DELAY or run_touch_id != -1 or desktop_run_held or gamepad_run_held) and run_texture != null
+	if running and not was_running_last_frame:
+		run_start_timer = RUN_START_HOLD
+		run_stop_timer = 0.0
+	elif not running and was_running_last_frame and grounded:
+		run_stop_timer = RUN_STOP_HOLD
+		run_start_timer = 0.0
+	was_running_last_frame = running
 	var move_speed := NANO_SPEED if _nano_active() else (CROUCH_SPEED if is_crouching else (RUN_SPEED if running else SPEED))
 	var target_velocity_x: float = axis * move_speed
 	if grounded:
@@ -640,12 +665,22 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var desired := "idle"
-	if not grounded and jump_texture != null:
-		desired = "jump"
-	elif is_crouching and jump_texture != null:
+	if hurt_animation_timer > 0.0:
+		desired = "hurt"
+	elif ability_animation_timer > 0.0 and not ability_animation_state.is_empty():
+		desired = ability_animation_state
+	elif push_animation_timer > 0.0 and grounded:
+		desired = "push"
+	elif not grounded:
+		desired = "fall" if vertical_speed >= 70.0 else "jump"
+	elif is_crouching:
 		desired = "crouch"
-	elif landing_timer > 0.0 and jump_texture != null:
+	elif landing_timer > 0.0:
 		desired = "land"
+	elif run_start_timer > 0.0 and running:
+		desired = "run_start"
+	elif run_stop_timer > 0.0 and not running:
+		desired = "run_stop"
 	elif running:
 		desired = "run"
 	elif absf(axis) > 0.1:
@@ -1120,6 +1155,7 @@ func _try_push_crate(crate_index: int, delta_x: float) -> bool:
 		if not fragile_broken[i] and next_block.intersects(fragile_walls[i]):
 			return false
 	crates[crate_index] = next_block
+	push_animation_timer = PUSH_ANIMATION_HOLD
 	_mark_save_dirty()
 	if _is_plate_pressed():
 		# Primeiro desafio: a grade permanece aberta depois da ativacao.
@@ -1423,6 +1459,7 @@ func _take_damage(source_x: float) -> void:
 		return
 	health -= 1
 	damage_taken_count += 1
+	hurt_animation_timer = HURT_ANIMATION_HOLD
 	combo_step = 0
 	combo_timer = 0.0
 	combo_display_timer = 0.0
@@ -1477,6 +1514,8 @@ func _lose_life() -> void:
 		ledge_hanging = false
 		ledge_climbing = false
 		game_over = true
+		current_animation = "death"
+		animation_time = 0.0
 		running = false
 		swinging = false
 		climbing = false
@@ -1522,6 +1561,8 @@ func _use_nano() -> void:
 	feedback.burst(hero_pos + Vector2(0.0, -39.0), "nano", "NANICOLINA")
 	_play_sfx("nano")
 	nano_remaining = NANO_DURATION
+	ability_animation_state = "nano"
+	ability_animation_timer = 0.42
 	is_crouching = false
 	running = false
 	run_hold_time = 0.0
@@ -1673,6 +1714,8 @@ func _use_horn() -> void:
 	_play_sfx("horn")
 	horn_cooldown = HORN_COOLDOWN
 	horn_effect_time = HORN_EFFECT_DURATION
+	ability_animation_state = "horn"
+	ability_animation_timer = 0.38
 	horn_blast_origin = hero_pos + Vector2(float(facing) * 28.0, -48.0)
 	horn_blast_facing = facing
 	# Corneta nao elimina inimigos: paralisa os que estiverem na frente.
@@ -1989,6 +2032,8 @@ func _update_level_progress() -> void:
 				finish_medals = medal_count
 				stage_complete = true
 				rescue_complete = true
+				current_animation = "victory"
+				animation_time = 0.0
 				_record_stage_result()
 				_mark_save_dirty()
 				move_axis = 0.0
@@ -2122,6 +2167,13 @@ func _respawn() -> void:
 	jump_touch_id = -1
 	air_time = 0.0
 	landing_timer = 0.0
+	push_animation_timer = 0.0
+	hurt_animation_timer = 0.0
+	ability_animation_timer = 0.0
+	ability_animation_state = ""
+	run_start_timer = 0.0
+	run_stop_timer = 0.0
+	was_running_last_frame = false
 	coyote_timer = 0.0
 	jump_buffer_timer = 0.0
 
@@ -2981,45 +3033,108 @@ func _draw_story_scene() -> void:
 
 
 func _draw_chapolin() -> void:
-	var sprite: Texture2D = idle_texture
+	var state_key: String = current_animation
+	if state_key == "climb":
+		state_key = "ladder"
+
+	var sprite: Texture2D = null
 	var frame: int = 0
 	var atlas_frames: int = 8
 	var using_combat: bool = hammer_swing_time > 0.0 and combat_texture != null
 
 	if using_combat:
 		sprite = combat_texture
+		atlas_frames = 8
 		var attack_progress: float = 1.0 - hammer_swing_time / HAMMER_SWING_DURATION
 		var pair_start: int = 6 if hammer_tool_swinging else clampi((maxi(1, combat_attack_step) - 1) * 2, 0, 4)
 		frame = pair_start + (1 if attack_progress >= 0.48 else 0)
-	elif current_animation == "walk" and walk_texture != null:
-		sprite = walk_texture
-		frame = int(floor(animation_time * WALK_FPS)) % 8
-	elif current_animation == "run" and run_texture != null:
-		sprite = run_texture
-		frame = int(floor(animation_time * RUN_FPS)) % 8
-	elif (current_animation == "jump" or current_animation == "land" or current_animation == "crouch" or current_animation == "rope" or current_animation == "ledge" or current_animation == "ledge_climb" or current_animation == "climb" or current_animation == "fall") and jump_texture != null:
-		sprite = jump_texture
-		if current_animation == "jump":
-			if air_time < 0.07:
-				frame = 1
-			elif vertical_speed < -180.0:
-				frame = 2
-			elif vertical_speed < -50.0:
-				frame = 3
-			elif vertical_speed < 80.0:
-				frame = 4
-			else:
-				frame = 5
-		elif current_animation == "land":
-			frame = 6 if landing_timer > 0.08 else 7
-		elif current_animation == "crouch":
-			frame = 1
-		elif current_animation == "ledge_climb":
-			frame = 2
-		else:
-			frame = 3
 	else:
-		frame = int(floor(animation_time * IDLE_FPS)) % 8
+		var dedicated: Texture2D = hero_animation_textures.get(state_key, null) as Texture2D
+		var spec: Dictionary = AnimCatalog.chapolin_spec(state_key)
+		if dedicated != null and not spec.is_empty():
+			sprite = dedicated
+			atlas_frames = maxi(1, int(spec.get("atlas_frames", spec.get("frames", 1))))
+			var state_frames: int = maxi(1, int(spec.get("frames", 1)))
+			var first_frame: int = int(spec.get("first", 0))
+			var fps: float = float(spec.get("fps", 8.0))
+			var loop: bool = bool(spec.get("loop", true))
+			var local_frame: int = 0
+			if state_key == "jump":
+				if air_time < 0.07:
+					local_frame = 1
+				elif vertical_speed < -180.0:
+					local_frame = 2
+				elif vertical_speed < -50.0:
+					local_frame = 3
+				elif vertical_speed < 80.0:
+					local_frame = 4
+				else:
+					local_frame = 5
+			else:
+				local_frame = int(floor(animation_time * fps))
+				if loop:
+					local_frame %= state_frames
+				else:
+					local_frame = mini(state_frames - 1, local_frame)
+			frame = clampi(first_frame + local_frame, 0, atlas_frames - 1)
+
+	# Enquanto a arte especifica ainda nao existe, use somente poses oficiais
+	# ja aprovadas; nunca desenhe boneco generico ou placeholder de depuracao.
+	if sprite == null:
+		match state_key:
+			"walk", "push":
+				sprite = walk_texture if walk_texture != null else idle_texture
+				atlas_frames = 8
+				frame = int(floor(animation_time * WALK_FPS)) % 8
+			"run", "run_start":
+				sprite = run_texture if run_texture != null else idle_texture
+				atlas_frames = 8
+				frame = int(floor(animation_time * RUN_FPS)) % 8
+			"run_stop":
+				sprite = run_texture if run_texture != null else idle_texture
+				atlas_frames = 8
+				frame = 7
+			"jump":
+				sprite = jump_texture if jump_texture != null else idle_texture
+				atlas_frames = 8
+				if air_time < 0.07:
+					frame = 1
+				elif vertical_speed < -180.0:
+					frame = 2
+				elif vertical_speed < -50.0:
+					frame = 3
+				elif vertical_speed < 80.0:
+					frame = 4
+				else:
+					frame = 5
+			"fall":
+				sprite = jump_texture if jump_texture != null else idle_texture
+				atlas_frames = 8
+				frame = 5
+			"land":
+				sprite = jump_texture if jump_texture != null else idle_texture
+				atlas_frames = 8
+				frame = 6 if landing_timer > 0.08 else 7
+			"crouch":
+				sprite = jump_texture if jump_texture != null else idle_texture
+				atlas_frames = 8
+				frame = 1
+			"rope", "ladder", "ledge":
+				sprite = jump_texture if jump_texture != null else idle_texture
+				atlas_frames = 8
+				frame = 3
+			"ledge_climb":
+				sprite = jump_texture if jump_texture != null else idle_texture
+				atlas_frames = 8
+				frame = 2
+			"hurt":
+				sprite = jump_texture if jump_texture != null else idle_texture
+				atlas_frames = 8
+				frame = 4
+			_:
+				sprite = idle_texture
+				atlas_frames = 8
+				frame = int(floor(animation_time * IDLE_FPS)) % 8
 
 	if sprite == null:
 		return
@@ -3028,7 +3143,7 @@ func _draw_chapolin() -> void:
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
-	if current_animation == "run" and not using_combat:
+	if (state_key == "run" or state_key == "run_start" or state_key == "run_stop") and not using_combat:
 		dest.position.y += 4.0
 	draw_texture_rect_region(sprite, dest, region, Color.WHITE, false, true)
 
