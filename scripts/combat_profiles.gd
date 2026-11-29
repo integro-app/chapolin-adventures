@@ -66,7 +66,7 @@ const ENEMIES := {
 		"phase_two_cooldown_mult": 0.86,
 		"phase_two_retreat_mult": 1.12,
 		"body_half_width": 15.0,
-		"height_scale": 1.77 / 1.55,
+		"actor_id": "ramon_valdes",
 		"death_duration": 0.82
 	},
 	"capanga": {
