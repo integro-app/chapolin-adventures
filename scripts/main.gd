@@ -101,7 +101,6 @@ const STORY_NEXT_RECT := Rect2(403.0, 278.0, 169.0, 48.0)
 const TITLE_PLAY_RECT := Rect2(60.0, 245.0, 211.0, 54.0)
 const TITLE_NEW_RECT := Rect2(286.0, 245.0, 211.0, 54.0)
 const STAGE_BANNER_DURATION := 3.4
-const SECTION_BANNER_DURATION := 2.4
 const CAMERA_SHAKE_DECAY := 12.0
 const HUD_PAUSE_RECT := Rect2(572.0, 4.0, 62.0, 48.0)
 # HUD v3 — layout da arte aprovada, em coordenadas 640x360.
@@ -197,18 +196,12 @@ var title_has_save := false
 var title_clock := 0.0
 var stage_banner_timer := 0.0
 var scene_ambience_clock := 0.0
-var stage_sections: Array[Dictionary] = []
-var active_section_index := -1
-var section_banner_timer := 0.0
 var camera_shake_strength := 0.0
 var camera_shake_time := 0.0
 var feedback = Feedback.new()
 var enemy_patrols: Array[Vector3] = []
 var enemy_positions: Array[Vector2] = []
 var enemy_types: Array[String] = []
-var enemy_encounters: Array[Dictionary] = []
-var encounter_started: Array[bool] = []
-var encounter_cleared: Array[bool] = []
 var enemy_directions: Array[float] = []
 var enemy_active: Array[bool] = []
 var moving_obstacles: Array[Vector3] = []
@@ -295,7 +288,6 @@ func _ready() -> void:
 	# Pixel-art filtering prevents neighboring atlas pixels bleeding into frames.
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ground_segments = Stage.ground()
-	stage_sections.clear()
 	raised_platforms = Stage.platforms()
 	moving_platform_specs = Stage.moving_platforms()
 	_setup_moving_platforms()
@@ -322,9 +314,6 @@ func _ready() -> void:
 	ropes = Stage.ropes()
 	enemy_patrols = Stage.enemy_patrols()
 	enemy_types = Stage.enemy_types()
-	enemy_encounters.clear()
-	encounter_started.clear()
-	encounter_cleared.clear()
 	moving_obstacles = Stage.moving_obstacles()
 	combat_pickups = Stage.combat_pickups()
 	for _pickup in combat_pickups:
@@ -435,7 +424,6 @@ func _physics_process(delta: float) -> void:
 	feedback.tick(delta)
 	scene_ambience_clock += delta
 	stage_banner_timer = maxf(0.0, stage_banner_timer - delta)
-	section_banner_timer = maxf(0.0, section_banner_timer - delta)
 	camera_shake_time = maxf(0.0, camera_shake_time - delta)
 	camera_shake_strength = move_toward(camera_shake_strength, 0.0, CAMERA_SHAKE_DECAY * delta)
 	if stage_complete or game_over:
@@ -618,18 +606,6 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
-func _update_stage_section() -> void:
-	if stage_sections.is_empty():
-		return
-	var next_index := 0
-	for i in range(stage_sections.size()):
-		if hero_pos.x >= float(stage_sections[i].get("x", 0.0)):
-			next_index = i
-		else:
-			break
-	if next_index != active_section_index:
-		active_section_index = next_index
-		section_banner_timer = SECTION_BANNER_DURATION
 
 func _add_camera_shake(strength: float, duration: float = 0.18) -> void:
 	camera_shake_strength = maxf(camera_shake_strength, strength)
@@ -1088,52 +1064,10 @@ func _try_push_crate(crate_index: int, delta_x: float) -> bool:
 		puzzle_gate_open = true
 	return true
 
-func _encounter_gate_rect(encounter: Dictionary) -> Rect2:
-	var gate_x: float = float(encounter.get("gate_x", 0.0))
-	var gate_top: float = float(encounter.get("gate_top", 170.0))
-	var gate_bottom: float = float(encounter.get("gate_bottom", 300.0))
-	return Rect2(gate_x - 6.0, gate_top, 12.0, gate_bottom - gate_top)
 
-func _encounter_is_closed(index: int) -> bool:
-	if index < 0 or index >= enemy_encounters.size():
-		return false
-	var enemy_index: int = int(enemy_encounters[index].get("enemy_index", -1))
-	return enemy_index >= 0 and enemy_index < enemy_active.size() and enemy_active[enemy_index]
 
-func _all_required_encounters_cleared() -> bool:
-	for i in range(enemy_encounters.size()):
-		var enemy_index: int = int(enemy_encounters[i].get("enemy_index", -1))
-		if enemy_index >= 0 and enemy_index < enemy_active.size() and enemy_active[enemy_index]:
-			return false
-	return true
 
-func _update_enemy_encounters() -> void:
-	for i in range(enemy_encounters.size()):
-		var encounter: Dictionary = enemy_encounters[i]
-		var enemy_index: int = int(encounter.get("enemy_index", -1))
-		if enemy_index < 0 or enemy_index >= enemy_active.size():
-			continue
-		var min_x: float = float(encounter.get("min_x", 0.0))
-		var max_x: float = float(encounter.get("max_x", 0.0))
-		if not encounter_started[i] and hero_pos.x >= min_x and hero_pos.x <= max_x:
-			encounter_started[i] = true
-			feedback.burst(hero_pos + Vector2(0.0, -72.0), "enemy", String(encounter.get("title", "COMBATE")))
-			_add_camera_shake(2.0, 0.16)
-		if encounter_started[i] and not encounter_cleared[i] and not enemy_active[enemy_index]:
-			encounter_cleared[i] = true
-			feedback.burst(Vector2(float(encounter.get("gate_x", hero_pos.x)), hero_pos.y - 52.0), "checkpoint", "PASSAGEM LIBERADA")
-			_add_camera_shake(2.8, 0.18)
 
-func _draw_enemy_encounter_gates() -> void:
-	for i in range(enemy_encounters.size()):
-		if not _encounter_is_closed(i):
-			continue
-		var gate: Rect2 = _encounter_gate_rect(enemy_encounters[i])
-		draw_rect(gate, Color("#3b3542"))
-		for bar in range(3):
-			var x: float = gate.position.x + 2.0 + float(bar) * 4.0
-			draw_line(Vector2(x, gate.position.y), Vector2(x, gate.end.y), Color("#b79a72"), 2.0)
-		draw_rect(Rect2(gate.position.x - 3.0, gate.position.y - 8.0, gate.size.x + 6.0, 8.0), Color("#7a5f50"))
 
 func _move_x_with_crates(distance: float) -> float:
 	var half_width: float = _hero_collision_half_width()
@@ -1193,10 +1127,6 @@ func _move_x_with_crates(distance: float) -> float:
 	return next_x
 
 func _reset_enemies() -> void:
-	for i in range(encounter_started.size()):
-		encounter_started[i] = false
-	for i in range(encounter_cleared.size()):
-		encounter_cleared[i] = false
 	enemy_positions.clear()
 	enemy_directions.clear()
 	enemy_active.clear()
@@ -1540,28 +1470,11 @@ func _resolve_combo_hit() -> void:
 		)
 		break
 
-	# Paineis continuam exclusivos da Marreta Bionica; combo comum nao os quebra.
-	if false:
-		for i in range(fragile_walls.size()):
-			if fragile_broken[i]:
-				continue
-			var wall: Rect2 = fragile_walls[i]
-			var near_edge: float = wall.position.x if facing > 0 else wall.end.x
-			var forward: float = float(facing) * (near_edge - hero_pos.x)
-			var vertical_overlap: bool = hero_pos.y - _hero_collision_height() <= wall.end.y and hero_pos.y >= wall.position.y - 12.0
-			if forward >= -5.0 and forward <= HAMMER_REACH and vertical_overlap:
-				fragile_broken[i] = true
-				break_effects[i] = BREAK_EFFECT_SECONDS
-				_mark_save_dirty()
-				feedback.burst(wall.get_center(), "wood", "SEGREDO!")
-				_add_camera_shake(4.2, 0.22)
-				combo_last_hit = true
-				break
 
 	if not combo_last_hit:
 		feedback.burst(hero_pos + Vector2(float(facing) * 34.0, -38.0), "jump", "!")
 	_add_camera_shake(1.0 if attack_step < 3 else 2.0, 0.10)
-	_play_sfx("hammer")
+	_play_sfx("enemy")
 	if attack_step == 3:
 		combo_timer = 0.0
 	queue_redraw()
@@ -2148,19 +2061,6 @@ func _draw_cinematic_atmosphere() -> void:
 		var y: float = 85.0 + float((i * 41) % 192) + sin(scene_ambience_clock * 0.6 + float(i)) * 7.0
 		draw_circle(Vector2(x, y), 1.3 if i % 3 == 0 else 0.8, Color(0.98, 0.84, 0.63, 0.24))
 
-func _draw_section_banner() -> void:
-	if section_banner_timer <= 0.0 or active_section_index < 0 or active_section_index >= stage_sections.size() or story_active or pause_menu_open:
-		return
-	var section: Dictionary = stage_sections[active_section_index]
-	var progress := 1.0 - section_banner_timer / SECTION_BANNER_DURATION
-	var alpha := clampf(minf(progress * 4.0, (1.0 - progress) * 4.0), 0.0, 1.0)
-	var title := String(section.get("title", ""))
-	var subtitle := String(section.get("subtitle", ""))
-	var panel_y := 86.0
-	draw_rect(Rect2(188.0, panel_y, 264.0, 48.0), Color(0.035, 0.04, 0.08, 0.78 * alpha))
-	draw_rect(Rect2(188.0, panel_y, 3.0, 48.0), Color(0.88, 0.58, 0.27, alpha))
-	draw_string(ThemeDB.fallback_font, Vector2(205.0, panel_y + 20.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.84, 0.60, alpha))
-	draw_string(ThemeDB.fallback_font, Vector2(205.0, panel_y + 38.0), subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.95, 0.88, alpha))
 
 func _draw_title_screen() -> void:
 	# Abertura com tipografia, escudo e o sprite oficial do personagem.
@@ -2651,34 +2551,32 @@ func _draw_tripa_seca_vector_fallback(pos: Vector2, direction: float, stunned: b
 		draw_arc(pos + Vector2(0.0, -90.0), 31.0, 0.0, TAU, 24, Color("#86d7e9"), 2.0)
 
 func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_index: int = -1) -> void:
-	var alerting: bool = absf(hero_pos.x - pos.x) <= ENEMY_ALERT_RANGE and absf(hero_pos.y - pos.y) <= 54.0 and not stunned
+	var kind: String = enemy_types[enemy_index] if enemy_index >= 0 and enemy_index < enemy_types.size() else "capanga"
+	var profile: Dictionary = CombatProfiles.enemy(kind)
+	var alert_range: float = float(profile.get("alert_range", ENEMY_ALERT_RANGE))
+	var alerting: bool = absf(hero_pos.x - pos.x) <= alert_range and absf(hero_pos.y - pos.y) <= 54.0 and not stunned
 	if alerting:
 		var alert_y: float = -136.0 if _is_demo_villain(enemy_index) else -49.0
 		var pulse := 1.0 + sin(scene_ambience_clock * 10.0) * 0.08
 		draw_circle(pos + Vector2(0.0, alert_y), 9.0 * pulse, Color(0.55, 0.12, 0.12, 0.78))
 		draw_string(ThemeDB.fallback_font, pos + Vector2(-3.0, alert_y + 4.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fff2d7"))
+
 	if _is_demo_villain(enemy_index):
 		var tripa_state: String = _enemy_state(enemy_index)
 		var hit_flash: float = enemy_hit_flash[enemy_index] if enemy_index >= 0 and enemy_index < enemy_hit_flash.size() else 0.0
 		var drew_state: bool = _draw_enemy_state_sprite(pos, direction, "tripa_seca", tripa_state, enemy_index, hit_flash)
-		if not drew_state and tripa_state == "idle" and tripa_seca_texture != null:
+		if not drew_state and tripa_seca_texture != null:
 			_draw_tripa_seca_enemy(pos, direction, stunned, hit_flash)
-		elif not drew_state and tripa_state != "idle":
-			if tripa_seca_texture != null:
-				_draw_tripa_seca_enemy(pos, direction, stunned, hit_flash)
-			if enemy_index >= 0 and enemy_index < enemy_health.size():
-				var hp_ratio: float = float(enemy_health[enemy_index]) / maxf(1.0, float(enemy_max_health[enemy_index]))
-				var bar_pos := pos + Vector2(-31.0, -151.0)
-				draw_rect(Rect2(bar_pos, Vector2(62.0, 7.0)), Color(0.04, 0.03, 0.06, 0.86))
-				draw_rect(Rect2(bar_pos + Vector2(2.0, 2.0), Vector2(58.0 * hp_ratio, 3.0)), Color("#d75b4f"))
-				draw_string(ThemeDB.fallback_font, pos + Vector2(-31.0, -158.0), "TRIPA SECA", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ffe0b5"))
-				if enemy_attack_windup[enemy_index] > 0.0:
-					var attack_ratio: float = 1.0 - enemy_attack_windup[enemy_index] / TRIPA_ATTACK_WINDUP
-					draw_arc(pos + Vector2(float(direction) * 25.0, -72.0), 16.0, -PI * 0.5, -PI * 0.5 + TAU * attack_ratio, 20, Color("#ffcf73"), 3.0)
-					draw_string(ThemeDB.fallback_font, pos + Vector2(-27.0, -171.0), "CUIDADO!", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ffd680"))
-		else:
-			# Nao substitui a arte aprovada por um personagem aproximado.
-			draw_string(ThemeDB.fallback_font, pos + Vector2(-52.0, -96.0), "ASSET TRIPA INVALIDO", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ff8a8a"))
+		if enemy_index >= 0 and enemy_index < enemy_health.size():
+			var hp_ratio: float = float(enemy_health[enemy_index]) / maxf(1.0, float(enemy_max_health[enemy_index]))
+			var bar_pos := pos + Vector2(-31.0, -151.0)
+			draw_rect(Rect2(bar_pos, Vector2(62.0, 7.0)), Color(0.04, 0.03, 0.06, 0.86))
+			draw_rect(Rect2(bar_pos + Vector2(2.0, 2.0), Vector2(58.0 * hp_ratio, 3.0)), Color("#d75b4f"))
+			draw_string(ThemeDB.fallback_font, pos + Vector2(-31.0, -158.0), "TRIPA SECA", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ffe0b5"))
+			if enemy_attack_windup[enemy_index] > 0.0:
+				var windup: float = maxf(0.01, float(profile.get("attack_windup", TRIPA_ATTACK_WINDUP)))
+				var attack_ratio: float = 1.0 - enemy_attack_windup[enemy_index] / windup
+				draw_arc(pos + Vector2(float(direction) * 25.0, -72.0), 16.0, -PI * 0.5, -PI * 0.5 + TAU * attack_ratio, 20, Color("#ffcf73"), 3.0)
 		return
 	# Capanga de televisao: boina, bigode e colete, substituindo apenas a
 	# aparencia do robo de papelao. A colisao dos figurantes continua intocada.
