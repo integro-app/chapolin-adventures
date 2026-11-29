@@ -4,14 +4,14 @@ extends RefCounted
 # Nao reutilizar outra animacao para mascarar asset ausente.
 
 const CHAPOLIN := {
-	"idle": {"path": "res://assets/chapolin_idle.png", "first": 0, "frames": 8, "fps": 4.35, "loop": true},
-	"walk": {"path": "res://assets/chapolin/walk.png", "first": 0, "frames": 8, "fps": 8.3, "loop": true},
-	"run": {"path": "res://assets/chapolin/run.png", "first": 0, "frames": 8, "fps": 11.8, "loop": true},
-	"jump": {"path": "res://assets/chapolin/jump.png", "first": 0, "frames": 8, "fps": 10.0, "loop": false},
-	"attack_1": {"path": "res://assets/chapolin/combat.webp", "first": 0, "frames": 2, "fps": 8.7, "loop": false},
-	"attack_2": {"path": "res://assets/chapolin/combat.webp", "first": 2, "frames": 2, "fps": 8.7, "loop": false},
-	"attack_3": {"path": "res://assets/chapolin/combat.webp", "first": 4, "frames": 2, "fps": 8.7, "loop": false},
-	"hammer": {"path": "res://assets/chapolin/combat.webp", "first": 6, "frames": 2, "fps": 8.7, "loop": false},
+	"idle": {"path": "res://assets/chapolin_idle.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 4.35, "loop": true},
+	"walk": {"path": "res://assets/chapolin/walk.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.3, "loop": true},
+	"run": {"path": "res://assets/chapolin/run.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 11.8, "loop": true},
+	"jump": {"path": "res://assets/chapolin/jump.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 10.0, "loop": false},
+	"attack_1": {"path": "res://assets/chapolin/combat.webp", "first": 0, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
+	"attack_2": {"path": "res://assets/chapolin/combat.webp", "first": 2, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
+	"attack_3": {"path": "res://assets/chapolin/combat.webp", "first": 4, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
+	"hammer": {"path": "res://assets/chapolin/combat.webp", "first": 6, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
 
 	# Estes estados exigem artes proprias. Enquanto os arquivos nao existirem,
 	# o catalogo acusa pendencia em vez de reutilizar jump/idle.
