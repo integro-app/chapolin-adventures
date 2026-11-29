@@ -1201,6 +1201,10 @@ func _move_x_with_crates(distance: float) -> float:
 	return next_x
 
 func _reset_enemies() -> void:
+	for i in range(encounter_started.size()):
+		encounter_started[i] = false
+	for i in range(encounter_cleared.size()):
+		encounter_cleared[i] = false
 	enemy_positions.clear()
 	enemy_directions.clear()
 	enemy_active.clear()
