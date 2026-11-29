@@ -37,6 +37,13 @@ const ROPE_LAUNCH_UPWARD_BOOST := 185.0
 const ROPE_AIR_MOMENTUM_DRAG := 45.0
 const ROPE_AIR_STEERING := 85.0
 const ENEMY_SPEED := 46.0
+const ENEMY_CHASE_SPEED := 68.0
+const ENEMY_ALERT_RANGE := 150.0
+const COYOTE_TIME := 0.11
+const JUMP_BUFFER_TIME := 0.13
+const CAMERA_LOOK_AHEAD := 52.0
+const CAMERA_FOLLOW_SPEED := 7.2
+const CAMERA_RUN_FOLLOW_SPEED := 9.0
 const ENEMY_HALF_WIDTH := 13.0
 const ENEMY_HEIGHT := 27.0
 const ENEMY_STOMP_BOUNCE := -245.0
@@ -131,6 +138,8 @@ var animation_time := 0.0
 var current_animation := "idle"
 var air_time := 0.0
 var landing_timer := 0.0
+var coyote_timer := 0.0
+var jump_buffer_timer := 0.0
 var camera_x := 0.0
 
 var ground_segments: Array[Rect2] = []
@@ -368,6 +377,8 @@ func _physics_process(delta: float) -> void:
 	horn_cooldown = maxf(0.0, horn_cooldown - delta)
 	horn_effect_time = maxf(0.0, horn_effect_time - delta)
 	hurt_grace = maxf(0.0, hurt_grace - delta)
+	coyote_timer = maxf(0.0, coyote_timer - delta)
+	jump_buffer_timer = maxf(0.0, jump_buffer_timer - delta)
 	hazard_clock += delta
 	_advance_moving_platforms(delta)
 	_update_enemy_patrols(delta)
@@ -428,8 +439,15 @@ func _physics_process(delta: float) -> void:
 	hero_pos.x = _move_x_with_crates(travel)
 
 	var was_grounded := grounded
-	var is_jumping := (Input.is_action_just_pressed("ui_accept") or jump_requested) and grounded and not is_crouching
+	# Plataforma responsiva no celular: o comando de pulo fica memorizado por
+	# alguns milissegundos e ainda funciona logo depois de sair da borda.
+	var jump_pressed := Input.is_action_just_pressed("ui_accept") or jump_requested
+	if jump_pressed:
+		jump_buffer_timer = JUMP_BUFFER_TIME
 	jump_requested = false
+	if grounded:
+		coyote_timer = COYOTE_TIME
+	var is_jumping := jump_buffer_timer > 0.0 and (grounded or coyote_timer > 0.0) and not is_crouching
 	if is_jumping:
 		feedback.burst(hero_pos + Vector2(0.0, -3.0), "jump")
 		_play_sfx("jump")
@@ -437,8 +455,11 @@ func _physics_process(delta: float) -> void:
 		vertical_speed = JUMP_SPEED
 		air_time = 0.0
 		landing_timer = 0.0
+		jump_buffer_timer = 0.0
+		coyote_timer = 0.0
 	elif grounded and not _has_support(hero_pos.x, hero_pos.y):
-		# Andou além da borda de uma plataforma: começa a cair.
+		# Andou além da borda de uma plataforma: começa a cair, mas preserva
+		# uma pequena janela de coyote-time para o toque ainda parecer justo.
 		grounded = false
 		vertical_speed = 0.0
 
@@ -536,9 +557,16 @@ func _play_sfx(name: String) -> void:
 		player.play()
 
 func _update_camera(delta: float) -> void:
-	# Nao deixa a camera congelar ao usar corda, escada ou agarrar bordas.
-	var target: float = clampf(hero_pos.x - 215.0, 0.0, Stage.WORLD_WIDTH - SCREEN_WIDTH)
-	camera_x = lerpf(camera_x, target, minf(1.0, delta * 6.5))
+	# Camera cinematografica 2D: antecipa o lado para onde o jogador olha,
+	# mas volta suavemente ao centro quando para. Corrida recebe resposta mais
+	# rapida para revelar obstaculos sem causar tranco visual.
+	var movement_strength: float = clampf(absf(move_axis), 0.0, 1.0)
+	var look_ahead: float = float(facing) * CAMERA_LOOK_AHEAD * (0.55 + movement_strength * 0.45)
+	if swinging or climbing or ledge_hanging or ledge_climbing:
+		look_ahead *= 0.45
+	var target: float = clampf(hero_pos.x - 215.0 + look_ahead, 0.0, Stage.WORLD_WIDTH - SCREEN_WIDTH)
+	var follow_speed: float = CAMERA_RUN_FOLLOW_SPEED if running else CAMERA_FOLLOW_SPEED
+	camera_x = lerpf(camera_x, target, minf(1.0, delta * follow_speed))
 
 func _rope_near(x: float, y: float) -> Vector3:
 	# Colisao real com o corpo: pode agarrar no meio da corda ou na ponta.
@@ -1042,7 +1070,15 @@ func _update_enemy_patrols(delta: float) -> void:
 		var patrol: Vector3 = enemy_patrols[i]
 		var enemy_pos: Vector2 = enemy_positions[i]
 		var direction: float = enemy_directions[i]
-		enemy_pos.x += direction * ENEMY_SPEED * delta
+		# Quando o Chapolin entra no campo de visao e esta aproximadamente no
+		# mesmo piso, o capanga reage e acelera. Nunca sai da area de patrulha.
+		var dx: float = hero_pos.x - enemy_pos.x
+		var sees_hero: bool = absf(dx) <= ENEMY_ALERT_RANGE and absf(hero_pos.y - enemy_pos.y) <= 54.0
+		var speed: float = ENEMY_SPEED
+		if sees_hero:
+			direction = 1.0 if dx > 0.0 else -1.0
+			speed = ENEMY_CHASE_SPEED
+		enemy_pos.x += direction * speed * delta
 		if enemy_pos.x >= patrol.y:
 			enemy_pos.x = patrol.y
 			direction = -1.0
@@ -2059,13 +2095,25 @@ func _draw_horn_wave() -> void:
 	draw_arc(horn_blast_origin, radius, start_angle, end_angle, 32, Color(0.57, 0.89, 0.99, 0.80 - progress * 0.65), 3.0)
 	draw_circle(horn_blast_origin, 6.0, Color("#e2c993"))
 
-func _draw_tripa_seca_enemy(pos: Vector2, stunned: bool) -> void:
+func draw_ellipse_shadow(center: Vector2, radius_x: float, radius_y: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	for k in range(24):
+		var angle := TAU * float(k) / 24.0
+		points.append(center + Vector2(cos(angle) * radius_x, sin(angle) * radius_y))
+	draw_colored_polygon(points, color)
+
+func _draw_tripa_seca_enemy(pos: Vector2, direction: float, stunned: bool) -> void:
 	# Usa diretamente a arte oficial aprovada, sem redesenhar rosto/corpo.
-	# PNG preparado com 128 px totais; cerca de 115 px correspondem ao corpo,
-	# e o restante e o chapeu, que nao entra na altura corporal oficial.
+	# A sombra ancora o personagem no piso e o sprite acompanha a direcao real.
 	var size := Vector2(float(tripa_seca_texture.get_width()), float(tripa_seca_texture.get_height()))
+	draw_ellipse_shadow(pos, 19.0, 4.5, Color(0.02, 0.02, 0.04, 0.34))
+	var flip_x: bool = direction < 0.0
 	var dest := Rect2(pos.x - size.x * 0.5, pos.y - size.y, size.x, size.y)
-	draw_texture_rect(tripa_seca_texture, dest, false, Color.WHITE)
+	var source := Rect2(0.0, 0.0, size.x, size.y)
+	if flip_x:
+		source.position.x = size.x
+		source.size.x = -size.x
+	draw_texture_rect_region(tripa_seca_texture, dest, source, Color.WHITE, false)
 	if stunned:
 		draw_arc(pos + Vector2(0.0, -78.0), 33.0, 0.0, TAU, 28, Color("#86d7e9"), 2.0)
 		draw_string(ThemeDB.fallback_font, pos + Vector2(-10.0, -136.0), "ZZ", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#d1f7ff"))
@@ -2150,7 +2198,7 @@ func _draw_alma_negra(pos: Vector2, direction: float, stunned: bool) -> void:
 func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_index: int = -1) -> void:
 	if _is_demo_villain(enemy_index):
 		if tripa_seca_texture != null:
-			_draw_tripa_seca_enemy(pos, stunned)
+			_draw_tripa_seca_enemy(pos, direction, stunned)
 		else:
 			# Diagnostico visivel: nunca esconder falha de asset com inimigo generico.
 			draw_rect(Rect2(pos.x - 24.0, pos.y - 115.0, 48.0, 115.0), Color("#b00020"))
