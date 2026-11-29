@@ -85,6 +85,8 @@ const STORY_NEXT_RECT := Rect2(403.0, 278.0, 169.0, 48.0)
 const TITLE_PLAY_RECT := Rect2(60.0, 245.0, 211.0, 54.0)
 const TITLE_NEW_RECT := Rect2(286.0, 245.0, 211.0, 54.0)
 const STAGE_BANNER_DURATION := 3.4
+const SECTION_BANNER_DURATION := 2.4
+const CAMERA_SHAKE_DECAY := 12.0
 const HUD_PAUSE_RECT := Rect2(572.0, 4.0, 62.0, 48.0)
 # HUD v3 — layout da arte aprovada, em coordenadas 640x360.
 const HUD_V3_PAUSE_RECT := Rect2(600.0, 0.0, 40.0, 29.0)
@@ -179,6 +181,11 @@ var title_has_save := false
 var title_clock := 0.0
 var stage_banner_timer := 0.0
 var scene_ambience_clock := 0.0
+var stage_sections: Array[Dictionary] = []
+var active_section_index := -1
+var section_banner_timer := 0.0
+var camera_shake_strength := 0.0
+var camera_shake_time := 0.0
 var feedback = Feedback.new()
 var enemy_patrols: Array[Vector3] = []
 var enemy_positions: Array[Vector2] = []
@@ -248,6 +255,7 @@ func _ready() -> void:
 	# Pixel-art filtering prevents neighboring atlas pixels bleeding into frames.
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ground_segments = Stage.ground()
+	stage_sections = Stage.sections()
 	raised_platforms = Stage.platforms()
 	moving_platform_specs = Stage.moving_platforms()
 	_setup_moving_platforms()
@@ -362,6 +370,10 @@ func _physics_process(delta: float) -> void:
 	feedback.tick(delta)
 	scene_ambience_clock += delta
 	stage_banner_timer = maxf(0.0, stage_banner_timer - delta)
+	section_banner_timer = maxf(0.0, section_banner_timer - delta)
+	camera_shake_time = maxf(0.0, camera_shake_time - delta)
+	camera_shake_strength = move_toward(camera_shake_strength, 0.0, CAMERA_SHAKE_DECAY * delta)
+	_update_stage_section()
 	if stage_complete or game_over:
 		if Input.is_action_just_pressed("ui_accept") or jump_requested:
 			_restart_stage()
@@ -533,6 +545,30 @@ func _physics_process(delta: float) -> void:
 	_update_camera(delta)
 	queue_redraw()
 
+
+func _update_stage_section() -> void:
+	if stage_sections.is_empty():
+		return
+	var next_index := 0
+	for i in range(stage_sections.size()):
+		if hero_pos.x >= float(stage_sections[i].get("x", 0.0)):
+			next_index = i
+		else:
+			break
+	if next_index != active_section_index:
+		active_section_index = next_index
+		section_banner_timer = SECTION_BANNER_DURATION
+
+func _add_camera_shake(strength: float, duration: float = 0.18) -> void:
+	camera_shake_strength = maxf(camera_shake_strength, strength)
+	camera_shake_time = maxf(camera_shake_time, duration)
+
+func _camera_shake_offset() -> Vector2:
+	if camera_shake_time <= 0.0 or camera_shake_strength <= 0.01:
+		return Vector2.ZERO
+	var x := sin(scene_ambience_clock * 79.0) * camera_shake_strength
+	var y := cos(scene_ambience_clock * 103.0) * camera_shake_strength * 0.55
+	return Vector2(x, y)
 
 func _setup_sfx() -> void:
 	# Dez efeitos 16-bit originais; players independentes permitem sons simultaneos.
@@ -1120,6 +1156,7 @@ func _check_threat_collisions(previous_foot_y: float) -> bool:
 			enemy_active[i] = false
 			_mark_save_dirty()
 			feedback.burst(enemy_pos + Vector2(0.0, -16.0), "enemy", "DERROTADO")
+			_add_camera_shake(3.2, 0.16)
 			_play_sfx("enemy")
 			hero_pos.y = enemy_top - 3.0
 			grounded = false
@@ -1143,6 +1180,7 @@ func _take_damage(source_x: float) -> void:
 	health -= 1
 	_mark_save_dirty()
 	feedback.burst(hero_pos + Vector2(0.0, -48.0), "hurt", "-1 CORACAO")
+	_add_camera_shake(5.2, 0.24)
 	_play_sfx("hurt")
 	if health <= 0:
 		_lose_life()
@@ -1242,6 +1280,7 @@ func _use_hammer() -> void:
 		return
 	hammer_cooldown = HAMMER_COOLDOWN
 	hammer_swing_time = HAMMER_SWING_DURATION
+	_add_camera_shake(2.0, 0.13)
 	_play_sfx("hammer")
 	# Golpe frontal de curto alcance, em terra, escada ou corda.
 	for i in range(enemy_positions.size()):
@@ -1267,6 +1306,7 @@ func _use_hammer() -> void:
 			break_effects[i] = BREAK_EFFECT_SECONDS
 			_mark_save_dirty()
 			feedback.burst(wall.get_center(), "wood", "SEGREDO!")
+			_add_camera_shake(4.2, 0.22)
 	queue_redraw()
 
 func _use_horn() -> void:
@@ -1599,6 +1639,10 @@ func _restart_stage() -> void:
 	finish_medals = 0
 	medal_count = 0
 	hazard_clock = 0.0
+	active_section_index = -1
+	section_banner_timer = 0.0
+	camera_shake_strength = 0.0
+	camera_shake_time = 0.0
 	_setup_moving_platforms()
 	_reset_enemies()
 	for i in range(medal_collected.size()):
@@ -1648,6 +1692,8 @@ func _respawn() -> void:
 	jump_requested = false
 	air_time = 0.0
 	landing_timer = 0.0
+	coyote_timer = 0.0
+	jump_buffer_timer = 0.0
 
 func _draw() -> void:
 	# Noite azul-violeta como na arte aprovada. Nenhuma arte do heroi e alterada.
@@ -1666,7 +1712,8 @@ func _draw() -> void:
 	if city_lights_art == null:
 		_draw_stage_lighting()
 
-	draw_set_transform(Vector2(-camera_x, 0.0), 0.0, Vector2.ONE)
+	var shake_offset := _camera_shake_offset()
+	draw_set_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	# Sem cenografia procedural do prototipo sobre a arte aprovada.
 	# Escadas, plataformas, caixas e elementos funcionais permanecem.
 	for ladder in ladders:
@@ -1730,11 +1777,11 @@ func _draw() -> void:
 
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.
 	var hero_scale: float = NANO_SCALE if _nano_active() else 1.0
-	draw_set_transform(Vector2(roundf(hero_pos.x - camera_x), roundf(hero_pos.y)), 0.0, Vector2(float(facing) * hero_scale, hero_scale))
+	draw_set_transform(Vector2(roundf(hero_pos.x - camera_x), roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(facing) * hero_scale, hero_scale))
 	# Pisca durante a invulnerabilidade sem alterar os sprites oficiais.
 	if hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
 		_draw_chapolin()
-	draw_set_transform(Vector2(-camera_x, 0.0), 0.0, Vector2.ONE)
+	draw_set_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	feedback.draw_on(self)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if city_lights_art != null:
@@ -1742,6 +1789,7 @@ func _draw() -> void:
 		# feixes e cortinas se sobrepoem a cena, nunca aos controles.
 		draw_texture_rect(city_lights_art, Rect2(0.0, 0.0, SCREEN_WIDTH, 360.0), false, Color(1.0, 1.0, 1.0, 0.67))
 	_draw_cinematic_atmosphere()
+	_draw_section_banner()
 	_draw_controls()
 	# A cartela antiga de prologo foi aposentada: a HUD v3 ja mostra
 	# titulo e objetivo. Nao desenhar nenhum segundo banner durante a fase.
@@ -1781,6 +1829,20 @@ func _draw_cinematic_atmosphere() -> void:
 		var x: float = fposmod(35.0 + float(i * 71) + drift - camera_x * 0.07, 640.0)
 		var y: float = 85.0 + float((i * 41) % 192) + sin(scene_ambience_clock * 0.6 + float(i)) * 7.0
 		draw_circle(Vector2(x, y), 1.3 if i % 3 == 0 else 0.8, Color(0.98, 0.84, 0.63, 0.24))
+
+func _draw_section_banner() -> void:
+	if section_banner_timer <= 0.0 or active_section_index < 0 or active_section_index >= stage_sections.size() or story_active or pause_menu_open:
+		return
+	var section: Dictionary = stage_sections[active_section_index]
+	var progress := 1.0 - section_banner_timer / SECTION_BANNER_DURATION
+	var alpha := clampf(minf(progress * 4.0, (1.0 - progress) * 4.0), 0.0, 1.0)
+	var title := String(section.get("title", ""))
+	var subtitle := String(section.get("subtitle", ""))
+	var panel_y := 86.0
+	draw_rect(Rect2(188.0, panel_y, 264.0, 48.0), Color(0.035, 0.04, 0.08, 0.78 * alpha))
+	draw_rect(Rect2(188.0, panel_y, 3.0, 48.0), Color(0.88, 0.58, 0.27, alpha))
+	draw_string(ThemeDB.fallback_font, Vector2(205.0, panel_y + 20.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.84, 0.60, alpha))
+	draw_string(ThemeDB.fallback_font, Vector2(205.0, panel_y + 38.0), subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.95, 0.88, alpha))
 
 func _draw_title_screen() -> void:
 	# Abertura com tipografia, escudo e o sprite oficial do personagem.
@@ -2205,6 +2267,11 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 			draw_rect(Rect2(pos.x - 24.0, pos.y - 115.0, 48.0, 115.0), Color("#b00020"))
 			draw_string(ThemeDB.fallback_font, pos + Vector2(-31.0, -122.0), "ERRO TRIPA", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
 		return
+	var alerting: bool = absf(hero_pos.x - pos.x) <= ENEMY_ALERT_RANGE and absf(hero_pos.y - pos.y) <= 54.0 and not stunned
+	if alerting:
+		var pulse := 1.0 + sin(scene_ambience_clock * 10.0) * 0.08
+		draw_circle(pos + Vector2(0.0, -49.0), 9.0 * pulse, Color(0.55, 0.12, 0.12, 0.78))
+		draw_string(ThemeDB.fallback_font, pos + Vector2(-3.0, -45.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fff2d7"))
 	# Capanga de televisao: boina, bigode e colete, substituindo apenas a
 	# aparencia do robo de papelao. A colisao dos figurantes continua intocada.
 	var look: float = 1.0 if direction >= 0.0 else -1.0
@@ -2279,17 +2346,32 @@ func _draw_exit_door() -> void:
 	draw_string(ThemeDB.fallback_font, door.position + Vector2(4.0, -12.0), "SAIDA", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#46382f"))
 
 func _draw_finish_screen() -> void:
-	# Painel simples de conclusao; PULO serve para recomeçar a fase.
-	draw_rect(Rect2(0.0, 0.0, 640.0, 360.0), Color(0.06, 0.07, 0.10, 0.82))
-	draw_rect(Rect2(92.0, 98.0, 456.0, 174.0), Color("#342b35"))
-	draw_rect(Rect2(99.0, 105.0, 442.0, 160.0), Color("#57434a"))
-	draw_string(ThemeDB.fallback_font, Vector2(157.0, 143.0), "FASE CONCLUIDA!", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Color("#f5d697"))
-	var score_label := "MEDALHAS: %d / %d" % [finish_medals, medals.size()]
-	draw_string(ThemeDB.fallback_font, Vector2(224.0, 187.0), score_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#f0e6ce"))
+	# Fechamento de episodio com avaliacao real da partida.
+	draw_rect(Rect2(0.0, 0.0, 640.0, 360.0), Color(0.04, 0.05, 0.09, 0.88))
+	draw_rect(Rect2(76.0, 76.0, 488.0, 210.0), Color("#2a2632"))
+	draw_rect(Rect2(82.0, 82.0, 476.0, 198.0), Color("#493a44"))
+	draw_rect(Rect2(82.0, 82.0, 476.0, 3.0), Color("#d8a15d"))
+	draw_string(ThemeDB.fallback_font, Vector2(118.0, 121.0), "EPISODIO CONCLUIDO", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#f5d697"))
 	var defeated_count: int = enemy_active.count(false)
-	draw_string(ThemeDB.fallback_font, Vector2(211.0, 211.0), "INIMIGOS: %d / %d" % [defeated_count, enemy_active.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#f0e6ce"))
-	draw_string(ThemeDB.fallback_font, Vector2(231.0, 256.0), "SEGREDOS: %d / %d" % [secret_count, secret_rewards.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#f5dbab"))
-	draw_string(ThemeDB.fallback_font, Vector2(199.0, 235.0), "PRIMEIRO EPISODIO COMPLETO", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#e9c8a0"))
+	var max_points: int = medals.size() + enemy_active.size() + secret_rewards.size() * 2 + 1
+	var points: int = finish_medals + defeated_count + secret_count * 2 + (1 if health == MAX_HEALTH else 0)
+	var ratio: float = float(points) / maxf(1.0, float(max_points))
+	var rank := "C"
+	if ratio >= 0.92:
+		rank = "S"
+	elif ratio >= 0.76:
+		rank = "A"
+	elif ratio >= 0.55:
+		rank = "B"
+	draw_string(ThemeDB.fallback_font, Vector2(466.0, 139.0), rank, HORIZONTAL_ALIGNMENT_LEFT, -1, 43, Color("#ffe09a"))
+	draw_string(ThemeDB.fallback_font, Vector2(462.0, 157.0), "RANK", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#d0b99b"))
+	draw_string(ThemeDB.fallback_font, Vector2(119.0, 162.0), "MEDALHAS", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#d1bda9"))
+	draw_string(ThemeDB.fallback_font, Vector2(244.0, 162.0), "%d / %d" % [finish_medals, medals.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#fff0d5"))
+	draw_string(ThemeDB.fallback_font, Vector2(119.0, 190.0), "INIMIGOS", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#d1bda9"))
+	draw_string(ThemeDB.fallback_font, Vector2(244.0, 190.0), "%d / %d" % [defeated_count, enemy_active.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#fff0d5"))
+	draw_string(ThemeDB.fallback_font, Vector2(119.0, 218.0), "SEGREDOS", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#d1bda9"))
+	draw_string(ThemeDB.fallback_font, Vector2(244.0, 218.0), "%d / %d" % [secret_count, secret_rewards.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#fff0d5"))
+	draw_string(ThemeDB.fallback_font, Vector2(119.0, 248.0), "NAO CONTAVAM COM MINHA ASTUCIA!", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#f2c98f"))
 	# A tela cobre o HUD, entao o reinicio precisa ficar visivel.
 	# A area coincide com o botao PULO, que continua acionando o reinicio.
 	draw_rect(Rect2(509.0, 298.0, 120.0, 51.0), Color("#b78351"))
