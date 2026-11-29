@@ -59,6 +59,7 @@ const ENEMIES := {
 		"retreat_speed": 52.0,
 		"post_attack_recovery": 0.42,
 		"horn_resistance": 0.72,
+		"phase_thresholds": [0.40],
 		"phase_two_health_ratio": 0.40,
 		"phase_two_chase_mult": 1.16,
 		"phase_two_windup_mult": 0.82,
