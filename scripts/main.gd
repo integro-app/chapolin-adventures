@@ -1215,6 +1215,12 @@ func _update_enemy_patrols(delta: float) -> void:
 			enemy_positions[i] = knocked
 			enemy_knockback[i] = move_toward(enemy_knockback[i], 0.0, 420.0 * delta)
 
+		# O primeiro instante do impacto pertence ao estado HURT; depois entra
+		# em STUN. Isso permite sprites distintos sem mudar a logica de dano.
+		if enemy_hit_flash[i] > 0.0:
+			_set_enemy_state(i, "hurt")
+			continue
+
 		if enemy_stun[i] > 0.0:
 			_set_enemy_state(i, "stun")
 			enemy_stun[i] = maxf(0.0, enemy_stun[i] - delta)
