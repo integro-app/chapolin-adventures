@@ -7,6 +7,8 @@ const HERO_ATTACKS := {
 	"attack_1": {
 		"damage": 1,
 		"reach": 70.0,
+		"hit_height": 48.0,
+		"hit_bottom_offset": 18.0,
 		"stun": 0.24,
 		"knockback": 12.0,
 		"caption": "PA!"
@@ -14,6 +16,8 @@ const HERO_ATTACKS := {
 	"attack_2": {
 		"damage": 1,
 		"reach": 72.0,
+		"hit_height": 54.0,
+		"hit_bottom_offset": 12.0,
 		"stun": 0.32,
 		"knockback": 22.0,
 		"caption": "POF!"
@@ -21,6 +25,8 @@ const HERO_ATTACKS := {
 	"attack_3": {
 		"damage": 1,
 		"reach": 78.0,
+		"hit_height": 60.0,
+		"hit_bottom_offset": 8.0,
 		"stun": 0.52,
 		"knockback": 48.0,
 		"caption": "TUM!"
@@ -28,6 +34,8 @@ const HERO_ATTACKS := {
 	"hammer": {
 		"damage": 2,
 		"reach": 78.0,
+		"hit_height": 70.0,
+		"hit_bottom_offset": 4.0,
 		"stun": 0.52,
 		"knockback": 48.0,
 		"caption": "MARRETA!"
@@ -44,6 +52,8 @@ const ENEMIES := {
 		"attack_windup": 0.48,
 		"attack_cooldown": 1.25,
 		"attack_damage": 1,
+		"attack_hit_height": 82.0,
+		"attack_hit_bottom_offset": 6.0,
 		"preferred_range": 46.0,
 		"retreat_range": 28.0,
 		"retreat_speed": 52.0,
@@ -62,6 +72,8 @@ const ENEMIES := {
 		"attack_windup": 0.30,
 		"attack_cooldown": 1.10,
 		"attack_damage": 1,
+		"attack_hit_height": 38.0,
+		"attack_hit_bottom_offset": 4.0,
 		"preferred_range": 24.0,
 		"retreat_range": 0.0,
 		"retreat_speed": 40.0,
