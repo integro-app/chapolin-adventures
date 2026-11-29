@@ -68,7 +68,7 @@ static func enemy_states(kind: String) -> Array:
 static func enemy_kinds() -> Array:
 	return ENEMIES.keys()
 
-static func missing_required_assets() -> Array[String]:
+static func missing_planned_assets() -> Array[String]:
 	var missing: Array[String] = []
 	for state in CHAPOLIN.keys():
 		var path: String = String(CHAPOLIN[state].get("path", ""))
@@ -81,3 +81,8 @@ static func missing_required_assets() -> Array[String]:
 			if not path.is_empty() and not ResourceLoader.exists(path):
 				missing.append("%s/%s -> %s" % [kind, state, path])
 	return missing
+
+# Compatibilidade com chamadas antigas; estes arquivos sao planejados, nao
+# requisitos para a fase iniciar.
+static func missing_required_assets() -> Array[String]:
+	return missing_planned_assets()
