@@ -5,16 +5,6 @@ const WORLD_WIDTH := 2400.0
 const FLOOR_Y := 300.0
 const RESPAWN := Vector2(120.0, 300.0)
 
-# Ritmo narrativo interno da fase. Cada marco apresenta um pequeno ato sem
-# interromper o controle, ajudando o jogador a entender a progressao.
-static func sections() -> Array[Dictionary]:
-	return [
-		{"x": 0.0, "title": "ATO I", "subtitle": "OS BASTIDORES"},
-		{"x": 760.0, "title": "ATO II", "subtitle": "A CIDADE FALSA"},
-		{"x": 1435.0, "title": "ATO III", "subtitle": "NAO CONTAVAM COM MINHA ASTUCIA"},
-		{"x": 2050.0, "title": "ATO FINAL", "subtitle": "O RESGATE"}
-	]
-
 static func ground() -> Array[Rect2]:
 	return [
 		Rect2(0.0, 300.0, 785.0, 60.0),
@@ -109,25 +99,9 @@ static func enemy_patrols() -> Array[Vector3]:
 		Vector3(2208.0, 2270.0, 300.0)
 	]
 
-# Tipo visual/comportamental de cada patrulha. O primeiro encontro da demo
-# e explicitamente o Tripa Seca; os demais continuam capangas comuns.
+# Tipo de cada patrulha. Nao altera a progressao original da fase.
 static func enemy_types() -> Array[String]:
 	return ["tripa_seca", "capanga", "capanga"]
-
-# Encontros obrigatorios de combate. A passagem permanece fechada enquanto
-# o inimigo do encontro estiver ativo.
-static func enemy_encounters() -> Array[Dictionary]:
-	return [
-		{
-			"enemy_index": 0,
-			"min_x": 835.0,
-			"max_x": 1035.0,
-			"gate_x": 1024.0,
-			"gate_top": 88.0,
-			"gate_bottom": 300.0,
-			"title": "TRIPA SECA"
-		}
-	]
 
 # Rolos de cenografia se movimentam sobre o piso, de um lado para o outro.
 static func moving_obstacles() -> Array[Vector3]:
