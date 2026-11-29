@@ -283,6 +283,7 @@ var enemy_attack_windup: Array[float] = []
 var enemy_attack_cooldown: Array[float] = []
 var enemy_recovery: Array[float] = []
 var enemy_engaged: Array[bool] = []
+var enemy_phase: Array[int] = []
 var enemy_states: Array[String] = []
 var enemy_state_time: Array[float] = []
 var enemy_death_timer: Array[float] = []
@@ -1305,6 +1306,7 @@ func _reset_enemies() -> void:
 	enemy_attack_cooldown.clear()
 	enemy_recovery.clear()
 	enemy_engaged.clear()
+	enemy_phase.clear()
 	enemy_states.clear()
 	enemy_state_time.clear()
 	enemy_death_timer.clear()
@@ -1325,6 +1327,7 @@ func _reset_enemies() -> void:
 		enemy_attack_cooldown.append(0.0)
 		enemy_recovery.append(0.0)
 		enemy_engaged.append(false)
+		enemy_phase.append(1)
 		enemy_states.append("walk")
 		enemy_state_time.append(0.0)
 		enemy_death_timer.append(0.0)
@@ -1400,6 +1403,20 @@ func _update_enemy_patrols(delta: float) -> void:
 		var attack_range: float = float(profile.get("attack_range", TRIPA_ATTACK_RANGE))
 		var attack_windup: float = float(profile.get("attack_windup", TRIPA_ATTACK_WINDUP))
 		var attack_cooldown: float = float(profile.get("attack_cooldown", TRIPA_ATTACK_COOLDOWN))
+		var chase_speed_mult := 1.0
+		var retreat_speed_mult := 1.0
+		if _is_demo_villain(i):
+			var hp_ratio: float = float(enemy_health[i]) / maxf(1.0, float(enemy_max_health[i]))
+			var phase_two_ratio: float = float(profile.get("phase_two_health_ratio", 0.0))
+			if phase_two_ratio > 0.0 and hp_ratio <= phase_two_ratio:
+				if enemy_phase[i] < 2:
+					enemy_phase[i] = 2
+					feedback.burst(enemy_pos + Vector2(0.0, -118.0), "enemy", "TRIPA SECA SE IRRITOU!")
+					_add_camera_shake(2.0, 0.16)
+				attack_windup *= float(profile.get("phase_two_windup_mult", 1.0))
+				attack_cooldown *= float(profile.get("phase_two_cooldown_mult", 1.0))
+				chase_speed_mult = float(profile.get("phase_two_chase_mult", 1.0))
+				retreat_speed_mult = float(profile.get("phase_two_retreat_mult", 1.0))
 		var dx: float = hero_pos.x - enemy_pos.x
 		var same_floor: bool = absf(hero_pos.y - enemy_pos.y) <= 54.0
 		var sees_hero: bool = absf(dx) <= alert_range and same_floor
@@ -1408,7 +1425,7 @@ func _update_enemy_patrols(delta: float) -> void:
 			feedback.burst(enemy_pos + Vector2(0.0, -112.0), "enemy", "TRIPA SECA!")
 			_add_camera_shake(1.6, 0.12)
 		var retreat_range: float = float(profile.get("retreat_range", 0.0))
-		var retreat_speed: float = float(profile.get("retreat_speed", 40.0))
+		var retreat_speed: float = float(profile.get("retreat_speed", 40.0)) * retreat_speed_mult
 
 		# Tripa Seca nao fica colado no jogador depois de atacar. Ele recupera
 		# espaco dentro do proprio trecho de patrulha, criando ritmo de duelo.
@@ -1468,7 +1485,7 @@ func _update_enemy_patrols(delta: float) -> void:
 		var speed: float = float(profile.get("walk_speed", ENEMY_SPEED))
 		if sees_hero:
 			direction = 1.0 if dx > 0.0 else -1.0
-			speed = float(profile.get("chase_speed", ENEMY_CHASE_SPEED))
+			speed = float(profile.get("chase_speed", ENEMY_CHASE_SPEED)) * chase_speed_mult
 		enemy_pos.x += direction * speed * delta
 		if enemy_pos.x >= patrol.y:
 			enemy_pos.x = patrol.y
