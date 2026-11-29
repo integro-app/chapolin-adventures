@@ -93,6 +93,12 @@ if [[ "$COMBAT_RIFF" != "RIFF" || "$COMBAT_WEBP" != "WEBP" ]]; then
   exit 1
 fi
 echo "Combo do Chapolin validado: atlas WebP de combate copiado para o Android."
+CROUCH_ASSET="$DEST_DIR/assets/chapolin/crouch.webp"
+if [[ ! -s "$CROUCH_ASSET" ]] || [[ "$(dd if="$CROUCH_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$CROUCH_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
+  echo "ERRO: atlas aprovado de agachamento ausente ou invalido." >&2
+  exit 1
+fi
+echo "Agachamento oficial validado: oito quadros copiados para o Android."
 
 
 # Protege sistemas que ja estavam validados antes das evolucoes recentes.
@@ -164,7 +170,6 @@ required_optional=(
   "assets/chapolin/run_stop.webp"
   "assets/chapolin/fall.webp"
   "assets/chapolin/land.webp"
-  "assets/chapolin/crouch.webp"
   "assets/chapolin/push.webp"
   "assets/chapolin/ladder.webp"
   "assets/chapolin/rope.webp"

@@ -20,7 +20,7 @@ const CHAPOLIN := {
 
 	# Estes estados exigem artes proprias. Enquanto os arquivos nao existirem,
 	# o catalogo acusa pendencia em vez de reutilizar jump/idle.
-	"crouch": {"path": "res://assets/chapolin/crouch.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 7.0, "loop": true},
+	"crouch": {"path": "res://assets/chapolin/crouch.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 24.0, "loop": false},
 	"push": {"path": "res://assets/chapolin/push.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 7.0, "loop": true},
 	"ladder": {"path": "res://assets/chapolin/ladder.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 7.0, "loop": true},
 	"rope": {"path": "res://assets/chapolin/rope.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 7.0, "loop": true},
@@ -114,3 +114,17 @@ static func frame_at(spec: Dictionary, elapsed: float, duration: float = 0.0) ->
 	else:
 		local = mini(count - 1, local)
 	return int(spec["first"]) + local
+
+# Atlas aprovado de agachamento: entrada 0-3, permanencia 4-5,
+# saida 6-7. Nunca reproduzir a folha inteira em loop.
+static func crouch_frame(amount: float, held: bool, reached_bottom: bool, hold_time: float) -> int:
+	var progress := clampf(amount, 0.0, 1.0)
+	if held:
+		if progress >= 1.0:
+			return 4 + int(floor(maxf(0.0, hold_time) * 2.5)) % 2
+		return clampi(int(floor(progress * 5.0)), 0, 4)
+	if reached_bottom:
+		if progress > 0.65:
+			return 5
+		return 6 if progress > 0.25 else 7
+	return clampi(int(floor(progress * 5.0)), 0, 4)

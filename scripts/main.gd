@@ -30,6 +30,8 @@ const STAND_HEIGHT := 101.0
 const DEMO_VILLAIN_HALF_WIDTH := 15.0
 const CROUCH_HEIGHT := 83.0
 const CROUCH_SPEED := 92.0
+const CROUCH_ENTER_SECONDS := 0.19
+const CROUCH_EXIT_SECONDS := 0.16
 const CLIMB_SPEED := 90.0
 const JOYSTICK_RADIUS := 51.0
 const JOYSTICK_DEADZONE := 9.0
@@ -163,6 +165,9 @@ var ledge_climb_from := Vector2.ZERO
 var ledge_climb_to := Vector2.ZERO
 var crouch_held := false
 var is_crouching := false
+var crouch_amount := 0.0
+var crouch_hold_time := 0.0
+var crouch_reached_bottom := false
 var joystick_touch_id := -1
 var run_touch_id := -1
 var joystick_origin := Vector2.ZERO
@@ -712,6 +717,7 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 
+	_update_crouch_visuals(delta)
 	var desired := "idle"
 	if hammer_swing_time > 0.0 and combat_attack_state == "air_attack":
 		desired = "air_attack"
@@ -723,7 +729,7 @@ func _physics_process(delta: float) -> void:
 		desired = "push"
 	elif not grounded:
 		desired = "fall" if vertical_speed >= 70.0 else "jump"
-	elif is_crouching:
+	elif is_crouching or (grounded and crouch_amount > 0.0):
 		desired = "crouch"
 	elif landing_timer > 0.0:
 		desired = "land"
@@ -887,6 +893,7 @@ func _handle_rope(delta: float) -> bool:
 		climbing = false
 		running = false
 		is_crouching = false
+		_reset_crouch_visuals()
 		vertical_speed = 0.0
 		run_hold_time = 0.0
 		landing_timer = 0.0
@@ -999,6 +1006,7 @@ func _try_grab_ledge() -> bool:
 		damage_knockback_vx = 0.0
 		running = false
 		is_crouching = false
+		_reset_crouch_visuals()
 		jump_requested = false
 		run_hold_time = 0.0
 		air_time = 0.0
@@ -1146,6 +1154,7 @@ func _handle_ladder(delta: float) -> bool:
 			vertical_speed = 0.0
 			running = false
 			is_crouching = false
+			_reset_crouch_visuals()
 			run_hold_time = 0.0
 			landing_timer = 0.0
 			hero_pos.x = possible.position.x + possible.size.x / 2.0
@@ -1661,6 +1670,7 @@ func _take_damage(source_x: float) -> void:
 	rope_release_vx = 0.0
 	running = false
 	is_crouching = false
+	_reset_crouch_visuals()
 	run_hold_time = 0.0
 	landing_timer = 0.0
 	air_time = 0.0
@@ -1739,6 +1749,7 @@ func _use_nano() -> void:
 	ability_animation_state = "nano"
 	ability_animation_timer = 0.42
 	is_crouching = false
+	_reset_crouch_visuals()
 	running = false
 	run_hold_time = 0.0
 	queue_redraw()
@@ -2431,6 +2442,7 @@ func _respawn() -> void:
 	climb_up_held = false
 	climb_down_held = false
 	is_crouching = false
+	_reset_crouch_visuals()
 	run_hold_time = 0.0
 	run_direction = 0
 	jump_requested = false
@@ -3292,6 +3304,26 @@ func _draw_story_scene() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(424.0, 309.0), continue_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
 
 
+func _reset_crouch_visuals() -> void:
+	crouch_amount = 0.0
+	crouch_hold_time = 0.0
+	crouch_reached_bottom = false
+
+func _update_crouch_visuals(delta: float) -> void:
+	if not grounded or _nano_active() or swinging or climbing or ledge_hanging or ledge_climbing:
+		_reset_crouch_visuals()
+		return
+	if is_crouching:
+		crouch_amount = move_toward(crouch_amount, 1.0, delta / CROUCH_ENTER_SECONDS)
+		if crouch_amount >= 1.0:
+			crouch_reached_bottom = true
+			crouch_hold_time += delta
+	else:
+		crouch_amount = move_toward(crouch_amount, 0.0, delta / CROUCH_EXIT_SECONDS)
+		crouch_hold_time = 0.0
+		if crouch_amount <= 0.0:
+			_reset_crouch_visuals()
+
 func _draw_chapolin() -> void:
 	var state_key: String = current_animation
 	if state_key == "climb":
@@ -3317,7 +3349,9 @@ func _draw_chapolin() -> void:
 			var state_frames: int = maxi(1, int(spec.get("frames", 1)))
 			var first_frame: int = int(spec.get("first", 0))
 			var local_frame: int = 0
-			if state_key == "jump":
+			if state_key == "crouch":
+				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "jump":
 				if air_time < 0.07:
 					local_frame = 1
 				elif vertical_speed < -180.0:

@@ -22,6 +22,7 @@ func _init() -> void:
 	_check_progression()
 	_check_assets()
 	_check_animation_catalog()
+	_check_crouch_animation()
 	_check_feedback_limits()
 
 	if failures.is_empty():
@@ -152,3 +153,23 @@ func _check_feedback_limits() -> void:
 	_expect(fx.sparks.size() <= Feedback.TRAIL_LIMIT, "poeira de corrida ultrapassou limite")
 	fx.reset()
 	_expect(fx.sparks.is_empty() and fx.labels.is_empty(), "reset de efeitos incompleto")
+
+func _check_crouch_animation() -> void:
+	var spec: Dictionary = AnimCatalog.chapolin_spec("crouch")
+	_expect(int(spec["frames"]) == 8 and int(spec["atlas_frames"]) == 8, "agachamento deve ter oito quadros")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas aprovado de agachamento ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de agachamento invalido")
+		if tex != null:
+			_expect(tex.get_width() == 448 and tex.get_height() == 104, "celulas do agachamento devem ter 56x104")
+	_expect(AnimCatalog.crouch_frame(0.0, true, false, 0.0) == 0, "entrada de agachamento invalida")
+	_expect(AnimCatalog.crouch_frame(0.6, true, false, 0.0) == 3, "transicao de agachamento invalida")
+	for i in range(100):
+		var frame := AnimCatalog.crouch_frame(1.0, true, true, float(i) * 0.1)
+		_expect(frame == 4 or frame == 5, "agachamento mantido nao pode levantar o heroi")
+	_expect(AnimCatalog.crouch_frame(0.8, false, true, 0.0) == 5, "inicio de saida invalido")
+	_expect(AnimCatalog.crouch_frame(0.5, false, true, 0.0) == 6, "saida de agachamento invalida")
+	_expect(AnimCatalog.crouch_frame(0.1, false, true, 0.0) == 7, "fim de saida invalido")
+	_expect(AnimCatalog.crouch_frame(0.3, false, false, 0.0) <= 2, "toque curto deve retornar sem saltar para a pose profunda")
