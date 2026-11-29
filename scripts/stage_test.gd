@@ -123,7 +123,7 @@ static func enemy_encounters() -> Array[Dictionary]:
 			"min_x": 835.0,
 			"max_x": 1035.0,
 			"gate_x": 1024.0,
-			"gate_top": 168.0,
+			"gate_top": 88.0,
 			"gate_bottom": 300.0,
 			"title": "TRIPA SECA"
 		}
