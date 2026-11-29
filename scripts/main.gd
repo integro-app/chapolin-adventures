@@ -496,6 +496,8 @@ func _physics_process(delta: float) -> void:
 	camera_shake_time = maxf(0.0, camera_shake_time - delta)
 	camera_shake_strength = move_toward(camera_shake_strength, 0.0, CAMERA_SHAKE_DECAY * delta)
 	if stage_complete or game_over:
+		# Animacoes finais continuam vivas mesmo com a jogabilidade congelada.
+		animation_time += delta
 		if Input.is_action_just_pressed("ui_accept") or jump_requested:
 			_restart_stage()
 		jump_requested = false
