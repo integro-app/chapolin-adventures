@@ -24,6 +24,7 @@ func _init() -> void:
 	_check_animation_catalog()
 	_check_crouch_animation()
 	_check_landing_animation()
+	_check_fall_animation()
 	_check_feedback_limits()
 
 	if failures.is_empty():
@@ -191,3 +192,21 @@ func _check_landing_animation() -> void:
 		_expect(AnimCatalog.valid_texture(tex, impact), "atlas de aterrissagem invalido")
 		if tex != null:
 			_expect(tex.get_width() == 576 and tex.get_height() == 104, "celulas de aterrissagem devem ter 72x104")
+
+func _check_fall_animation() -> void:
+	var spec: Dictionary = AnimCatalog.chapolin_spec("fall")
+	_expect(int(spec["frames"]) == 4 and int(spec["atlas_frames"]) == 4, "queda deve ter quatro quadros")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas aprovado de queda ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de queda invalido")
+		if tex != null:
+			_expect(tex.get_width() == 352 and tex.get_height() == 104, "celulas de queda devem ter 88x104")
+	_expect(AnimCatalog.fall_frame(0.0) == 0, "entrada de queda invalida")
+	_expect(AnimCatalog.fall_frame(0.10) == 1, "segundo quadro de queda invalido")
+	_expect(AnimCatalog.fall_frame(0.20) == 2, "primeira pose de queda sustentada invalida")
+	_expect(AnimCatalog.fall_frame(0.31) == 3, "segunda pose de queda sustentada invalida")
+	for i in range(100):
+		var frame := AnimCatalog.fall_frame(0.17 + float(i) * 0.1)
+		_expect(frame == 2 or frame == 3, "queda sustentada nao deve voltar a entrada")

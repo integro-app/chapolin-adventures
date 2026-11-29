@@ -3360,6 +3360,8 @@ func _draw_chapolin() -> void:
 			var local_frame: int = 0
 			if state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "fall":
+				local_frame = AnimCatalog.fall_frame(animation_time)
 			elif state_key == "land_approach":
 				local_frame = AnimCatalog.landing_approach_frame(_landing_approach_distance())
 			elif state_key == "land":

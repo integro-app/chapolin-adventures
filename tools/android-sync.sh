@@ -105,6 +105,12 @@ if [[ ! -s "$LAND_ASSET" ]] || [[ "$(dd if="$LAND_ASSET" bs=1 count=4 status=non
   exit 1
 fi
 echo "Aterrissagem oficial validada: oito quadros copiados para o Android."
+FALL_ASSET="$DEST_DIR/assets/chapolin/fall.webp"
+if [[ ! -s "$FALL_ASSET" ]] || [[ "$(dd if="$FALL_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$FALL_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
+  echo "ERRO: atlas aprovado de queda ausente ou invalido." >&2
+  exit 1
+fi
+echo "Queda livre oficial validada: quatro quadros copiados para o Android."
 
 
 # Protege sistemas que ja estavam validados antes das evolucoes recentes.
@@ -174,7 +180,6 @@ required_optional=(
   "assets/chapolin/air_attack.webp"
   "assets/chapolin/run_start.webp"
   "assets/chapolin/run_stop.webp"
-  "assets/chapolin/fall.webp"
   "assets/chapolin/push.webp"
   "assets/chapolin/ladder.webp"
   "assets/chapolin/rope.webp"
