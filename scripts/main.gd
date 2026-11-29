@@ -350,23 +350,18 @@ func _ready() -> void:
 		run_texture = load("res://assets/chapolin/run.png")
 	if ResourceLoader.exists("res://assets/chapolin/jump.png"):
 		jump_texture = load("res://assets/chapolin/jump.png")
-	# Inimigos oficiais: tenta primeiro a arte PNG aprovada.
-	# No Godot Android, alguns PNGs novos podem falhar na primeira importacao;
-	# por isso existe um SVG equivalente e seguro como segunda rota visual.
+	# Tripa Seca oficial aprovado: carrega o PNG diretamente do buffer para
+	# evitar depender do cache de importacao do editor Android.
 	var tripa_png_path := "res://assets/enemies/tripa_seca_idle.png"
 	if FileAccess.file_exists(tripa_png_path):
 		var tripa_bytes: PackedByteArray = FileAccess.get_file_as_bytes(tripa_png_path)
-		if not tripa_bytes.is_empty():
+		if tripa_bytes.size() >= 8:
 			var tripa_image := Image.new()
 			var tripa_error := tripa_image.load_png_from_buffer(tripa_bytes)
 			if tripa_error == OK and not tripa_image.is_empty():
 				tripa_seca_texture = ImageTexture.create_from_image(tripa_image)
-	if tripa_seca_texture == null and ResourceLoader.exists(tripa_png_path):
-		tripa_seca_texture = load(tripa_png_path)
 	if tripa_seca_texture == null:
-		var tripa_svg_path := "res://assets/enemies/tripa_seca_idle.svg"
-		if ResourceLoader.exists(tripa_svg_path):
-			tripa_seca_texture = load(tripa_svg_path)
+		push_error("TRIPA_SECA_ASSET_INVALIDO: res://assets/enemies/tripa_seca_idle.png")
 	_setup_sfx()
 	# A tela inicial deixa o jogador escolher continuar ou iniciar a aventura.
 	title_has_save = FileAccess.file_exists(SAVE_PATH)
@@ -2449,8 +2444,8 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 					draw_arc(pos + Vector2(float(direction) * 25.0, -72.0), 16.0, -PI * 0.5, -PI * 0.5 + TAU * attack_ratio, 20, Color("#ffcf73"), 3.0)
 					draw_string(ThemeDB.fallback_font, pos + Vector2(-27.0, -171.0), "CUIDADO!", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ffd680"))
 		else:
-			# Ultimo fallback visual: nunca exibir caixa de erro ao jogador.
-			_draw_tripa_seca_vector_fallback(pos, direction, stunned)
+			# Nao substitui a arte aprovada por um personagem aproximado.
+			draw_string(ThemeDB.fallback_font, pos + Vector2(-52.0, -96.0), "ASSET TRIPA INVALIDO", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ff8a8a"))
 		return
 	# Capanga de televisao: boina, bigode e colete, substituindo apenas a
 	# aparencia do robo de papelao. A colisao dos figurantes continua intocada.
