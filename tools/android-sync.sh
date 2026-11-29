@@ -73,6 +73,19 @@ if [[ "$TRIPA_RIFF" != "RIFF" || "$TRIPA_WEBP" != "WEBP" ]]; then
   exit 1
 fi
 echo "Tripa Seca oficial validado: WebP lossless copiado para o Android."
+
+COMBAT_ASSET="$DEST_DIR/assets/chapolin/combat.webp"
+if [[ ! -s "$COMBAT_ASSET" ]]; then
+  echo "ERRO: atlas de combate do Chapolin nao foi copiado para o projeto Godot." >&2
+  exit 1
+fi
+COMBAT_RIFF="$(dd if="$COMBAT_ASSET" bs=1 count=4 status=none)"
+COMBAT_WEBP="$(dd if="$COMBAT_ASSET" bs=1 skip=8 count=4 status=none)"
+if [[ "$COMBAT_RIFF" != "RIFF" || "$COMBAT_WEBP" != "WEBP" ]]; then
+  echo "ERRO: assets/chapolin/combat.webp nao e um WebP valido." >&2
+  exit 1
+fi
+echo "Combo do Chapolin validado: atlas WebP de combate copiado para o Android."
 # Impede que a barra v3 gravada com coracoes falsos fique no projeto instalado.
 if [[ -e "$DEST_DIR/assets/hud/v3/hud_bar.webp" ]]; then
   echo "ERRO: arquivo de barra v3 antigo ainda existe no projeto Godot." >&2
