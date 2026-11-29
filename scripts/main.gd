@@ -327,8 +327,8 @@ var enemy_animation_textures: Dictionary = {}
 var missing_animation_assets: Array[String] = []
 
 func _ready() -> void:
-	var horn_rules: Dictionary = ItemProfiles.get("horn")
-	var nano_rules: Dictionary = ItemProfiles.get("nanicolina")
+	var horn_rules: Dictionary = ItemProfiles.profile("horn")
+	var nano_rules: Dictionary = ItemProfiles.profile("nanicolina")
 	horn_max_charges = int(horn_rules.get("max_charges", horn_max_charges))
 	horn_stun_seconds = float(horn_rules.get("base_stun_seconds", horn_stun_seconds))
 	nano_max_charges = int(nano_rules.get("max_charges", nano_max_charges))
