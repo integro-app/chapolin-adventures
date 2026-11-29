@@ -64,6 +64,9 @@ const COMBO_FINISH_STUN := 0.52
 const COMBO_KNOCKBACK := 22.0
 const COMBO_FINISH_KNOCKBACK := 48.0
 const TRIPA_MAX_HEALTH := 5
+const TRIPA_ATTACK_RANGE := 58.0
+const TRIPA_ATTACK_WINDUP := 0.48
+const TRIPA_ATTACK_COOLDOWN := 1.25
 const HORN_RANGE := 210.0
 const HORN_STUN_SECONDS := 3.5
 const HORN_COOLDOWN := 0.6
@@ -226,6 +229,8 @@ var enemy_health: Array[int] = []
 var enemy_max_health: Array[int] = []
 var enemy_hit_flash: Array[float] = []
 var enemy_knockback: Array[float] = []
+var enemy_attack_windup: Array[float] = []
+var enemy_attack_cooldown: Array[float] = []
 var nano_pickups: Array[Vector2] = []
 var nano_pickup_collected: Array[bool] = []
 var nano_tunnels: Array[Rect2] = []
@@ -1102,6 +1107,8 @@ func _reset_enemies() -> void:
 	enemy_max_health.clear()
 	enemy_hit_flash.clear()
 	enemy_knockback.clear()
+	enemy_attack_windup.clear()
+	enemy_attack_cooldown.clear()
 	for i in range(enemy_patrols.size()):
 		var patrol: Vector3 = enemy_patrols[i]
 		enemy_positions.append(Vector2(patrol.x, patrol.z))
@@ -1113,6 +1120,8 @@ func _reset_enemies() -> void:
 		enemy_max_health.append(hp)
 		enemy_hit_flash.append(0.0)
 		enemy_knockback.append(0.0)
+		enemy_attack_windup.append(0.0)
+		enemy_attack_cooldown.append(0.0)
 
 # Primeiro inimigo da fase demo: Tripa Seca oficial.
 # O corpo usa a escala de Ramon Valdes (1,77 m) contra Chapolin (1,55 m).
@@ -1132,22 +1141,46 @@ func _update_enemy_patrols(delta: float) -> void:
 		if not enemy_active[i]:
 			continue
 		enemy_hit_flash[i] = maxf(0.0, enemy_hit_flash[i] - delta)
+		enemy_attack_cooldown[i] = maxf(0.0, enemy_attack_cooldown[i] - delta)
+
 		if absf(enemy_knockback[i]) > 0.1:
 			var patrol_knock: Vector3 = enemy_patrols[i]
 			var knocked: Vector2 = enemy_positions[i]
 			knocked.x = clampf(knocked.x + enemy_knockback[i] * delta, patrol_knock.x, patrol_knock.y)
 			enemy_positions[i] = knocked
 			enemy_knockback[i] = move_toward(enemy_knockback[i], 0.0, 420.0 * delta)
+
 		if enemy_stun[i] > 0.0:
 			enemy_stun[i] = maxf(0.0, enemy_stun[i] - delta)
+			enemy_attack_windup[i] = 0.0
 			continue
+
 		var patrol: Vector3 = enemy_patrols[i]
 		var enemy_pos: Vector2 = enemy_positions[i]
 		var direction: float = enemy_directions[i]
-		# Quando o Chapolin entra no campo de visao e esta aproximadamente no
-		# mesmo piso, o capanga reage e acelera. Nunca sai da area de patrulha.
 		var dx: float = hero_pos.x - enemy_pos.x
-		var sees_hero: bool = absf(dx) <= ENEMY_ALERT_RANGE and absf(hero_pos.y - enemy_pos.y) <= 54.0
+		var same_floor: bool = absf(hero_pos.y - enemy_pos.y) <= 54.0
+		var sees_hero: bool = absf(dx) <= ENEMY_ALERT_RANGE and same_floor
+
+		# Tripa Seca nao causa dano simplesmente encostando. Ele para, prepara o
+		# golpe e so entao ataca, dando ao jogador tempo real para esquivar.
+		if _is_demo_villain(i) and same_floor and absf(dx) <= TRIPA_ATTACK_RANGE and enemy_attack_cooldown[i] <= 0.0:
+			direction = 1.0 if dx > 0.0 else -1.0
+			if enemy_attack_windup[i] <= 0.0:
+				enemy_attack_windup[i] = TRIPA_ATTACK_WINDUP
+			else:
+				enemy_attack_windup[i] = maxf(0.0, enemy_attack_windup[i] - delta)
+				if enemy_attack_windup[i] <= 0.0:
+					if absf(hero_pos.x - enemy_pos.x) <= TRIPA_ATTACK_RANGE + 10.0 and absf(hero_pos.y - enemy_pos.y) <= 58.0:
+						_take_damage(enemy_pos.x)
+						feedback.burst(enemy_pos + Vector2(float(direction) * 28.0, -72.0), "enemy", "POW!")
+						_add_camera_shake(4.0, 0.18)
+					enemy_attack_cooldown[i] = TRIPA_ATTACK_COOLDOWN
+			enemy_directions[i] = direction
+			continue
+		else:
+			enemy_attack_windup[i] = 0.0
+
 		var speed: float = ENEMY_SPEED
 		if sees_hero:
 			direction = 1.0 if dx > 0.0 else -1.0
@@ -1186,6 +1219,9 @@ func _check_threat_collisions(previous_foot_y: float) -> bool:
 		var enemy_top: float = enemy_pos.y - enemy_height
 		var enemy_box := Rect2(enemy_pos.x - enemy_half_width, enemy_top, enemy_half_width * 2.0, enemy_height)
 		if not hero_box.intersects(enemy_box):
+			continue
+		# Tripa Seca usa ataque telegrafado; contato lateral sozinho nao causa dano.
+		if _is_demo_villain(i) and not (previous_foot_y <= enemy_top + 6.0 and hero_pos.y > previous_foot_y + 0.1):
 			continue
 		# Ao cair de cima, vence o inimigo e ganha rebote.
 		# A colisao lateral tira um coracao e provoca recuo.
@@ -2252,7 +2288,7 @@ func draw_ellipse_shadow(center: Vector2, radius_x: float, radius_y: float, colo
 		points.append(center + Vector2(cos(angle) * radius_x, sin(angle) * radius_y))
 	draw_colored_polygon(points, color)
 
-func _draw_tripa_seca_enemy(pos: Vector2, direction: float, stunned: bool) -> void:
+func _draw_tripa_seca_enemy(pos: Vector2, direction: float, stunned: bool, hit_flash: float = 0.0) -> void:
 	# Usa diretamente a arte oficial aprovada, sem redesenhar rosto/corpo.
 	# A sombra ancora o personagem no piso e o sprite acompanha a direcao real.
 	var size := Vector2(float(tripa_seca_texture.get_width()), float(tripa_seca_texture.get_height()))
@@ -2263,7 +2299,8 @@ func _draw_tripa_seca_enemy(pos: Vector2, direction: float, stunned: bool) -> vo
 	if flip_x:
 		source.position.x = size.x
 		source.size.x = -size.x
-	draw_texture_rect_region(tripa_seca_texture, dest, source, Color.WHITE, false)
+	var modulate := Color(1.0, 0.58, 0.58, 1.0) if hit_flash > 0.0 else Color.WHITE
+	draw_texture_rect_region(tripa_seca_texture, dest, source, modulate, false)
 	if stunned:
 		draw_arc(pos + Vector2(0.0, -78.0), 33.0, 0.0, TAU, 28, Color("#86d7e9"), 2.0)
 		draw_string(ThemeDB.fallback_font, pos + Vector2(-10.0, -136.0), "ZZ", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#d1f7ff"))
@@ -2354,7 +2391,17 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 		draw_string(ThemeDB.fallback_font, pos + Vector2(-3.0, alert_y + 4.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fff2d7"))
 	if _is_demo_villain(enemy_index):
 		if tripa_seca_texture != null:
-			_draw_tripa_seca_enemy(pos, direction, stunned)
+			_draw_tripa_seca_enemy(pos, direction, stunned, enemy_hit_flash[enemy_index] if enemy_index >= 0 and enemy_index < enemy_hit_flash.size() else 0.0)
+			if enemy_index >= 0 and enemy_index < enemy_health.size():
+				var hp_ratio: float = float(enemy_health[enemy_index]) / maxf(1.0, float(enemy_max_health[enemy_index]))
+				var bar_pos := pos + Vector2(-31.0, -151.0)
+				draw_rect(Rect2(bar_pos, Vector2(62.0, 7.0)), Color(0.04, 0.03, 0.06, 0.86))
+				draw_rect(Rect2(bar_pos + Vector2(2.0, 2.0), Vector2(58.0 * hp_ratio, 3.0)), Color("#d75b4f"))
+				draw_string(ThemeDB.fallback_font, pos + Vector2(-31.0, -158.0), "TRIPA SECA", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ffe0b5"))
+				if enemy_attack_windup[enemy_index] > 0.0:
+					var attack_ratio: float = 1.0 - enemy_attack_windup[enemy_index] / TRIPA_ATTACK_WINDUP
+					draw_arc(pos + Vector2(float(direction) * 25.0, -72.0), 16.0, -PI * 0.5, -PI * 0.5 + TAU * attack_ratio, 20, Color("#ffcf73"), 3.0)
+					draw_string(ThemeDB.fallback_font, pos + Vector2(-27.0, -171.0), "CUIDADO!", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ffd680"))
 		else:
 			# Diagnostico visivel: nunca esconder falha de asset com inimigo generico.
 			draw_rect(Rect2(pos.x - 24.0, pos.y - 115.0, 48.0, 115.0), Color("#b00020"))
@@ -2939,7 +2986,9 @@ func _draw_controls_v3() -> void:
 
 	# Ferramentas especiais ocupam uma faixa secundaria; nenhum botao
 	# sobrepoe as hitboxes de PULO, USAR ou CORRER.
-	_draw_hud_v3_tool(Vector2(354.0, 327.0), 9, hammer_unlocked, hammer_cooldown / HAMMER_COOLDOWN)
+	_draw_hud_v3_tool(Vector2(354.0, 327.0), 9, true, 0.0)
+	if not hammer_unlocked:
+		draw_string(ThemeDB.fallback_font, Vector2(337.0, 302.0), "ATAQUE", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#f2d2a6"))
 	_draw_hud_v3_tool(Vector2(414.0, 327.0), 10, horn_unlocked and horn_charges > 0, horn_cooldown / HORN_COOLDOWN)
 	_draw_hud_v3_tool(Vector2(466.0, 260.0), 11, nano_unlocked and (nano_charges > 0 or _nano_active()))
 	if horn_unlocked:
@@ -2959,6 +3008,15 @@ func _draw_controls_v3() -> void:
 	if can_interact:
 		draw_rect(Rect2(484.0, 282.0, 48.0, 16.0), Color(0.10, 0.09, 0.16, 0.78))
 		draw_string(ThemeDB.fallback_font, Vector2(492.0, 294.0), "USAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#f6d6a7"))
+
+	# Indicador curto de combo: aparece somente enquanto a janela esta ativa.
+	if combo_display_timer > 0.0 and combo_step > 0:
+		var combo_label := "COMBO x%d" % combo_step
+		var combo_color := Color("#ffe19a") if combo_step < 3 else Color("#ffb765")
+		draw_rect(Rect2(277.0, 74.0, 86.0, 24.0), Color(0.04, 0.05, 0.09, 0.78))
+		draw_string(ThemeDB.fallback_font, Vector2(292.0, 91.0), combo_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, combo_color)
+		if combo_step == 3:
+			draw_string(ThemeDB.fallback_font, Vector2(281.0, 108.0), "FINALIZADOR!", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ffcc84"))
 
 	# Topo HUD v4: UMA textura limpa, sem texto ou contadores embutidos.
 	# Barras e imagens antigas foram removidas da composicao oficial.
@@ -3026,7 +3084,7 @@ func _draw_controls_legacy() -> void:
 			draw_line(point - dir * 5.0, point, Color(0.91, 0.89, 0.81, 0.62), 2.0)
 
 	# Botoes de acao — alinhados exatamente com as hitboxes já aprovadas.
-	_draw_hud_action(Vector2(376.0, 329.0), 27.0, "hammer", "MARRETA", hammer_unlocked, Color("#d9a06c"), hammer_cooldown / HAMMER_COOLDOWN)
+	_draw_hud_action(Vector2(376.0, 329.0), 27.0, "hammer", "ATAQUE", true, Color("#d9a06c"), 0.0)
 	_draw_hud_action(Vector2(479.0, 329.0), 27.0, "horn", "CORNETA", horn_unlocked and horn_charges > 0, Color("#91c9d8"), horn_cooldown / HORN_COOLDOWN)
 	_draw_hud_action(Vector2(585.0, 330.0), 29.0, "jump", "PULO", true, Color("#f3d9ad"))
 	var nano_ready: bool = nano_unlocked and (nano_charges > 0 or _nano_active())
