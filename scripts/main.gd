@@ -1087,9 +1087,9 @@ func _reset_enemies() -> void:
 # Primeiro inimigo da fase demo: Tripa Seca oficial.
 # O corpo usa a escala de Ramon Valdes (1,77 m) contra Chapolin (1,55 m).
 func _is_demo_villain(index: int) -> bool:
-	# Durante homologacao, TODAS as patrulhas usam o Tripa Seca oficial.
-	# Depois da aprovacao visual voltamos a limitar ao inimigo desejado.
-	return index >= 0
+	# Tripa Seca e um encontro especial da fase. Os demais pontos continuam
+	# como capangas comuns para preservar variedade e leitura de importancia.
+	return index == 0
 
 func _enemy_collision_height(index: int) -> float:
 	return DEMO_VILLAIN_HEIGHT if _is_demo_villain(index) else ENEMY_HEIGHT
@@ -2259,6 +2259,12 @@ func _draw_alma_negra(pos: Vector2, direction: float, stunned: bool) -> void:
 		draw_string(ThemeDB.fallback_font, pos + Vector2(-10.0 * s, -143.0 * s), "ZZ", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#d1f7ff"))
 
 func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_index: int = -1) -> void:
+	var alerting: bool = absf(hero_pos.x - pos.x) <= ENEMY_ALERT_RANGE and absf(hero_pos.y - pos.y) <= 54.0 and not stunned
+	if alerting:
+		var alert_y: float = -136.0 if _is_demo_villain(enemy_index) else -49.0
+		var pulse := 1.0 + sin(scene_ambience_clock * 10.0) * 0.08
+		draw_circle(pos + Vector2(0.0, alert_y), 9.0 * pulse, Color(0.55, 0.12, 0.12, 0.78))
+		draw_string(ThemeDB.fallback_font, pos + Vector2(-3.0, alert_y + 4.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fff2d7"))
 	if _is_demo_villain(enemy_index):
 		if tripa_seca_texture != null:
 			_draw_tripa_seca_enemy(pos, direction, stunned)
@@ -2267,11 +2273,6 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 			draw_rect(Rect2(pos.x - 24.0, pos.y - 115.0, 48.0, 115.0), Color("#b00020"))
 			draw_string(ThemeDB.fallback_font, pos + Vector2(-31.0, -122.0), "ERRO TRIPA", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
 		return
-	var alerting: bool = absf(hero_pos.x - pos.x) <= ENEMY_ALERT_RANGE and absf(hero_pos.y - pos.y) <= 54.0 and not stunned
-	if alerting:
-		var pulse := 1.0 + sin(scene_ambience_clock * 10.0) * 0.08
-		draw_circle(pos + Vector2(0.0, -49.0), 9.0 * pulse, Color(0.55, 0.12, 0.12, 0.78))
-		draw_string(ThemeDB.fallback_font, pos + Vector2(-3.0, -45.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fff2d7"))
 	# Capanga de televisao: boina, bigode e colete, substituindo apenas a
 	# aparencia do robo de papelao. A colisao dos figurantes continua intocada.
 	var look: float = 1.0 if direction >= 0.0 else -1.0
