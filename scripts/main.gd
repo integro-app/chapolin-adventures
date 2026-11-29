@@ -2643,8 +2643,11 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 		if not drew_state and tripa_state == "idle" and tripa_seca_texture != null:
 			_draw_tripa_seca_enemy(pos, direction, stunned, hit_flash)
 		elif not drew_state and tripa_state != "idle":
-			# Estado logico existe, mas a arte especifica ainda nao foi produzida.
-			draw_string(ThemeDB.fallback_font, pos + Vector2(-42.0, -118.0), "ANIM %s PENDENTE" % tripa_state.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#ffd680"))
+			# Mantem o modelo oficial do Tripa Seca na tela enquanto a animacao
+			# especifica e produzida, sem recorrer a personagem generico.
+			if tripa_seca_texture != null:
+				_draw_tripa_seca_enemy(pos, direction, stunned, hit_flash)
+			draw_string(ThemeDB.fallback_font, pos + Vector2(-42.0, -142.0), "ANIM %s PENDENTE" % tripa_state.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#ffd680"))
 			if enemy_index >= 0 and enemy_index < enemy_health.size():
 				var hp_ratio: float = float(enemy_health[enemy_index]) / maxf(1.0, float(enemy_max_health[enemy_index]))
 				var bar_pos := pos + Vector2(-31.0, -151.0)
@@ -2927,16 +2930,21 @@ func _draw_chapolin() -> void:
 	# Durante desenvolvimento, nao mascarar uma acao sem arte usando outro
 	# sprite. O estado fica visivelmente pendente ate seu atlas existir.
 	if sprite == null:
+		# Mantem o modelo oficial visivel durante producao, mas sinaliza que a
+		# acao ainda nao possui seu atlas definitivo.
+		sprite = hero_animation_textures.get("idle", idle_texture) as Texture2D
+		if sprite == null:
+			return
 		draw_string(
 			ThemeDB.fallback_font,
-			Vector2(-38.0, -55.0),
+			Vector2(-38.0, -112.0),
 			"SPRITE %s PENDENTE" % hero_state.to_upper(),
 			HORIZONTAL_ALIGNMENT_LEFT,
 			-1,
 			8,
 			Color("#ffd680")
 		)
-		return
+		spec = AnimCatalog.chapolin_spec("idle")
 
 	var atlas_frames: int = maxi(1, int(spec.get("atlas_frames", spec.get("frames", 1))))
 	var state_frames: int = maxi(1, int(spec.get("frames", 1)))
