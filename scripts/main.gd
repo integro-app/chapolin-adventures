@@ -3272,7 +3272,7 @@ func _draw_controls_legacy() -> void:
 			draw_line(point - dir * 5.0, point, Color(0.91, 0.89, 0.81, 0.62), 2.0)
 
 	# Botoes de acao — alinhados exatamente com as hitboxes já aprovadas.
-	_draw_hud_action(Vector2(376.0, 329.0), 27.0, "hammer", "ATAQUE", true, Color("#d9a06c"), 0.0)
+	_draw_hud_action(Vector2(376.0, 329.0), 27.0, "hammer", "MARRETA", hammer_unlocked, Color("#d9a06c"), hammer_cooldown / HAMMER_COOLDOWN)
 	_draw_hud_action(Vector2(479.0, 329.0), 27.0, "horn", "CORNETA", horn_unlocked and horn_charges > 0, Color("#91c9d8"), horn_cooldown / HORN_COOLDOWN)
 	_draw_hud_action(Vector2(585.0, 330.0), 29.0, "jump", "PULO", true, Color("#f3d9ad"))
 	var nano_ready: bool = nano_unlocked and (nano_charges > 0 or _nano_active())
@@ -3323,8 +3323,8 @@ func _draw_controls_legacy() -> void:
 		draw_rect(Rect2(180.0, 62.0, 265.0, 23.0), Color(0.07, 0.08, 0.15, 0.83))
 		draw_string(ThemeDB.fallback_font, Vector2(193.0, 78.0), "CIMA: SUBIR   BAIXO: SOLTAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f5d7a0"))
 	var lever_index: int = _nearby_lever_index()
-	if lever_index >= 0 and not pause_menu_open and not stage_complete and not game_over:
-		_draw_hud_action(Vector2(580.0, 229.0), 20.0, "lever", "USAR", true, Color("#e1b56c"))
+	if not pause_menu_open and not stage_complete and not game_over:
+		_draw_hud_action(Vector2(580.0, 229.0), 20.0, "lever", "USAR" if lever_index >= 0 else "ATAQUE", true, Color("#e1b56c"))
 	if save_notice_time > 0.0 and not pause_menu_open:
 		draw_rect(Rect2(570.0, 57.0, 58.0, 18.0), Color(0.09, 0.20, 0.15, 0.84))
 		draw_string(ThemeDB.fallback_font, Vector2(580.0, 70.0), "SALVO", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#b3dfb4"))
@@ -3435,9 +3435,12 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 			queue_redraw()
 		return
 
-	# Botao contextual de alavanca, sem mexer nos ataques e no joystick.
-	if Rect2(535.0, 208.0, 90.0, 44.0).has_point(pos) and _nearby_lever_index() >= 0:
-		_activate_nearby_lever()
+	# Botao contextual: interage com alavanca quando presente; fora dela ataca.
+	if Rect2(535.0, 208.0, 90.0, 44.0).has_point(pos):
+		if _nearby_lever_index() >= 0:
+			_activate_nearby_lever()
+		else:
+			_perform_combo_attack()
 		return
 	# The left half is an invisible floating joystick activation zone.
 	if joystick_touch_id == -1 and pos.x >= 0.0 and pos.x <= 320.0 and pos.y >= 90.0 and pos.y <= 360.0:
