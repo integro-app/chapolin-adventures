@@ -52,7 +52,7 @@ func _check_stage() -> void:
 func _check_combat() -> void:
 	var tripa: Dictionary = CombatProfiles.enemy("tripa_seca")
 	_expect(int(tripa.get("max_health", 0)) >= 5, "Tripa Seca sem vida de duelo")
-	_expect(float(tripa.get("height_scale", 0.0)) > 1.0, "escala do Tripa Seca invalida")
+	_expect(String(tripa.get("actor_id", "")) == "ramon_valdes", "Tripa Seca deve usar escala oficial de Ramon Valdes")
 	_expect(float(tripa.get("attack_windup", 0.0)) > 0.0, "ataque do Tripa sem telegraph")
 	_expect(float(tripa.get("post_attack_recovery", 0.0)) > 0.0, "Tripa sem recuperacao pos-ataque")
 	_expect(float(tripa.get("horn_resistance", 0.0)) > 0.0, "resistencia a Corneta invalida")
