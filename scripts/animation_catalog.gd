@@ -8,6 +8,10 @@ const CHAPOLIN := {
 	"walk": {"path": "res://assets/chapolin/walk.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.3, "loop": true},
 	"run": {"path": "res://assets/chapolin/run.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 11.8, "loop": true},
 	"jump": {"path": "res://assets/chapolin/jump.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 10.0, "loop": false},
+	"fall": {"path": "res://assets/chapolin/fall.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 8.0, "loop": true},
+	"land": {"path": "res://assets/chapolin/land.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
+	"run_start": {"path": "res://assets/chapolin/run_start.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
+	"run_stop": {"path": "res://assets/chapolin/run_stop.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
 	"attack_1": {"path": "res://assets/chapolin/combat.webp", "first": 0, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
 	"attack_2": {"path": "res://assets/chapolin/combat.webp", "first": 2, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
 	"attack_3": {"path": "res://assets/chapolin/combat.webp", "first": 4, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
@@ -15,13 +19,17 @@ const CHAPOLIN := {
 
 	# Estes estados exigem artes proprias. Enquanto os arquivos nao existirem,
 	# o catalogo acusa pendencia em vez de reutilizar jump/idle.
-	"crouch": {"path": "res://assets/chapolin/crouch.webp", "first": 0, "frames": 4, "fps": 7.0, "loop": true},
-	"push": {"path": "res://assets/chapolin/push.webp", "first": 0, "frames": 8, "fps": 7.0, "loop": true},
-	"rope": {"path": "res://assets/chapolin/rope.webp", "first": 0, "frames": 6, "fps": 7.0, "loop": true},
-	"ledge": {"path": "res://assets/chapolin/ledge.webp", "first": 0, "frames": 4, "fps": 6.0, "loop": true},
-	"ledge_climb": {"path": "res://assets/chapolin/ledge_climb.webp", "first": 0, "frames": 6, "fps": 8.0, "loop": false},
-	"hurt": {"path": "res://assets/chapolin/hurt.webp", "first": 0, "frames": 4, "fps": 10.0, "loop": false},
-	"death": {"path": "res://assets/chapolin/death.webp", "first": 0, "frames": 8, "fps": 8.0, "loop": false}
+	"crouch": {"path": "res://assets/chapolin/crouch.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 7.0, "loop": true},
+	"push": {"path": "res://assets/chapolin/push.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 7.0, "loop": true},
+	"ladder": {"path": "res://assets/chapolin/ladder.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 7.0, "loop": true},
+	"rope": {"path": "res://assets/chapolin/rope.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 7.0, "loop": true},
+	"ledge": {"path": "res://assets/chapolin/ledge.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 6.0, "loop": true},
+	"ledge_climb": {"path": "res://assets/chapolin/ledge_climb.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 8.0, "loop": false},
+	"horn": {"path": "res://assets/chapolin/horn.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
+	"nano": {"path": "res://assets/chapolin/nano.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
+	"hurt": {"path": "res://assets/chapolin/hurt.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
+	"death": {"path": "res://assets/chapolin/death.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": false},
+	"victory": {"path": "res://assets/chapolin/victory.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true}
 }
 
 const ENEMIES := {
