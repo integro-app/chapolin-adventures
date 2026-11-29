@@ -1772,13 +1772,14 @@ func _record_stage_result() -> void:
 	var result: Dictionary = _current_stage_result()
 	var previous: Dictionary = {}
 	if stage_records.has(stage_id) and stage_records[stage_id] is Dictionary:
-		previous = (stage_records[stage_id] as Dictionary).duplicate(true)
+		var stored_record: Dictionary = stage_records[stage_id]
+		previous = stored_record.duplicate(true)
 	stage_records[stage_id] = Progression.merge_record(previous, result)
 	stage_result_recorded = true
 
 func _format_stage_time(seconds: float) -> String:
 	var total := maxi(0, int(round(seconds)))
-	var minutes := total / 60
+	var minutes: int = total / 60
 	var secs := total % 60
 	return "%02d:%02d" % [minutes, secs]
 
@@ -1900,7 +1901,8 @@ func _load_game() -> void:
 	stage_result_recorded = bool(data.get("stage_result_recorded", stage_complete))
 	var saved_records: Variant = data.get("stage_records", {})
 	if saved_records is Dictionary:
-		stage_records = (saved_records as Dictionary).duplicate(true)
+		var records_dict: Dictionary = saved_records
+		stage_records = records_dict.duplicate(true)
 	if stage_complete:
 		game_over = false
 		finish_medals = medal_count
