@@ -70,6 +70,7 @@ const TRIPA_MAX_HEALTH := 5
 const TRIPA_ATTACK_RANGE := 58.0
 const TRIPA_ATTACK_WINDUP := 0.48
 const TRIPA_ATTACK_COOLDOWN := 1.25
+const ENEMY_DEATH_DURATION := 0.82
 const HORN_RANGE := 210.0
 const HORN_STUN_SECONDS := 3.5
 const HORN_COOLDOWN := 0.6
@@ -238,6 +239,9 @@ var enemy_hit_flash: Array[float] = []
 var enemy_knockback: Array[float] = []
 var enemy_attack_windup: Array[float] = []
 var enemy_attack_cooldown: Array[float] = []
+var enemy_states: Array[String] = []
+var enemy_state_time: Array[float] = []
+var enemy_death_timer: Array[float] = []
 var nano_pickups: Array[Vector2] = []
 var nano_pickup_collected: Array[bool] = []
 var nano_tunnels: Array[Rect2] = []
@@ -1126,6 +1130,9 @@ func _reset_enemies() -> void:
 	enemy_knockback.clear()
 	enemy_attack_windup.clear()
 	enemy_attack_cooldown.clear()
+	enemy_states.clear()
+	enemy_state_time.clear()
+	enemy_death_timer.clear()
 	for i in range(enemy_patrols.size()):
 		var patrol: Vector3 = enemy_patrols[i]
 		enemy_positions.append(Vector2(patrol.x, patrol.z))
@@ -1139,11 +1146,27 @@ func _reset_enemies() -> void:
 		enemy_knockback.append(0.0)
 		enemy_attack_windup.append(0.0)
 		enemy_attack_cooldown.append(0.0)
+		enemy_states.append("walk")
+		enemy_state_time.append(0.0)
+		enemy_death_timer.append(0.0)
 
 # Primeiro inimigo da fase demo: Tripa Seca oficial.
 # O corpo usa a escala de Ramon Valdes (1,77 m) contra Chapolin (1,55 m).
 func _is_demo_villain(index: int) -> bool:
 	return index >= 0 and index < enemy_types.size() and enemy_types[index] == "tripa_seca"
+
+func _set_enemy_state(index: int, state: String) -> void:
+	if index < 0 or index >= enemy_states.size():
+		return
+	if enemy_states[index] == state:
+		return
+	enemy_states[index] = state
+	enemy_state_time[index] = 0.0
+
+func _enemy_state(index: int) -> String:
+	if index < 0 or index >= enemy_states.size():
+		return "idle"
+	return enemy_states[index]
 
 func _enemy_collision_height(index: int) -> float:
 	return DEMO_VILLAIN_HEIGHT if _is_demo_villain(index) else ENEMY_HEIGHT
@@ -1153,8 +1176,13 @@ func _enemy_collision_half_width(index: int) -> float:
 
 func _update_enemy_patrols(delta: float) -> void:
 	for i in range(enemy_positions.size()):
+		if i < enemy_state_time.size():
+			enemy_state_time[i] += delta
 		if not enemy_active[i]:
+			if i < enemy_death_timer.size() and enemy_death_timer[i] > 0.0:
+				enemy_death_timer[i] = maxf(0.0, enemy_death_timer[i] - delta)
 			continue
+
 		enemy_hit_flash[i] = maxf(0.0, enemy_hit_flash[i] - delta)
 		enemy_attack_cooldown[i] = maxf(0.0, enemy_attack_cooldown[i] - delta)
 
@@ -1166,6 +1194,7 @@ func _update_enemy_patrols(delta: float) -> void:
 			enemy_knockback[i] = move_toward(enemy_knockback[i], 0.0, 420.0 * delta)
 
 		if enemy_stun[i] > 0.0:
+			_set_enemy_state(i, "stun")
 			enemy_stun[i] = maxf(0.0, enemy_stun[i] - delta)
 			enemy_attack_windup[i] = 0.0
 			continue
@@ -1177,14 +1206,15 @@ func _update_enemy_patrols(delta: float) -> void:
 		var same_floor: bool = absf(hero_pos.y - enemy_pos.y) <= 54.0
 		var sees_hero: bool = absf(dx) <= ENEMY_ALERT_RANGE and same_floor
 
-		# Tripa Seca nao causa dano simplesmente encostando. Ele para, prepara o
-		# golpe e so entao ataca, dando ao jogador tempo real para esquivar.
 		if _is_demo_villain(i) and same_floor and absf(dx) <= TRIPA_ATTACK_RANGE and enemy_attack_cooldown[i] <= 0.0:
 			direction = 1.0 if dx > 0.0 else -1.0
 			if enemy_attack_windup[i] <= 0.0:
 				enemy_attack_windup[i] = TRIPA_ATTACK_WINDUP
+				_set_enemy_state(i, "alert")
 			else:
 				enemy_attack_windup[i] = maxf(0.0, enemy_attack_windup[i] - delta)
+				if enemy_attack_windup[i] <= TRIPA_ATTACK_WINDUP * 0.48:
+					_set_enemy_state(i, "attack")
 				if enemy_attack_windup[i] <= 0.0:
 					if absf(hero_pos.x - enemy_pos.x) <= TRIPA_ATTACK_RANGE + 10.0 and absf(hero_pos.y - enemy_pos.y) <= 58.0:
 						_take_damage(enemy_pos.x)
@@ -1196,6 +1226,7 @@ func _update_enemy_patrols(delta: float) -> void:
 		else:
 			enemy_attack_windup[i] = 0.0
 
+		_set_enemy_state(i, "walk")
 		var speed: float = ENEMY_SPEED
 		if sees_hero:
 			direction = 1.0 if dx > 0.0 else -1.0
@@ -1372,12 +1403,15 @@ func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float
 	enemy_stun[index] = maxf(enemy_stun[index], stun_time)
 	enemy_hit_flash[index] = 0.12
 	enemy_knockback[index] = float(facing) * knockback * 8.0
+	_set_enemy_state(index, "hurt")
 	var enemy_pos: Vector2 = enemy_positions[index]
 	feedback.burst(enemy_pos + Vector2(0.0, -32.0), "enemy", caption)
 	if enemy_health[index] <= 0:
 		enemy_active[index] = false
 		enemy_stun[index] = 0.0
 		enemy_knockback[index] = 0.0
+		_set_enemy_state(index, "death")
+		enemy_death_timer[index] = ENEMY_DEATH_DURATION
 		feedback.burst(enemy_pos + Vector2(0.0, -48.0), "enemy", "DERROTADO!")
 		_add_camera_shake(5.2 if _is_demo_villain(index) else 3.2, 0.22)
 		_play_sfx("enemy")
@@ -1923,7 +1957,7 @@ func _draw() -> void:
 	if horn_effect_time > 0.0:
 		_draw_horn_wave()
 	for i in range(enemy_positions.size()):
-		if enemy_active[i]:
+		if enemy_active[i] or (i < enemy_death_timer.size() and enemy_death_timer[i] > 0.0):
 			_draw_paper_enemy(enemy_positions[i], enemy_directions[i], enemy_stun[i] > 0.0, i)
 	for i in range(moving_obstacles.size()):
 		_draw_rolling_obstacle(_obstacle_position(moving_obstacles[i], i))
