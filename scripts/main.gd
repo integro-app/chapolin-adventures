@@ -101,7 +101,8 @@ const LEDGE_CLIMB_SECONDS := 0.30
 const LEDGE_RELEASE_DELAY := 0.55
 const LEVER_REACH := 43.0
 const LEVER_HEIGHT_REACH := 58.0
-const SECRET_LIFE_LIMIT := 5
+const MAX_STORED_LIVES := 99
+const GOLDEN_HEARTS_PER_LIFE := 100
 const BREAK_EFFECT_SECONDS := 0.42
 const PUSH_ANIMATION_HOLD := 0.16
 const HURT_ANIMATION_HOLD := 0.28
@@ -206,6 +207,9 @@ var break_effects: Array[float] = []
 var medals: Array[Vector2] = []
 var medal_collected: Array[bool] = []
 var medal_count := 0
+var golden_hearts: Array[Vector2] = []
+var golden_heart_collected: Array[bool] = []
+var golden_heart_bank := 0
 var respawn_point := Stage.RESPAWN
 var checkpoint_active := false
 var stage_complete := false
@@ -346,6 +350,9 @@ func _ready() -> void:
 	medals = Stage.medals()
 	for _medal in medals:
 		medal_collected.append(false)
+	golden_hearts = Stage.golden_hearts()
+	for _heart in golden_hearts:
+		golden_heart_collected.append(false)
 	low_beams = Stage.low_beams()
 	ladders = Stage.ladders()
 	ropes = Stage.ropes()
@@ -1739,6 +1746,26 @@ func _use_horn() -> void:
 			enemy_attack_windup[i] = 0.0
 	queue_redraw()
 
+func _collect_golden_hearts() -> void:
+	for i in range(golden_hearts.size()):
+		if golden_heart_collected[i]:
+			continue
+		var heart: Vector2 = golden_hearts[i]
+		if absf(hero_pos.x - heart.x) > 18.0:
+			continue
+		if heart.y < hero_pos.y - _hero_collision_height() - 8.0 or heart.y > hero_pos.y + 10.0:
+			continue
+		golden_heart_collected[i] = true
+		golden_heart_bank += 1
+		var extra_life := false
+		if golden_heart_bank >= GOLDEN_HEARTS_PER_LIFE and lives < MAX_STORED_LIVES:
+			golden_heart_bank -= GOLDEN_HEARTS_PER_LIFE
+			lives += 1
+			extra_life = true
+		feedback.burst(heart, "pickup", "VIDA EXTRA!" if extra_life else "+1 CORACAO")
+		_play_sfx("pickup")
+		_mark_save_dirty()
+
 func _collect_combat_pickups() -> void:
 	# Inventario acompanha o Chapolin entre danos e retornos ao checkpoint.
 	for i in range(combat_pickups.size()):
@@ -1779,7 +1806,7 @@ func _collect_secret_rewards() -> void:
 		if i == 0:
 			health = mini(MAX_HEALTH, health + 1)
 		else:
-			lives = mini(SECRET_LIFE_LIMIT, lives + 1)
+			lives = mini(MAX_STORED_LIVES, lives + 1)
 		feedback.burst(reward, "secret", "CURA +1" if i == 0 else "VIDA EXTRA")
 		_play_sfx("pickup")
 		_mark_save_dirty()
@@ -1841,6 +1868,8 @@ func _save_game() -> void:
 		"puzzle_gate_open": puzzle_gate_open,
 		"crates": _pack_crates(),
 		"medals": _pack_flags(medal_collected),
+		"golden_hearts": _pack_flags(golden_heart_collected),
+		"golden_heart_bank": golden_heart_bank,
 		"combat_pickups": _pack_flags(pickup_collected),
 		"nano_pickups": _pack_flags(nano_pickup_collected),
 		"enemy_active": _pack_flags(enemy_active),
@@ -1922,6 +1951,8 @@ func _load_game() -> void:
 					crates[i] = Rect2(next_x, next_y, block.size.x, block.size.y)
 
 	_load_flags(data, "medals", medal_collected)
+	_load_flags(data, "golden_hearts", golden_heart_collected)
+	golden_heart_bank = clampi(int(data.get("golden_heart_bank", 0)), 0, GOLDEN_HEARTS_PER_LIFE - 1)
 	_load_flags(data, "combat_pickups", pickup_collected)
 	_load_flags(data, "nano_pickups", nano_pickup_collected)
 	_load_flags(data, "enemy_active", enemy_active)
@@ -1932,7 +1963,7 @@ func _load_game() -> void:
 
 	medal_count = medal_collected.count(true)
 	health = clampi(int(data.get("health", MAX_HEALTH)), 1, MAX_HEALTH)
-	lives = clampi(int(data.get("lives", MAX_LIVES)), 0, SECRET_LIFE_LIMIT)
+	lives = clampi(int(data.get("lives", MAX_LIVES)), 0, MAX_STORED_LIVES)
 	hammer_unlocked = bool(data.get("hammer_unlocked", false))
 	horn_unlocked = bool(data.get("horn_unlocked", false))
 	horn_charges = clampi(int(data.get("horn_charges", 0)), 0, HORN_MAX_CHARGES)
@@ -2004,6 +2035,7 @@ func _finish_story() -> void:
 	queue_redraw()
 
 func _update_level_progress() -> void:
+	_collect_golden_hearts()
 	_collect_combat_pickups()
 	_collect_nano_pickups()
 	_collect_secret_rewards()
@@ -2113,6 +2145,8 @@ func _restart_stage() -> void:
 	_reset_enemies()
 	for i in range(medal_collected.size()):
 		medal_collected[i] = false
+	for i in range(golden_heart_collected.size()):
+		golden_heart_collected[i] = false
 	_release_joystick()
 	_respawn()
 	camera_x = 0.0
@@ -2238,6 +2272,9 @@ func _draw() -> void:
 	_draw_checkpoint()
 	_draw_rescue_npc()
 	_draw_exit_door()
+	for i in range(golden_hearts.size()):
+		if not golden_heart_collected[i]:
+			_draw_golden_heart(golden_hearts[i])
 	for i in range(medals.size()):
 		if not medal_collected[i]:
 			_draw_medal(medals[i])
@@ -2300,7 +2337,9 @@ func _begin_from_title(new_game: bool) -> void:
 	_release_joystick()
 	jump_requested = false
 	if new_game:
-		# A rotina de reinicio ja limpa inventario e inicia o prologo.
+		# Novo jogo limpa a moeda de vidas da aventura, mas preserva recordes
+		# de desempenho do perfil.
+		golden_heart_bank = 0
 		_restart_stage()
 	else:
 		# Continua do ultimo checkpoint sem descartar o arquivo salvo.
@@ -2854,6 +2893,15 @@ func _draw_rolling_obstacle(center: Vector2) -> void:
 func _draw_respawn_shield() -> void:
 	# Escudo temporario apos dano ou retorno ao checkpoint.
 	draw_arc(hero_pos + Vector2(0.0, -48.0), 31.0, 0.0, TAU, 32, Color(0.95, 0.84, 0.59, 0.42), 2.0)
+
+func _draw_golden_heart(world_pos: Vector2) -> void:
+	# Reutiliza o icone pixel-art oficial de vida em escala de colecionavel.
+	if hud_v4_status_icons == null:
+		return
+	var bob := sin(scene_ambience_clock * 3.2 + world_pos.x * 0.015) * 2.0
+	var region := Rect2(0.0, 0.0, 96.0, 96.0)
+	var dest := Rect2(world_pos + Vector2(-9.0, -9.0 + bob), Vector2(18.0, 18.0))
+	draw_texture_rect_region(hud_v4_status_icons, dest, region, Color(1.0, 0.84, 0.36, 1.0))
 
 func _draw_medal(world_pos: Vector2) -> void:
 	# Medalha de latão cenografica, consistente com a arte retro do palco.
@@ -3493,7 +3541,8 @@ func _draw_controls_v3() -> void:
 
 	# Retrato, vidas, medalhas e caixas: valores reais do estado do jogo.
 	_draw_hud_v4_status_icon(Vector2(452.0, 36.0), 3, 37.0)
-	draw_string(ThemeDB.fallback_font, Vector2(460.0, 55.0), "x%02d" % lives, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#fff1d5"))
+	draw_string(ThemeDB.fallback_font, Vector2(460.0, 52.0), "x%02d" % lives, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#fff1d5"))
+	draw_string(ThemeDB.fallback_font, Vector2(448.0, 62.0), "%02d/100" % golden_heart_bank, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color("#f3d477"))
 	_draw_hud_v4_status_icon(Vector2(491.0, 38.0), 4, 30.0)
 	draw_string(ThemeDB.fallback_font, Vector2(512.0, 43.0), "x%03d" % medal_count, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#fff1d5"))
 	_draw_hud_v4_status_icon(Vector2(581.0, 37.0), 5, 29.0)
