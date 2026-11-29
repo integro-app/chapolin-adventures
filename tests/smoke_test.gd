@@ -32,6 +32,7 @@ func _check_stage() -> void:
 	_expect(String(meta.get("world_id", "")).length() > 0, "world id ausente")
 	_expect(Stage.crates().size() == 3, "baseline de 3 caixas alterada")
 	_expect(Stage.pressure_plates().size() >= 1, "placa de pressao ausente")
+	_expect(Stage.golden_hearts().size() >= 10, "coracoes dourados abaixo da baseline")
 	_expect(Stage.puzzle_gates().size() >= 1, "grade de puzzle ausente")
 	_expect(Stage.levers().size() >= 2, "alavancas obrigatorias ausentes")
 	_expect(Stage.moving_platforms().size() >= 2, "plataformas moveis ausentes")
