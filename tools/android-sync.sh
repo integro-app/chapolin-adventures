@@ -50,7 +50,7 @@ if ! cmp -s "$TEMP_DIR/scripts/main.gd" "$DEST_DIR/scripts/main.gd"; then
   exit 1
 fi
 
-for core_file in scripts/progression.gd scripts/combat_geometry.gd scripts/regression_guard.gd tests/smoke_test.gd; do
+for core_file in scripts/progression.gd scripts/combat_geometry.gd scripts/character_scale.gd scripts/item_profiles.gd scripts/boss_director.gd scripts/regression_guard.gd tests/smoke_test.gd; do
   if [[ ! -s "$DEST_DIR/$core_file" ]]; then
     echo "ERRO: modulo essencial nao copiado: $core_file" >&2
     exit 1
@@ -174,6 +174,16 @@ if [[ "$missing_count" -gt 0 ]]; then
 else
   echo "TODAS AS ANIMACOES PRINCIPAIS ESTAO PRESENTES."
 fi
+
+echo
+echo "ARTES DE ITENS PLANEJADAS (nao bloqueiam o jogo):"
+for rel in assets/items/sandwich_common.webp assets/items/sandwich_rare.webp; do
+  if [[ -s "$DEST_DIR/$rel" ]]; then
+    echo "  OK       $rel"
+  else
+    echo "  PLANEJADA $rel"
+  fi
+done
 # Impede que a barra v3 gravada com coracoes falsos fique no projeto instalado.
 if [[ -e "$DEST_DIR/assets/hud/v3/hud_bar.webp" ]]; then
   echo "ERRO: arquivo de barra v3 antigo ainda existe no projeto Godot." >&2
