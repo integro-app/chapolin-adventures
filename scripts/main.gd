@@ -6,6 +6,7 @@ const Feedback = preload("res://scripts/game_feedback.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const CombatProfiles = preload("res://scripts/combat_profiles.gd")
 const RegressionGuard = preload("res://scripts/regression_guard.gd")
+const Progression = preload("res://scripts/progression.gd")
 const SPEED := 190.0
 const RUN_SPEED := 290.0
 const RUN_DELAY := 0.48
@@ -198,6 +199,12 @@ var respawn_point := Stage.RESPAWN
 var checkpoint_active := false
 var stage_complete := false
 var finish_medals := 0
+var stage_metadata: Dictionary = {}
+var stage_elapsed := 0.0
+var damage_taken_count := 0
+var lives_lost_count := 0
+var stage_result_recorded := false
+var stage_records: Dictionary = {}
 var rescue_complete := false
 var intro_seen := false
 var checkpoint_story_seen := false
@@ -305,6 +312,7 @@ func _ready() -> void:
 				break
 	# Pixel-art filtering prevents neighboring atlas pixels bleeding into frames.
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	stage_metadata = Stage.metadata()
 	ground_segments = Stage.ground()
 	raised_platforms = Stage.platforms()
 	moving_platform_specs = Stage.moving_platforms()
@@ -447,6 +455,7 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 	feedback.tick(delta)
+	stage_elapsed += delta
 	scene_ambience_clock += delta
 	stage_banner_timer = maxf(0.0, stage_banner_timer - delta)
 	camera_shake_time = maxf(0.0, camera_shake_time - delta)
@@ -1413,6 +1422,7 @@ func _take_damage(source_x: float) -> void:
 		queue_redraw()
 		return
 	health -= 1
+	damage_taken_count += 1
 	combo_step = 0
 	combo_timer = 0.0
 	combo_display_timer = 0.0
@@ -1450,6 +1460,7 @@ func _take_damage(source_x: float) -> void:
 
 func _lose_life() -> void:
 	lives = maxi(0, lives - 1)
+	lives_lost_count += 1
 	health = MAX_HEALTH
 	combo_step = 0
 	combo_timer = 0.0
@@ -1740,6 +1751,37 @@ func _pack_crates() -> Array:
 		positions.append([block.position.x, block.position.y])
 	return positions
 
+func _current_stage_result() -> Dictionary:
+	return Progression.evaluate({
+		"medals": finish_medals if stage_complete else medal_count,
+		"medals_total": medals.size(),
+		"enemies": enemy_active.count(false),
+		"enemies_total": enemy_active.size(),
+		"secrets": secret_count,
+		"secrets_total": secret_rewards.size(),
+		"perfect_health": health == MAX_HEALTH and damage_taken_count == 0,
+		"time_seconds": stage_elapsed,
+		"damage_taken": damage_taken_count,
+		"lives_lost": lives_lost_count
+	})
+
+func _record_stage_result() -> void:
+	if stage_result_recorded:
+		return
+	var stage_id: String = String(stage_metadata.get("id", "prologo_cidade_papelao"))
+	var result: Dictionary = _current_stage_result()
+	var previous: Dictionary = {}
+	if stage_records.has(stage_id) and stage_records[stage_id] is Dictionary:
+		previous = (stage_records[stage_id] as Dictionary).duplicate(true)
+	stage_records[stage_id] = Progression.merge_record(previous, result)
+	stage_result_recorded = true
+
+func _format_stage_time(seconds: float) -> String:
+	var total := maxi(0, int(round(seconds)))
+	var minutes := total / 60
+	var secs := total % 60
+	return "%02d:%02d" % [minutes, secs]
+
 func _save_game() -> void:
 	# Salvamento local no aparelho. Mantem sprites e arquivos do projeto intactos.
 	var data: Dictionary = {
@@ -1766,7 +1808,12 @@ func _save_game() -> void:
 		"intro_seen": intro_seen,
 		"checkpoint_story_seen": checkpoint_story_seen,
 		"rescue_complete": rescue_complete,
-		"sound_enabled": sound_enabled
+		"sound_enabled": sound_enabled,
+		"stage_elapsed": stage_elapsed,
+		"damage_taken_count": damage_taken_count,
+		"lives_lost_count": lives_lost_count,
+		"stage_result_recorded": stage_result_recorded,
+		"stage_records": stage_records
 	}
 	var save_file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if save_file == null:
@@ -1847,6 +1894,13 @@ func _load_game() -> void:
 	intro_seen = bool(data.get("intro_seen", true))
 	checkpoint_story_seen = bool(data.get("checkpoint_story_seen", checkpoint_active))
 	rescue_complete = bool(data.get("rescue_complete", stage_complete))
+	stage_elapsed = maxf(0.0, float(data.get("stage_elapsed", 0.0)))
+	damage_taken_count = maxi(0, int(data.get("damage_taken_count", 0)))
+	lives_lost_count = maxi(0, int(data.get("lives_lost_count", 0)))
+	stage_result_recorded = bool(data.get("stage_result_recorded", stage_complete))
+	var saved_records: Variant = data.get("stage_records", {})
+	if saved_records is Dictionary:
+		stage_records = (saved_records as Dictionary).duplicate(true)
 	if stage_complete:
 		game_over = false
 		finish_medals = medal_count
@@ -1933,6 +1987,7 @@ func _update_level_progress() -> void:
 				finish_medals = medal_count
 				stage_complete = true
 				rescue_complete = true
+				_record_stage_result()
 				_mark_save_dirty()
 				move_axis = 0.0
 				running = false
@@ -1992,6 +2047,10 @@ func _restart_stage() -> void:
 	respawn_point = Stage.RESPAWN
 	stage_complete = false
 	finish_medals = 0
+	stage_elapsed = 0.0
+	damage_taken_count = 0
+	lives_lost_count = 0
+	stage_result_recorded = false
 	medal_count = 0
 	hazard_clock = 0.0
 	camera_shake_strength = 0.0
@@ -2764,16 +2823,8 @@ func _draw_finish_screen() -> void:
 	draw_rect(Rect2(82.0, 82.0, 476.0, 3.0), Color("#d8a15d"))
 	draw_string(ThemeDB.fallback_font, Vector2(118.0, 121.0), "EPISODIO CONCLUIDO", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#f5d697"))
 	var defeated_count: int = enemy_active.count(false)
-	var max_points: int = medals.size() + enemy_active.size() + secret_rewards.size() * 2 + 1
-	var points: int = finish_medals + defeated_count + secret_count * 2 + (1 if health == MAX_HEALTH else 0)
-	var ratio: float = float(points) / maxf(1.0, float(max_points))
-	var rank := "C"
-	if ratio >= 0.92:
-		rank = "S"
-	elif ratio >= 0.76:
-		rank = "A"
-	elif ratio >= 0.55:
-		rank = "B"
+	var result: Dictionary = _current_stage_result()
+	var rank: String = String(result.get("rank", "C"))
 	draw_string(ThemeDB.fallback_font, Vector2(466.0, 139.0), rank, HORIZONTAL_ALIGNMENT_LEFT, -1, 43, Color("#ffe09a"))
 	draw_string(ThemeDB.fallback_font, Vector2(462.0, 157.0), "RANK", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#d0b99b"))
 	draw_string(ThemeDB.fallback_font, Vector2(119.0, 162.0), "MEDALHAS", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#d1bda9"))
@@ -2783,6 +2834,7 @@ func _draw_finish_screen() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(119.0, 218.0), "SEGREDOS", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#d1bda9"))
 	draw_string(ThemeDB.fallback_font, Vector2(244.0, 218.0), "%d / %d" % [secret_count, secret_rewards.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#fff0d5"))
 	draw_string(ThemeDB.fallback_font, Vector2(119.0, 248.0), "NAO CONTAVAM COM MINHA ASTUCIA!", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#f2c98f"))
+	draw_string(ThemeDB.fallback_font, Vector2(405.0, 247.0), "TEMPO %s" % _format_stage_time(stage_elapsed), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#d8c5ae"))
 	# A tela cobre o HUD, entao o reinicio precisa ficar visivel.
 	# A area coincide com o botao PULO, que continua acionando o reinicio.
 	draw_rect(Rect2(509.0, 298.0, 120.0, 51.0), Color("#b78351"))
@@ -3292,8 +3344,8 @@ func _draw_controls_v3() -> void:
 	# Topo HUD v4: UMA textura limpa, sem texto ou contadores embutidos.
 	# Barras e imagens antigas foram removidas da composicao oficial.
 	draw_texture_rect(hud_v4_bar, Rect2(0.0, 0.0, 640.0, 65.0), false)
-	draw_string(ThemeDB.fallback_font, Vector2(152.0, 21.0), "PRÓLOGO", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#e4bb87"))
-	draw_string(ThemeDB.fallback_font, Vector2(152.0, 35.0), "CIDADE DE PAPELÃO", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#fff0da"))
+	draw_string(ThemeDB.fallback_font, Vector2(152.0, 21.0), String(stage_metadata.get("world_title", "PROLOGO")), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#e4bb87"))
+	draw_string(ThemeDB.fallback_font, Vector2(152.0, 35.0), String(stage_metadata.get("stage_title", "CIDADE DE PAPELAO")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#fff0da"))
 	var objective: String = "EMPURRE A CAIXA"
 	if puzzle_gate_open and not checkpoint_active:
 		objective = "SIGA AO CHECKPOINT"
@@ -3377,7 +3429,7 @@ func _draw_controls_legacy() -> void:
 	_draw_hud_icon(Vector2(22.0, 24.0), "hero", 33.0)
 	draw_string(ThemeDB.fallback_font, Vector2(41.0, 23.0), "CHAPOLIN", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#ffe2aa"))
 	draw_string(ThemeDB.fallback_font, Vector2(43.0, 37.0), "ADVENTURES", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#d79978"))
-	draw_string(ThemeDB.fallback_font, Vector2(123.0, 20.0), "CIDADE DE PAPELAO", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#f8e9d3"))
+	draw_string(ThemeDB.fallback_font, Vector2(123.0, 20.0), String(stage_metadata.get("stage_title", "CIDADE DE PAPELAO")), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#f8e9d3"))
 	var objective: String = "EMPURRE A CAIXA"
 	if puzzle_gate_open and not checkpoint_active:
 		objective = "SIGA AO CHECKPOINT"
