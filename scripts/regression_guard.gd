@@ -8,6 +8,8 @@ static func validate(stage, enemy_types: Array[String]) -> Array[String]:
 
 	if stage.ground().size() < 3:
 		errors.append("FASE: segmentos de piso abaixo da baseline")
+	if stage.sections().size() != 4:
+		errors.append("NARRATIVA: Cidade de Papelao deve possuir 4 atos nao bloqueantes")
 	if stage.crates().size() != 3:
 		errors.append("FASE: quantidade de caixas mudou da baseline (3)")
 	if stage.pressure_plates().size() < 1:
