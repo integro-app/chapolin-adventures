@@ -91,6 +91,32 @@ static func medals() -> Array[Vector2]:
 		Vector2(2155.0, 186.0)
 	]
 
+# Coracoes dourados: moeda de vida compartilhada entre as fases.
+# 100 coletados concedem uma vida extra.
+static func golden_hearts() -> Array[Vector2]:
+	return [
+		Vector2(185.0, 270.0),
+		Vector2(278.0, 224.0),
+		Vector2(382.0, 224.0),
+		Vector2(478.0, 180.0),
+		Vector2(610.0, 238.0),
+		Vector2(710.0, 224.0),
+		Vector2(790.0, 205.0),
+		Vector2(915.0, 268.0),
+		Vector2(1050.0, 225.0),
+		Vector2(1170.0, 264.0),
+		Vector2(1274.0, 184.0),
+		Vector2(1370.0, 226.0),
+		Vector2(1490.0, 268.0),
+		Vector2(1602.0, 205.0),
+		Vector2(1715.0, 268.0),
+		Vector2(1860.0, 224.0),
+		Vector2(1970.0, 183.0),
+		Vector2(2108.0, 186.0),
+		Vector2(2225.0, 244.0),
+		Vector2(2285.0, 264.0)
+	]
+
 # Marco seguro no chao, apos o primeiro desafio e a primeira corda.
 static func checkpoint() -> Vector2:
 	return Vector2(1435.0, 300.0)
