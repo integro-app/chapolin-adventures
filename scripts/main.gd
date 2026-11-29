@@ -438,8 +438,10 @@ func _ready() -> void:
 		var path: String = String(spec.get("path", ""))
 		if not path.is_empty() and ResourceLoader.exists(path):
 			var tex = load(path)
-			if tex is Texture2D:
+			if tex is Texture2D and AnimCatalog.valid_texture(tex, spec):
 				hero_animation_textures[String(state)] = tex
+			else:
+				push_warning("ATLAS_HERO_INVALIDO: %s" % path)
 
 	# Tripa Seca oficial aprovado: WebP lossless, igual aos assets de HUD que
 	# ja sao carregados corretamente no Godot Android.
@@ -457,8 +459,10 @@ func _ready() -> void:
 			var path: String = String(spec.get("path", ""))
 			if not path.is_empty() and ResourceLoader.exists(path):
 				var tex = load(path)
-				if tex is Texture2D:
+				if tex is Texture2D and AnimCatalog.valid_texture(tex, spec):
 					enemy_animation_textures["%s:%s" % [String(kind), String(state)]] = tex
+				else:
+					push_warning("ATLAS_INIMIGO_INVALIDO: %s" % path)
 	missing_animation_assets = AnimCatalog.missing_planned_assets()
 	if not missing_animation_assets.is_empty():
 		print("Chapolin Adventures: %d animacoes planejadas ainda aguardam arte definitiva." % missing_animation_assets.size())
@@ -1169,12 +1173,22 @@ func _handle_ladder(delta: float) -> bool:
 		_update_climb_visuals(delta, "climb")
 	return true
 
+func climb_axis_for_visuals() -> float:
+	var axis := Input.get_axis("ui_up", "ui_down")
+	if absf(axis) < 0.1:
+		axis = gamepad_vertical_axis
+	if absf(axis) < 0.1:
+		axis = (1.0 if climb_down_held else 0.0) - (1.0 if climb_up_held else 0.0)
+	return axis
+
 func _update_climb_visuals(delta: float, desired: String) -> void:
 	if desired != current_animation:
 		current_animation = desired
 		animation_time = 0.0
 	else:
-		animation_time += delta
+		var moving := absf(climb_axis_for_visuals()) > 0.1
+		if desired != "climb" or moving:
+			animation_time += delta
 	# Todos os estados compartilham a mesma camera; evita tranco ao alternar
 	# entre caminhada, corda, escada e borda.
 	_update_camera(delta)
@@ -2963,16 +2977,8 @@ func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, stat
 	var spec: Dictionary = AnimCatalog.enemy_spec(kind, state)
 	var state_frames: int = maxi(1, int(spec.get("frames", 1)))
 	var atlas_frames: int = maxi(state_frames, int(spec.get("atlas_frames", state_frames)))
-	var first_frame: int = int(spec.get("first", 0))
-	var fps: float = float(spec.get("fps", 6.0))
-	var loop: bool = bool(spec.get("loop", true))
 	var state_time: float = enemy_state_time[enemy_index] if enemy_index >= 0 and enemy_index < enemy_state_time.size() else 0.0
-	var local_frame: int = int(floor(state_time * fps))
-	if loop:
-		local_frame %= state_frames
-	else:
-		local_frame = mini(state_frames - 1, local_frame)
-	var frame: int = clampi(first_frame + local_frame, 0, atlas_frames - 1)
+	var frame: int = AnimCatalog.frame_at(spec, state_time)
 	var frame_size := Vector2(float(tex.get_width()) / float(atlas_frames), float(tex.get_height()))
 	var region := Rect2(float(frame) * frame_size.x, 0.0, frame_size.x, frame_size.y)
 	var actor_id: String = String(CombatProfiles.enemy(kind).get("actor_id", ""))
@@ -3308,8 +3314,6 @@ func _draw_chapolin() -> void:
 			atlas_frames = maxi(1, int(spec.get("atlas_frames", spec.get("frames", 1))))
 			var state_frames: int = maxi(1, int(spec.get("frames", 1)))
 			var first_frame: int = int(spec.get("first", 0))
-			var fps: float = float(spec.get("fps", 8.0))
-			var loop: bool = bool(spec.get("loop", true))
 			var local_frame: int = 0
 			if state_key == "jump":
 				if air_time < 0.07:
@@ -3323,12 +3327,18 @@ func _draw_chapolin() -> void:
 				else:
 					local_frame = 5
 			else:
-				local_frame = int(floor(animation_time * fps))
-				if loop:
-					local_frame %= state_frames
-				else:
-					local_frame = mini(state_frames - 1, local_frame)
-			frame = clampi(first_frame + local_frame, 0, atlas_frames - 1)
+				var duration := 0.0
+				match state_key:
+					"land": duration = 0.16
+					"run_start": duration = RUN_START_HOLD
+					"run_stop": duration = RUN_STOP_HOLD
+					"hurt": duration = HURT_ANIMATION_HOLD
+					"air_attack": duration = HAMMER_SWING_DURATION
+					"ledge_climb": duration = LEDGE_CLIMB_SECONDS
+					"horn": duration = 0.38
+					"nano": duration = 0.42
+				local_frame = AnimCatalog.frame_at(spec, animation_time, duration) - first_frame
+			frame = clampi(first_frame + local_frame, first_frame, mini(atlas_frames - 1, first_frame + state_frames - 1))
 
 	# Enquanto a arte especifica ainda nao existe, use somente poses oficiais
 	# ja aprovadas; nunca desenhe boneco generico ou placeholder de depuracao.
