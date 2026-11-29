@@ -1,0 +1,95 @@
+# Chapolin Adventures — baseline de produção
+
+Atualizado em 2026-11-29.
+
+## Baseline jogável preservada
+
+A Cidade de Papelão mantém a progressão original validada:
+- 3 caixas;
+- placa de pressão e grade original;
+- 4 escadas;
+- 2 cordas;
+- 2 alavancas;
+- 2 plataformas móveis;
+- checkpoint;
+- passagens de Nanicolina;
+- painéis frágeis e segredos;
+- porta final;
+- 6 medalhas;
+- 3 patrulhas de inimigos.
+
+Combate não cria grades, não bloqueia a saída e não substitui a lógica de puzzles.
+
+## Sistemas implementados nesta baseline
+
+- aceleração/desaceleração e controle aéreo;
+- coyote time e jump buffer;
+- pulo de altura variável;
+- combo de 3 golpes com input buffer, hitstop, knockback e facing travado;
+- ataque aéreo, um por salto;
+- hitboxes e hurtboxes independentes;
+- Marreta Biônica em combate, objetos frágeis e absorção de um dano;
+- Corneta com resistência configurável por inimigo;
+- Nanicolina com regra centralizada;
+- Tripa Seca com arte-base aprovada, escala oficial de Ramón Valdés, vida, telegraph, recuo, recuperação, stun, fase 2 e câmera de duelo;
+- 20 corações dourados no prólogo e regra persistente de 100 = 1 vida;
+- quatro atos narrativos não bloqueantes;
+- rank S/A/B/C, tempo, dano, mortes e recordes persistentes;
+- teclado, touch e gamepad;
+- Regression Guard;
+- smoke test Godot headless;
+- módulos reutilizáveis de progressão, combate, escala, itens e direção de chefes.
+
+## Artes definitivas ainda pendentes
+
+Chapolin:
+- air_attack;
+- run_start / run_stop;
+- fall / land;
+- crouch;
+- push;
+- ladder;
+- rope;
+- ledge / ledge_climb;
+- horn;
+- nano;
+- hurt;
+- death;
+- victory.
+
+Tripa Seca:
+- walk;
+- alert;
+- attack;
+- hurt;
+- stun;
+- death.
+
+Capangas:
+- idle;
+- walk;
+- attack;
+- hurt;
+- death.
+
+Itens:
+- sandwich_common;
+- sandwich_rare.
+
+Enquanto uma animação específica não existe, o jogo utiliza somente poses oficiais já aprovadas como fallback visual, sem personagem genérico ou caixa de depuração.
+
+## Validação
+
+Smoke test:
+
+```bash
+bash tools/run-smoke.sh
+```
+
+Sincronização Android:
+
+```bash
+CHAPOLIN_REIMPORT=1 bash tools/android-sync.sh
+```
+
+O teste visual no Godot Android continua obrigatório para escala, ergonomia touch, timing de animação e enquadramento de câmera.
