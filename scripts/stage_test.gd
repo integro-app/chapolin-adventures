@@ -109,6 +109,11 @@ static func enemy_patrols() -> Array[Vector3]:
 		Vector3(2208.0, 2270.0, 300.0)
 	]
 
+# Tipo visual/comportamental de cada patrulha. O primeiro encontro da demo
+# e explicitamente o Tripa Seca; os demais continuam capangas comuns.
+static func enemy_types() -> Array[String]:
+	return ["tripa_seca", "capanga", "capanga"]
+
 # Rolos de cenografia se movimentam sobre o piso, de um lado para o outro.
 static func moving_obstacles() -> Array[Vector3]:
 	return [
