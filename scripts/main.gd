@@ -3041,7 +3041,10 @@ func _draw_checkpoint() -> void:
 		pole_top, pole_top + Vector2(45.0, 9.0),
 		pole_top + Vector2(0.0, 26.0)
 	]), flag_color)
-	draw_string(ThemeDB.fallback_font, pole_top + Vector2(8.0, 17.0), "SAVE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+	if hud_v4_status_icons != null:
+		var region := Rect2(0.0, 0.0, 96.0, 96.0)
+		var dest := Rect2(pole_top + Vector2(11.0, 6.0), Vector2(15.0, 15.0))
+		draw_texture_rect_region(hud_v4_status_icons, dest, region, Color(1.0, 0.91, 0.63, 0.95))
 
 func _draw_exit_door() -> void:
 	var door: Rect2 = Stage.exit_door()
