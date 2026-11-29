@@ -159,6 +159,11 @@ var joystick_offset := Vector2.ZERO
 var jump_requested := false
 var jump_cut_requested := false
 var jump_touch_id := -1
+var desktop_run_held := false
+var gamepad_move_axis := 0.0
+var gamepad_vertical_axis := 0.0
+var gamepad_run_held := false
+var gamepad_jump_held := false
 var facing := 1
 var animation_time := 0.0
 var current_animation := "idle"
@@ -508,19 +513,21 @@ func _physics_process(delta: float) -> void:
 	var axis := Input.get_axis("ui_left", "ui_right")
 	if absf(axis) < 0.1:
 		axis = move_axis
+	if absf(axis) < 0.1:
+		axis = gamepad_move_axis
 	var direction := 0
 	if absf(axis) > 0.1:
 		direction = 1 if axis > 0.0 else -1
 		facing = direction
 	# Agachamento continua normal; a Nanicolina substitui a altura de colisao.
-	var wants_crouch := crouch_held or (Input.is_action_pressed("ui_down") and _ladder_near(hero_pos.x, hero_pos.y).size.x == 0.0)
+	var wants_crouch := crouch_held or gamepad_vertical_axis > 0.55 or (Input.is_action_pressed("ui_down") and _ladder_near(hero_pos.x, hero_pos.y).size.x == 0.0)
 	is_crouching = grounded and not _nano_active() and (wants_crouch or _under_low_beam(hero_pos.x, hero_pos.y))
 	if direction == 0 or direction != run_direction or not grounded or is_crouching:
 		run_hold_time = 0.0
 	else:
 		run_hold_time += delta
 	run_direction = direction
-	running = direction != 0 and grounded and not is_crouching and (run_hold_time >= RUN_DELAY or run_touch_id != -1) and run_texture != null
+	running = direction != 0 and grounded and not is_crouching and (run_hold_time >= RUN_DELAY or run_touch_id != -1 or desktop_run_held or gamepad_run_held) and run_texture != null
 	var move_speed := NANO_SPEED if _nano_active() else (CROUCH_SPEED if is_crouching else (RUN_SPEED if running else SPEED))
 	var target_velocity_x: float = axis * move_speed
 	if grounded:
@@ -749,6 +756,8 @@ func _handle_rope(delta: float) -> bool:
 	# Joystick vertical desloca as maos ao longo de toda a corda.
 	# Diagonais permitem escalar enquanto o corpo balanca.
 	var climb_axis := Input.get_axis("ui_up", "ui_down")
+	if absf(climb_axis) < 0.1 and absf(gamepad_vertical_axis) > 0.35:
+		climb_axis = gamepad_vertical_axis
 	if joystick_touch_id != -1 and absf(joystick_offset.y) > JOYSTICK_DEADZONE:
 		climb_axis = clampf(joystick_offset.y / JOYSTICK_RADIUS, -1.0, 1.0)
 	rope_grip_distance = clampf(rope_grip_distance + climb_axis * ROPE_CLIMB_SPEED * delta, ROPE_MIN_GRIP, rope_length)
@@ -756,6 +765,8 @@ func _handle_rope(delta: float) -> bool:
 	var axis := Input.get_axis("ui_left", "ui_right")
 	if absf(axis) < 0.1:
 		axis = move_axis
+	if absf(axis) < 0.1:
+		axis = gamepad_move_axis
 	rope_angular_velocity += (-sin(rope_angle) * 5.0 + axis * ROPE_SWING_ACCEL) * delta
 	rope_angular_velocity *= maxf(0.0, 1.0 - 1.1 * delta)
 	rope_angle += rope_angular_velocity * delta
@@ -963,6 +974,8 @@ func _handle_ladder(delta: float) -> bool:
 	var climb_dir := (1.0 if climb_down_held else 0.0) - (1.0 if climb_up_held else 0.0)
 	if absf(climb_dir) < 0.1:
 		climb_dir = Input.get_axis("ui_up", "ui_down")
+	if absf(climb_dir) < 0.1 and absf(gamepad_vertical_axis) > 0.35:
+		climb_dir = gamepad_vertical_axis
 	if not climbing and grounded and absf(climb_dir) > 0.1:
 		var possible := _ladder_near(hero_pos.x, hero_pos.y)
 		var ascending := climb_dir < 0.0 and hero_pos.y > possible.position.y + 1.0
@@ -1998,6 +2011,8 @@ func _restart_stage() -> void:
 
 func _respawn() -> void:
 	run_touch_id = -1
+	desktop_run_held = false
+	gamepad_run_held = false
 	hero_pos = respawn_point
 	nano_remaining = 0.0
 	hammer_swing_time = 0.0
@@ -3400,15 +3415,73 @@ func _draw_controls_legacy() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var key_event: InputEventKey = event as InputEventKey
+		if key_event.keycode == KEY_SHIFT:
+			desktop_run_held = key_event.pressed
 		if key_event.pressed and not key_event.echo:
 			if title_active and (key_event.keycode == KEY_ENTER or key_event.keycode == KEY_SPACE):
 				_begin_from_title(not title_has_save)
 				return
-			if key_event.keycode == KEY_E:
-				if _nearby_lever_index() >= 0:
-					_activate_nearby_lever()
+			match key_event.keycode:
+				KEY_E, KEY_F:
+					if _nearby_lever_index() >= 0:
+						_activate_nearby_lever()
+					else:
+						_perform_combo_attack()
+				KEY_K:
+					_use_hammer()
+				KEY_L:
+					_use_horn()
+				KEY_N:
+					_use_nano()
+				KEY_ESCAPE:
+					if not title_active and not story_active and not stage_complete and not game_over:
+						pause_menu_open = not pause_menu_open
+						if pause_menu_open:
+							_release_joystick()
+						queue_redraw()
+		if not key_event.pressed and (key_event.keycode == KEY_SPACE or key_event.keycode == KEY_ENTER):
+			jump_cut_requested = true
+
+	elif event is InputEventJoypadMotion:
+		var joy_motion := event as InputEventJoypadMotion
+		if joy_motion.axis == JOY_AXIS_LEFT_X:
+			gamepad_move_axis = 0.0 if absf(joy_motion.axis_value) < 0.18 else joy_motion.axis_value
+		elif joy_motion.axis == JOY_AXIS_LEFT_Y:
+			gamepad_vertical_axis = 0.0 if absf(joy_motion.axis_value) < 0.22 else joy_motion.axis_value
+
+	elif event is InputEventJoypadButton:
+		var joy_button := event as InputEventJoypadButton
+		match joy_button.button_index:
+			JOY_BUTTON_A:
+				gamepad_jump_held = joy_button.pressed
+				if joy_button.pressed:
+					jump_requested = true
 				else:
-					_perform_combo_attack()
+					jump_cut_requested = true
+			JOY_BUTTON_X:
+				if joy_button.pressed:
+					if _nearby_lever_index() >= 0:
+						_activate_nearby_lever()
+					else:
+						_perform_combo_attack()
+			JOY_BUTTON_Y:
+				if joy_button.pressed:
+					_use_hammer()
+			JOY_BUTTON_B:
+				if joy_button.pressed:
+					_use_horn()
+			JOY_BUTTON_RIGHT_SHOULDER:
+				if joy_button.pressed:
+					_use_nano()
+			JOY_BUTTON_LEFT_SHOULDER:
+				gamepad_run_held = joy_button.pressed
+			JOY_BUTTON_START:
+				if joy_button.pressed and not title_active and not story_active and not stage_complete and not game_over:
+					pause_menu_open = not pause_menu_open
+					if pause_menu_open:
+						_release_joystick()
+					queue_redraw()
+
 	# Android editor can deliver touch events or mouse events emulated from touch.
 	# Both are mapped into the Node2D canvas coordinate space.
 	if event is InputEventScreenTouch:
@@ -3429,7 +3502,6 @@ func _input(event: InputEvent) -> void:
 		else:
 			_pointer_released(MOUSE_POINTER_ID)
 	elif event is InputEventMouseMotion:
-		# Do not turn a mere cursor hover into movement.
 		if joystick_touch_id == MOUSE_POINTER_ID and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
 			var motion_event: InputEventMouseMotion = make_input_local(event) as InputEventMouseMotion
 			_pointer_moved(motion_event.position, MOUSE_POINTER_ID)
