@@ -5,6 +5,16 @@ const WORLD_WIDTH := 2400.0
 const FLOOR_Y := 300.0
 const RESPAWN := Vector2(120.0, 300.0)
 
+# Ritmo narrativo interno da fase. Cada marco apresenta um pequeno ato sem
+# interromper o controle, ajudando o jogador a entender a progressao.
+static func sections() -> Array[Dictionary]:
+	return [
+		{"x": 0.0, "title": "ATO I", "subtitle": "OS BASTIDORES"},
+		{"x": 760.0, "title": "ATO II", "subtitle": "A CIDADE FALSA"},
+		{"x": 1435.0, "title": "ATO III", "subtitle": "NAO CONTAVAM COM MINHA ASTUCIA"},
+		{"x": 2050.0, "title": "ATO FINAL", "subtitle": "O RESGATE"}
+	]
+
 static func ground() -> Array[Rect2]:
 	return [
 		Rect2(0.0, 300.0, 785.0, 60.0),
