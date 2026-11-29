@@ -635,7 +635,11 @@ func _physics_process(delta: float) -> void:
 		# Um golpe recua o heroi por pouco tempo; depois o joystick retoma.
 		travel = damage_knockback_vx * delta
 		damage_knockback_vx = move_toward(damage_knockback_vx, 0.0, 600.0 * delta)
-	hero_pos.x = _move_x_with_crates(travel)
+	# O contato e reavaliado a cada quadro: soltar ou inverter o comando
+	# encerra o esforco imediatamente, sem alterar as colisoes existentes.
+	push_animation_timer = 0.0
+	var push_direction := direction if AnimCatalog.can_show_push(grounded, direction, travel, is_crouching, _nano_active(), hammer_swing_time > 0.0 or hurt_animation_timer > 0.0 or ability_animation_timer > 0.0) else 0
+	hero_pos.x = _move_x_with_crates(travel, push_direction)
 
 	var was_grounded := grounded
 	# Plataforma responsiva no celular: o comando de pulo fica memorizado por
@@ -1303,7 +1307,6 @@ func _try_push_crate(crate_index: int, delta_x: float) -> bool:
 		if not fragile_broken[i] and next_block.intersects(fragile_walls[i]):
 			return false
 	crates[crate_index] = next_block
-	push_animation_timer = PUSH_ANIMATION_HOLD
 	_mark_save_dirty()
 	if _is_plate_pressed():
 		# Primeiro desafio: a grade permanece aberta depois da ativacao.
@@ -1315,7 +1318,7 @@ func _try_push_crate(crate_index: int, delta_x: float) -> bool:
 
 
 
-func _move_x_with_crates(distance: float) -> float:
+func _move_x_with_crates(distance: float, push_direction: int = 0) -> float:
 	var half_width: float = _hero_collision_half_width()
 	var next_x: float = clampf(hero_pos.x + distance, half_width, Stage.WORLD_WIDTH - half_width)
 	for i in range(crates.size()):
@@ -1325,10 +1328,14 @@ func _move_x_with_crates(distance: float) -> float:
 			continue
 		if distance > 0.0 and hero_pos.x + half_width <= block.position.x + 0.001 and next_x + half_width > block.position.x:
 			var push_right: float = next_x + half_width - block.position.x
+			if push_direction == 1:
+				push_animation_timer = PUSH_ANIMATION_HOLD
 			if not _try_push_crate(i, push_right):
 				next_x = block.position.x - half_width
 		elif distance < 0.0 and hero_pos.x - half_width >= block.end.x - 0.001 and next_x - half_width < block.end.x:
 			var push_left: float = next_x - half_width - block.end.x
+			if push_direction == -1:
+				push_animation_timer = PUSH_ANIMATION_HOLD
 			if not _try_push_crate(i, push_left):
 				next_x = block.end.x + half_width
 
@@ -3365,6 +3372,8 @@ func _draw_chapolin() -> void:
 			var local_frame: int = 0
 			if state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "push":
+				local_frame = AnimCatalog.push_frame(animation_time)
 			elif state_key == "run_start":
 				local_frame = AnimCatalog.frame_at(spec, RUN_START_HOLD - run_start_timer, RUN_START_HOLD) - first_frame
 			elif state_key == "run_stop":
@@ -3466,6 +3475,10 @@ func _draw_chapolin() -> void:
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
+	if state_key == "push" and not using_combat and hero_animation_textures.has("push"):
+		# Ancora horizontal das palmas no atlas; os pes mantem a altura real.
+		# O espelhamento do personagem tambem espelha o ponto de contato.
+		dest.position.x = _hero_collision_half_width() - 67.0 * drawn_height / frame_size.y
 	if (state_key == "run" or (state_key == "run_stop" and not hero_animation_textures.has("run_stop")) or (state_key == "run_start" and not hero_animation_textures.has("run_start"))) and not using_combat:
 		dest.position.y += 4.0
 	draw_texture_rect_region(sprite, dest, region, Color.WHITE, false, true)

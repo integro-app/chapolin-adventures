@@ -123,6 +123,12 @@ if [[ ! -s "$RUN_STOP_ASSET" ]] || [[ "$(dd if="$RUN_STOP_ASSET" bs=1 count=4 st
   exit 1
 fi
 echo "Frenagem oficial validada: seis quadros copiados para o Android."
+PUSH_ASSET="$DEST_DIR/assets/chapolin/push.webp"
+if [[ ! -s "$PUSH_ASSET" ]] || [[ "$(dd if="$PUSH_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$PUSH_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
+  echo "ERRO: atlas aprovado de empurrar ausente ou invalido." >&2
+  exit 1
+fi
+echo "Empurrar objetos oficial validado: oito quadros copiados para o Android."
 
 
 # Protege sistemas que ja estavam validados antes das evolucoes recentes.
@@ -190,7 +196,6 @@ echo
 echo "ARTES DE ANIMACAO PLANEJADAS (nao bloqueiam o jogo):"
 required_optional=(
   "assets/chapolin/air_attack.webp"
-  "assets/chapolin/push.webp"
   "assets/chapolin/ladder.webp"
   "assets/chapolin/rope.webp"
   "assets/chapolin/ledge.webp"

@@ -27,6 +27,7 @@ func _init() -> void:
 	_check_fall_animation()
 	_check_run_start_animation()
 	_check_run_stop_animation()
+	_check_push_animation()
 	_check_feedback_limits()
 
 	if failures.is_empty():
@@ -249,3 +250,27 @@ func _check_run_stop_animation() -> void:
 	_expect(not AnimCatalog.should_start_run_stop(true, false, false, 0, false, false), "salto nao deve frear")
 	_expect(not AnimCatalog.should_start_run_stop(true, false, true, 0, true, false), "agachamento nao deve frear")
 	_expect(not AnimCatalog.should_start_run_stop(true, false, true, 0, false, true), "nanicolina nao deve frear")
+
+func _check_push_animation() -> void:
+	var spec: Dictionary = AnimCatalog.chapolin_spec("push")
+	_expect(int(spec["frames"]) == 8 and int(spec["atlas_frames"]) == 8, "empurrar deve ter oito quadros")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas aprovado de empurrar ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de empurrar invalido")
+		if tex != null:
+			_expect(tex.get_width() == 704 and tex.get_height() == 104, "celulas de empurrar devem ter 88x104")
+	_expect(AnimCatalog.push_frame(0.0) == 0, "preparacao de empurrar invalida")
+	_expect(AnimCatalog.push_frame(0.15) == 1, "contato de empurrar invalido")
+	for i in range(100):
+		var frame := AnimCatalog.push_frame(0.21 + float(i) * 0.1)
+		_expect(frame >= 2 and frame <= 7, "esforco nao deve voltar a preparacao")
+	_expect(AnimCatalog.can_show_push(true, 1, 1.0, false, false, false), "empurrar a direita deve animar")
+	_expect(AnimCatalog.can_show_push(true, -1, -1.0, false, false, false), "empurrar a esquerda deve animar")
+	_expect(not AnimCatalog.can_show_push(true, 0, 1.0, false, false, false), "soltar comando deve encerrar esforco")
+	_expect(not AnimCatalog.can_show_push(true, -1, 1.0, false, false, false), "inversao deve encerrar esforco")
+	_expect(not AnimCatalog.can_show_push(false, 1, 1.0, false, false, false), "salto nao deve empurrar")
+	_expect(not AnimCatalog.can_show_push(true, 1, 1.0, true, false, false), "agachamento nao deve usar pose alta")
+	_expect(not AnimCatalog.can_show_push(true, 1, 1.0, false, true, false), "nanicolina nao deve usar pose alta")
+	_expect(not AnimCatalog.can_show_push(true, 1, 1.0, false, false, true), "combate nao deve usar pose de empurrar")

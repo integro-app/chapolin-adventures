@@ -22,7 +22,7 @@ const CHAPOLIN := {
 	# Estes estados exigem artes proprias. Enquanto os arquivos nao existirem,
 	# o catalogo acusa pendencia em vez de reutilizar jump/idle.
 	"crouch": {"path": "res://assets/chapolin/crouch.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 24.0, "loop": false},
-	"push": {"path": "res://assets/chapolin/push.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 7.0, "loop": true},
+	"push": {"path": "res://assets/chapolin/push.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true},
 	"ladder": {"path": "res://assets/chapolin/ladder.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 7.0, "loop": true},
 	"rope": {"path": "res://assets/chapolin/rope.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 7.0, "loop": true},
 	"ledge": {"path": "res://assets/chapolin/ledge.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 6.0, "loop": true},
@@ -147,3 +147,16 @@ static func fall_frame(elapsed: float) -> int:
 # saltar ou agachar. A animacao nunca bloqueia os comandos.
 static func should_start_run_stop(was_running: bool, is_running: bool, on_ground: bool, direction: int, crouching: bool, miniaturized: bool) -> bool:
 	return was_running and not is_running and on_ground and direction == 0 and not crouching and not miniaturized
+
+# Preparacao e contato ocorrem uma vez; a expressao de esforco continua
+# enquanto o jogador empurra, mesmo se a caixa estiver bloqueada.
+static func push_frame(elapsed: float) -> int:
+	var time := maxf(0.0, elapsed)
+	if time < 0.10:
+		return 0
+	if time < 0.20:
+		return 1
+	return 2 + int(floor((time - 0.20) * 8.0)) % 6
+
+static func can_show_push(on_ground: bool, direction: int, travel: float, crouching: bool, miniaturized: bool, in_combat: bool) -> bool:
+	return on_ground and direction != 0 and float(direction) * travel > 0.0 and not crouching and not miniaturized and not in_combat
