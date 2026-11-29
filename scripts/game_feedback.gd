@@ -5,15 +5,28 @@ const PARTICLE_LIFETIME := 0.50
 const LABEL_LIFETIME := 1.30
 const PARTICLE_LIMIT := 80
 const LABEL_LIMIT := 4
+const TRAIL_LIMIT := 20
 
 var sparks: Array[Dictionary] = []
 var labels: Array[Dictionary] = []
 var clock := 0.0
+var trail_clock := 0.0
 
 func reset() -> void:
 	sparks.clear()
 	labels.clear()
 	clock = 0.0
+	trail_clock = 0.0
+
+# Poeira de corrida sem alocacao excessiva nem efeito na colisao.
+func footstep(origin: Vector2, speed: float, delta: float) -> void:
+	trail_clock = maxf(0.0, trail_clock - delta)
+	if absf(speed) < 95.0 or trail_clock > 0.0 or sparks.size() >= TRAIL_LIMIT:
+		return
+	trail_clock = 0.09 if absf(speed) > 220.0 else 0.16
+	var direction := signf(speed)
+	for i in range(2):
+		sparks.append({"position": origin + Vector2(-direction * (5.0 + float(i) * 3.0), -2.0), "velocity": Vector2(-direction * (35.0 + float(i) * 12.0), -22.0), "life": 0.25, "color": Color("#b8a38e"), "size": 2.0})
 
 func burst(origin: Vector2, kind: String, text: String = "") -> void:
 	var color := Color("#e6cda2")
@@ -87,14 +100,15 @@ func draw_on(canvas: CanvasItem) -> void:
 		var pos: Vector2 = spark["position"]
 		var tint: Color = spark["color"]
 		var alpha: float = clampf(float(spark["life"]) / PARTICLE_LIFETIME, 0.0, 1.0)
-		canvas.draw_rect(Rect2(pos.x - 2.0, pos.y - 2.0, 4.0, 4.0), Color(tint.r, tint.g, tint.b, alpha))
+		var size := float(spark.get("size", 4.0))
+		canvas.draw_rect(Rect2(pos.round() - Vector2.ONE * size * 0.5, Vector2.ONE * size), Color(tint.r, tint.g, tint.b, alpha))
 
 	for msg in labels:
 		var pos: Vector2 = msg["position"]
 		var caption: String = msg["text"]
 		var tint: Color = msg["color"]
 		var alpha: float = clampf(float(msg["life"]) / LABEL_LIFETIME, 0.0, 1.0)
-		var width: float = maxf(58.0, float(caption.length()) * 7.2 + 16.0)
+		var width: float = maxf(58.0, ThemeDB.fallback_font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 16.0)
 		canvas.draw_rect(Rect2(pos.x - width * 0.5, pos.y - 18.0, width, 23.0), Color(0.07, 0.08, 0.15, alpha * 0.83))
 		canvas.draw_rect(Rect2(pos.x - width * 0.5, pos.y - 18.0, 3.0, 23.0), Color(tint.r, tint.g, tint.b, alpha))
 		canvas.draw_string(ThemeDB.fallback_font, Vector2(pos.x - width * 0.5 + 8.0, pos.y - 3.0), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.96, 0.87, alpha))
