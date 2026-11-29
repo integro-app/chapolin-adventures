@@ -73,7 +73,7 @@ const COMBO_FINISH_STUN := 0.52
 const COMBO_KNOCKBACK := 22.0
 const COMBO_FINISH_KNOCKBACK := 48.0
 const COMBAT_INPUT_LOCK := 0.09
-const COMBAT_INPUT_BUFFER := 0.20
+const COMBAT_INPUT_BUFFER := 0.27
 const HITSTOP_LIGHT := 0.022
 const HITSTOP_HEAVY := 0.045
 const COMBAT_HIT_TIME := HAMMER_SWING_DURATION * 0.48
@@ -529,7 +529,7 @@ func _physics_process(delta: float) -> void:
 		hammer_tool_swinging = false
 	combat_input_lock = maxf(0.0, combat_input_lock - delta)
 	combat_input_buffer = maxf(0.0, combat_input_buffer - delta)
-	if combat_input_buffer > 0.0 and combat_input_lock <= 0.0 and not combat_hit_pending and not hammer_tool_swinging:
+	if combat_input_buffer > 0.0 and combat_input_lock <= 0.0 and hammer_swing_time <= 0.04 and not combat_hit_pending and not hammer_tool_swinging:
 		combat_input_buffer = 0.0
 		_perform_combo_attack()
 	if combat_hit_pending and previous_swing_time > COMBAT_HIT_TIME and hammer_swing_time <= COMBAT_HIT_TIME:
@@ -1054,7 +1054,7 @@ func _lever_gate_open() -> bool:
 	return lever_states.size() > 0 and lever_states[0]
 
 func _nearby_lever_index() -> int:
-	if pause_menu_open or stage_complete or game_over or ledge_hanging or ledge_climbing or swinging or climbing:
+	if pause_menu_open or title_active or story_active or stage_complete or game_over or ledge_hanging or ledge_climbing or swinging or climbing:
 		return -1
 	for i in range(lever_points.size()):
 		if lever_states[i]:
@@ -1830,7 +1830,7 @@ func _perform_combo_attack() -> void:
 	if not grounded:
 		_perform_air_attack()
 		return
-	if combat_input_lock > 0.0 or combat_hit_pending or hammer_tool_swinging:
+	if combat_input_lock > 0.0 or hammer_swing_time > 0.04 or combat_hit_pending or hammer_tool_swinging:
 		combat_input_buffer = COMBAT_INPUT_BUFFER
 		return
 	# Cada toque dentro da janela avanca 1 -> 2 -> 3. A arte de combate usa
@@ -1851,7 +1851,7 @@ func _perform_combo_attack() -> void:
 func _perform_air_attack() -> void:
 	if grounded or air_attack_used or stage_complete or game_over:
 		return
-	if combat_input_lock > 0.0 or combat_hit_pending or hammer_tool_swinging:
+	if combat_input_lock > 0.0 or hammer_swing_time > 0.04 or combat_hit_pending or hammer_tool_swinging:
 		combat_input_buffer = COMBAT_INPUT_BUFFER
 		return
 	air_attack_used = true
@@ -2532,6 +2532,7 @@ func _draw() -> void:
 	_draw_cinematic_atmosphere()
 	_draw_act_banner()
 	_draw_controls()
+	_draw_tutorial_hint()
 	# A cartela antiga de prologo foi aposentada: a HUD v3 ja mostra
 	# titulo e objetivo. Nao desenhar nenhum segundo banner durante a fase.
 	if pause_menu_open:
@@ -2544,6 +2545,51 @@ func _draw() -> void:
 		_draw_story_scene()
 	if title_active:
 		_draw_title_screen()
+
+func _tutorial_hint() -> String:
+	# Dicas contextuais: nao bloqueiam controles nem exigem leitura para avancar.
+	if title_active or story_active or pause_menu_open or stage_complete or game_over:
+		return ""
+	if act_banner_timer > 0.0 or stage_banner_timer > 0.0 or ledge_hanging or ledge_climbing:
+		return ""
+	if swinging:
+		return "BALANCE PARA OS LADOS  /  PULO PARA SOLTAR"
+	if climbing:
+		return "CIMA OU BAIXO  /  PULO PARA SOLTAR"
+	if _nearby_lever_index() >= 0:
+		return "USE O BOTAO DE ATAQUE PARA ATIVAR A ALAVANCA"
+	var duel := _active_duel_enemy_index()
+	if duel >= 0 and absf(hero_pos.x - enemy_positions[duel].x) < 125.0:
+		if enemy_attack_windup[duel] > 0.0:
+			return "DESVIE DO GOLPE!"
+		if enemy_recovery[duel] > 0.0:
+			return "AGORA! CONTRA-ATAQUE"
+		return "ATAQUE E RECUE  /  EVITE OS GOLPES"
+	var x := hero_pos.x
+	if x < 165.0:
+		return "DESLIZE O POLEGAR ESQUERDO PARA ANDAR"
+	if x < 244.0:
+		return "DIRECIONAL PARA BAIXO: AGACHE"
+	if x < 420.0:
+		return "CIMA NA ESCADA  /  SEGURE PULO PARA SUBIR MAIS"
+	if x >= 550.0 and x < 740.0 and not puzzle_gate_open:
+		return "EMPURRE A CAIXA ATE A PLACA PARA ABRIR A GRADE"
+	if (x >= 765.0 and x <= 850.0) or (x >= 1560.0 and x <= 1635.0):
+		return "TOQUE A CORDA PARA AGARRAR AUTOMATICAMENTE"
+	if x >= 1260.0 and x <= 1415.0 and nano_unlocked and not _nano_active():
+		return "USE A NANICOLINA PARA PASSAR PELO TUNEL"
+	return ""
+
+func _draw_tutorial_hint() -> void:
+	var hint := _tutorial_hint()
+	if hint.is_empty():
+		return
+	var font := ThemeDB.fallback_font
+	var width := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	var left := (SCREEN_WIDTH - width) * 0.5
+	draw_rect(Rect2(left - 9.0, 40.0, width + 18.0, 22.0), Color(0.07, 0.06, 0.12, 0.78))
+	draw_rect(Rect2(left - 9.0, 40.0, 2.0, 22.0), Color("#e6b65f"))
+	_draw_retro_text(Vector2(left, 55.0), hint, 11, Color("#fff0cf"))
 
 func _begin_from_title(new_game: bool) -> void:
 	if not title_active:
