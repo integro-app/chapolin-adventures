@@ -1356,6 +1356,15 @@ func _take_damage(source_x: float) -> void:
 func _lose_life() -> void:
 	lives = maxi(0, lives - 1)
 	health = MAX_HEALTH
+	combo_step = 0
+	combo_timer = 0.0
+	combo_display_timer = 0.0
+	combat_attack_step = 0
+	combat_hit_pending = false
+	combat_input_lock = 0.0
+	hammer_swing_time = 0.0
+	hammer_tool_swinging = false
+	horn_effect_time = 0.0
 	_mark_save_dirty()
 	damage_knockback_vx = 0.0
 	if lives == 0:
@@ -1902,6 +1911,15 @@ func _respawn() -> void:
 	run_touch_id = -1
 	hero_pos = respawn_point
 	nano_remaining = 0.0
+	hammer_swing_time = 0.0
+	combo_step = 0
+	combo_timer = 0.0
+	combo_display_timer = 0.0
+	combat_attack_step = 0
+	combat_hit_pending = false
+	combat_input_lock = 0.0
+	hammer_tool_swinging = false
+	horn_effect_time = 0.0
 	hurt_grace = DAMAGE_GRACE
 	damage_knockback_vx = 0.0
 	vertical_speed = 0.0
