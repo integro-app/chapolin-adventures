@@ -31,6 +31,15 @@ const HERO_ATTACKS := {
 		"knockback": 48.0,
 		"caption": "TUM!"
 	},
+	"air_attack": {
+		"damage": 1,
+		"reach": 62.0,
+		"hit_height": 62.0,
+		"hit_bottom_offset": 22.0,
+		"stun": 0.38,
+		"knockback": 28.0,
+		"caption": "PAM!"
+	},
 	"hammer": {
 		"damage": 2,
 		"reach": 78.0,
