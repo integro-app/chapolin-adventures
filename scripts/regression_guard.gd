@@ -1,0 +1,52 @@
+extends RefCounted
+
+# Verificacoes leves executadas na inicializacao. Nao mudam gameplay:
+# apenas denunciam regressao estrutural antes que ela vire bug silencioso.
+
+static func validate(stage, enemy_types: Array[String]) -> Array[String]:
+	var errors: Array[String] = []
+
+	if stage.ground().size() < 3:
+		errors.append("FASE: segmentos de piso abaixo da baseline")
+	if stage.crates().size() != 3:
+		errors.append("FASE: quantidade de caixas mudou da baseline (3)")
+	if stage.pressure_plates().size() < 1:
+		errors.append("FASE: placa de pressao ausente")
+	if stage.puzzle_gates().size() < 1:
+		errors.append("FASE: grade da placa ausente")
+	if stage.levers().size() < 2:
+		errors.append("FASE: alavancas obrigatorias ausentes")
+	if stage.moving_platforms().size() < 2:
+		errors.append("FASE: plataformas moveis ausentes")
+	if stage.ladders().size() < 4:
+		errors.append("FASE: escadas abaixo da baseline")
+	if stage.ropes().size() < 2:
+		errors.append("FASE: cordas abaixo da baseline")
+	if stage.ledge_grab_points().size() < 2:
+		errors.append("FASE: pontos de borda abaixo da baseline")
+	if stage.nano_pickups().size() < 1 or stage.nano_tunnels().size() < 1:
+		errors.append("FASE: fluxo da Nanicolina incompleto")
+	if stage.fragile_walls().size() < 2 or stage.secret_rewards().size() < 2:
+		errors.append("FASE: segredos da Marreta incompletos")
+
+	var patrols: Array[Vector3] = stage.enemy_patrols()
+	if patrols.size() != enemy_types.size():
+		errors.append("INIMIGOS: enemy_types nao corresponde a enemy_patrols")
+
+	var required_assets := [
+		"res://assets/chapolin_idle.png",
+		"res://assets/chapolin/walk.png",
+		"res://assets/chapolin/run.png",
+		"res://assets/chapolin/jump.png",
+		"res://assets/chapolin/combat.webp",
+		"res://assets/enemies/tripa_seca/idle.webp",
+		"res://assets/hud/v4/hud_bar_clean.webp",
+		"res://assets/hud/v4/hud_status_icons.webp",
+		"res://assets/hud/v3/hud_icons.webp",
+		"res://assets/hud/v3/hud_controls.webp"
+	]
+	for path in required_assets:
+		if not ResourceLoader.exists(path):
+			errors.append("ASSET ESSENCIAL AUSENTE: %s" % path)
+
+	return errors
