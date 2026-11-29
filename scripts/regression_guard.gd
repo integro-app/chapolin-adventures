@@ -12,6 +12,8 @@ static func validate(stage, enemy_types: Array[String]) -> Array[String]:
 		errors.append("FASE: quantidade de caixas mudou da baseline (3)")
 	if stage.pressure_plates().size() < 1:
 		errors.append("FASE: placa de pressao ausente")
+	if stage.golden_hearts().size() < 10:
+		errors.append("FASE: trilha de coracoes dourados abaixo da baseline")
 	if stage.puzzle_gates().size() < 1:
 		errors.append("FASE: grade da placa ausente")
 	if stage.levers().size() < 2:
