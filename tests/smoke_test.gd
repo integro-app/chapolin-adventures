@@ -1,6 +1,8 @@
 extends SceneTree
 
 const Stage = preload("res://scripts/stage_test.gd")
+const AnimCatalog = preload("res://scripts/animation_catalog.gd")
+const Feedback = preload("res://scripts/game_feedback.gd")
 const CombatProfiles = preload("res://scripts/combat_profiles.gd")
 const Progression = preload("res://scripts/progression.gd")
 const RegressionGuard = preload("res://scripts/regression_guard.gd")
@@ -19,6 +21,8 @@ func _init() -> void:
 	_check_boss_director()
 	_check_progression()
 	_check_assets()
+	_check_animation_catalog()
+	_check_feedback_limits()
 
 	if failures.is_empty():
 		print("CHAPOLIN_SMOKE_OK")
@@ -117,3 +121,34 @@ func _check_assets() -> void:
 	var errors: Array[String] = RegressionGuard.validate(Stage, Stage.enemy_types())
 	for error in errors:
 		failures.append(error)
+
+func _check_animation_catalog() -> void:
+	for state in AnimCatalog.chapolin_states():
+		var spec: Dictionary = AnimCatalog.chapolin_spec(String(state))
+		_expect(AnimCatalog.valid_spec(spec), "catalogo Chapolin invalido: %s" % state)
+		_expect(AnimCatalog.frame_at(spec, 0.0) == int(spec["first"]), "quadro inicial incorreto: %s" % state)
+		_expect(AnimCatalog.frame_at(spec, 2.0, 0.2) == int(spec["first"]) + int(spec["frames"]) - 1, "quadro final incorreto: %s" % state)
+		var path := String(spec["path"])
+		if ResourceLoader.exists(path):
+			_expect(AnimCatalog.valid_texture(load(path) as Texture2D, spec), "atlas Chapolin invalido: %s" % state)
+	for kind in AnimCatalog.enemy_kinds():
+		for state in AnimCatalog.enemy_states(String(kind)):
+			var spec: Dictionary = AnimCatalog.enemy_spec(String(kind), String(state))
+			_expect(AnimCatalog.valid_spec(spec), "catalogo inimigo invalido: %s/%s" % [kind, state])
+			if ResourceLoader.exists(String(spec["path"])):
+				_expect(AnimCatalog.valid_texture(load(String(spec["path"])) as Texture2D, spec), "atlas inimigo invalido: %s/%s" % [kind, state])
+	_expect(not AnimCatalog.valid_spec({"frames": 9, "first": 0, "atlas_frames": 8, "fps": 8}), "atlas fora dos limites aceito")
+
+func _check_feedback_limits() -> void:
+	var fx = Feedback.new()
+	for i in range(100):
+		fx.burst(Vector2.ZERO, "checkpoint", "TESTE")
+	_expect(fx.sparks.size() <= Feedback.PARTICLE_LIMIT, "particulas ultrapassaram limite")
+	_expect(fx.labels.size() <= Feedback.LABEL_LIMIT, "legendas ultrapassaram limite")
+	fx.tick(2.0)
+	_expect(fx.sparks.is_empty() and fx.labels.is_empty(), "efeitos expirados nao removidos")
+	for i in range(100):
+		fx.footstep(Vector2.ZERO, 290.0, 0.1)
+	_expect(fx.sparks.size() <= Feedback.TRAIL_LIMIT, "poeira de corrida ultrapassou limite")
+	fx.reset()
+	_expect(fx.sparks.is_empty() and fx.labels.is_empty(), "reset de efeitos incompleto")
