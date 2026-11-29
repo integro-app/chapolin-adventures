@@ -264,6 +264,7 @@ var combo_timer := 0.0
 var combo_display_timer := 0.0
 var combo_last_hit := false
 var combat_attack_step := 0
+var combat_facing := 1
 var combat_hit_pending := false
 var combat_input_lock := 0.0
 var combat_input_buffer := 0.0
@@ -561,7 +562,8 @@ func _physics_process(delta: float) -> void:
 	var direction := 0
 	if absf(axis) > 0.1:
 		direction = 1 if axis > 0.0 else -1
-		facing = direction
+		if hammer_swing_time <= 0.0:
+			facing = direction
 	# Agachamento continua normal; a Nanicolina substitui a altura de colisao.
 	var wants_crouch := crouch_held or gamepad_vertical_axis > 0.55 or (Input.is_action_pressed("ui_down") and _ladder_near(hero_pos.x, hero_pos.y).size.x == 0.0)
 	is_crouching = grounded and not _nano_active() and (wants_crouch or _under_low_beam(hero_pos.x, hero_pos.y))
@@ -580,6 +582,8 @@ func _physics_process(delta: float) -> void:
 	was_running_last_frame = running
 	var move_speed := NANO_SPEED if _nano_active() else (CROUCH_SPEED if is_crouching else (RUN_SPEED if running else SPEED))
 	var target_velocity_x: float = axis * move_speed
+	if hammer_swing_time > 0.0:
+		target_velocity_x *= 0.22 if hammer_tool_swinging else 0.42
 	if grounded:
 		var ground_rate: float = GROUND_ACCEL if absf(axis) > 0.1 else GROUND_DECEL
 		horizontal_velocity = move_toward(horizontal_velocity, target_velocity_x, ground_rate * delta)
@@ -1552,6 +1556,7 @@ func _take_damage(source_x: float) -> void:
 	combo_timer = 0.0
 	combo_display_timer = 0.0
 	combat_attack_step = 0
+	combat_facing = facing
 	combat_hit_pending = false
 	combat_input_lock = 0.0
 	combat_input_buffer = 0.0
@@ -1675,7 +1680,7 @@ func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float
 	enemy_health[index] = maxi(0, enemy_health[index] - damage)
 	enemy_stun[index] = maxf(enemy_stun[index], stun_time)
 	enemy_hit_flash[index] = 0.12
-	enemy_knockback[index] = float(facing) * knockback * 8.0
+	enemy_knockback[index] = float(combat_facing if hammer_swing_time > 0.0 else facing) * knockback * 8.0
 	_set_enemy_state(index, "hurt")
 	var enemy_pos: Vector2 = enemy_positions[index]
 	feedback.burst(enemy_pos + Vector2(0.0, -32.0), "enemy", caption)
@@ -1711,7 +1716,7 @@ func _resolve_combo_hit() -> void:
 	var bottom_offset: float = float(attack_profile.get("hit_bottom_offset", 8.0))
 	var attack_box: Rect2 = CombatGeometry.melee_hitbox(
 		hero_pos,
-		facing,
+		combat_facing,
 		attack_reach,
 		attack_height,
 		4.0,
@@ -1758,6 +1763,7 @@ func _perform_combo_attack() -> void:
 	# dois quadros por golpe e o dano e resolvido apenas no quadro de impacto.
 	combo_step = 1 if combo_timer <= 0.0 else mini(COMBO_MAX, combo_step + 1)
 	combat_attack_step = combo_step
+	combat_facing = facing
 	combo_timer = COMBO_WINDOW
 	combo_display_timer = COMBO_WINDOW
 	combo_last_hit = false
@@ -1774,6 +1780,7 @@ func _use_hammer() -> void:
 	hammer_swing_time = HAMMER_SWING_DURATION
 	hammer_tool_swinging = true
 	combat_attack_step = 3
+	combat_facing = facing
 	combat_hit_pending = false
 	_play_sfx("hammer")
 	var hammer_profile: Dictionary = CombatProfiles.hero_attack("hammer")
@@ -2393,7 +2400,8 @@ func _draw() -> void:
 
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.
 	var hero_scale: float = NANO_SCALE if _nano_active() else 1.0
-	draw_set_transform(Vector2(roundf(hero_pos.x - camera_x), roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(facing) * hero_scale, hero_scale))
+	var visual_facing: int = combat_facing if hammer_swing_time > 0.0 else facing
+	draw_set_transform(Vector2(roundf(hero_pos.x - camera_x), roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(visual_facing) * hero_scale, hero_scale))
 	# Pisca durante a invulnerabilidade sem alterar os sprites oficiais.
 	if hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
 		_draw_chapolin()
