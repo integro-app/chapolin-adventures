@@ -56,6 +56,14 @@ const DAMAGE_RECOIL_UP := -160.0
 const HAMMER_REACH := 76.0
 const HAMMER_COOLDOWN := 0.48
 const HAMMER_SWING_DURATION := 0.23
+const COMBO_WINDOW := 0.72
+const COMBO_MAX := 3
+const COMBO_REACH := 70.0
+const COMBO_HIT_STUN := 0.24
+const COMBO_FINISH_STUN := 0.52
+const COMBO_KNOCKBACK := 22.0
+const COMBO_FINISH_KNOCKBACK := 48.0
+const TRIPA_MAX_HEALTH := 5
 const HORN_RANGE := 210.0
 const HORN_STUN_SECONDS := 3.5
 const HORN_COOLDOWN := 0.6
@@ -205,11 +213,19 @@ var horn_unlocked := false
 var horn_charges := 0
 var hammer_cooldown := 0.0
 var hammer_swing_time := 0.0
+var combo_step := 0
+var combo_timer := 0.0
+var combo_display_timer := 0.0
+var combo_last_hit := false
 var horn_cooldown := 0.0
 var horn_effect_time := 0.0
 var horn_blast_origin := Vector2.ZERO
 var horn_blast_facing := 1
 var enemy_stun: Array[float] = []
+var enemy_health: Array[int] = []
+var enemy_max_health: Array[int] = []
+var enemy_hit_flash: Array[float] = []
+var enemy_knockback: Array[float] = []
 var nano_pickups: Array[Vector2] = []
 var nano_pickup_collected: Array[bool] = []
 var nano_tunnels: Array[Rect2] = []
@@ -386,6 +402,10 @@ func _physics_process(delta: float) -> void:
 	_update_nano_timer(delta)
 	hammer_cooldown = maxf(0.0, hammer_cooldown - delta)
 	hammer_swing_time = maxf(0.0, hammer_swing_time - delta)
+	combo_timer = maxf(0.0, combo_timer - delta)
+	combo_display_timer = maxf(0.0, combo_display_timer - delta)
+	if combo_timer <= 0.0:
+		combo_step = 0
 	horn_cooldown = maxf(0.0, horn_cooldown - delta)
 	horn_effect_time = maxf(0.0, horn_effect_time - delta)
 	hurt_grace = maxf(0.0, hurt_grace - delta)
@@ -1078,11 +1098,21 @@ func _reset_enemies() -> void:
 	enemy_directions.clear()
 	enemy_active.clear()
 	enemy_stun.clear()
-	for patrol in enemy_patrols:
+	enemy_health.clear()
+	enemy_max_health.clear()
+	enemy_hit_flash.clear()
+	enemy_knockback.clear()
+	for i in range(enemy_patrols.size()):
+		var patrol: Vector3 = enemy_patrols[i]
 		enemy_positions.append(Vector2(patrol.x, patrol.z))
 		enemy_directions.append(1.0)
 		enemy_active.append(true)
 		enemy_stun.append(0.0)
+		var hp: int = TRIPA_MAX_HEALTH if _is_demo_villain(i) else 1
+		enemy_health.append(hp)
+		enemy_max_health.append(hp)
+		enemy_hit_flash.append(0.0)
+		enemy_knockback.append(0.0)
 
 # Primeiro inimigo da fase demo: Tripa Seca oficial.
 # O corpo usa a escala de Ramon Valdes (1,77 m) contra Chapolin (1,55 m).
@@ -1101,6 +1131,13 @@ func _update_enemy_patrols(delta: float) -> void:
 	for i in range(enemy_positions.size()):
 		if not enemy_active[i]:
 			continue
+		enemy_hit_flash[i] = maxf(0.0, enemy_hit_flash[i] - delta)
+		if absf(enemy_knockback[i]) > 0.1:
+			var patrol_knock: Vector3 = enemy_patrols[i]
+			var knocked: Vector2 = enemy_positions[i]
+			knocked.x = clampf(knocked.x + enemy_knockback[i] * delta, patrol_knock.x, patrol_knock.y)
+			enemy_positions[i] = knocked
+			enemy_knockback[i] = move_toward(enemy_knockback[i], 0.0, 420.0 * delta)
 		if enemy_stun[i] > 0.0:
 			enemy_stun[i] = maxf(0.0, enemy_stun[i] - delta)
 			continue
@@ -1153,11 +1190,7 @@ func _check_threat_collisions(previous_foot_y: float) -> bool:
 		# Ao cair de cima, vence o inimigo e ganha rebote.
 		# A colisao lateral tira um coracao e provoca recuo.
 		if previous_foot_y <= enemy_top + 6.0 and hero_pos.y > previous_foot_y + 0.1:
-			enemy_active[i] = false
-			_mark_save_dirty()
-			feedback.burst(enemy_pos + Vector2(0.0, -16.0), "enemy", "DERROTADO")
-			_add_camera_shake(3.2, 0.16)
-			_play_sfx("enemy")
+			_enemy_take_hit(i, 1, 20.0, 0.38, "TUM!")
 			hero_pos.y = enemy_top - 3.0
 			grounded = false
 			vertical_speed = ENEMY_STOMP_BOUNCE
@@ -1178,6 +1211,9 @@ func _take_damage(source_x: float) -> void:
 	if hurt_grace > 0.0 or game_over or stage_complete:
 		return
 	health -= 1
+	combo_step = 0
+	combo_timer = 0.0
+	combo_display_timer = 0.0
 	_mark_save_dirty()
 	feedback.burst(hero_pos + Vector2(0.0, -48.0), "hurt", "-1 CORACAO")
 	_add_camera_shake(5.2, 0.24)
@@ -1275,25 +1311,73 @@ func _collect_nano_pickups() -> void:
 			feedback.burst(pickup, "pickup", "NANICOLINA +3")
 			_play_sfx("pickup")
 
-func _use_hammer() -> void:
-	if stage_complete or game_over or not hammer_unlocked or hammer_cooldown > 0.0:
+func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float, caption: String) -> bool:
+	if index < 0 or index >= enemy_positions.size() or not enemy_active[index]:
+		return false
+	enemy_health[index] = maxi(0, enemy_health[index] - damage)
+	enemy_stun[index] = maxf(enemy_stun[index], stun_time)
+	enemy_hit_flash[index] = 0.12
+	enemy_knockback[index] = float(facing) * knockback * 8.0
+	var enemy_pos: Vector2 = enemy_positions[index]
+	feedback.burst(enemy_pos + Vector2(0.0, -32.0), "enemy", caption)
+	if enemy_health[index] <= 0:
+		enemy_active[index] = false
+		enemy_stun[index] = 0.0
+		enemy_knockback[index] = 0.0
+		feedback.burst(enemy_pos + Vector2(0.0, -48.0), "enemy", "DERROTADO!")
+		_add_camera_shake(5.2 if _is_demo_villain(index) else 3.2, 0.22)
+		_play_sfx("enemy")
+		_mark_save_dirty()
+		return true
+	_add_camera_shake(2.6 if damage <= 1 else 4.0, 0.12)
+	_play_sfx("enemy")
+	return false
+
+func _perform_combo_attack() -> void:
+	if stage_complete or game_over or swinging or climbing or ledge_hanging or ledge_climbing:
 		return
-	hammer_cooldown = HAMMER_COOLDOWN
+	# Cada toque dentro da janela avanca: 1 -> 2 -> 3. O terceiro golpe tem
+	# mais impacto, mas nao torna o Chapolin subitamente um lutador poderoso.
+	combo_step = 1 if combo_timer <= 0.0 else mini(COMBO_MAX, combo_step + 1)
+	combo_timer = COMBO_WINDOW
+	combo_display_timer = COMBO_WINDOW
+	combo_last_hit = false
 	hammer_swing_time = HAMMER_SWING_DURATION
-	_add_camera_shake(2.0, 0.13)
-	_play_sfx("hammer")
-	# Golpe frontal de curto alcance, em terra, escada ou corda.
+	var attack_reach: float = COMBO_REACH + (8.0 if combo_step == 3 else 0.0)
 	for i in range(enemy_positions.size()):
 		if not enemy_active[i]:
 			continue
 		var enemy_pos: Vector2 = enemy_positions[i]
 		var forward: float = float(facing) * (enemy_pos.x - hero_pos.x)
-		if forward >= -8.0 and forward <= HAMMER_REACH and absf(enemy_pos.y - hero_pos.y) <= 56.0:
-			enemy_active[i] = false
-			enemy_stun[i] = 0.0
-			_mark_save_dirty()
-			feedback.burst(enemy_pos + Vector2(0.0, -18.0), "enemy", "MARRETA!")
-	# A mesma Marreta tambem destroi paineis de papelao a frente.
+		if forward < -8.0 or forward > attack_reach or absf(enemy_pos.y - hero_pos.y) > 62.0:
+			continue
+		combo_last_hit = true
+		if combo_step == 1:
+			_enemy_take_hit(i, 1, COMBO_KNOCKBACK * 0.55, COMBO_HIT_STUN, "PÁ!")
+		elif combo_step == 2:
+			_enemy_take_hit(i, 1, COMBO_KNOCKBACK, COMBO_HIT_STUN + 0.08, "POF!")
+		else:
+			# Com a Marreta desbloqueada, o terceiro golpe vira o finisher clássico.
+			var finisher_damage: int = 2 if hammer_unlocked else 1
+			_enemy_take_hit(i, finisher_damage, COMBO_FINISH_KNOCKBACK, COMBO_FINISH_STUN, "MARRETA!" if hammer_unlocked else "TUM!")
+			combo_timer = 0.0
+		break
+	if not combo_last_hit:
+		feedback.burst(hero_pos + Vector2(float(facing) * 34.0, -38.0), "jump", "!")
+	_add_camera_shake(1.0 if combo_step < 3 else 2.0, 0.10)
+	_play_sfx("hammer")
+	queue_redraw()
+
+func _use_hammer() -> void:
+	# O mesmo botao agora e o botao de ataque. Antes da Marreta, Chapolin usa
+	# golpes atrapalhados; depois de desbloquea-la, o terceiro toque finaliza
+	# o combo com a arma. Isso mantem o controle mobile simples.
+	if stage_complete or game_over:
+		return
+	_perform_combo_attack()
+	# A Marreta desbloqueada continua servindo para quebrar paineis.
+	if not hammer_unlocked:
+		return
 	for i in range(fragile_walls.size()):
 		if fragile_broken[i]:
 			continue
@@ -1301,7 +1385,7 @@ func _use_hammer() -> void:
 		var near_edge: float = wall.position.x if facing > 0 else wall.end.x
 		var forward: float = float(facing) * (near_edge - hero_pos.x)
 		var vertical_overlap: bool = hero_pos.y - _hero_collision_height() <= wall.end.y and hero_pos.y >= wall.position.y - 12.0
-		if forward >= -5.0 and forward <= HAMMER_REACH and vertical_overlap:
+		if combo_step == 3 and forward >= -5.0 and forward <= HAMMER_REACH and vertical_overlap:
 			fragile_broken[i] = true
 			break_effects[i] = BREAK_EFFECT_SECONDS
 			_mark_save_dirty()
@@ -1619,6 +1703,9 @@ func _restart_stage() -> void:
 	horn_charges = 0
 	hammer_cooldown = 0.0
 	hammer_swing_time = 0.0
+	combo_step = 0
+	combo_timer = 0.0
+	combo_display_timer = 0.0
 	horn_cooldown = 0.0
 	horn_effect_time = 0.0
 	for i in range(pickup_collected.size()):
