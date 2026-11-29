@@ -57,7 +57,7 @@ func _check_combat() -> void:
 	_expect(float(tripa.get("post_attack_recovery", 0.0)) > 0.0, "Tripa sem recuperacao pos-ataque")
 	_expect(float(tripa.get("horn_resistance", 0.0)) > 0.0, "resistencia a Corneta invalida")
 
-	for attack in ["attack_1", "attack_2", "attack_3", "hammer"]:
+	for attack in ["attack_1", "attack_2", "attack_3", "air_attack", "hammer"]:
 		var profile: Dictionary = CombatProfiles.hero_attack(attack)
 		_expect(int(profile.get("damage", 0)) > 0, "%s sem dano" % attack)
 		_expect(float(profile.get("reach", 0.0)) > 0.0, "%s sem alcance" % attack)
