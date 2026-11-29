@@ -5,6 +5,8 @@ const CombatProfiles = preload("res://scripts/combat_profiles.gd")
 const Progression = preload("res://scripts/progression.gd")
 const RegressionGuard = preload("res://scripts/regression_guard.gd")
 const CombatGeometry = preload("res://scripts/combat_geometry.gd")
+const CharacterScale = preload("res://scripts/character_scale.gd")
+const ItemProfiles = preload("res://scripts/item_profiles.gd")
 
 var failures: Array[String] = []
 
@@ -12,6 +14,7 @@ func _init() -> void:
 	_check_stage()
 	_check_combat()
 	_check_combat_geometry()
+	_check_official_rules()
 	_check_progression()
 	_check_assets()
 
@@ -65,6 +68,21 @@ func _check_combat_geometry() -> void:
 	_expect(hero.size.x > 0.0 and hero.size.y > 0.0, "hurtbox do heroi invalida")
 	_expect(CombatGeometry.overlaps(hit_right, target_right), "hitbox frontal deveria atingir alvo a direita")
 	_expect(not CombatGeometry.overlaps(hit_right, target_left), "hitbox frontal nao deveria atingir alvo atras")
+
+func _check_official_rules() -> void:
+	var scale_errors: Array[String] = CharacterScale.validate()
+	_expect(scale_errors.is_empty(), "escala oficial dos atores invalida")
+	_expect(absf(CharacterScale.meters("chapolin") - 1.55) < 0.001, "Chapolin deve manter 1,55 m")
+	_expect(absf(CharacterScale.meters("ramon_valdes") - 1.77) < 0.001, "Ramon deve manter 1,77 m")
+	_expect(ItemProfiles.golden_hearts_per_life() == 100, "100 coracoes dourados devem conceder uma vida")
+	_expect(ItemProfiles.heal_amount("sandwich_common", 1, 3) == 2, "sanduiche comum deve curar um coracao")
+	_expect(ItemProfiles.heal_amount("sandwich_rare", 1, 3) == 3, "sanduiche raro deve restaurar toda a energia")
+	var hammer: Dictionary = ItemProfiles.get("hammer")
+	_expect(int(hammer.get("shield_hits", 0)) == 1, "Marreta deve absorver exatamente um dano")
+	var horn: Dictionary = ItemProfiles.get("horn")
+	_expect(int(horn.get("max_charges", 0)) == 3, "cargas da Corneta divergiram da baseline")
+	var nano: Dictionary = ItemProfiles.get("nanicolina")
+	_expect(absf(float(nano.get("duration_seconds", 0.0)) - 9.0) < 0.001, "duracao da Nanicolina divergente")
 
 func _check_progression() -> void:
 	var perfect: Dictionary = Progression.evaluate({
