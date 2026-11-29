@@ -10,6 +10,7 @@ const Progression = preload("res://scripts/progression.gd")
 const CombatGeometry = preload("res://scripts/combat_geometry.gd")
 const CharacterScale = preload("res://scripts/character_scale.gd")
 const ItemProfiles = preload("res://scripts/item_profiles.gd")
+const BossDirector = preload("res://scripts/boss_director.gd")
 const SPEED := 190.0
 const RUN_SPEED := 290.0
 const RUN_DELAY := 0.48
@@ -807,8 +808,12 @@ func _update_camera(delta: float) -> void:
 	var target: float
 	var follow_speed: float
 	if duel_index >= 0:
-		var duel_center := (hero_pos.x + enemy_positions[duel_index].x) * 0.5
-		target = clampf(duel_center - SCREEN_WIDTH * 0.5, 0.0, Stage.WORLD_WIDTH - SCREEN_WIDTH)
+		target = BossDirector.duel_camera_x(
+			hero_pos.x,
+			enemy_positions[duel_index].x,
+			SCREEN_WIDTH,
+			Stage.WORLD_WIDTH
+		)
 		follow_speed = 8.4
 	else:
 		var movement_strength: float = clampf(maxf(absf(move_axis), absf(gamepad_move_axis)), 0.0, 1.0)
@@ -1413,13 +1418,13 @@ func _update_enemy_patrols(delta: float) -> void:
 		var chase_speed_mult := 1.0
 		var retreat_speed_mult := 1.0
 		if _is_demo_villain(i):
-			var hp_ratio: float = float(enemy_health[i]) / maxf(1.0, float(enemy_max_health[i]))
-			var phase_two_ratio: float = float(profile.get("phase_two_health_ratio", 0.0))
-			if phase_two_ratio > 0.0 and hp_ratio <= phase_two_ratio:
-				if enemy_phase[i] < 2:
-					enemy_phase[i] = 2
-					feedback.burst(enemy_pos + Vector2(0.0, -118.0), "enemy", "TRIPA SECA SE IRRITOU!")
-					_add_camera_shake(2.0, 0.16)
+			var thresholds: Array = profile.get("phase_thresholds", [])
+			var computed_phase: int = BossDirector.phase_from_thresholds(enemy_health[i], enemy_max_health[i], thresholds)
+			if BossDirector.phase_changed(enemy_phase[i], computed_phase):
+				enemy_phase[i] = computed_phase
+				feedback.burst(enemy_pos + Vector2(0.0, -118.0), "enemy", "TRIPA SECA SE IRRITOU!")
+				_add_camera_shake(2.0, 0.16)
+			if enemy_phase[i] >= 2:
 				attack_windup *= float(profile.get("phase_two_windup_mult", 1.0))
 				attack_cooldown *= float(profile.get("phase_two_cooldown_mult", 1.0))
 				chase_speed_mult = float(profile.get("phase_two_chase_mult", 1.0))
