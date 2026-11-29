@@ -295,7 +295,7 @@ func _ready() -> void:
 	# Pixel-art filtering prevents neighboring atlas pixels bleeding into frames.
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ground_segments = Stage.ground()
-	stage_sections = Stage.sections()
+	stage_sections.clear()
 	raised_platforms = Stage.platforms()
 	moving_platform_specs = Stage.moving_platforms()
 	_setup_moving_platforms()
@@ -322,10 +322,9 @@ func _ready() -> void:
 	ropes = Stage.ropes()
 	enemy_patrols = Stage.enemy_patrols()
 	enemy_types = Stage.enemy_types()
-	enemy_encounters = Stage.enemy_encounters()
-	for _encounter in enemy_encounters:
-		encounter_started.append(false)
-		encounter_cleared.append(false)
+	enemy_encounters.clear()
+	encounter_started.clear()
+	encounter_cleared.clear()
 	moving_obstacles = Stage.moving_obstacles()
 	combat_pickups = Stage.combat_pickups()
 	for _pickup in combat_pickups:
@@ -439,7 +438,6 @@ func _physics_process(delta: float) -> void:
 	section_banner_timer = maxf(0.0, section_banner_timer - delta)
 	camera_shake_time = maxf(0.0, camera_shake_time - delta)
 	camera_shake_strength = move_toward(camera_shake_strength, 0.0, CAMERA_SHAKE_DECAY * delta)
-	_update_stage_section()
 	if stage_complete or game_over:
 		if Input.is_action_just_pressed("ui_accept") or jump_requested:
 			_restart_stage()
@@ -468,7 +466,6 @@ func _physics_process(delta: float) -> void:
 	hazard_clock += delta
 	_advance_moving_platforms(delta)
 	_update_enemy_patrols(delta)
-	_update_enemy_encounters()
 	rope_regrab_delay = maxf(0.0, rope_regrab_delay - delta)
 	ledge_cooldown = maxf(0.0, ledge_cooldown - delta)
 	# Depois de soltar, so libera a mesma borda quando o heroi se afasta.
@@ -1193,18 +1190,6 @@ func _move_x_with_crates(distance: float) -> float:
 				next_x = gate.position.x - half_width
 			elif distance < 0.0 and hero_pos.x - half_width >= gate.end.x and next_x - half_width < gate.end.x:
 				next_x = gate.end.x + half_width
-
-	# Arenas de combate fecham a passagem ate o inimigo-chave ser derrotado.
-	for encounter_index in range(enemy_encounters.size()):
-		if not _encounter_is_closed(encounter_index):
-			continue
-		var gate: Rect2 = _encounter_gate_rect(enemy_encounters[encounter_index])
-		if head_y >= gate.end.y or hero_pos.y <= gate.position.y:
-			continue
-		if distance > 0.0 and hero_pos.x + half_width <= gate.position.x and next_x + half_width > gate.position.x:
-			next_x = gate.position.x - half_width
-		elif distance < 0.0 and hero_pos.x - half_width >= gate.end.x and next_x - half_width < gate.end.x:
-			next_x = gate.end.x + half_width
 	return next_x
 
 func _reset_enemies() -> void:
@@ -1535,7 +1520,7 @@ func _resolve_combo_hit() -> void:
 	combat_hit_pending = false
 	combo_last_hit = false
 	var attack_step: int = clampi(combat_attack_step, 1, COMBO_MAX)
-	var attack_state: String = "hammer" if attack_step == 3 and hammer_unlocked else "attack_%d" % attack_step
+	var attack_state: String = "attack_%d" % attack_step
 	var attack_profile: Dictionary = CombatProfiles.hero_attack(attack_state)
 	var attack_reach: float = float(attack_profile.get("reach", COMBO_REACH))
 	for i in range(enemy_positions.size()):
@@ -1555,9 +1540,8 @@ func _resolve_combo_hit() -> void:
 		)
 		break
 
-	# O terceiro golpe com a Marreta tambem quebra os paineis, no mesmo frame
-	# de impacto visual do spritesheet.
-	if attack_step == 3 and hammer_unlocked:
+	# Paineis continuam exclusivos da Marreta Bionica; combo comum nao os quebra.
+	if false:
 		for i in range(fragile_walls.size()):
 			if fragile_broken[i]:
 				continue
@@ -1600,11 +1584,43 @@ func _perform_combo_attack() -> void:
 	queue_redraw()
 
 func _use_hammer() -> void:
-	# Botao unico de ataque. O spritesheet define o soco, empurrao/chute e,
-	# quando desbloqueada, a finalizacao com a Marreta Bionica.
-	if stage_complete or game_over:
+	if stage_complete or game_over or not hammer_unlocked or hammer_cooldown > 0.0:
 		return
-	_perform_combo_attack()
+	hammer_cooldown = HAMMER_COOLDOWN
+	hammer_swing_time = HAMMER_SWING_DURATION
+	combat_attack_step = 3
+	combat_hit_pending = false
+	_play_sfx("hammer")
+	var hammer_profile: Dictionary = CombatProfiles.hero_attack("hammer")
+	for i in range(enemy_positions.size()):
+		if not enemy_active[i]:
+			continue
+		var enemy_pos: Vector2 = enemy_positions[i]
+		var forward: float = float(facing) * (enemy_pos.x - hero_pos.x)
+		if forward >= -8.0 and forward <= float(hammer_profile.get("reach", HAMMER_REACH)) and absf(enemy_pos.y - hero_pos.y) <= 60.0:
+			_enemy_take_hit(
+				i,
+				int(hammer_profile.get("damage", 2)),
+				float(hammer_profile.get("knockback", COMBO_FINISH_KNOCKBACK)),
+				float(hammer_profile.get("stun", COMBO_FINISH_STUN)),
+				String(hammer_profile.get("caption", "MARRETA!"))
+			)
+			break
+	for i in range(fragile_walls.size()):
+		if fragile_broken[i]:
+			continue
+		var wall: Rect2 = fragile_walls[i]
+		var near_edge: float = wall.position.x if facing > 0 else wall.end.x
+		var forward: float = float(facing) * (near_edge - hero_pos.x)
+		var vertical_overlap: bool = hero_pos.y - _hero_collision_height() <= wall.end.y and hero_pos.y >= wall.position.y - 12.0
+		if forward >= -5.0 and forward <= HAMMER_REACH and vertical_overlap:
+			fragile_broken[i] = true
+			break_effects[i] = BREAK_EFFECT_SECONDS
+			_mark_save_dirty()
+			feedback.burst(wall.get_center(), "wood", "SEGREDO!")
+			_add_camera_shake(4.2, 0.22)
+			break
+	queue_redraw()
 
 func _use_horn() -> void:
 	if stage_complete or game_over or not horn_unlocked or horn_charges <= 0 or horn_cooldown > 0.0:
@@ -1876,7 +1892,7 @@ func _update_level_progress() -> void:
 				_start_story("checkpoint")
 
 	var door: Rect2 = Stage.exit_door()
-	if not stage_complete and puzzle_gate_open and _all_required_encounters_cleared() and grounded:
+	if not stage_complete and puzzle_gate_open and grounded:
 		if hero_pos.x >= door.position.x - 4.0 and hero_pos.x <= door.end.x + 4.0:
 			if absf(hero_pos.y - door.end.y) < 8.0:
 				finish_medals = medal_count
@@ -2066,7 +2082,6 @@ func _draw() -> void:
 			_draw_nano_pickup(nano_pickups[i])
 	if horn_effect_time > 0.0:
 		_draw_horn_wave()
-	_draw_enemy_encounter_gates()
 	for i in range(enemy_positions.size()):
 		if enemy_active[i] or (i < enemy_death_timer.size() and enemy_death_timer[i] > 0.0):
 			_draw_paper_enemy(enemy_positions[i], enemy_directions[i], enemy_stun[i] > 0.0, i)
@@ -2093,7 +2108,6 @@ func _draw() -> void:
 		# feixes e cortinas se sobrepoem a cena, nunca aos controles.
 		draw_texture_rect(city_lights_art, Rect2(0.0, 0.0, SCREEN_WIDTH, 360.0), false, Color(1.0, 1.0, 1.0, 0.67))
 	_draw_cinematic_atmosphere()
-	_draw_section_banner()
 	_draw_controls()
 	# A cartela antiga de prologo foi aposentada: a HUD v3 ja mostra
 	# titulo e objetivo. Nao desenhar nenhum segundo banner durante a fase.
@@ -2650,11 +2664,8 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 		if not drew_state and tripa_state == "idle" and tripa_seca_texture != null:
 			_draw_tripa_seca_enemy(pos, direction, stunned, hit_flash)
 		elif not drew_state and tripa_state != "idle":
-			# Mantem o modelo oficial do Tripa Seca na tela enquanto a animacao
-			# especifica e produzida, sem recorrer a personagem generico.
 			if tripa_seca_texture != null:
 				_draw_tripa_seca_enemy(pos, direction, stunned, hit_flash)
-			draw_string(ThemeDB.fallback_font, pos + Vector2(-42.0, -142.0), "ANIM %s PENDENTE" % tripa_state.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#ffd680"))
 			if enemy_index >= 0 and enemy_index < enemy_health.size():
 				var hp_ratio: float = float(enemy_health[enemy_index]) / maxf(1.0, float(enemy_max_health[enemy_index]))
 				var bar_pos := pos + Vector2(-31.0, -151.0)
@@ -2930,69 +2941,54 @@ func _hero_action_state() -> String:
 	return "idle"
 
 func _draw_chapolin() -> void:
-	var hero_state: String = _hero_action_state()
-	var spec: Dictionary = AnimCatalog.chapolin_spec(hero_state)
-	var sprite: Texture2D = hero_animation_textures.get(hero_state, null) as Texture2D
+	var sprite: Texture2D = idle_texture
+	var frame: int = 0
+	var atlas_frames: int = 8
+	var using_combat: bool = hammer_swing_time > 0.0 and combat_texture != null
 
-	# Durante desenvolvimento, nao mascarar uma acao sem arte usando outro
-	# sprite. O estado fica visivelmente pendente ate seu atlas existir.
-	if sprite == null:
-		# Mantem o modelo oficial visivel durante producao, mas sinaliza que a
-		# acao ainda nao possui seu atlas definitivo.
-		sprite = hero_animation_textures.get("idle", idle_texture) as Texture2D
-		if sprite == null:
-			return
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(-38.0, -112.0),
-			"SPRITE %s PENDENTE" % hero_state.to_upper(),
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			8,
-			Color("#ffd680")
-		)
-		spec = AnimCatalog.chapolin_spec("idle")
-
-	var atlas_frames: int = maxi(1, int(spec.get("atlas_frames", spec.get("frames", 1))))
-	var state_frames: int = maxi(1, int(spec.get("frames", 1)))
-	var first_frame: int = int(spec.get("first", 0))
-	var fps: float = float(spec.get("fps", 8.0))
-	var loop: bool = bool(spec.get("loop", true))
-	var local_frame: int = 0
-
-	if hero_state.begins_with("attack_") or hero_state == "hammer":
+	if using_combat:
+		sprite = combat_texture
 		var attack_progress: float = 1.0 - hammer_swing_time / HAMMER_SWING_DURATION
-		local_frame = 1 if attack_progress >= 0.48 else 0
-	elif hero_state == "jump":
-		# O atlas aprovado de salto contem subida, apice, queda e aterrissagem.
-		if current_animation == "land":
-			local_frame = 6 if landing_timer > 0.08 else 7
-		elif air_time < 0.07:
-			local_frame = 1
-		elif vertical_speed < -180.0:
-			local_frame = 2
-		elif vertical_speed < -50.0:
-			local_frame = 3
-		elif vertical_speed < 80.0:
-			local_frame = 4
+		var pair_start: int = 6 if (hammer_unlocked and combat_attack_step == 3 and not combat_hit_pending) else clampi((maxi(1, combat_attack_step) - 1) * 2, 0, 4)
+		frame = pair_start + (1 if attack_progress >= 0.48 else 0)
+	elif current_animation == "walk" and walk_texture != null:
+		sprite = walk_texture
+		frame = int(floor(animation_time * WALK_FPS)) % 8
+	elif current_animation == "run" and run_texture != null:
+		sprite = run_texture
+		frame = int(floor(animation_time * RUN_FPS)) % 8
+	elif (current_animation == "jump" or current_animation == "land" or current_animation == "crouch" or current_animation == "rope" or current_animation == "ledge" or current_animation == "ledge_climb" or current_animation == "climb" or current_animation == "fall") and jump_texture != null:
+		sprite = jump_texture
+		if current_animation == "jump":
+			if air_time < 0.07:
+				frame = 1
+			elif vertical_speed < -180.0:
+				frame = 2
+			elif vertical_speed < -50.0:
+				frame = 3
+			elif vertical_speed < 80.0:
+				frame = 4
+			else:
+				frame = 5
+		elif current_animation == "land":
+			frame = 6 if landing_timer > 0.08 else 7
+		elif current_animation == "crouch":
+			frame = 1
+		elif current_animation == "ledge_climb":
+			frame = 2
 		else:
-			local_frame = 5
+			frame = 3
 	else:
-		local_frame = int(floor(animation_time * fps))
-		if loop:
-			local_frame = local_frame % state_frames
-		else:
-			local_frame = mini(state_frames - 1, local_frame)
+		frame = int(floor(animation_time * IDLE_FPS)) % 8
 
-	var frame: int = clampi(first_frame + local_frame, 0, atlas_frames - 1)
+	if sprite == null:
+		return
 	var frame_size := Vector2(float(sprite.get_width()) / float(atlas_frames), float(sprite.get_height()))
 	var region := Rect2(float(frame) * frame_size.x, 0.0, frame_size.x, frame_size.y)
-
-	# Todas as animacoes preservam a mesma altura corporal oficial do Chapolin.
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
-	if hero_state == "run":
+	if current_animation == "run" and not using_combat:
 		dest.position.y += 4.0
 	draw_texture_rect_region(sprite, dest, region, Color.WHITE, false, true)
 
@@ -3284,9 +3280,7 @@ func _draw_controls_v3() -> void:
 
 	# Ferramentas especiais ocupam uma faixa secundaria; nenhum botao
 	# sobrepoe as hitboxes de PULO, USAR ou CORRER.
-	_draw_hud_v3_tool(Vector2(354.0, 327.0), 9, true, 0.0)
-	if not hammer_unlocked:
-		draw_string(ThemeDB.fallback_font, Vector2(337.0, 302.0), "ATAQUE", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#f2d2a6"))
+	_draw_hud_v3_tool(Vector2(354.0, 327.0), 9, hammer_unlocked, hammer_cooldown / HAMMER_COOLDOWN)
 	_draw_hud_v3_tool(Vector2(414.0, 327.0), 10, horn_unlocked and horn_charges > 0, horn_cooldown / HORN_COOLDOWN)
 	_draw_hud_v3_tool(Vector2(466.0, 260.0), 11, nano_unlocked and (nano_charges > 0 or _nano_active()))
 	if horn_unlocked:
@@ -3300,12 +3294,12 @@ func _draw_controls_v3() -> void:
 	# Controles identicos a arte de referencia: PULO e USAR na base,
 	# CORRER logo acima. USAR so funciona junto a alavanca valida.
 	var can_interact: bool = _nearby_lever_index() >= 0 and not pause_menu_open and not stage_complete and not game_over
-	_draw_hud_v3_control(Vector2(508.0, 323.0), 3, 59.0, 0.91 if can_interact else 0.40)
+	var can_attack: bool = not can_interact and not pause_menu_open and not stage_complete and not game_over
+	_draw_hud_v3_control(Vector2(508.0, 323.0), 3, 59.0, 0.91 if (can_interact or can_attack) else 0.40)
 	_draw_hud_v3_control(Vector2(585.0, 323.0), 2, 73.0, 0.94)
 	_draw_hud_v3_control(Vector2(588.0, 244.0), 4, 62.0 if run_touch_id != -1 else 59.0, 0.97 if run_touch_id != -1 else 0.73)
-	if can_interact:
-		draw_rect(Rect2(484.0, 282.0, 48.0, 16.0), Color(0.10, 0.09, 0.16, 0.78))
-		draw_string(ThemeDB.fallback_font, Vector2(492.0, 294.0), "USAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#f6d6a7"))
+	draw_rect(Rect2(482.0, 282.0, 54.0, 16.0), Color(0.10, 0.09, 0.16, 0.78))
+	draw_string(ThemeDB.fallback_font, Vector2(488.0, 294.0), "USAR" if can_interact else "ATAQUE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f6d6a7"))
 
 	# Indicador curto de combo: aparece somente enquanto a janela esta ativa.
 	if combo_display_timer > 0.0 and combo_step > 0:
@@ -3447,7 +3441,10 @@ func _input(event: InputEvent) -> void:
 				_begin_from_title(not title_has_save)
 				return
 			if key_event.keycode == KEY_E:
-				_activate_nearby_lever()
+				if _nearby_lever_index() >= 0:
+					_activate_nearby_lever()
+				else:
+					_perform_combo_attack()
 	# Android editor can deliver touch events or mouse events emulated from touch.
 	# Both are mapped into the Node2D canvas coordinate space.
 	if event is InputEventScreenTouch:
@@ -3522,6 +3519,8 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 		if HUD_V3_USE_RECT.has_point(pos):
 			if _nearby_lever_index() >= 0:
 				_activate_nearby_lever()
+			else:
+				_perform_combo_attack()
 			return
 		if HUD_V3_NANO_RECT.has_point(pos):
 			_use_nano()
