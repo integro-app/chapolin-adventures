@@ -15,7 +15,7 @@ if [[ ! -d "$REPO_DIR/.git" ]]; then
   echo "Repositorio local nao encontrado: $REPO_DIR" >&2
   exit 1
 fi
-for binary in git rsync tar mktemp cmp; do
+for binary in git rsync tar mktemp cmp dd base64 tr; do
   if ! command -v "$binary" >/dev/null 2>&1; then
     echo "Falta o comando $binary. Execute: pkg install git rsync tar" >&2
     exit 1
@@ -61,10 +61,17 @@ for asset in hud_bar_clean.webp hud_status_icons.webp; do
     exit 1
   fi
 done
-if [[ ! -s "$DEST_DIR/assets/enemies/tripa_seca_idle.png" ]]; then
+TRIPA_ASSET="$DEST_DIR/assets/enemies/tripa_seca_idle.png"
+if [[ ! -s "$TRIPA_ASSET" ]]; then
   echo "ERRO: Tripa Seca oficial nao foi copiado para o projeto Godot." >&2
   exit 1
 fi
+TRIPA_SIG="$(dd if="$TRIPA_ASSET" bs=1 count=8 status=none | base64 | tr -d '\n')"
+if [[ "$TRIPA_SIG" != "iVBORw0KGgo=" ]]; then
+  echo "ERRO: tripa_seca_idle.png existe, mas nao e um PNG valido." >&2
+  exit 1
+fi
+echo "Tripa Seca oficial validado: PNG real copiado para o Android."
 # Impede que a barra v3 gravada com coracoes falsos fique no projeto instalado.
 if [[ -e "$DEST_DIR/assets/hud/v3/hud_bar.webp" ]]; then
   echo "ERRO: arquivo de barra v3 antigo ainda existe no projeto Godot." >&2
