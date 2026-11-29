@@ -276,6 +276,7 @@ var run_texture: Texture2D
 var jump_texture: Texture2D
 var combat_texture: Texture2D
 var tripa_seca_texture: Texture2D
+var hero_animation_textures: Dictionary = {}
 var enemy_animation_textures: Dictionary = {}
 var missing_animation_assets: Array[String] = []
 
@@ -369,6 +370,15 @@ func _ready() -> void:
 	# Atlas de combate: 8 quadros, mesma altura oficial do Chapolin.
 	if ResourceLoader.exists("res://assets/chapolin/combat.webp"):
 		combat_texture = load("res://assets/chapolin/combat.webp")
+	hero_animation_textures.clear()
+	for state in AnimCatalog.chapolin_states():
+		var spec: Dictionary = AnimCatalog.chapolin_spec(String(state))
+		var path: String = String(spec.get("path", ""))
+		if not path.is_empty() and ResourceLoader.exists(path):
+			var tex = load(path)
+			if tex is Texture2D:
+				hero_animation_textures[String(state)] = tex
+
 	# Tripa Seca oficial aprovado: WebP lossless, igual aos assets de HUD que
 	# ja sao carregados corretamente no Godot Android.
 	var tripa_webp_path := "res://assets/enemies/tripa_seca/idle.webp"
@@ -2846,68 +2856,63 @@ func _hero_action_state() -> String:
 
 func _draw_chapolin() -> void:
 	var hero_state: String = _hero_action_state()
-	var sprite: Texture2D = idle_texture
-	var drawing_combat: bool = hero_state.begins_with("attack_") or hero_state == "hammer"
-	drawing_combat = drawing_combat and combat_texture != null and grounded and not climbing and not swinging and not ledge_hanging and not ledge_climbing
-	if drawing_combat:
-		sprite = combat_texture
-	elif current_animation == "walk" and walk_texture != null:
-		sprite = walk_texture
-	elif current_animation == "run" and run_texture != null:
-		sprite = run_texture
-	elif (current_animation == "jump" or current_animation == "land" or current_animation == "crouch" or current_animation == "rope" or current_animation == "ledge" or current_animation == "ledge_climb") and jump_texture != null:
-		sprite = jump_texture
+	var spec: Dictionary = AnimCatalog.chapolin_spec(hero_state)
+	var sprite: Texture2D = hero_animation_textures.get(hero_state, null) as Texture2D
 
+	# Durante desenvolvimento, nao mascarar uma acao sem arte usando outro
+	# sprite. O estado fica visivelmente pendente ate seu atlas existir.
 	if sprite == null:
-		# Apenas fallback: a arte oficial não foi substituída.
-		draw_rect(Rect2(-10.0, -45.0, 20.0, 45.0), Color("#b32835"))
-		draw_circle(Vector2.ZERO + Vector2(0.0, -55.0), 11.0, Color("#b32835"))
+		draw_string(
+			ThemeDB.fallback_font,
+			Vector2(-38.0, -55.0),
+			"SPRITE %s PENDENTE" % hero_state.to_upper(),
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			8,
+			Color("#ffd680")
+		)
 		return
 
-	var frame: int = 0
-	if drawing_combat:
-		# O estado da acao define exatamente qual par de quadros usar.
+	var atlas_frames: int = maxi(1, int(spec.get("atlas_frames", spec.get("frames", 1))))
+	var state_frames: int = maxi(1, int(spec.get("frames", 1)))
+	var first_frame: int = int(spec.get("first", 0))
+	var fps: float = float(spec.get("fps", 8.0))
+	var loop: bool = bool(spec.get("loop", true))
+	var local_frame: int = 0
+
+	if hero_state.begins_with("attack_") or hero_state == "hammer":
 		var attack_progress: float = 1.0 - hammer_swing_time / HAMMER_SWING_DURATION
-		var spec: Dictionary = AnimCatalog.chapolin_spec(hero_state)
-		var first_frame: int = int(spec.get("first", 0))
-		frame = first_frame + (1 if attack_progress >= 0.48 else 0)
-	elif current_animation == "jump" and jump_texture != null:
-		if air_time < 0.07:
-			frame = 1
+		local_frame = 1 if attack_progress >= 0.48 else 0
+	elif hero_state == "jump":
+		# O atlas aprovado de salto contem subida, apice, queda e aterrissagem.
+		if current_animation == "land":
+			local_frame = 6 if landing_timer > 0.08 else 7
+		elif air_time < 0.07:
+			local_frame = 1
 		elif vertical_speed < -180.0:
-			frame = 2
+			local_frame = 2
 		elif vertical_speed < -50.0:
-			frame = 3
+			local_frame = 3
 		elif vertical_speed < 80.0:
-			frame = 4
+			local_frame = 4
 		else:
-			frame = 5
-	elif current_animation == "land" and jump_texture != null:
-		frame = 6 if landing_timer > 0.08 else 7
-	elif current_animation == "crouch" and jump_texture != null:
-		# Reuses the already-approved crouched preparation pose in the jump atlas.
-		frame = 1
-	elif (current_animation == "rope" or current_animation == "ledge") and jump_texture != null:
-		# Reutiliza pose ja existente enquanto agarra corda ou borda.
-		frame = 3
-	elif current_animation == "ledge_climb" and jump_texture != null:
-		frame = 2
+			local_frame = 5
 	else:
-		var fps := IDLE_FPS
-		if current_animation == "walk" and walk_texture != null:
-			fps = WALK_FPS
-		elif current_animation == "run" and run_texture != null:
-			fps = RUN_FPS
-		frame = int(floor(animation_time * fps)) % 8
-	var frame_size := Vector2(float(sprite.get_width()) / 8.0, float(sprite.get_height()))
+		local_frame = int(floor(animation_time * fps))
+		if loop:
+			local_frame = local_frame % state_frames
+		else:
+			local_frame = mini(state_frames - 1, local_frame)
+
+	var frame: int = clampi(first_frame + local_frame, 0, atlas_frames - 1)
+	var frame_size := Vector2(float(sprite.get_width()) / float(atlas_frames), float(sprite.get_height()))
 	var region := Rect2(float(frame) * frame_size.x, 0.0, frame_size.x, frame_size.y)
+
 	# Todas as animacoes preservam a mesma altura corporal oficial do Chapolin.
-	# O atlas de corrida e maior, mas nao pode fazer o personagem crescer.
 	var drawn_height: float = STAND_HEIGHT
-	var drawn_width := frame_size.x * drawn_height / frame_size.y
+	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
-	if current_animation == "run" and run_texture != null:
-		# Compensa a margem transparente inferior do atlas sem aumentar o personagem.
+	if hero_state == "run":
 		dest.position.y += 4.0
 	draw_texture_rect_region(sprite, dest, region, Color.WHITE, false, true)
 
