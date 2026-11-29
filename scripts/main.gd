@@ -350,18 +350,23 @@ func _ready() -> void:
 		run_texture = load("res://assets/chapolin/run.png")
 	if ResourceLoader.exists("res://assets/chapolin/jump.png"):
 		jump_texture = load("res://assets/chapolin/jump.png")
-	# Inimigos oficiais: carrega o PNG bruto para nao depender do cache/importador
-	# do editor Godot Android. Assim um asset novo funciona na primeira abertura.
-	var tripa_path := "res://assets/enemies/tripa_seca_idle.png"
-	if FileAccess.file_exists(tripa_path):
-		var tripa_bytes: PackedByteArray = FileAccess.get_file_as_bytes(tripa_path)
+	# Inimigos oficiais: tenta primeiro a arte PNG aprovada.
+	# No Godot Android, alguns PNGs novos podem falhar na primeira importacao;
+	# por isso existe um SVG equivalente e seguro como segunda rota visual.
+	var tripa_png_path := "res://assets/enemies/tripa_seca_idle.png"
+	if FileAccess.file_exists(tripa_png_path):
+		var tripa_bytes: PackedByteArray = FileAccess.get_file_as_bytes(tripa_png_path)
 		if not tripa_bytes.is_empty():
 			var tripa_image := Image.new()
 			var tripa_error := tripa_image.load_png_from_buffer(tripa_bytes)
 			if tripa_error == OK and not tripa_image.is_empty():
 				tripa_seca_texture = ImageTexture.create_from_image(tripa_image)
-	if tripa_seca_texture == null and ResourceLoader.exists(tripa_path):
-		tripa_seca_texture = load(tripa_path)
+	if tripa_seca_texture == null and ResourceLoader.exists(tripa_png_path):
+		tripa_seca_texture = load(tripa_png_path)
+	if tripa_seca_texture == null:
+		var tripa_svg_path := "res://assets/enemies/tripa_seca_idle.svg"
+		if ResourceLoader.exists(tripa_svg_path):
+			tripa_seca_texture = load(tripa_svg_path)
 	_setup_sfx()
 	# A tela inicial deixa o jogador escolher continuar ou iniciar a aventura.
 	title_has_save = FileAccess.file_exists(SAVE_PATH)
@@ -2382,6 +2387,47 @@ func _draw_alma_negra(pos: Vector2, direction: float, stunned: bool) -> void:
 		draw_arc(pos + Vector2(0.0, -78.0 * s), 31.0 * s, 0.0, TAU, 28, Color("#86d7e9"), 2.0)
 		draw_string(ThemeDB.fallback_font, pos + Vector2(-10.0 * s, -143.0 * s), "ZZ", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#d1f7ff"))
 
+func _draw_tripa_seca_vector_fallback(pos: Vector2, direction: float, stunned: bool) -> void:
+	# Silhueta oficial simplificada para garantir personagem legivel mesmo se
+	# ambos os arquivos de textura falharem no editor Android.
+	var look: float = 1.0 if direction >= 0.0 else -1.0
+	draw_ellipse_shadow(pos, 20.0, 4.5, Color(0.02, 0.02, 0.04, 0.34))
+	# Pernas e sapatos.
+	draw_line(pos + Vector2(-8.0, -50.0), pos + Vector2(-10.0, -7.0), Color("#d8a217"), 10.0)
+	draw_line(pos + Vector2(8.0, -50.0), pos + Vector2(11.0, -7.0), Color("#dfaa1b"), 10.0)
+	draw_rect(Rect2(pos.x - 19.0, pos.y - 8.0, 20.0, 8.0), Color("#6e3e27"))
+	draw_rect(Rect2(pos.x + 1.0, pos.y - 8.0, 23.0, 8.0), Color("#6e3e27"))
+	# Terno amarelo fino.
+	draw_colored_polygon(PackedVector2Array([
+		pos + Vector2(-18.0, -91.0), pos + Vector2(17.0, -91.0),
+		pos + Vector2(14.0, -48.0), pos + Vector2(-15.0, -48.0)
+	]), Color("#e3b31c"))
+	draw_line(pos + Vector2(-16.0, -84.0), pos + Vector2(-28.0, -62.0), Color("#e3b31c"), 8.0)
+	draw_line(pos + Vector2(16.0, -84.0), pos + Vector2(28.0, -62.0), Color("#e3b31c"), 8.0)
+	# Camisa e gravata.
+	draw_colored_polygon(PackedVector2Array([
+		pos + Vector2(-7.0, -91.0), pos + Vector2(7.0, -91.0),
+		pos + Vector2(4.0, -60.0), pos + Vector2(-4.0, -60.0)
+	]), Color("#8a5c30"))
+	draw_line(pos + Vector2(0.0, -87.0), pos + Vector2(2.0, -58.0), Color("#f1e0ca"), 5.0)
+	# Rosto magro e bigode.
+	draw_rect(Rect2(pos.x - 5.0, pos.y - 102.0, 10.0, 10.0), Color("#b96f4f"))
+	draw_circle(pos + Vector2(0.0, -111.0), 14.0, Color("#c9865e"))
+	draw_circle(pos + Vector2(look * 10.0, -109.0), 3.2, Color("#c9865e"))
+	draw_circle(pos + Vector2(-4.0, -114.0), 2.0, Color("#f4ebdd"))
+	draw_circle(pos + Vector2(4.0, -114.0), 2.0, Color("#f4ebdd"))
+	draw_circle(pos + Vector2(-3.0 + look, -114.0), 0.9, Color("#241d1b"))
+	draw_circle(pos + Vector2(5.0 + look, -114.0), 0.9, Color("#241d1b"))
+	draw_line(pos + Vector2(-8.0, -103.0), pos + Vector2(9.0, -103.0), Color("#35241e"), 5.0)
+	# Chapeu verde oliva.
+	draw_colored_polygon(PackedVector2Array([
+		pos + Vector2(-19.0, -124.0), pos + Vector2(-12.0, -137.0),
+		pos + Vector2(10.0, -137.0), pos + Vector2(20.0, -124.0)
+	]), Color("#6f723d"))
+	draw_line(pos + Vector2(-23.0, -123.0), pos + Vector2(24.0, -123.0), Color("#7f8246"), 5.0)
+	if stunned:
+		draw_arc(pos + Vector2(0.0, -90.0), 31.0, 0.0, TAU, 24, Color("#86d7e9"), 2.0)
+
 func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_index: int = -1) -> void:
 	var alerting: bool = absf(hero_pos.x - pos.x) <= ENEMY_ALERT_RANGE and absf(hero_pos.y - pos.y) <= 54.0 and not stunned
 	if alerting:
@@ -2403,9 +2449,8 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 					draw_arc(pos + Vector2(float(direction) * 25.0, -72.0), 16.0, -PI * 0.5, -PI * 0.5 + TAU * attack_ratio, 20, Color("#ffcf73"), 3.0)
 					draw_string(ThemeDB.fallback_font, pos + Vector2(-27.0, -171.0), "CUIDADO!", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ffd680"))
 		else:
-			# Diagnostico visivel: nunca esconder falha de asset com inimigo generico.
-			draw_rect(Rect2(pos.x - 24.0, pos.y - 115.0, 48.0, 115.0), Color("#b00020"))
-			draw_string(ThemeDB.fallback_font, pos + Vector2(-31.0, -122.0), "ERRO TRIPA", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+			# Ultimo fallback visual: nunca exibir caixa de erro ao jogador.
+			_draw_tripa_seca_vector_fallback(pos, direction, stunned)
 		return
 	# Capanga de televisao: boina, bigode e colete, substituindo apenas a
 	# aparencia do robo de papelao. A colisao dos figurantes continua intocada.
