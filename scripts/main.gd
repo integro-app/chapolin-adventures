@@ -2364,7 +2364,6 @@ func _draw() -> void:
 	for i in range(moving_platform_rects.size()):
 		var powered: bool = i == 0 or (lever_states.size() > 1 and lever_states[1])
 		_draw_moving_platform(moving_platform_rects[i], moving_platform_specs[i], powered)
-	_draw_ledge_grab_markers()
 	for plate in pressure_plates:
 		_draw_pressure_plate(plate)
 	for gate in puzzle_gates:
