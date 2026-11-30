@@ -28,6 +28,7 @@ func _init() -> void:
 	_check_nanicolina_animation()
 	_check_nano_shrink_animation()
 	_check_nano_grow_animation()
+	_check_sandwich_animation()
 	_check_ledge_hang_animation()
 	_check_ledge_climb_animation()
 	_check_crouch_animation()
@@ -642,3 +643,30 @@ func _check_nano_grow_animation() -> void:
 	_expect(not AnimCatalog.nano_growth_ready(true, false, false), "nao crescer dentro de tunel")
 	_expect(not AnimCatalog.nano_growth_ready(false, true, false), "aguardar pouso")
 	_expect(not AnimCatalog.nano_growth_ready(true, true, true), "aguardar fim do golpe")
+
+func _check_sandwich_animation() -> void:
+	var spec := AnimCatalog.chapolin_spec("eat_sandwich")
+	_expect(int(spec["frames"]) == 8 and not bool(spec["loop"]), "sanduiche deve ter oito quadros sem repetir")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas de comer sanduiche ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de sanduiche invalido")
+		if tex != null:
+			_expect(tex.get_width() == 1024 and tex.get_height() == 112, "celulas de sanduiche devem ter 128x112")
+	for i in range(8):
+		var remaining := AnimCatalog.SANDWICH_SECONDS - (float(i) + 0.5) * AnimCatalog.SANDWICH_FRAME_SECONDS
+		_expect(AnimCatalog.sandwich_frame(remaining) == i, "sequencia de consumo incorreta")
+	_expect(AnimCatalog.sandwich_frame(AnimCatalog.SANDWICH_SECONDS - AnimCatalog.SANDWICH_BITE_AT) == 4, "cura deve coincidir com a mordida")
+	for hz in [30, 60, 120]:
+		var remaining := AnimCatalog.SANDWICH_SECONDS
+		var bites := 0
+		while remaining > 0.0:
+			var previous := remaining
+			remaining = maxf(0.0, remaining - 1.0 / float(hz))
+			if AnimCatalog.sandwich_bite_crossed(previous, remaining):
+				bites += 1
+		_expect(bites == 1, "cura deve acontecer uma unica vez")
+	_expect(ItemProfiles.heal_amount("sandwich_common", 1, 3) == 2, "sanduiche comum cura um")
+	_expect(ItemProfiles.heal_amount("sandwich_common", 3, 3) == 3, "cura nao ultrapassa limite")
+	_expect(ItemProfiles.heal_amount("sandwich_rare", 1, 3) == 3, "sanduiche raro cura tudo")

@@ -203,6 +203,9 @@ var push_animation_timer := 0.0
 var hurt_animation_timer := 0.0
 var ability_animation_timer := 0.0
 var ability_animation_state := ""
+var sandwich_pending_index := -1
+var sandwich_pending_secret := false
+var sandwich_pending_kind := ""
 var run_start_timer := 0.0
 var run_stop_timer := 0.0
 var was_running_last_frame := false
@@ -536,6 +539,8 @@ func _physics_process(delta: float) -> void:
 	ability_animation_timer = maxf(0.0, ability_animation_timer - delta)
 	if ability_animation_state == "horn" and not stage_complete and not game_over and AnimCatalog.horn_press_crossed(previous_ability_time, ability_animation_timer):
 		_resolve_horn_press()
+	if ability_animation_state == "eat_sandwich" and not stage_complete and not game_over and AnimCatalog.sandwich_bite_crossed(previous_ability_time, ability_animation_timer):
+		_resolve_sandwich_bite()
 	run_start_timer = maxf(0.0, run_start_timer - delta)
 	run_stop_timer = maxf(0.0, run_stop_timer - delta)
 	if ability_animation_timer <= 0.0:
@@ -1806,6 +1811,7 @@ func _take_damage(source_x: float) -> void:
 	if hurt_grace > 0.0 or game_over or stage_complete:
 		return
 	if _ability_pose_locked():
+		_cancel_pending_sandwich()
 		ability_animation_timer = 0.0
 		ability_animation_state = ""
 	# Regra oficial: a Marreta Bionica absorve um dano e e perdida.
@@ -1873,6 +1879,7 @@ func _take_damage(source_x: float) -> void:
 	queue_redraw()
 
 func _lose_life() -> void:
+	_cancel_pending_sandwich()
 	nano_grow_elapsed = -1.0
 	nano_shrink_elapsed = -1.0
 	nano_remaining = 0.0
@@ -1922,7 +1929,7 @@ func _nano_growing() -> bool:
 	return nano_grow_elapsed >= 0.0
 
 func _ability_pose_locked() -> bool:
-	return _nano_shrinking() or _nano_growing() or (ability_animation_timer > 0.0 and ability_animation_state in ["horn", "nano"])
+	return _nano_shrinking() or _nano_growing() or (ability_animation_timer > 0.0 and ability_animation_state in ["horn", "nano", "eat_sandwich"])
 
 func _hero_collision_height() -> float:
 	if ledge_hanging:
@@ -2380,6 +2387,10 @@ func _collect_combat_pickups() -> void:
 		if pickup.y < hero_pos.y - STAND_HEIGHT - 9.0 or pickup.y > hero_pos.y + 12.0:
 			continue
 		var kind: int = int(pickup.z)
+		# Tipos reservados para comida nas proximas fases, sem alterar as flags antigas.
+		if kind == 4 or kind == 5:
+			_begin_sandwich(i, false, "sandwich_rare" if kind == 5 else "sandwich_common")
+			continue
 		pickup_collected[i] = true
 		_mark_save_dirty()
 		if kind == 1:
@@ -2404,15 +2415,75 @@ func _collect_secret_rewards() -> void:
 			continue
 		if reward.y < hero_pos.y - _hero_collision_height() - 10.0 or reward.y > hero_pos.y + 10.0:
 			continue
+		if i == 0:
+			_begin_sandwich(i, true, "sandwich_common")
+			continue
 		secret_collected[i] = true
 		secret_count += 1
-		if i == 0:
-			health = mini(MAX_HEALTH, health + 1)
-		else:
-			lives = mini(MAX_STORED_LIVES, lives + 1)
-		feedback.burst(reward, "secret", "CURA +1" if i == 0 else "VIDA EXTRA")
+		lives = mini(MAX_STORED_LIVES, lives + 1)
+		feedback.burst(reward, "secret", "VIDA EXTRA")
 		_play_sfx("pickup")
 		_mark_save_dirty()
+
+# A coleta fica reservada ate a mordida: a cura e a flag sao gravadas juntas.
+func _begin_sandwich(index: int, secret: bool, kind: String) -> void:
+	if sandwich_pending_index >= 0 or _ability_pose_locked() or _hammer_special_active() or hammer_swing_time > 0.0 or combat_hit_pending or hurt_animation_timer > 0.0 or absf(damage_knockback_vx) > 0.1:
+		return
+	if not grounded or swinging or climbing or ledge_hanging or ledge_climbing or _nano_active() or _under_low_beam(hero_pos.x, hero_pos.y):
+		return
+	sandwich_pending_index = index
+	sandwich_pending_secret = secret
+	sandwich_pending_kind = kind
+	# Fallback preserva a cura caso o atlas nao tenha sido importado.
+	if not hero_animation_textures.has("eat_sandwich"):
+		_resolve_sandwich_bite()
+		return
+	ability_animation_state = "eat_sandwich"
+	ability_animation_timer = AnimCatalog.SANDWICH_SECONDS
+	current_animation = "eat_sandwich"
+	animation_time = 0.0
+	horizontal_velocity = 0.0
+	running = false
+	is_crouching = false
+	_reset_crouch_visuals()
+	run_hold_time = 0.0
+	run_start_timer = 0.0
+	run_stop_timer = 0.0
+	was_running_last_frame = false
+	jump_requested = false
+	jump_buffer_timer = 0.0
+	combat_input_buffer = 0.0
+	queue_redraw()
+
+func _cancel_pending_sandwich() -> void:
+	sandwich_pending_index = -1
+	sandwich_pending_secret = false
+	sandwich_pending_kind = ""
+
+func _resolve_sandwich_bite() -> void:
+	var index := sandwich_pending_index
+	var secret := sandwich_pending_secret
+	var kind := sandwich_pending_kind
+	_cancel_pending_sandwich()
+	if index < 0:
+		return
+	var reward := hero_pos + Vector2(0.0, -60.0)
+	if secret:
+		if index >= secret_collected.size() or secret_collected[index]:
+			return
+		secret_collected[index] = true
+		secret_count += 1
+	else:
+		if index >= pickup_collected.size() or pickup_collected[index]:
+			return
+		pickup_collected[index] = true
+	var previous := health
+	health = ItemProfiles.heal_amount(kind, health, MAX_HEALTH)
+	var caption := "ENERGIA COMPLETA" if kind == "sandwich_rare" else ("+%d CORACAO" % (health - previous) if health > previous else "ENERGIA CHEIA")
+	feedback.burst(reward, "secret" if secret else "pickup", caption)
+	_play_sfx("pickup")
+	_mark_save_dirty()
+	queue_redraw()
 
 func _mark_save_dirty() -> void:
 	if not save_dirty:
@@ -2668,7 +2739,7 @@ func _update_level_progress() -> void:
 				_start_story("checkpoint")
 
 	var door: Rect2 = Stage.exit_door()
-	if not stage_complete and puzzle_gate_open and grounded:
+	if not stage_complete and puzzle_gate_open and grounded and not _ability_pose_locked():
 		if hero_pos.x >= door.position.x - 4.0 and hero_pos.x <= door.end.x + 4.0:
 			if absf(hero_pos.y - door.end.y) < 8.0:
 				finish_medals = medal_count
@@ -2684,6 +2755,7 @@ func _update_level_progress() -> void:
 				_start_story("rescue")
 
 func _restart_stage() -> void:
+	_cancel_pending_sandwich()
 	hammer_special_elapsed = -1.0
 	# Recomeca a fase inteira; cair ou levar dano nao apaga o progresso.
 	_clear_gameplay_input()
@@ -2767,6 +2839,7 @@ func _restart_stage() -> void:
 	queue_redraw()
 
 func _respawn() -> void:
+	_cancel_pending_sandwich()
 	hammer_special_elapsed = -1.0
 	run_touch_id = -1
 	desktop_run_held = false
@@ -2907,10 +2980,15 @@ func _draw() -> void:
 			_draw_medal(medals[i])
 	for i in range(secret_rewards.size()):
 		if i < fragile_broken.size() and fragile_broken[i] and not secret_collected[i]:
-			_draw_secret_medal(secret_rewards[i])
+			if not (sandwich_pending_secret and sandwich_pending_index == i):
+				if i == 0:
+					_draw_sandwich_pickup(secret_rewards[i], false)
+				else:
+					_draw_secret_medal(secret_rewards[i])
 	for i in range(combat_pickups.size()):
 		if not pickup_collected[i]:
-			_draw_combat_pickup(combat_pickups[i])
+			if not (not sandwich_pending_secret and sandwich_pending_index == i):
+				_draw_combat_pickup(combat_pickups[i])
 	for i in range(nano_pickups.size()):
 		if not nano_pickup_collected[i]:
 			_draw_nano_pickup(nano_pickups[i])
@@ -3341,9 +3419,29 @@ func _draw_secret_medal(pos: Vector2) -> void:
 	draw_circle(pos, 5.0, Color("#f3de9e"))
 	draw_string(ThemeDB.fallback_font, pos + Vector2(-4.0, 4.0), "S", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#503746"))
 
+# Icone pixelado provisório do item; atlas oficial de consumo e independente.
+func _draw_sandwich_pickup(pos: Vector2, rare: bool) -> void:
+	var x := roundf(pos.x)
+	var y := roundf(pos.y + sin(scene_ambience_clock * 4.0) * 2.0)
+	if rare:
+		draw_circle(Vector2(x, y), 16.0, Color(1.0, 0.78, 0.24, 0.24))
+	draw_rect(Rect2(x - 12, y - 8, 24, 17), Color("#57321e"))
+	draw_rect(Rect2(x - 10, y - 9, 20, 7), Color("#e7ad64"))
+	draw_rect(Rect2(x - 8, y - 10, 16, 3), Color("#ffe0a1"))
+	draw_rect(Rect2(x - 11, y - 2, 22, 3), Color("#5d9e3f"))
+	draw_rect(Rect2(x - 10, y + 1, 20, 2), Color("#d94b35"))
+	draw_rect(Rect2(x - 9, y + 3, 18, 2), Color("#f5cc48"))
+	draw_rect(Rect2(x - 10, y + 5, 20, 4), Color("#ce8d49"))
+	if rare:
+		draw_rect(Rect2(x + 10, y - 13, 2, 8), Color("#ffe48b"))
+		draw_rect(Rect2(x + 7, y - 10, 8, 2), Color("#ffe48b"))
+
 func _draw_combat_pickup(pickup: Vector3) -> void:
 	var pos := Vector2(pickup.x, pickup.y)
 	var kind: int = int(pickup.z)
+	if kind == 4 or kind == 5:
+		_draw_sandwich_pickup(pos, kind == 5)
+		return
 	draw_circle(pos + Vector2(1.0, 2.0), 14.0, Color("#3a343a"))
 	draw_circle(pos, 12.0, Color("#deb983"))
 	draw_circle(pos, 9.0, Color("#4b3e46"))
@@ -3791,6 +3889,8 @@ func _draw_chapolin() -> void:
 			var local_frame: int = 0
 			if state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "eat_sandwich":
+				local_frame = AnimCatalog.sandwich_frame(ability_animation_timer)
 			elif state_key == "nano_grow":
 				local_frame = AnimCatalog.nano_grow_frame(nano_grow_elapsed)
 			elif state_key == "nano_shrink":
@@ -3912,6 +4012,8 @@ func _draw_chapolin() -> void:
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
+	if state_key == "eat_sandwich" and hero_animation_textures.has("eat_sandwich"):
+		dest = Rect2(-AnimCatalog.SANDWICH_ANCHOR, frame_size)
 	if state_key == "nano_grow" and hero_animation_textures.has("nano_grow"):
 		dest = Rect2(-AnimCatalog.NANO_GROW_ANCHOR, frame_size)
 	if state_key == "nano_shrink" and hero_animation_textures.has("nano_shrink"):

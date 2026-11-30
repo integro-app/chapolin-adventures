@@ -4,6 +4,12 @@ extends RefCounted
 # Nao reutilizar outra animacao para mascarar asset ausente.
 
 # Especial da Marreta: as tres folhas tem o mesmo eixo corporal.
+const SANDWICH_FRAMES := 8
+const SANDWICH_FRAME_SECONDS := 0.08
+const SANDWICH_SECONDS := SANDWICH_FRAMES * SANDWICH_FRAME_SECONDS
+const SANDWICH_BITE_AT := 4.0 * SANDWICH_FRAME_SECONDS
+const SANDWICH_CELL := Vector2(128.0, 112.0)
+const SANDWICH_ANCHOR := Vector2(48.0, 108.0)
 const NANO_DRINK_FRAMES := 8
 const NANO_DRINK_FRAME_SECONDS := 0.09
 const NANO_DRINK_SECONDS := NANO_DRINK_FRAMES * NANO_DRINK_FRAME_SECONDS
@@ -99,6 +105,7 @@ const CHAPOLIN := {
 	"ledge": {"path": "res://assets/chapolin/ledge.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 5.0, "loop": true},
 	"ledge_climb": {"path": "res://assets/chapolin/ledge_climb.webp", "first": 0, "frames": LEDGE_CLIMB_FRAMES, "atlas_frames": LEDGE_CLIMB_FRAMES, "fps": float(LEDGE_CLIMB_FRAMES) / LEDGE_CLIMB_SECONDS, "loop": false},
 	"horn": {"path": "res://assets/chapolin/horn.webp", "first": 0, "frames": HORN_FRAMES, "atlas_frames": HORN_FRAMES, "fps": 1.0 / HORN_FRAME_SECONDS, "loop": false},
+	"eat_sandwich": {"path": "res://assets/chapolin/sandwich_eat.webp", "first": 0, "frames": SANDWICH_FRAMES, "atlas_frames": SANDWICH_FRAMES, "fps": 1.0 / SANDWICH_FRAME_SECONDS, "loop": false},
 	"nano_grow": {"path": "res://assets/chapolin/nano_grow.webp", "first": 0, "frames": NANO_GROW_FRAMES, "atlas_frames": NANO_GROW_FRAMES, "fps": float(NANO_GROW_FRAMES) / NANO_RESIZE_SECONDS, "loop": false},
 	"nano_shrink": {"path": "res://assets/chapolin/nano_shrink.webp", "first": 0, "frames": NANO_SHRINK_FRAMES, "atlas_frames": NANO_SHRINK_FRAMES, "fps": float(NANO_SHRINK_FRAMES) / NANO_RESIZE_SECONDS, "loop": false},
 	"nano": {"path": "res://assets/chapolin/nano.webp", "first": 0, "frames": NANO_DRINK_FRAMES, "atlas_frames": NANO_DRINK_FRAMES, "fps": 1.0 / NANO_DRINK_FRAME_SECONDS, "loop": false},
@@ -426,3 +433,11 @@ static func nano_grow_scale(elapsed: float, small_scale: float) -> float:
 
 static func nano_growth_ready(has_support: bool, clear_space: bool, busy: bool) -> bool:
 	return has_support and clear_space and not busy
+
+static func sandwich_frame(remaining: float) -> int:
+	var elapsed := SANDWICH_SECONDS - clampf(remaining, 0.0, SANDWICH_SECONDS)
+	return clampi(int(floor(elapsed / SANDWICH_FRAME_SECONDS + 0.00001)), 0, SANDWICH_FRAMES - 1)
+
+static func sandwich_bite_crossed(previous: float, remaining: float) -> bool:
+	var threshold := SANDWICH_SECONDS - SANDWICH_BITE_AT
+	return previous > threshold and remaining <= threshold

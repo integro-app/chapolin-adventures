@@ -127,6 +127,12 @@ if [[ ! -s "$NANO_SHRINK_ASSET" ]] || [[ "$(dd if="$NANO_SHRINK_ASSET" bs=1 coun
   exit 1
 fi
 echo "Nanicolina: oito poses de encolhimento sincronizadas com zoom."
+SANDWICH_EAT_ASSET="$DEST_DIR/assets/chapolin/sandwich_eat.webp"
+if [[ ! -s "$SANDWICH_EAT_ASSET" ]] || [[ "$(dd if="$SANDWICH_EAT_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$SANDWICH_EAT_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
+  echo "ERRO: atlas de comer sanduiche ausente ou invalido." >&2
+  exit 1
+fi
+echo "Sanduiche: oito quadros de consumo copiados para o Android."
 NANO_GROW_ASSET="$DEST_DIR/assets/chapolin/nano_grow.webp"
 if [[ ! -s "$NANO_GROW_ASSET" ]] || [[ "$(dd if="$NANO_GROW_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$NANO_GROW_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
   echo "ERRO: atlas aprovado do crescimento ausente ou invalido." >&2
