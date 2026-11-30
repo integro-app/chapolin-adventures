@@ -3,6 +3,9 @@ extends RefCounted
 # Catalogo unico de animacoes. Uma acao = um atlas/arquivo proprio.
 # Nao reutilizar outra animacao para mascarar asset ausente.
 
+const COMBO_FRAME_SECONDS := 0.05
+const COMBO_ATLAS_CELL := Vector2(112.0, 104.0)
+const COMBO_FOOT_ANCHOR_X := 38.0
 const LADDER_RUNG_SPACING := 12.0
 const LADDER_CYCLE_DISTANCE := LADDER_RUNG_SPACING * 2.0
 const LADDER_CLIMB_SPEED := 48.0
@@ -29,9 +32,9 @@ const CHAPOLIN := {
 	"land": {"path": "res://assets/chapolin/land.webp", "first": 2, "frames": 6, "atlas_frames": 8, "fps": 25.0, "loop": false},
 	"run_start": {"path": "res://assets/chapolin/run_start.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 20.0, "loop": false},
 	"run_stop": {"path": "res://assets/chapolin/run_stop.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 25.0, "loop": false},
-	"attack_1": {"path": "res://assets/chapolin/combat.webp", "first": 0, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
-	"attack_2": {"path": "res://assets/chapolin/combat.webp", "first": 2, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
-	"attack_3": {"path": "res://assets/chapolin/combat.webp", "first": 4, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
+	"attack_1": {"path": "res://assets/chapolin/attack_1.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 20.0, "loop": false},
+	"attack_2": {"path": "res://assets/chapolin/attack_2.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 20.0, "loop": false},
+	"attack_3": {"path": "res://assets/chapolin/attack_3.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 20.0, "loop": false},
 	"hammer": {"path": "res://assets/chapolin/combat.webp", "first": 6, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
 	"air_attack": {"path": "res://assets/chapolin/air_attack.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
 
@@ -246,3 +249,24 @@ static func ladder_enter_depth(count: int, elapsed: float) -> float:
 
 static func ladder_enter_offset(initial_offset: float, elapsed: float) -> float:
 	return initial_offset * (1.0 - smoothstep(0.0, 0.21, elapsed))
+
+# Os seis/oito quadros sao independentes do atlas legado da Marreta.
+static func is_ground_combo(state: String) -> bool:
+	return state in ["attack_1", "attack_2", "attack_3"]
+
+static func combo_duration(state: String, fallback: float) -> float:
+	if not is_ground_combo(state):
+		return fallback
+	return float(chapolin_spec(state)["frames"]) * COMBO_FRAME_SECONDS
+
+static func combo_impact_frame(state: String) -> int:
+	return 4 if state == "attack_3" else 3
+
+static func combo_hit_remaining(state: String, fallback: float) -> float:
+	if not is_ground_combo(state):
+		return fallback * 0.48
+	return combo_duration(state, fallback) - float(combo_impact_frame(state)) * COMBO_FRAME_SECONDS
+
+static func combo_frame(state: String, remaining: float) -> int:
+	var duration := combo_duration(state, 0.23)
+	return frame_at(chapolin_spec(state), duration - remaining, duration)

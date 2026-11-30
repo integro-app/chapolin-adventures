@@ -22,6 +22,7 @@ func _init() -> void:
 	_check_progression()
 	_check_assets()
 	_check_animation_catalog()
+	_check_ground_combo_animation()
 	_check_crouch_animation()
 	_check_landing_animation()
 	_check_fall_animation()
@@ -385,3 +386,35 @@ func _check_ladder_enter_animation() -> void:
 			previous = depth
 	_expect(is_equal_approx(AnimCatalog.ladder_enter_offset(-24.0, 0.0), -24.0), "preservar lado de chegada")
 	_expect(is_zero_approx(AnimCatalog.ladder_enter_offset(24.0, 0.21)), "centralizar na escada")
+
+func _check_ground_combo_animation() -> void:
+	for i in range(1, 4):
+		var state := "attack_%d" % i
+		var spec := AnimCatalog.chapolin_spec(state)
+		var count := 8 if i == 3 else 6
+		_expect(int(spec["frames"]) == count and int(spec["atlas_frames"]) == count, "quantidade de quadros do combo incorreta")
+		_expect(not bool(spec["loop"]), "golpe nao deve repetir")
+		var path := String(spec["path"])
+		_expect(ResourceLoader.exists(path), "atlas de combo ausente: " + state)
+		if ResourceLoader.exists(path):
+			var tex := load(path) as Texture2D
+			_expect(AnimCatalog.valid_texture(tex, spec), "atlas do combo invalido")
+			if tex != null:
+				_expect(tex.get_width() == count * 112 and tex.get_height() == 104, "celulas do combo devem ter 112x104")
+		var duration := AnimCatalog.combo_duration(state, 0.23)
+		_expect(is_equal_approx(duration, float(count) * 0.05), "duracao do golpe incorreta")
+		for f in range(count):
+			_expect(AnimCatalog.combo_frame(state, duration - (float(f) + 0.5) * 0.05) == f, "ordem dos quadros do combo incorreta")
+		var hit := AnimCatalog.combo_hit_remaining(state, 0.23)
+		_expect(AnimCatalog.combo_frame(state, hit - 0.001) == AnimCatalog.combo_impact_frame(state), "dano deve coincidir com quadro de impacto")
+		for hz in [30, 60, 120]:
+			var remaining := duration
+			var impacts := 0
+			while remaining > 0.0:
+				var previous := remaining
+				remaining = maxf(0.0, remaining - 1.0 / float(hz))
+				if previous > hit and remaining <= hit:
+					impacts += 1
+			_expect(impacts == 1, "cada golpe deve causar apenas um impacto")
+	_expect(is_equal_approx(AnimCatalog.combo_duration("hammer", 0.23), 0.23), "duracao da marreta deve permanecer intacta")
+	_expect(is_equal_approx(AnimCatalog.combo_hit_remaining("air_attack", 0.23), 0.23 * 0.48), "ataque aereo deve manter o tempo original")

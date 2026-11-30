@@ -92,7 +92,15 @@ if [[ "$COMBAT_RIFF" != "RIFF" || "$COMBAT_WEBP" != "WEBP" ]]; then
   echo "ERRO: assets/chapolin/combat.webp nao e um WebP valido." >&2
   exit 1
 fi
-echo "Combo do Chapolin validado: atlas WebP de combate copiado para o Android."
+echo "Atlas legado da Marreta validado."
+for combo_asset in attack_1 attack_2 attack_3; do
+  asset="$DEST_DIR/assets/chapolin/$combo_asset.webp"
+  if [[ ! -s "$asset" ]] || [[ "$(dd if="$asset" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$asset" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
+    echo "ERRO: atlas do combo ausente ou invalido: $combo_asset" >&2
+    exit 1
+  fi
+done
+echo "Combo aprovado: 20 quadros de socos e chute copiados para o Android."
 CROUCH_ASSET="$DEST_DIR/assets/chapolin/crouch.webp"
 if [[ ! -s "$CROUCH_ASSET" ]] || [[ "$(dd if="$CROUCH_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$CROUCH_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
   echo "ERRO: atlas aprovado de agachamento ausente ou invalido." >&2

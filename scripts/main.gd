@@ -77,7 +77,7 @@ const COMBO_FINISH_STUN := 0.52
 const COMBO_KNOCKBACK := 22.0
 const COMBO_FINISH_KNOCKBACK := 48.0
 const COMBAT_INPUT_LOCK := 0.09
-const COMBAT_INPUT_BUFFER := 0.27
+const COMBAT_INPUT_BUFFER := 0.45
 const HITSTOP_LIGHT := 0.022
 const HITSTOP_HEAVY := 0.045
 const COMBAT_HIT_TIME := HAMMER_SWING_DURATION * 0.48
@@ -542,17 +542,19 @@ func _physics_process(delta: float) -> void:
 		break_effects[i] = maxf(0.0, break_effects[i] - delta)
 	_update_nano_timer(delta)
 	hammer_cooldown = maxf(0.0, hammer_cooldown - delta)
+	var hit_remaining := AnimCatalog.combo_hit_remaining(combat_attack_state, HAMMER_SWING_DURATION)
 	var previous_swing_time: float = hammer_swing_time
 	hammer_swing_time = maxf(0.0, hammer_swing_time - delta)
 	if previous_swing_time > 0.0 and hammer_swing_time <= 0.0:
 		hammer_tool_swinging = false
 	combat_input_lock = maxf(0.0, combat_input_lock - delta)
 	combat_input_buffer = maxf(0.0, combat_input_buffer - delta)
-	if combat_input_buffer > 0.0 and combat_input_lock <= 0.0 and hammer_swing_time <= 0.04 and not combat_hit_pending and not hammer_tool_swinging:
+	# Resolve o contato uma vez, antes de consumir o proximo ataque da fila.
+	if combat_hit_pending and previous_swing_time > hit_remaining and hammer_swing_time <= hit_remaining:
+		_resolve_combo_hit()
+	if combat_input_buffer > 0.0 and combat_input_lock <= 0.0 and hammer_swing_time <= 0.0 and not combat_hit_pending and not hammer_tool_swinging:
 		combat_input_buffer = 0.0
 		_perform_combo_attack()
-	if combat_hit_pending and previous_swing_time > COMBAT_HIT_TIME and hammer_swing_time <= COMBAT_HIT_TIME:
-		_resolve_combo_hit()
 	combo_timer = maxf(0.0, combo_timer - delta)
 	combo_display_timer = maxf(0.0, combo_display_timer - delta)
 	if combo_timer <= 0.0:
@@ -1969,11 +1971,11 @@ func _perform_combo_attack() -> void:
 	if not grounded:
 		_perform_air_attack()
 		return
-	if combat_input_lock > 0.0 or hammer_swing_time > 0.04 or combat_hit_pending or hammer_tool_swinging:
+	if combat_input_lock > 0.0 or hammer_swing_time > 0.0 or combat_hit_pending or hammer_tool_swinging:
 		combat_input_buffer = COMBAT_INPUT_BUFFER
 		return
-	# Cada toque dentro da janela avanca 1 -> 2 -> 3. A arte de combate usa
-	# dois quadros por golpe e o dano e resolvido apenas no quadro de impacto.
+	# Cada toque dentro da janela avanca soco direito, esquerdo e chute.
+	# O proximo golpe aguarda o fim da recuperacao e o dano ocorre no contato.
 	combo_step = 1 if combo_timer <= 0.0 else mini(COMBO_MAX, combo_step + 1)
 	combat_attack_step = combo_step
 	combat_attack_state = "attack_%d" % combo_step
@@ -1984,13 +1986,13 @@ func _perform_combo_attack() -> void:
 	hammer_tool_swinging = false
 	combat_hit_pending = true
 	combat_input_lock = COMBAT_INPUT_LOCK
-	hammer_swing_time = HAMMER_SWING_DURATION
+	hammer_swing_time = AnimCatalog.combo_duration(combat_attack_state, HAMMER_SWING_DURATION)
 	queue_redraw()
 
 func _perform_air_attack() -> void:
 	if grounded or air_attack_used or stage_complete or game_over:
 		return
-	if combat_input_lock > 0.0 or hammer_swing_time > 0.04 or combat_hit_pending or hammer_tool_swinging:
+	if combat_input_lock > 0.0 or hammer_swing_time > 0.0 or combat_hit_pending or hammer_tool_swinging:
 		combat_input_buffer = COMBAT_INPUT_BUFFER
 		return
 	air_attack_used = true
@@ -3459,12 +3461,20 @@ func _draw_chapolin() -> void:
 	var sprite: Texture2D = null
 	var frame: int = 0
 	var atlas_frames: int = 8
-	var using_combat: bool = not climbing and not swinging and hammer_swing_time > 0.0 and combat_texture != null and combat_attack_state != "air_attack"
+	var combat_active := not climbing and not swinging and hammer_swing_time > 0.0 and combat_attack_state != "air_attack"
+	var dedicated_combo := combat_active and AnimCatalog.is_ground_combo(combat_attack_state) and hero_animation_textures.has(combat_attack_state)
+	var using_combat := dedicated_combo or (combat_active and combat_texture != null)
 
-	if using_combat:
+	if dedicated_combo:
+		sprite = hero_animation_textures[combat_attack_state] as Texture2D
+		var combo_spec := AnimCatalog.chapolin_spec(combat_attack_state)
+		atlas_frames = int(combo_spec["atlas_frames"])
+		frame = AnimCatalog.combo_frame(combat_attack_state, hammer_swing_time)
+	elif using_combat:
+		# Mantem o atlas legado para a Marreta e como fallback de seguranca.
 		sprite = combat_texture
 		atlas_frames = 8
-		var attack_progress: float = 1.0 - hammer_swing_time / HAMMER_SWING_DURATION
+		var attack_progress: float = 1.0 - hammer_swing_time / AnimCatalog.combo_duration(combat_attack_state, HAMMER_SWING_DURATION)
 		var pair_start: int = 6 if hammer_tool_swinging else clampi((maxi(1, combat_attack_step) - 1) * 2, 0, 4)
 		frame = pair_start + (1 if attack_progress >= 0.48 else 0)
 	else:
@@ -3589,6 +3599,9 @@ func _draw_chapolin() -> void:
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
+	if dedicated_combo:
+		# Pes alinhados ao mesmo eixo, espelhado junto com a direcao do golpe.
+		dest.position.x = -AnimCatalog.COMBO_FOOT_ANCHOR_X * drawn_height / frame_size.y
 	if climbing and state_key == "ladder_enter" and hero_animation_textures.has("ladder_enter"):
 		dest = Rect2(-AnimCatalog.LADDER_ENTER_ANCHOR, frame_size)
 	if climbing and state_key == "ladder_exit" and hero_animation_textures.has("ladder_exit"):
