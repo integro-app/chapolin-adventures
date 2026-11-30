@@ -133,6 +133,7 @@ var nano_max_charges := 3
 var nano_duration := 9.0
 var nano_scale := 0.34
 var nano_body_scale := 1.0
+var nano_shrink_elapsed := -1.0
 var golden_hearts_per_life := 100
 
 var hero_pos := Vector2(120.0, 300.0)
@@ -761,6 +762,8 @@ func _physics_process(delta: float) -> void:
 		desired = "air_attack"
 	elif hurt_animation_timer > 0.0:
 		desired = "hurt"
+	elif _nano_shrinking() and hero_animation_textures.has("nano_shrink"):
+		desired = "nano_shrink"
 	elif ability_animation_timer > 0.0 and not ability_animation_state.is_empty():
 		desired = ability_animation_state
 	elif push_animation_timer > 0.0 and grounded:
@@ -1867,6 +1870,9 @@ func _take_damage(source_x: float) -> void:
 	queue_redraw()
 
 func _lose_life() -> void:
+	nano_shrink_elapsed = -1.0
+	nano_remaining = 0.0
+	nano_body_scale = 1.0
 	hammer_special_elapsed = -1.0
 	ability_animation_timer = 0.0
 	ability_animation_state = ""
@@ -1905,8 +1911,11 @@ func _lose_life() -> void:
 func _nano_active() -> bool:
 	return nano_remaining > 0.0 or nano_body_scale < 0.9999
 
+func _nano_shrinking() -> bool:
+	return nano_shrink_elapsed >= 0.0
+
 func _ability_pose_locked() -> bool:
-	return ability_animation_timer > 0.0 and ability_animation_state in ["horn", "nano"]
+	return _nano_shrinking() or (ability_animation_timer > 0.0 and ability_animation_state in ["horn", "nano"])
 
 func _hero_collision_height() -> float:
 	if ledge_hanging:
@@ -1939,6 +1948,14 @@ func _nano_growth_clear() -> bool:
 	return true
 
 func _update_nano_timer(delta: float) -> void:
+	# Relogio compartilhado pela pose, escala fisica e zoom. Os nove segundos
+	# de efeito comecam somente apos o encolhimento completo.
+	if _nano_shrinking():
+		nano_shrink_elapsed = minf(AnimCatalog.NANO_RESIZE_SECONDS, nano_shrink_elapsed + delta)
+		nano_body_scale = AnimCatalog.nano_shrink_scale(nano_shrink_elapsed, nano_scale)
+		if nano_shrink_elapsed >= AnimCatalog.NANO_RESIZE_SECONDS:
+			nano_shrink_elapsed = -1.0
+		return
 	if nano_remaining <= 0.0 and nano_body_scale >= 1.0:
 		return
 	nano_remaining = maxf(0.0, nano_remaining - delta)
@@ -1982,6 +1999,11 @@ func _activate_nanicolina() -> void:
 	feedback.burst(hero_pos + Vector2(0.0, -39.0), "nano", "NANICOLINA")
 	_play_sfx("nano")
 	nano_remaining = nano_duration
+	nano_shrink_elapsed = 0.0
+	nano_body_scale = 1.0
+	horizontal_velocity = 0.0
+	jump_requested = false
+	jump_buffer_timer = 0.0
 
 func _collect_nano_pickups() -> void:
 	for i in range(nano_pickups.size()):
@@ -2724,6 +2746,7 @@ func _respawn() -> void:
 	hero_pos = respawn_point
 	nano_remaining = 0.0
 	nano_body_scale = 1.0
+	nano_shrink_elapsed = -1.0
 	hammer_swing_time = 0.0
 	combo_step = 0
 	combo_timer = 0.0
@@ -3739,6 +3762,8 @@ func _draw_chapolin() -> void:
 			var local_frame: int = 0
 			if state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "nano_shrink":
+				local_frame = AnimCatalog.nano_shrink_frame(nano_shrink_elapsed)
 			elif state_key == "nano":
 				local_frame = AnimCatalog.nano_drink_frame(ability_animation_timer)
 			elif state_key == "horn":
@@ -3856,6 +3881,8 @@ func _draw_chapolin() -> void:
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
+	if state_key == "nano_shrink" and hero_animation_textures.has("nano_shrink"):
+		dest = Rect2(-AnimCatalog.NANO_SHRINK_ANCHOR, frame_size)
 	if state_key == "nano" and hero_animation_textures.has("nano"):
 		dest = Rect2(-AnimCatalog.NANO_DRINK_ANCHOR, frame_size)
 	if state_key == "horn" and hero_animation_textures.has("horn"):

@@ -121,6 +121,12 @@ if [[ ! -s "$NANO_ASSET" ]] || [[ "$(dd if="$NANO_ASSET" bs=1 count=4 status=non
   exit 1
 fi
 echo "Nanicolina: oito quadros e camera com zoom copiados."
+NANO_SHRINK_ASSET="$DEST_DIR/assets/chapolin/nano_shrink.webp"
+if [[ ! -s "$NANO_SHRINK_ASSET" ]] || [[ "$(dd if="$NANO_SHRINK_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$NANO_SHRINK_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
+  echo "ERRO: atlas aprovado de encolhimento ausente ou invalido." >&2
+  exit 1
+fi
+echo "Nanicolina: oito poses de encolhimento sincronizadas com zoom."
 CROUCH_ASSET="$DEST_DIR/assets/chapolin/crouch.webp"
 if [[ ! -s "$CROUCH_ASSET" ]] || [[ "$(dd if="$CROUCH_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$CROUCH_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
   echo "ERRO: atlas aprovado de agachamento ausente ou invalido." >&2

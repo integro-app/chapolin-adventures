@@ -26,6 +26,7 @@ func _init() -> void:
 	_check_hammer_special_animation()
 	_check_horn_animation()
 	_check_nanicolina_animation()
+	_check_nano_shrink_animation()
 	_check_ledge_hang_animation()
 	_check_ledge_climb_animation()
 	_check_crouch_animation()
@@ -572,3 +573,35 @@ func _check_nanicolina_animation() -> void:
 	_expect(AnimCatalog.nano_camera_offset(1.0, Vector2(215, 250), 500.0, 2400.0, screen).is_zero_approx(), "zoom normal nao altera camera")
 	var offset := AnimCatalog.nano_camera_offset(2.5, Vector2(215, 250), 500.0, 2400.0, screen)
 	_expect((Vector2(215, 250) * 2.5 + offset).is_equal_approx(Vector2(320, 216)), "camera deve focar Chapolin pequeno")
+
+func _check_nano_shrink_animation() -> void:
+	var spec := AnimCatalog.chapolin_spec("nano_shrink")
+	_expect(int(spec["frames"]) == 8 and not bool(spec["loop"]), "encolhimento deve ter oito quadros sem repetir")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas de encolhimento ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de encolhimento invalido")
+		if tex != null:
+			_expect(tex.get_width() == 1024 and tex.get_height() == 112, "celulas de encolhimento devem ter 128x112")
+	var duration := AnimCatalog.NANO_RESIZE_SECONDS
+	for i in range(8):
+		_expect(AnimCatalog.nano_shrink_frame(duration * (float(i) + 0.5) / 8.0) == i, "ordem do encolhimento incorreta")
+	_expect(AnimCatalog.nano_shrink_frame(duration) == 7, "pose final do encolhimento incorreta")
+	for hz in [30, 60, 120]:
+		var elapsed := 0.0
+		var previous_scale := 1.0
+		var previous_zoom := 1.0
+		var visited := {}
+		while elapsed < duration:
+			visited[AnimCatalog.nano_shrink_frame(elapsed)] = true
+			elapsed = minf(duration, elapsed + 1.0 / float(hz))
+			var scale := AnimCatalog.nano_shrink_scale(elapsed, 0.34)
+			var zoom := AnimCatalog.nano_zoom(scale, 0.34)
+			_expect(scale <= previous_scale + 0.0001 and scale >= 0.3399, "escala deve diminuir sem saltos")
+			_expect(zoom >= previous_zoom - 0.0001 and zoom <= 2.5001, "zoom deve acompanhar o encolhimento")
+			previous_scale = scale
+			previous_zoom = zoom
+		_expect(visited.size() == 8, "todos os quadros devem aparecer a 30/60/120 FPS")
+		_expect(is_equal_approx(previous_scale, 0.34), "escala final incorreta")
+		_expect(is_equal_approx(previous_zoom, 2.5), "zoom final incorreto")
