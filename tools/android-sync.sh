@@ -101,6 +101,14 @@ for combo_asset in attack_1 attack_2 attack_3; do
   fi
 done
 echo "Combo aprovado: 20 quadros de socos e chute copiados para o Android."
+for hammer_asset in hammer_call hammer_attack hammer_release hammer_flight; do
+  asset="$DEST_DIR/assets/chapolin/$hammer_asset.webp"
+  if [[ ! -s "$asset" ]] || [[ "$(dd if="$asset" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$asset" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
+    echo "ERRO: asset do especial Marreta ausente ou invalido: $hammer_asset" >&2
+    exit 1
+  fi
+done
+echo "Marreta Bionica especial: 32 quadros e marreta de voo copiados."
 CROUCH_ASSET="$DEST_DIR/assets/chapolin/crouch.webp"
 if [[ ! -s "$CROUCH_ASSET" ]] || [[ "$(dd if="$CROUCH_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$CROUCH_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
   echo "ERRO: atlas aprovado de agachamento ausente ou invalido." >&2

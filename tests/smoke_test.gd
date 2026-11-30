@@ -23,6 +23,7 @@ func _init() -> void:
 	_check_assets()
 	_check_animation_catalog()
 	_check_ground_combo_animation()
+	_check_hammer_special_animation()
 	_check_ledge_hang_animation()
 	_check_ledge_climb_animation()
 	_check_crouch_animation()
@@ -473,3 +474,44 @@ func _check_ledge_climb_animation() -> void:
 			if is_equal_approx(grip.y, platform.position.y) and x - 11.0 >= platform.position.x and x + 11.0 <= platform.end.x:
 				supported = true
 		_expect(supported, "borda precisa terminar com apoio na plataforma")
+
+func _check_hammer_special_animation() -> void:
+	var states := ["hammer_call", "hammer_attack", "hammer_release"]
+	var counts := [12, 8, 12]
+	for i in range(states.size()):
+		var state: String = states[i]
+		var spec := AnimCatalog.chapolin_spec(state)
+		_expect(int(spec["frames"]) == counts[i] and not bool(spec["loop"]), "quadros do especial incorretos: " + state)
+		var path := String(spec["path"])
+		_expect(ResourceLoader.exists(path), "atlas especial ausente: " + state)
+		if ResourceLoader.exists(path):
+			var tex := load(path) as Texture2D
+			_expect(AnimCatalog.valid_texture(tex, spec), "atlas especial invalido: " + state)
+			if tex != null:
+				_expect(tex.get_width() == int(counts[i]) * 144 and tex.get_height() == 192, "celulas especiais devem ser 144x192")
+	_expect(ResourceLoader.exists("res://assets/chapolin/hammer_flight.webp"), "marreta de voo ausente")
+	_expect(is_equal_approx(AnimCatalog.HAMMER_SPECIAL_SECONDS, 2.56), "duracao do especial invalida")
+	_expect(AnimCatalog.hammer_special_state(0.0) == "hammer_call", "especial comeca com assovio")
+	_expect(AnimCatalog.hammer_special_state(AnimCatalog.HAMMER_IMPACT_AT) == "hammer_attack", "impacto deve acontecer no golpe")
+	_expect(AnimCatalog.hammer_special_frame(AnimCatalog.HAMMER_IMPACT_AT) == 5, "impacto deve coincidir com sexto quadro")
+	_expect(AnimCatalog.hammer_special_state(AnimCatalog.HAMMER_SPECIAL_SECONDS) == "hammer_release", "especial termina dispensando")
+	_expect(AnimCatalog.hammer_special_frame(AnimCatalog.HAMMER_SPECIAL_SECONDS) == 11, "especial termina na ultima pose")
+	for hz in [30, 60, 120]:
+		var elapsed := 0.0
+		var hits := 0
+		var whistles := 0
+		while elapsed < AnimCatalog.HAMMER_SPECIAL_SECONDS:
+			var before := elapsed
+			elapsed = minf(AnimCatalog.HAMMER_SPECIAL_SECONDS, elapsed + 1.0 / float(hz))
+			if AnimCatalog.hammer_crossed(before, elapsed, AnimCatalog.HAMMER_IMPACT_AT):
+				hits += 1
+			if AnimCatalog.hammer_crossed(before, elapsed, AnimCatalog.HAMMER_WHISTLE_AT):
+				whistles += 1
+		_expect(hits == 1 and whistles == 1, "especial deve disparar assovio e impacto exatamente uma vez")
+	var hero := Vector2(100, 300)
+	var start := AnimCatalog.hammer_flight_position(AnimCatalog.HAMMER_FALL_START, hero, 1)
+	var catch_pos := AnimCatalog.hammer_flight_position(AnimCatalog.HAMMER_FALL_END - 0.001, hero, 1)
+	_expect(start.y < 0.0 and catch_pos.y > start.y, "marreta deve cair do ceu")
+	var throw_pos := AnimCatalog.hammer_flight_position(AnimCatalog.HAMMER_THROW_START, hero, -1)
+	var exit_pos := AnimCatalog.hammer_flight_position(AnimCatalog.HAMMER_THROW_END - 0.001, hero, -1)
+	_expect(throw_pos.x < hero.x and exit_pos.y < throw_pos.y, "marreta deve voltar ao ceu e respeitar espelhamento")

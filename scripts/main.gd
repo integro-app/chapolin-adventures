@@ -67,7 +67,7 @@ const MAX_LIVES := 3
 const DAMAGE_KNOCKBACK := 185.0
 const DAMAGE_RECOIL_UP := -160.0
 const HAMMER_REACH := 76.0
-const HAMMER_COOLDOWN := 0.48
+const HAMMER_COOLDOWN := 3.0
 const HAMMER_SWING_DURATION := 0.23
 const COMBO_WINDOW := 0.72
 const COMBO_MAX := 3
@@ -291,6 +291,8 @@ var combat_input_lock := 0.0
 var combat_input_buffer := 0.0
 var hitstop_time := 0.0
 var hammer_tool_swinging := false
+var hammer_special_elapsed := -1.0
+var hammer_flight_texture: Texture2D
 var horn_cooldown := 0.0
 var horn_effect_time := 0.0
 var horn_blast_origin := Vector2.ZERO
@@ -447,6 +449,7 @@ func _ready() -> void:
 	# Atlas de combate: 8 quadros, mesma altura oficial do Chapolin.
 	if ResourceLoader.exists("res://assets/chapolin/combat.webp"):
 		combat_texture = load("res://assets/chapolin/combat.webp")
+	hammer_flight_texture = load("res://assets/chapolin/hammer_flight.webp") as Texture2D if ResourceLoader.exists("res://assets/chapolin/hammer_flight.webp") else null
 	hero_animation_textures.clear()
 	for state in AnimCatalog.chapolin_states():
 		var spec: Dictionary = AnimCatalog.chapolin_spec(String(state))
@@ -509,6 +512,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if pause_menu_open:
 		queue_redraw()
+		return
+	# O especial possui um relogio proprio. Nenhum relogio da fase avanca.
+	if _hammer_special_active():
+		_update_hammer_special(delta)
 		return
 	if hitstop_time > 0.0:
 		hitstop_time = maxf(0.0, hitstop_time - delta)
@@ -819,8 +826,9 @@ func _add_camera_shake(strength: float, duration: float = 0.18) -> void:
 func _camera_shake_offset() -> Vector2:
 	if camera_shake_time <= 0.0 or camera_shake_strength <= 0.01:
 		return Vector2.ZERO
-	var x := sin(scene_ambience_clock * 79.0) * camera_shake_strength
-	var y := cos(scene_ambience_clock * 103.0) * camera_shake_strength * 0.55
+	var shake_clock := hammer_special_elapsed if _hammer_special_active() else scene_ambience_clock
+	var x := sin(shake_clock * 79.0) * camera_shake_strength
+	var y := cos(shake_clock * 103.0) * camera_shake_strength * 0.55
 	return Vector2(x, y)
 
 func _setup_sfx() -> void:
@@ -837,6 +845,27 @@ func _setup_sfx() -> void:
 		player.volume_db = -11.0
 		add_child(player)
 		sfx_players[name] = player
+	# Assovio original sintetizado, sem depender de arquivo externo.
+	var whistle := AudioStreamWAV.new()
+	whistle.format = AudioStreamWAV.FORMAT_16_BITS
+	whistle.mix_rate = 22050
+	whistle.stereo = false
+	var samples := 7056
+	var pcm := PackedByteArray()
+	pcm.resize(samples * 2)
+	var phase := 0.0
+	for i in range(samples):
+		var time := float(i) / 22050.0
+		var frequency := 1550.0 + 650.0 * sin(PI * clampf(time / 0.32, 0.0, 1.0))
+		phase += TAU * frequency / 22050.0
+		var envelope := minf(1.0, time / 0.018) * minf(1.0, (0.32 - time) / 0.05)
+		pcm.encode_s16(i * 2, int(sin(phase) * envelope * 10000.0))
+	whistle.data = pcm
+	var whistle_player := AudioStreamPlayer.new()
+	whistle_player.stream = whistle
+	whistle_player.volume_db = -12.0
+	add_child(whistle_player)
+	sfx_players["hammer_whistle"] = whistle_player
 
 func _play_sfx(name: String) -> void:
 	if not sound_enabled or not sfx_players.has(name):
@@ -1119,6 +1148,8 @@ func _lever_gate_open() -> bool:
 	return lever_states.size() > 0 and lever_states[0]
 
 func _nearby_lever_index() -> int:
+	if _hammer_special_active():
+		return -1
 	if pause_menu_open or title_active or story_active or stage_complete or game_over or ledge_hanging or ledge_climbing or swinging or climbing:
 		return -1
 	for i in range(lever_points.size()):
@@ -1130,6 +1161,8 @@ func _nearby_lever_index() -> int:
 	return -1
 
 func _activate_nearby_lever() -> void:
+	if _hammer_special_active():
+		return
 	var index: int = _nearby_lever_index()
 	if index < 0:
 		return
@@ -1752,6 +1785,8 @@ func _check_threat_collisions(previous_foot_y: float) -> bool:
 	return false
 
 func _take_damage(source_x: float) -> void:
+	if _hammer_special_active():
+		return
 	if hurt_grace > 0.0 or game_over or stage_complete:
 		return
 	# Regra oficial: a Marreta Bionica absorve um dano e e perdida.
@@ -1819,6 +1854,7 @@ func _take_damage(source_x: float) -> void:
 	queue_redraw()
 
 func _lose_life() -> void:
+	hammer_special_elapsed = -1.0
 	lives = maxi(0, lives - 1)
 	lives_lost_count += 1
 	health = MAX_HEALTH
@@ -1880,6 +1916,8 @@ func _update_nano_timer(delta: float) -> void:
 		nano_remaining = 0.12
 
 func _use_nano() -> void:
+	if _hammer_special_active():
+		return
 	if pause_menu_open or title_active or story_active or game_over or stage_complete or not nano_unlocked or nano_charges <= 0 or _nano_active() or combat_hit_pending or ledge_hanging or ledge_climbing:
 		return
 	if swinging or climbing:
@@ -1995,6 +2033,8 @@ func _resolve_combo_hit() -> void:
 	queue_redraw()
 
 func _perform_combo_attack() -> void:
+	if _hammer_special_active():
+		return
 	if pause_menu_open or title_active or story_active or stage_complete or game_over or swinging or climbing or ledge_hanging or ledge_climbing or hurt_animation_timer > 0.0:
 		return
 	if not grounded:
@@ -2019,6 +2059,8 @@ func _perform_combo_attack() -> void:
 	queue_redraw()
 
 func _perform_air_attack() -> void:
+	if _hammer_special_active():
+		return
 	if grounded or air_attack_used or stage_complete or game_over:
 		return
 	if combat_input_lock > 0.0 or hammer_swing_time > 0.0 or combat_hit_pending or hammer_tool_swinging:
@@ -2039,16 +2081,73 @@ func _perform_air_attack() -> void:
 	animation_time = 0.0
 	queue_redraw()
 
+func _hammer_special_active() -> bool:
+	return hammer_special_elapsed >= 0.0
+
+func _hammer_special_assets_ready() -> bool:
+	return hammer_flight_texture != null and hero_animation_textures.has("hammer_call") and hero_animation_textures.has("hammer_attack") and hero_animation_textures.has("hammer_release")
+
 func _use_hammer() -> void:
-	if pause_menu_open or title_active or story_active or stage_complete or game_over or not hammer_unlocked or hammer_cooldown > 0.0 or combat_hit_pending or swinging or climbing or ledge_hanging or ledge_climbing or hurt_animation_timer > 0.0:
+	if _hammer_special_active() or pause_menu_open or title_active or story_active or stage_complete or game_over or not hammer_unlocked or hammer_cooldown > 0.0 or combat_hit_pending or hammer_swing_time > 0.0 or swinging or climbing or ledge_hanging or ledge_climbing or hurt_animation_timer > 0.0:
+		return
+	# O golpe cinematografico precisa de apoio e espaco para o arco da marreta.
+	if not grounded or _nano_active() or _under_low_beam(hero_pos.x, hero_pos.y):
+		return
+	if not _hammer_special_assets_ready():
+		push_warning("MARRETA: atlas especial indisponivel")
 		return
 	hammer_cooldown = HAMMER_COOLDOWN
-	hammer_swing_time = HAMMER_SWING_DURATION
-	hammer_tool_swinging = true
-	combat_attack_step = 3
-	combat_attack_state = "hammer"
+	hammer_special_elapsed = 0.0
+	hammer_swing_time = 0.0
+	hammer_tool_swinging = false
+	combat_attack_step = 0
+	combat_attack_state = ""
 	combat_facing = facing
 	combat_hit_pending = false
+	combat_input_lock = 0.0
+	combat_input_buffer = 0.0
+	combo_step = 0
+	combo_timer = 0.0
+	combo_display_timer = 0.0
+	horizontal_velocity = 0.0
+	vertical_speed = 0.0
+	damage_knockback_vx = 0.0
+	running = false
+	is_crouching = false
+	_reset_crouch_visuals()
+	run_hold_time = 0.0
+	run_start_timer = 0.0
+	run_stop_timer = 0.0
+	was_running_last_frame = false
+	hitstop_time = 0.0
+	current_animation = "hammer_call"
+	animation_time = 0.0
+	_clear_gameplay_input()
+	queue_redraw()
+
+func _update_hammer_special(delta: float) -> void:
+	var previous := hammer_special_elapsed
+	hammer_special_elapsed = minf(AnimCatalog.HAMMER_SPECIAL_SECONDS, previous + delta)
+	# Somente efeitos do especial e tremor continuam; os inimigos, plataformas,
+	# perigos, cronometro e todos os demais sistemas ficam congelados.
+	feedback.tick(delta)
+	camera_shake_time = maxf(0.0, camera_shake_time - delta)
+	camera_shake_strength = move_toward(camera_shake_strength, 0.0, CAMERA_SHAKE_DECAY * delta)
+	if AnimCatalog.hammer_crossed(previous, hammer_special_elapsed, AnimCatalog.HAMMER_WHISTLE_AT):
+		_play_sfx("hammer_whistle")
+	if AnimCatalog.hammer_crossed(previous, hammer_special_elapsed, AnimCatalog.HAMMER_IMPACT_AT):
+		_resolve_hammer_special_impact()
+	current_animation = AnimCatalog.hammer_special_state(hammer_special_elapsed)
+	if hammer_special_elapsed >= AnimCatalog.HAMMER_SPECIAL_SECONDS:
+		hammer_special_elapsed = -1.0
+		hammer_cooldown = HAMMER_COOLDOWN
+		hitstop_time = 0.0
+		current_animation = "idle"
+		animation_time = 0.0
+		_clear_gameplay_input()
+	queue_redraw()
+
+func _resolve_hammer_special_impact() -> void:
 	_play_sfx("hammer")
 	var hammer_profile: Dictionary = CombatProfiles.hero_attack("hammer")
 	var hammer_box: Rect2 = CombatGeometry.melee_hitbox(
@@ -2078,6 +2177,8 @@ func _use_hammer() -> void:
 			float(hammer_profile.get("stun", COMBO_FINISH_STUN)),
 			String(hammer_profile.get("caption", "MARRETA!"))
 		)
+		# Impacto confirmado: tremor forte e curto, inclusive contra o chefe.
+		_add_camera_shake(7.5, 0.28)
 		break
 	for i in range(fragile_walls.size()):
 		if fragile_broken[i]:
@@ -2091,11 +2192,13 @@ func _use_hammer() -> void:
 			break_effects[i] = BREAK_EFFECT_SECONDS
 			_mark_save_dirty()
 			feedback.burst(wall.get_center(), "wood", "SEGREDO!")
-			_add_camera_shake(4.2, 0.22)
+			_add_camera_shake(6.0, 0.24)
 			break
 	queue_redraw()
 
 func _use_horn() -> void:
+	if _hammer_special_active():
+		return
 	if pause_menu_open or title_active or story_active or stage_complete or game_over or not horn_unlocked or horn_charges <= 0 or horn_cooldown > 0.0 or swinging or climbing or ledge_hanging or ledge_climbing or combat_hit_pending:
 		return
 	horn_charges -= 1
@@ -2457,6 +2560,7 @@ func _update_level_progress() -> void:
 				_start_story("rescue")
 
 func _restart_stage() -> void:
+	hammer_special_elapsed = -1.0
 	# Recomeca a fase inteira; cair ou levar dano nao apaga o progresso.
 	_clear_gameplay_input()
 	feedback.reset()
@@ -2539,6 +2643,7 @@ func _restart_stage() -> void:
 	queue_redraw()
 
 func _respawn() -> void:
+	hammer_special_elapsed = -1.0
 	run_touch_id = -1
 	desktop_run_held = false
 	gamepad_run_held = false
@@ -2615,16 +2720,16 @@ func _draw() -> void:
 		draw_rect(Rect2(0.0, 156.0, 640.0, 144.0), Color("#5d547b"))
 	draw_rect(Rect2(0.0, 300.0, 640.0, 60.0), Color("#292235"))
 
-	draw_set_transform(Vector2(-camera_x * 0.15, 0.0), 0.0, Vector2.ONE)
+	var shake_offset := _camera_shake_offset()
+	draw_set_transform(Vector2(-camera_x * 0.15, 0.0) + shake_offset * 0.4, 0.0, Vector2.ONE)
 	_draw_far_buildings()
-	draw_set_transform(Vector2(-camera_x * 0.52, 0.0), 0.0, Vector2.ONE)
+	draw_set_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE)
 	_draw_near_buildings()
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if city_lights_art == null:
 		_draw_stage_lighting()
 
-	var shake_offset := _camera_shake_offset()
 	draw_set_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	# Sem cenografia procedural do prototipo sobre a arte aprovada.
 	# Escadas, plataformas, caixas e elementos funcionais permanecem.
@@ -2682,7 +2787,7 @@ func _draw() -> void:
 			_draw_paper_enemy(enemy_positions[i], enemy_directions[i], enemy_stun[i] > 0.0, i)
 	for i in range(moving_obstacles.size()):
 		_draw_rolling_obstacle(_obstacle_position(moving_obstacles[i], i))
-	if hurt_grace > 0.0:
+	if hurt_grace > 0.0 and not _hammer_special_active():
 		_draw_respawn_shield()
 	if hammer_tool_swinging and hammer_swing_time > 0.0 and combat_texture == null:
 		_draw_hammer_swing()
@@ -2712,9 +2817,11 @@ func _draw() -> void:
 	else:
 		draw_set_transform(Vector2(roundf(hero_pos.x - camera_x), roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(visual_facing) * hero_scale, hero_scale))
 	# Pisca durante a invulnerabilidade sem alterar os sprites oficiais.
-	if hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
+	if _hammer_special_active() or hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
 		_draw_chapolin()
 	draw_set_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
+	if _hammer_special_active():
+		_draw_hammer_special_flight()
 	feedback.draw_on(self)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if city_lights_art != null:
@@ -3488,7 +3595,31 @@ func _update_crouch_visuals(delta: float) -> void:
 		if crouch_amount <= 0.0:
 			_reset_crouch_visuals()
 
+func _draw_hammer_special_flight() -> void:
+	if hammer_flight_texture == null:
+		return
+	var pos := AnimCatalog.hammer_flight_position(hammer_special_elapsed, hero_pos, combat_facing)
+	if not pos.is_finite():
+		return
+	var size := Vector2(34.0, 44.0)
+	# O cabo permanece apontado para as maos ao cair; ao dispensar sobe girando.
+	var throwing := hammer_special_elapsed >= AnimCatalog.HAMMER_THROW_START
+	var angle := (hammer_special_elapsed - AnimCatalog.HAMMER_THROW_START) * 14.0 * float(combat_facing) if throwing else 0.0
+	var offset := _camera_shake_offset()
+	draw_set_transform(pos - Vector2(camera_x, 0.0) + offset, angle, Vector2(float(combat_facing), 1.0))
+	draw_texture_rect(hammer_flight_texture, Rect2(-size * 0.5, size), false)
+	draw_set_transform(Vector2(-camera_x, 0.0) + offset, 0.0, Vector2.ONE)
+
 func _draw_chapolin() -> void:
+	if _hammer_special_active():
+		var special_state := AnimCatalog.hammer_special_state(hammer_special_elapsed)
+		var special_tex := hero_animation_textures.get(special_state, null) as Texture2D
+		if special_tex != null:
+			var special_frame := AnimCatalog.hammer_special_frame(hammer_special_elapsed)
+			var cell := AnimCatalog.HAMMER_SPECIAL_CELL
+			var source := Rect2(Vector2(float(special_frame) * cell.x, 0.0), cell)
+			draw_texture_rect_region(special_tex, Rect2(-AnimCatalog.HAMMER_SPECIAL_ANCHOR, cell), source, Color.WHITE, false, true)
+			return
 	var state_key: String = current_animation
 	if state_key == "climb":
 		state_key = "ladder"
@@ -4126,6 +4257,14 @@ func _notification(what: int) -> void:
 		_clear_gameplay_input()
 
 func _input(event: InputEvent) -> void:
+	if _hammer_special_active():
+		# Pausa continua acessivel; comandos de jogo nao se acumulam.
+		if event is InputEventKey and event.keycode != KEY_ESCAPE:
+			return
+		if event is InputEventJoypadButton and event.button_index != JOY_BUTTON_START:
+			return
+		if event is InputEventJoypadMotion or event is InputEventScreenDrag:
+			return
 	if event is InputEventKey:
 		var key_event: InputEventKey = event as InputEventKey
 		if key_event.keycode == KEY_SHIFT:
@@ -4262,6 +4401,8 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 		_clear_gameplay_input()
 		_save_game()
 		queue_redraw()
+		return
+	if _hammer_special_active():
 		return
 	# HUD v3: botoes com hitboxes proprias, sem sobreposicao.
 	# O desenho e as areas de toque vem da mesma especificacao.

@@ -3,6 +3,21 @@ extends RefCounted
 # Catalogo unico de animacoes. Uma acao = um atlas/arquivo proprio.
 # Nao reutilizar outra animacao para mascarar asset ausente.
 
+# Especial da Marreta: as tres folhas tem o mesmo eixo corporal.
+const HAMMER_SPECIAL_CELL := Vector2(144.0, 192.0)
+const HAMMER_SPECIAL_ANCHOR := Vector2(48.0, 164.0)
+const HAMMER_SPECIAL_FRAME_SECONDS := 0.08
+const HAMMER_CALL_SECONDS := 0.96
+const HAMMER_ATTACK_SECONDS := 0.64
+const HAMMER_RELEASE_SECONDS := 0.96
+const HAMMER_SPECIAL_SECONDS := HAMMER_CALL_SECONDS + HAMMER_ATTACK_SECONDS + HAMMER_RELEASE_SECONDS
+const HAMMER_WHISTLE_AT := 0.28
+const HAMMER_IMPACT_AT := HAMMER_CALL_SECONDS + 5.0 * HAMMER_SPECIAL_FRAME_SECONDS
+const HAMMER_FALL_START := 0.40
+const HAMMER_FALL_END := 0.64
+const HAMMER_THROW_START := HAMMER_CALL_SECONDS + HAMMER_ATTACK_SECONDS + 0.24
+const HAMMER_THROW_END := HAMMER_CALL_SECONDS + HAMMER_ATTACK_SECONDS + 0.64
+
 const COMBO_FRAME_SECONDS := 0.05
 const COMBO_ATLAS_CELL := Vector2(112.0, 104.0)
 const COMBO_FOOT_ANCHOR_X := 38.0
@@ -47,6 +62,9 @@ const CHAPOLIN := {
 	"attack_1": {"path": "res://assets/chapolin/attack_1.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 20.0, "loop": false},
 	"attack_2": {"path": "res://assets/chapolin/attack_2.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 20.0, "loop": false},
 	"attack_3": {"path": "res://assets/chapolin/attack_3.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 20.0, "loop": false},
+	"hammer_call": {"path": "res://assets/chapolin/hammer_call.webp", "first": 0, "frames": 12, "atlas_frames": 12, "fps": 12.5, "loop": false},
+	"hammer_attack": {"path": "res://assets/chapolin/hammer_attack.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 12.5, "loop": false},
+	"hammer_release": {"path": "res://assets/chapolin/hammer_release.webp", "first": 0, "frames": 12, "atlas_frames": 12, "fps": 12.5, "loop": false},
 	"hammer": {"path": "res://assets/chapolin/combat.webp", "first": 6, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
 	"air_attack": {"path": "res://assets/chapolin/air_attack.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
 
@@ -306,3 +324,33 @@ static func ledge_climb_offset(elapsed: float, side: int) -> Vector2:
 
 static func ledge_climb_rect(cell: Vector2) -> Rect2:
 	return Rect2(-LEDGE_CLIMB_ANCHOR, cell)
+
+static func hammer_special_state(elapsed: float) -> String:
+	if elapsed < HAMMER_CALL_SECONDS:
+		return "hammer_call"
+	if elapsed < HAMMER_CALL_SECONDS + HAMMER_ATTACK_SECONDS:
+		return "hammer_attack"
+	return "hammer_release"
+
+static func hammer_special_frame(elapsed: float) -> int:
+	var state := hammer_special_state(elapsed)
+	var local := elapsed
+	if state == "hammer_attack":
+		local -= HAMMER_CALL_SECONDS
+	elif state == "hammer_release":
+		local -= HAMMER_CALL_SECONDS + HAMMER_ATTACK_SECONDS
+	var spec := chapolin_spec(state)
+	# Epsilon apenas para limites exatos representados em ponto flutuante.
+	return clampi(int(floor(maxf(0.0, local) / HAMMER_SPECIAL_FRAME_SECONDS + 0.00001)), 0, int(spec["frames"]) - 1)
+
+static func hammer_crossed(previous: float, elapsed: float, moment: float) -> bool:
+	return previous < moment and elapsed >= moment
+
+static func hammer_flight_position(elapsed: float, hero: Vector2, side: int) -> Vector2:
+	if elapsed >= HAMMER_FALL_START and elapsed < HAMMER_FALL_END:
+		var p := clampf((elapsed - HAMMER_FALL_START) / (HAMMER_FALL_END - HAMMER_FALL_START), 0.0, 1.0)
+		return Vector2(hero.x + float(side) * 28.0, lerpf(-42.0, hero.y - 73.0, p * p))
+	if elapsed >= HAMMER_THROW_START and elapsed < HAMMER_THROW_END:
+		var p := clampf((elapsed - HAMMER_THROW_START) / (HAMMER_THROW_END - HAMMER_THROW_START), 0.0, 1.0)
+		return Vector2(hero.x + float(side) * (20.0 + 12.0 * p), lerpf(hero.y - 94.0, -42.0, 1.0 - (1.0 - p) * (1.0 - p)))
+	return Vector2(INF, INF)
