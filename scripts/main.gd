@@ -34,7 +34,7 @@ const CROUCH_HEIGHT := 83.0
 const CROUCH_SPEED := 92.0
 const CROUCH_ENTER_SECONDS := 0.19
 const CROUCH_EXIT_SECONDS := 0.16
-const CLIMB_SPEED := 90.0
+const CLIMB_SPEED := AnimCatalog.LADDER_CLIMB_SPEED
 const JOYSTICK_RADIUS := 51.0
 const JOYSTICK_DEADZONE := 9.0
 const MOUSE_POINTER_ID := -2
@@ -1186,6 +1186,8 @@ func _handle_ladder(delta: float) -> bool:
 		return false
 
 	hero_pos.x = climb_ladder.position.x + climb_ladder.size.x / 2.0
+	# A zona morta impede microdeslocamentos e troca de pose sem comando.
+	climb_dir = clampf(climb_dir, -1.0, 1.0) if absf(climb_dir) > 0.1 else 0.0
 	var before_climb_y := hero_pos.y
 	hero_pos.y = clampf(hero_pos.y + climb_dir * CLIMB_SPEED * delta, climb_ladder.position.y, climb_ladder.end.y)
 	ladder_cycle_phase = AnimCatalog.ladder_phase(ladder_cycle_phase, hero_pos.y - before_climb_y)
@@ -3261,7 +3263,7 @@ func _draw_ladder(ladder: Rect2) -> void:
 	while rung_y < ladder.end.y:
 		draw_line(Vector2(left_x, rung_y), Vector2(right_x, rung_y), Color("#533c35"), 5.0)
 		draw_line(Vector2(left_x, rung_y - 1.0), Vector2(right_x, rung_y - 1.0), Color("#ecc49a"), 2.0)
-		rung_y += 12.0
+		rung_y += AnimCatalog.LADDER_RUNG_SPACING
 
 func _draw_low_beam(beam: Rect2) -> void:
 	# Viga decorativa com colisao de jogo preservada.

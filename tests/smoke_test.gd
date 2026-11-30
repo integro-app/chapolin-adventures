@@ -287,6 +287,17 @@ func _check_ladder_animation() -> void:
 		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de escada invalido")
 		if tex != null:
 			_expect(tex.get_width() == 448 and tex.get_height() == 104, "celulas de escada devem ter 56x104")
+	_expect(is_equal_approx(float(spec["fps"]), 8.0), "cadencia de escada deve ser oito quadros por segundo")
+	_expect(is_equal_approx(AnimCatalog.LADDER_CYCLE_DISTANCE / AnimCatalog.LADDER_CLIMB_SPEED, 1.0), "ciclo completo deve durar um segundo")
+	# Simula deslocamento real com diferentes taxas de atualizacao.
+	for hz in [30, 60, 120]:
+		var phase := 0.25
+		for step in range(hz):
+			phase = AnimCatalog.ladder_phase(phase, -AnimCatalog.LADDER_CLIMB_SPEED / float(hz))
+		_expect(is_equal_approx(phase, 0.25), "ciclo de subida depende da taxa de quadros")
+		for step in range(hz):
+			phase = AnimCatalog.ladder_phase(phase, AnimCatalog.LADDER_CLIMB_SPEED / float(hz))
+		_expect(is_equal_approx(phase, 0.25), "ciclo de descida depende da taxa de quadros")
 	_expect(AnimCatalog.ladder_frame(0.25) == 2, "escada inicia na pose neutra")
 	_expect(is_equal_approx(AnimCatalog.ladder_phase(0.25, 0.0), 0.25), "parar deve congelar a pose")
 	_expect(is_equal_approx(AnimCatalog.ladder_phase(0.25, -6.0), 0.5), "subida deve avancar o ciclo")

@@ -3,6 +3,11 @@ extends RefCounted
 # Catalogo unico de animacoes. Uma acao = um atlas/arquivo proprio.
 # Nao reutilizar outra animacao para mascarar asset ausente.
 
+const LADDER_RUNG_SPACING := 12.0
+const LADDER_CYCLE_DISTANCE := LADDER_RUNG_SPACING * 2.0
+const LADDER_CLIMB_SPEED := 24.0
+const LADDER_FRAME_COUNT := 8
+
 const CHAPOLIN := {
 	"idle": {"path": "res://assets/chapolin_idle.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 4.35, "loop": true},
 	"walk": {"path": "res://assets/chapolin/walk.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.3, "loop": true},
@@ -23,7 +28,7 @@ const CHAPOLIN := {
 	# o catalogo acusa pendencia em vez de reutilizar jump/idle.
 	"crouch": {"path": "res://assets/chapolin/crouch.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 24.0, "loop": false},
 	"push": {"path": "res://assets/chapolin/push.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true},
-	"ladder": {"path": "res://assets/chapolin/ladder.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 7.0, "loop": true},
+	"ladder": {"path": "res://assets/chapolin/ladder.webp", "first": 0, "frames": LADDER_FRAME_COUNT, "atlas_frames": LADDER_FRAME_COUNT, "fps": LADDER_CLIMB_SPEED / LADDER_CYCLE_DISTANCE * LADDER_FRAME_COUNT, "loop": true},
 	"rope": {"path": "res://assets/chapolin/rope.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true},
 	"ledge": {"path": "res://assets/chapolin/ledge.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 6.0, "loop": true},
 	"ledge_climb": {"path": "res://assets/chapolin/ledge_climb.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 8.0, "loop": false},
@@ -164,10 +169,10 @@ static func can_show_push(on_ground: bool, direction: int, travel: float, crouch
 # Um ciclo completo corresponde a dois degraus. A descida percorre
 # os mesmos quadros ao contrario e a pausa preserva o ponto de apoio.
 static func ladder_phase(phase: float, displacement_y: float) -> float:
-	return fposmod(phase - displacement_y / 24.0, 1.0)
+	return fposmod(phase - displacement_y / LADDER_CYCLE_DISTANCE, 1.0)
 
 static func ladder_frame(phase: float) -> int:
-	return clampi(int(floor(fposmod(phase, 1.0) * 8.0)), 0, 7)
+	return clampi(int(floor(fposmod(phase, 1.0) * LADDER_FRAME_COUNT)), 0, LADDER_FRAME_COUNT - 1)
 
 # Seleciona a expressao pela amplitude e velocidade reais do pendulo.
 static func rope_frame(angle: float, angular_velocity: float, max_angle: float) -> int:
