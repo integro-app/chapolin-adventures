@@ -156,6 +156,9 @@ var rope_release_vx := 0.0
 var rope_regrab_delay := 0.0
 var climb_ladder := Rect2()
 var ladder_cycle_phase := 0.25
+var ladder_exit_elapsed := -1.0
+var ladder_exit_first := 0
+var ladder_exit_side := 1
 var ledge_hanging := false
 var ledge_climbing := false
 var ledge_edge := Vector2.ZERO
@@ -1149,6 +1152,8 @@ func _ladder_near(x: float, y: float) -> Rect2:
 	return Rect2()
 
 func _handle_ladder(delta: float) -> bool:
+	if climbing and ladder_exit_elapsed >= 0.0:
+		return _handle_ladder_exit(delta)
 	# Regra de subida/descida em coordenadas do mundo, sem mudar as artes.
 	var climb_dir := (1.0 if climb_down_held else 0.0) - (1.0 if climb_up_held else 0.0)
 	if absf(climb_dir) < 0.1:
@@ -1166,6 +1171,7 @@ func _handle_ladder(delta: float) -> bool:
 			coyote_timer = 0.0
 			climb_ladder = possible
 			ladder_cycle_phase = 0.25
+			ladder_exit_elapsed = -1.0
 			grounded = false
 			vertical_speed = 0.0
 			running = false
@@ -1189,7 +1195,19 @@ func _handle_ladder(delta: float) -> bool:
 	# A zona morta impede microdeslocamentos e troca de pose sem comando.
 	climb_dir = clampf(climb_dir, -1.0, 1.0) if absf(climb_dir) > 0.1 else 0.0
 	var before_climb_y := hero_pos.y
-	hero_pos.y = clampf(hero_pos.y + climb_dir * CLIMB_SPEED * delta, climb_ladder.position.y, climb_ladder.end.y)
+	var next_climb_y := clampf(hero_pos.y + climb_dir * CLIMB_SPEED * delta, climb_ladder.position.y, climb_ladder.end.y)
+	if climb_dir < 0.0 and not _nano_active() and hero_animation_textures.has("ladder_exit"):
+		var first := AnimCatalog.ladder_exit_first_frame(climb_ladder.size.y)
+		if first >= 0 and next_climb_y <= climb_ladder.position.y + float(AnimCatalog.LADDER_EXIT_DEPTHS[first]):
+			var side := _ladder_exit_destination_side()
+			if side != 0:
+				ladder_exit_first = first
+				ladder_exit_side = side
+				ladder_exit_elapsed = 0.0
+				hero_pos.y = climb_ladder.position.y + float(AnimCatalog.LADDER_EXIT_DEPTHS[first])
+				_update_climb_visuals(delta, "ladder_exit")
+				return true
+	hero_pos.y = next_climb_y
 	ladder_cycle_phase = AnimCatalog.ladder_phase(ladder_cycle_phase, hero_pos.y - before_climb_y)
 	var at_top := climb_dir < 0.0 and hero_pos.y <= climb_ladder.position.y + 0.01
 	var at_bottom := climb_dir > 0.0 and hero_pos.y >= climb_ladder.end.y - 0.01
@@ -1202,6 +1220,37 @@ func _handle_ladder(delta: float) -> bool:
 	else:
 		air_time = 0.0
 		_update_climb_visuals(delta, "climb")
+	return true
+
+# Mantem o apoio real na plataforma e permite espelhar a saida se preciso.
+func _ladder_exit_destination_side() -> int:
+	var center := climb_ladder.position.x + climb_ladder.size.x * 0.5
+	var top := climb_ladder.position.y
+	for candidate in [facing, -facing]:
+		var side := int(candidate)
+		var target := Vector2(center + float(side) * AnimCatalog.LADDER_EXIT_STEP_X, top)
+		if _has_support(target.x, target.y) and _ledge_destination_is_clear(target):
+			return side
+	return 0
+
+func _handle_ladder_exit(delta: float) -> bool:
+	var duration := AnimCatalog.ladder_exit_duration(ladder_exit_first)
+	ladder_exit_elapsed = minf(duration, ladder_exit_elapsed + delta)
+	var center := climb_ladder.position.x + climb_ladder.size.x * 0.5
+	hero_pos = Vector2(center + float(ladder_exit_side) * AnimCatalog.ladder_exit_travel(ladder_exit_first, ladder_exit_elapsed), climb_ladder.position.y + AnimCatalog.ladder_exit_depth(ladder_exit_first, ladder_exit_elapsed))
+	vertical_speed = 0.0
+	horizontal_velocity = 0.0
+	jump_requested = false
+	jump_buffer_timer = 0.0
+	if ladder_exit_elapsed >= duration:
+		facing = ladder_exit_side
+		climbing = false
+		ladder_exit_elapsed = -1.0
+		grounded = _has_support(hero_pos.x, hero_pos.y)
+		landing_timer = 0.0
+		_update_climb_visuals(delta, "idle" if grounded else "fall")
+	else:
+		_update_climb_visuals(delta, "ladder_exit")
 	return true
 
 func _climb_axis_for_visuals() -> float:
@@ -2460,6 +2509,7 @@ func _respawn() -> void:
 	climbing = false
 	climb_ladder = Rect2()
 	ladder_cycle_phase = 0.25
+	ladder_exit_elapsed = -1.0
 	ledge_hanging = false
 	ledge_climbing = false
 	ledge_edge = Vector2.ZERO
@@ -2574,7 +2624,10 @@ func _draw() -> void:
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.
 	var hero_scale: float = nano_scale if _nano_active() else 1.0
 	var visual_facing: int = 1 if climbing and hero_animation_textures.has("ladder") else (combat_facing if hammer_swing_time > 0.0 else facing)
-	if swinging and hero_animation_textures.has("rope"):
+	if climbing and ladder_exit_elapsed >= 0.0 and hero_animation_textures.has("ladder_exit"):
+		var rim := Vector2(climb_ladder.position.x + climb_ladder.size.x * 0.5 - camera_x, climb_ladder.position.y)
+		draw_set_transform(rim + shake_offset, 0.0, Vector2(float(ladder_exit_side), 1.0))
+	elif swinging and hero_animation_textures.has("rope"):
 		var grip := rope_anchor + Vector2(sin(rope_angle), cos(rope_angle)) * rope_grip_distance
 		draw_set_transform(grip - Vector2(camera_x, 0.0) + shake_offset, -rope_angle, Vector2(float(facing) * hero_scale, hero_scale))
 	else:
@@ -3387,6 +3440,8 @@ func _draw_chapolin() -> void:
 				local_frame = AnimCatalog.rope_frame(rope_angle, rope_angular_velocity, ROPE_MAX_ANGLE)
 			elif state_key == "ladder":
 				local_frame = AnimCatalog.ladder_frame(ladder_cycle_phase)
+			elif state_key == "ladder_exit":
+				local_frame = AnimCatalog.ladder_exit_frame(ladder_exit_first, ladder_exit_elapsed)
 			elif state_key == "push":
 				local_frame = AnimCatalog.push_frame(animation_time)
 			elif state_key == "run_start":
@@ -3490,6 +3545,9 @@ func _draw_chapolin() -> void:
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
+	if climbing and state_key == "ladder_exit" and hero_animation_textures.has("ladder_exit"):
+		# Atlas com escala corporal fixa e origem na borda, nao nos pes.
+		dest = Rect2(-AnimCatalog.LADDER_EXIT_ANCHOR, frame_size)
 	if swinging and state_key == "rope" and hero_animation_textures.has("rope"):
 		dest.position = -AnimCatalog.rope_grip_offset(frame_size, dest.size)
 	if state_key == "push" and not using_combat and hero_animation_textures.has("push"):

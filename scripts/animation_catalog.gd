@@ -7,6 +7,12 @@ const LADDER_RUNG_SPACING := 12.0
 const LADDER_CYCLE_DISTANCE := LADDER_RUNG_SPACING * 2.0
 const LADDER_CLIMB_SPEED := 48.0
 const LADDER_FRAME_COUNT := 4
+const LADDER_EXIT_FRAMES := 7
+const LADDER_EXIT_SECONDS := 0.49
+const LADDER_EXIT_CELL := Vector2(104.0, 172.0)
+const LADDER_EXIT_ANCHOR := Vector2(38.0, 104.0)
+const LADDER_EXIT_STEP_X := 16.0
+const LADDER_EXIT_DEPTHS := [62.0, 42.0, 40.0, 38.0, 0.0, 0.0, 0.0]
 
 const CHAPOLIN := {
 	"idle": {"path": "res://assets/chapolin_idle.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 4.35, "loop": true},
@@ -29,6 +35,7 @@ const CHAPOLIN := {
 	"crouch": {"path": "res://assets/chapolin/crouch.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 24.0, "loop": false},
 	"push": {"path": "res://assets/chapolin/push.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true},
 	"ladder": {"path": "res://assets/chapolin/ladder.webp", "first": 0, "frames": LADDER_FRAME_COUNT, "atlas_frames": LADDER_FRAME_COUNT, "fps": LADDER_CLIMB_SPEED / LADDER_CYCLE_DISTANCE * LADDER_FRAME_COUNT, "loop": true},
+	"ladder_exit": {"path": "res://assets/chapolin/ladder_exit.webp", "first": 0, "frames": LADDER_EXIT_FRAMES, "atlas_frames": LADDER_EXIT_FRAMES, "fps": 14.285714, "loop": false},
 	"rope": {"path": "res://assets/chapolin/rope.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true},
 	"ledge": {"path": "res://assets/chapolin/ledge.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 6.0, "loop": true},
 	"ledge_climb": {"path": "res://assets/chapolin/ledge_climb.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 8.0, "loop": false},
@@ -188,3 +195,26 @@ static func rope_frame(angle: float, angular_velocity: float, max_angle: float) 
 
 static func rope_grip_offset(cell_size: Vector2, drawn_size: Vector2) -> Vector2:
 	return Vector2(64.0 / 112.0, 29.0 / 112.0) * drawn_size if cell_size.x > 0.0 and cell_size.y > 0.0 else Vector2.ZERO
+
+# A escada curta inicia na segunda pose: evita pes abaixo do piso.
+static func ladder_exit_first_frame(ladder_height: float) -> int:
+	for i in range(4):
+		if ladder_height >= float(LADDER_EXIT_DEPTHS[i]) + 4.0:
+			return i
+	return -1
+
+static func ladder_exit_duration(first: int) -> float:
+	return LADDER_EXIT_SECONDS * float(LADDER_EXIT_FRAMES - first) / float(LADDER_EXIT_FRAMES)
+
+static func ladder_exit_frame(first: int, elapsed: float) -> int:
+	var progress := clampf(elapsed / ladder_exit_duration(first), 0.0, 1.0)
+	return mini(LADDER_EXIT_FRAMES - 1, first + int(floor(progress * float(LADDER_EXIT_FRAMES - first))))
+
+static func ladder_exit_depth(first: int, elapsed: float) -> float:
+	var cursor := float(first) + clampf(elapsed / ladder_exit_duration(first), 0.0, 1.0) * float(LADDER_EXIT_FRAMES - first)
+	var i := mini(LADDER_EXIT_FRAMES - 1, int(floor(cursor)))
+	return lerpf(float(LADDER_EXIT_DEPTHS[i]), float(LADDER_EXIT_DEPTHS[mini(i + 1, LADDER_EXIT_FRAMES - 1)]), clampf(cursor - float(i), 0.0, 1.0))
+
+static func ladder_exit_travel(first: int, elapsed: float) -> float:
+	var cursor := float(first) + clampf(elapsed / ladder_exit_duration(first), 0.0, 1.0) * float(LADDER_EXIT_FRAMES - first)
+	return LADDER_EXIT_STEP_X * smoothstep(3.0, 6.0, cursor)

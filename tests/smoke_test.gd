@@ -29,6 +29,7 @@ func _init() -> void:
 	_check_run_stop_animation()
 	_check_push_animation()
 	_check_ladder_animation()
+	_check_ladder_exit_animation()
 	_check_rope_animation()
 	_check_feedback_limits()
 
@@ -325,3 +326,34 @@ func _check_rope_animation() -> void:
 	_expect(AnimCatalog.rope_frame(0.75, -0.2, 0.78) == 4, "retorno deve usar pose de recuperacao")
 	_expect(AnimCatalog.rope_frame(-0.75, -0.2, 0.78) == 3, "balanco deve ser simetrico")
 	_expect(AnimCatalog.rope_grip_offset(Vector2(112, 112), Vector2(112, 112)).is_equal_approx(Vector2(64, 29)), "ancora da corda incorreta")
+
+func _check_ladder_exit_animation() -> void:
+	var spec := AnimCatalog.chapolin_spec("ladder_exit")
+	_expect(int(spec["frames"]) == 7 and not bool(spec["loop"]), "saida de escada deve ter sete quadros sem repeticao")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas de saida de escada ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de saida de escada invalido")
+		if tex != null:
+			_expect(tex.get_width() == 728 and tex.get_height() == 172, "atlas de saida deve ter celulas 104x172")
+	_expect(AnimCatalog.ladder_exit_first_frame(48.0) == 1, "escada curta deve iniciar na segunda pose")
+	_expect(AnimCatalog.ladder_exit_first_frame(88.0) == 0, "escada longa deve usar todas as poses")
+	_expect(AnimCatalog.ladder_exit_first_frame(20.0) == -1, "escada pequena demais deve manter comportamento anterior")
+	for first in [0, 1, 2, 3]:
+		var duration := AnimCatalog.ladder_exit_duration(first)
+		_expect(AnimCatalog.ladder_exit_frame(first, 0.0) == first, "quadro inicial de saida incorreto")
+		_expect(AnimCatalog.ladder_exit_frame(first, duration) == 6, "quadro final de saida incorreto")
+		_expect(is_zero_approx(AnimCatalog.ladder_exit_depth(first, duration)), "pes devem terminar no topo")
+		_expect(is_equal_approx(AnimCatalog.ladder_exit_travel(first, duration), 16.0), "deslocamento final incorreto")
+		var previous := AnimCatalog.ladder_exit_depth(first, 0.0)
+		for step in range(1, 101):
+			var depth := AnimCatalog.ladder_exit_depth(first, duration * float(step) / 100.0)
+			_expect(depth <= previous + 0.001 and depth >= 0.0, "saida nao deve voltar a descer")
+			previous = depth
+	for ladder in Stage.ladders():
+		var supported := false
+		for platform in Stage.platforms():
+			if is_equal_approx(ladder.position.y, platform.position.y) and platform.position.x <= ladder.get_center().x - 16.0 and platform.end.x >= ladder.get_center().x + 16.0:
+				supported = true
+		_expect(supported, "escada tutorial deve terminar sobre plataforma")
