@@ -16,6 +16,7 @@ var failures: Array[String] = []
 func _init() -> void:
 	_check_stage()
 	_check_tutorial_layout()
+	_check_studio_art()
 	_check_combat()
 	_check_combat_geometry()
 	_check_official_rules()
@@ -833,3 +834,18 @@ func _check_tutorial_layout() -> void:
 	_expect(Stage.enemy_types().back() == "tripa_seca", "chefe no encerramento")
 	_expect(int(CombatProfiles.enemy("capanga")["max_health"]) == 2, "capanga ensina combo")
 	_expect(float(CombatProfiles.enemy("capanga")["attack_windup"]) >= 0.5, "ataque iniciante legivel")
+
+func _check_studio_art() -> void:
+	var paths := ["studio_ensaio.svg", "studio_armadilhas.svg", "studio_figurantes.svg", "studio_resgate.svg"]
+	var widths := [860, 1180, 1280, 1480]
+	var total := 0
+	for i in range(paths.size()):
+		var path := "res://assets/stage/" + String(paths[i])
+		_expect(ResourceLoader.exists(path), "ala cenografica ausente: " + path)
+		if ResourceLoader.exists(path):
+			var tex := load(path) as Texture2D
+			_expect(tex != null, "ala cenografica nao importada")
+			if tex != null:
+				_expect(tex.get_width() == widths[i] and tex.get_height() == 300, "dimensoes do painel incorretas")
+		total += int(widths[i])
+	_expect(float(total) == Stage.WORLD_WIDTH, "cenografia precisa cobrir todos os atos")

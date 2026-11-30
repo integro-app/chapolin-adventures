@@ -345,6 +345,14 @@ var city_bg_art: Texture2D
 var city_mid_art: Texture2D
 var city_set_art: Texture2D
 var city_lights_art: Texture2D
+# Quatro alas de cenografia independentes, carregadas uma unica vez.
+const STUDIO_SET_FILES := [
+	"res://assets/stage/studio_ensaio.svg",
+	"res://assets/stage/studio_armadilhas.svg",
+	"res://assets/stage/studio_figurantes.svg",
+	"res://assets/stage/studio_resgate.svg"
+]
+var studio_sets: Array[Texture2D] = []
 var hud_v4_bar: Texture2D
 var hud_v4_status_icons: Texture2D
 var hud_v3_icons: Texture2D
@@ -435,6 +443,11 @@ func _ready() -> void:
 		sky_panorama = load("res://assets/stage/cidade_papelao_sky.svg")
 	if ResourceLoader.exists("res://assets/stage/cidade_papelao_facades.svg"):
 		city_facades = load("res://assets/stage/cidade_papelao_facades.svg")
+
+	studio_sets.clear()
+	for path in STUDIO_SET_FILES:
+		var texture: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
+		studio_sets.append(texture)
 
 	# HUD v4 oficial: moldura sem icones ou dados gravados no fundo.
 	# Cada coracao, retrato, moeda e caixa e desenhado apenas uma vez.
@@ -874,10 +887,15 @@ func _draw_act_banner() -> void:
 	var alpha := minf(fade_in, fade_out)
 	var title := String(act.get("title", "ATO"))
 	var subtitle := String(act.get("subtitle", ""))
-	draw_rect(Rect2(192.0, 72.0, 256.0, 42.0), Color(0.035, 0.035, 0.07, 0.82 * alpha))
-	draw_rect(Rect2(192.0, 72.0, 3.0, 42.0), Color(0.86, 0.58, 0.30, alpha))
-	draw_string(ThemeDB.fallback_font, Vector2(207.0, 90.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.91, 0.72, 0.49, alpha))
-	draw_string(ThemeDB.fallback_font, Vector2(207.0, 106.0), subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.93, 0.84, alpha))
+	var font := ThemeDB.fallback_font
+	var width := maxf(224.0, font.get_string_size(subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 38.0)
+	var left := (SCREEN_WIDTH - width) * 0.5
+	draw_rect(Rect2(left + 2.0, 74.0, width, 44.0), Color(0.02, 0.02, 0.04, alpha * 0.55))
+	draw_rect(Rect2(left, 72.0, width, 44.0), Color(0.08, 0.065, 0.105, alpha * 0.92))
+	draw_rect(Rect2(left, 72.0, width, 1.0), Color(0.78, 0.59, 0.39, alpha * 0.85))
+	draw_rect(Rect2(left, 72.0, 3.0, 44.0), Color(0.86, 0.58, 0.30, alpha))
+	draw_string(font, Vector2(left + 16.0, 89.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.91, 0.72, 0.49, alpha))
+	draw_string(font, Vector2(left + 16.0, 107.0), subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.93, 0.84, alpha))
 
 func _add_camera_shake(strength: float, duration: float = 0.18) -> void:
 	camera_shake_strength = maxf(camera_shake_strength, strength)
@@ -3093,19 +3111,25 @@ func _draw() -> void:
 	_world_draw_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE)
 	_draw_near_buildings()
 
+	# Decoracao em coordenadas do mundo: respeita a camera e o zoom nano.
+	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
+	_draw_studio_sets()
+	_draw_studio_pit_depth()
+
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if city_lights_art == null:
 		_draw_stage_lighting()
 
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
-	# Sem cenografia procedural do prototipo sobre a arte aprovada.
-	# Escadas, plataformas, caixas e elementos funcionais permanecem.
-	for ladder in ladders:
-		_draw_ladder(ladder)
+	# Elementos funcionais por cima da cenografia, sempre legiveis.
+	_draw_studio_direction_markers()
 	for surface in ground_segments:
 		_draw_stone(surface, true)
 	for surface in raised_platforms:
 		_draw_stone(surface, false)
+	_draw_studio_floor_trim()
+	for ladder in ladders:
+		_draw_ladder(ladder)
 	for i in range(moving_platform_rects.size()):
 		var powered: bool = i == 0 or (lever_states.size() > 1 and lever_states[1])
 		_draw_moving_platform(moving_platform_rects[i], moving_platform_specs[i], powered)
@@ -3201,7 +3225,7 @@ func _draw() -> void:
 	if city_lights_art != null:
 		# O pano dos refletores vem depois dos personagens mas antes do HUD:
 		# feixes e cortinas se sobrepoem a cena, nunca aos controles.
-		draw_texture_rect(city_lights_art, Rect2(0.0, 0.0, SCREEN_WIDTH, 360.0), false, Color(1.0, 1.0, 1.0, 0.67))
+		draw_texture_rect(city_lights_art, Rect2(0.0, 0.0, SCREEN_WIDTH, 360.0), false, Color(1.0, 1.0, 1.0, 0.30))
 	_draw_cinematic_atmosphere()
 	_draw_act_banner()
 	_draw_controls()
@@ -3280,6 +3304,9 @@ func _draw_tutorial_hint() -> void:
 	draw_rect(Rect2(left, 39.0, 3.0, 34.0), Color("#e6b65f"))
 	_draw_retro_text(Vector2(left + 12.0, 52.0), heading, 10, Color("#edbd68"))
 	_draw_retro_text(Vector2(left + 12.0, 66.0), hint, 12, Color("#fff0cf"))
+	var progress := clampf(hero_pos.x / Stage.WORLD_WIDTH, 0.0, 1.0)
+	draw_rect(Rect2(left + 3.0, 71.0, width - 3.0, 2.0), Color("#3f3746"))
+	draw_rect(Rect2(left + 3.0, 71.0, (width - 3.0) * progress, 2.0), Color("#cda36e"))
 
 
 func _begin_from_title(new_game: bool) -> void:
@@ -3356,6 +3383,99 @@ func _draw_title_screen() -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(68.0, 343.0), record_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
 	if title_has_save:
 		draw_string(ThemeDB.fallback_font, Vector2(318.0, 310.0), "REINICIA A FASE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#b9a498"))
+
+# Arte de palco: apenas decoracao. Nenhuma superficie entra na fisica.
+func _studio_visible(x: float, width: float = 0.0) -> bool:
+	return x + width >= camera_x - 240.0 and x <= camera_x + SCREEN_WIDTH + 240.0
+
+func _draw_studio_sets() -> void:
+	if studio_sets.size() != 4:
+		return
+	var starts := [0.0, 860.0, 2040.0, 3320.0]
+	var widths := [860.0, 1180.0, 1280.0, 1480.0]
+	var tints := [Color("#d5c2ab"), Color("#e8d4be"), Color("#c8d1d4"), Color("#e8c6b4")]
+	for i in range(studio_sets.size()):
+		var tex: Texture2D = studio_sets[i]
+		var x: float = starts[i]
+		var width: float = widths[i]
+		if tex == null or not _studio_visible(x, width):
+			continue
+		draw_texture_rect(tex, Rect2(x, 0.0, width, 300.0), false, tints[i])
+	# Letreiros em texto real, pois o importador SVG nao depende de fontes.
+	_studio_sign(Vector2(91.0, 82.0), "ESTUDIO  01", Color("#e0bc86"), 12)
+	_studio_sign(Vector2(515.0, 86.0), "ENSAIO", Color("#c9bba7"), 11)
+	_studio_sign(Vector2(893.0, 69.0), "CENOGRAFIA", Color("#ddba88"), 12)
+	_studio_sign(Vector2(1360.0, 65.0), "PROPS", Color("#d4bd9b"), 11)
+	_studio_sign(Vector2(2111.0, 83.0), "FIGURANTES", Color("#dfca9f"), 11)
+	_studio_sign(Vector2(2604.0, 84.0), "CONTROLE", Color("#a5c7bf"), 11)
+	_studio_sign(Vector2(4195.0, 69.0), "TAKE FINAL", Color("#e8b88a"), 13)
+	var on_air := Color("#e2a29a") if sin(scene_ambience_clock * 2.0) > -0.85 else Color("#916263")
+	_studio_sign(Vector2(4662.0, 85.0), "NO AR", on_air, 13)
+	# Feixes discretos por tras dos atores. A cor varia conforme a ala.
+	for i in range(0, 25):
+		var x := 75.0 + float(i) * 196.0
+		if not _studio_visible(x - 100.0, 200.0):
+			continue
+		var warmth := Color(1.0, 0.79, 0.53, 0.055)
+		if x >= 2040.0 and x < 3320.0:
+			warmth = Color(0.61, 0.83, 0.91, 0.055)
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 8.0, 58.0), Vector2(x + 8.0, 58.0), Vector2(x + 86.0, 290.0), Vector2(x - 86.0, 290.0)]), warmth)
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 4.0, 58.0), Vector2(x + 4.0, 58.0), Vector2(x + 42.0, 290.0), Vector2(x - 42.0, 290.0)]), warmth)
+	# Marcas de emenda do set, nunca paredes ou plataformas falsas.
+	for x in [860.0, 2040.0, 3320.0]:
+		if _studio_visible(x - 12.0, 24.0):
+			draw_rect(Rect2(x - 4.0, 58.0, 8.0, 226.0), Color(0.12, 0.10, 0.17, 0.47))
+			draw_line(Vector2(x, 58.0), Vector2(x, 284.0), Color("#79646a"), 1.0)
+
+func _studio_sign(pos: Vector2, value: String, tint: Color, size: int) -> void:
+	if _studio_visible(pos.x, 160.0):
+		_draw_retro_text(pos, value, size, tint)
+
+func _draw_studio_pit_depth() -> void:
+	# Os vaos tem sombra e estrutura abaixo do piso, sem falsa travessia.
+	for i in range(ground_segments.size() - 1):
+		var left: float = ground_segments[i].end.x
+		var right: float = ground_segments[i + 1].position.x
+		if not _studio_visible(left, right - left):
+			continue
+		draw_rect(Rect2(left, 300.0, right - left, 60.0), Color("#161622"))
+		draw_rect(Rect2(left, 300.0, 7.0, 60.0), Color("#49383a"))
+		draw_rect(Rect2(right - 7.0, 300.0, 7.0, 60.0), Color("#49383a"))
+		draw_line(Vector2(left + 7.0, 307.0), Vector2(right - 7.0, 352.0), Color("#302735"), 3.0)
+		draw_line(Vector2(left + 7.0, 352.0), Vector2(right - 7.0, 307.0), Color("#302735"), 3.0)
+
+func _draw_studio_floor_trim() -> void:
+	for surface in ground_segments + raised_platforms:
+		if not _studio_visible(surface.position.x, surface.size.x):
+			continue
+		var left: float = maxf(surface.position.x, floorf((camera_x - 240.0) / 36.0) * 36.0)
+		var right: float = minf(surface.end.x, camera_x + SCREEN_WIDTH + 240.0)
+		if right <= left:
+			continue
+		# Filete de contato e sombra: a linha clara marca o topo colidivel.
+		draw_line(Vector2(left, surface.position.y), Vector2(right, surface.position.y), Color("#d6b48b"), 1.0)
+		draw_line(Vector2(left, surface.position.y + 4.0), Vector2(right, surface.position.y + 4.0), Color(0.16, 0.10, 0.12, 0.38), 1.0)
+		var x := surface.position.x + floorf((left - surface.position.x) / 36.0) * 36.0 + 8.0
+		while x < right - 2.0:
+			if x >= left:
+				draw_rect(Rect2(x, surface.position.y + 8.0, 2.0, 2.0), Color("#4a3536"))
+				draw_rect(Rect2(x, surface.position.y + 7.0, 1.0, 1.0), Color("#e5c39a"))
+			x += 36.0
+
+func _draw_studio_direction_markers() -> void:
+	# Somente marcas de aprendizado; sem texto flutuando sobre a HUD.
+	for beam in low_beams:
+		if _studio_visible(beam.position.x, beam.size.x):
+			var p := beam.get_center() + Vector2(0.0, -beam.size.y * 0.5 - 12.0)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-7.0, -4.0), p + Vector2(7.0, -4.0), p + Vector2(0.0, 4.0)]), Color("#e0b679"))
+	for grip in ledge_grab_points:
+		if _studio_visible(grip.x - 14.0, 28.0):
+			var end := Vector2(grip.x, grip.y)
+			draw_line(end + Vector2(0.0, -1.0), end + Vector2(grip.z * 14.0, -1.0), Color("#f1d09b"), 2.0)
+	for plate in pressure_plates:
+		if _studio_visible(plate.position.x, plate.size.x) and not puzzle_gate_open:
+			var pulse := 0.46 + sin(scene_ambience_clock * 3.0) * 0.12
+			draw_rect(Rect2(plate.position.x - 3.0, plate.position.y - 4.0, plate.size.x + 6.0, 4.0), Color(1.0, 0.71, 0.30, pulse))
 
 func _draw_far_buildings() -> void:
 	if city_bg_art != null:
@@ -3942,13 +4062,7 @@ func _draw_rope(rope: Vector3) -> void:
 		draw_circle(grip_point, 4.0, Color("#f0cf9e"))
 
 func _draw_ladder(ladder: Rect2) -> void:
-	if city_set_art != null:
-		# Traves da escada recortadas e esticadas na altura funcional.
-		draw_texture_rect_region(city_set_art,
-			Rect2(ladder.position.x - 3.0, ladder.position.y - 3.0, ladder.size.x + 6.0, ladder.size.y + 3.0),
-			Rect2(307.0, 128.0, 34.0, 159.0))
-		return
-	# Escada original (fallback).
+	# Degraus com passo constante: a textura nunca e esticada em Y.
 	var left_x := ladder.position.x + 3.0
 	var right_x := ladder.end.x - 3.0
 	draw_line(Vector2(left_x, ladder.position.y - 6.0), Vector2(left_x, ladder.end.y), Color("#44332e"), 6.0)
@@ -3959,6 +4073,8 @@ func _draw_ladder(ladder: Rect2) -> void:
 	while rung_y < ladder.end.y:
 		draw_line(Vector2(left_x, rung_y), Vector2(right_x, rung_y), Color("#533c35"), 5.0)
 		draw_line(Vector2(left_x, rung_y - 1.0), Vector2(right_x, rung_y - 1.0), Color("#ecc49a"), 2.0)
+		draw_rect(Rect2(left_x - 1.0, rung_y - 1.0, 2.0, 2.0), Color("#d9bd98"))
+		draw_rect(Rect2(right_x - 1.0, rung_y - 1.0, 2.0, 2.0), Color("#d9bd98"))
 		rung_y += AnimCatalog.LADDER_RUNG_SPACING
 
 func _draw_low_beam(beam: Rect2) -> void:

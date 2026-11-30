@@ -56,6 +56,13 @@ for core_file in scripts/progression.gd scripts/combat_geometry.gd scripts/chara
     exit 1
   fi
 done
+for panel in studio_ensaio.svg studio_armadilhas.svg studio_figurantes.svg studio_resgate.svg; do
+  if [[ ! -s "$DEST_DIR/assets/stage/$panel" ]]; then
+    echo "ERRO: ala cenografica ausente: $panel" >&2
+    exit 1
+  fi
+done
+echo "Cenografia V7.1: quatro alas do estudio copiadas."
 for asset in hud_controls.webp hud_icons.webp; do
   if [[ ! -s "$DEST_DIR/assets/hud/v3/$asset" ]]; then
     echo "ERRO: controle legado de habilidade nao copiado: $asset" >&2
