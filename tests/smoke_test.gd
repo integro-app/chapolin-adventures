@@ -15,6 +15,7 @@ var failures: Array[String] = []
 
 func _init() -> void:
 	_check_stage()
+	_check_tutorial_layout()
 	_check_combat()
 	_check_combat_geometry()
 	_check_official_rules()
@@ -801,3 +802,32 @@ func _check_crawl_animation() -> void:
 		for step in range(hz):
 			distance = AnimCatalog.crawl_advance(distance, 92.0 / float(hz))
 		_expect(is_equal_approx(distance, 44.0), "ciclo deve independer da taxa de quadros")
+
+func _check_tutorial_layout() -> void:
+	_expect(Stage.WORLD_WIDTH == 4800.0, "mapa tutorial ampliado")
+	_expect(Stage.lessons().size() == 16, "sequencia de 16 instrucoes")
+	_expect(Stage.checkpoints().size() == 5, "cinco checkpoints")
+	_expect(Stage.lesson_at(0.0)["number"] == 1, "primeira licao")
+	_expect(Stage.lesson_at(4799.0)["number"] == 16, "ultima licao")
+	var last_x := -1.0
+	for lesson in Stage.lessons():
+		_expect(float(lesson["x"]) > last_x and float(lesson["x"]) < Stage.WORLD_WIDTH, "ordem das licoes")
+		last_x = float(lesson["x"])
+	for mark in Stage.checkpoints():
+		var safe := false
+		for floor in Stage.ground():
+			if mark.x - 20.0 >= floor.position.x and mark.x + 20.0 <= floor.end.x and is_equal_approx(mark.y, floor.position.y):
+				safe = true
+		_expect(safe, "checkpoint em piso seguro")
+		for patrol in Stage.enemy_patrols():
+			_expect(mark.x < patrol.x - 25.0 or mark.x > patrol.y + 25.0, "checkpoint fora de patrulha")
+	var ground := Stage.ground()
+	_expect(ground[1].position.x - ground[0].end.x <= 140.0, "primeiro salto acessivel")
+	_expect(ground[2].position.x - ground[1].end.x > 230.0, "corda ensina travessia longa")
+	_expect(Stage.ropes()[0].x > ground[1].end.x and Stage.ropes()[0].x < ground[2].position.x, "corda no vao")
+	_expect(300.0 - Stage.low_beams()[0].end.y >= 64.0 and 300.0 - Stage.low_beams()[0].end.y < 83.0, "passagem de engatinhar")
+	_expect(300.0 - Stage.nano_tunnels()[0].end.y >= 35.0 and 300.0 - Stage.nano_tunnels()[0].end.y < 64.0, "tunel exclusivamente nano")
+	_expect(Stage.nano_pickups().size() >= 2, "recarga nos dois lados do tunel")
+	_expect(Stage.enemy_types().back() == "tripa_seca", "chefe no encerramento")
+	_expect(int(CombatProfiles.enemy("capanga")["max_health"]) == 2, "capanga ensina combo")
+	_expect(float(CombatProfiles.enemy("capanga")["attack_windup"]) >= 0.5, "ataque iniciante legivel")

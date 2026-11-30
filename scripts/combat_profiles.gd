@@ -79,23 +79,23 @@ const ENEMIES := {
 		"death_duration": 0.82
 	},
 	"capanga": {
-		"max_health": 1,
-		"walk_speed": 46.0,
-		"chase_speed": 58.0,
+		"max_health": 2,
+		"walk_speed": 38.0,
+		"chase_speed": 52.0,
 		"alert_range": 125.0,
-		"attack_range": 28.0,
-		"attack_windup": 0.30,
-		"attack_cooldown": 1.10,
+		"attack_range": 37.0,
+		"attack_windup": 0.58,
+		"attack_cooldown": 1.55,
 		"attack_damage": 1,
-		"attack_hit_height": 38.0,
+		"attack_hit_height": 72.0,
 		"attack_hit_bottom_offset": 4.0,
-		"preferred_range": 24.0,
+		"preferred_range": 32.0,
 		"retreat_range": 0.0,
 		"retreat_speed": 40.0,
-		"post_attack_recovery": 0.24,
+		"post_attack_recovery": 0.55,
 		"horn_resistance": 1.0,
 		"body_half_width": 13.0,
-		"height_scale": 1.0,
+		"height_scale": 3.85,
 		"death_duration": 0.55
 	}
 }

@@ -6,7 +6,7 @@ extends RefCounted
 static func validate(stage, enemy_types: Array[String]) -> Array[String]:
 	var errors: Array[String] = []
 
-	if stage.ground().size() < 3:
+	if stage.ground().size() < 4:
 		errors.append("FASE: segmentos de piso abaixo da baseline")
 	if stage.sections().size() != 4:
 		errors.append("NARRATIVA: Cidade de Papelao deve possuir 4 atos nao bloqueantes")
@@ -33,6 +33,8 @@ static func validate(stage, enemy_types: Array[String]) -> Array[String]:
 	if stage.fragile_walls().size() < 2 or stage.secret_rewards().size() < 2:
 		errors.append("FASE: segredos da Marreta incompletos")
 
+	if stage.lessons().size() != 16 or stage.checkpoints().size() != 5:
+		errors.append("TUTORIAL: roteiro ou checkpoints incompletos")
 	var patrols: Array[Vector3] = stage.enemy_patrols()
 	if patrols.size() != enemy_types.size():
 		errors.append("INIMIGOS: enemy_types nao corresponde a enemy_patrols")

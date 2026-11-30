@@ -91,7 +91,7 @@ const HORN_COOLDOWN := 0.6
 const HORN_EFFECT_DURATION := 0.32
 const NANO_SPEED := 155.0
 const NANO_TUNNEL_MARGIN := 0.5
-const SAVE_PATH := "user://chapolin_save_v1.json"
+const SAVE_PATH := "user://chapolin_save_tutorial_v2.json"
 const SAVE_VERSION := 1
 const AUTOSAVE_INTERVAL := 0.8
 const LEDGE_HANG_DEPTH := AnimCatalog.LEDGE_HANG_DEPTH
@@ -245,6 +245,7 @@ var golden_heart_collected: Array[bool] = []
 var golden_heart_bank := 0
 var respawn_point := Stage.RESPAWN
 var checkpoint_active := false
+var tutorial_checkpoint_index := -1
 var stage_complete := false
 var finish_medals := 0
 var stage_metadata: Dictionary = {}
@@ -1746,7 +1747,7 @@ func _update_enemy_patrols(delta: float) -> void:
 			enemy_directions[i] = 1.0 if dx > 0.0 else -1.0
 			continue
 
-		if _is_demo_villain(i) and (enemy_attack_windup[i] > 0.0 or (same_floor and absf(dx) <= attack_range and enemy_attack_cooldown[i] <= 0.0)):
+		if enemy_attack_windup[i] > 0.0 or (same_floor and absf(dx) <= attack_range and enemy_attack_cooldown[i] <= 0.0):
 			if enemy_attack_windup[i] <= 0.0:
 				direction = 1.0 if dx > 0.0 else -1.0
 				enemy_attack_windup[i] = attack_windup
@@ -1770,7 +1771,7 @@ func _update_enemy_patrols(delta: float) -> void:
 						_hero_collision_height()
 					)
 					if CombatGeometry.overlaps(enemy_attack_box, hero_hurtbox):
-						_take_damage(enemy_pos.x, true)
+						_take_damage(enemy_pos.x, _is_demo_villain(i))
 						feedback.burst(enemy_pos + Vector2(float(direction) * 28.0, -72.0), "enemy", "POW!")
 						_add_camera_shake(4.0, 0.18)
 					enemy_attack_cooldown[i] = attack_cooldown
@@ -1780,6 +1781,10 @@ func _update_enemy_patrols(delta: float) -> void:
 		else:
 			enemy_attack_windup[i] = 0.0
 
+		if sees_hero and absf(dx) <= float(profile.get("preferred_range", 24.0)) and enemy_attack_cooldown[i] > 0.0:
+			_set_enemy_state(i, "idle")
+			enemy_directions[i] = 1.0 if dx > 0.0 else -1.0
+			continue
 		_set_enemy_state(i, "walk")
 		var speed: float = float(profile.get("walk_speed", ENEMY_SPEED))
 		if sees_hero:
@@ -1821,7 +1826,7 @@ func _check_threat_collisions(previous_foot_y: float) -> bool:
 		if not CombatGeometry.overlaps(hero_box, enemy_box):
 			continue
 		# Tripa Seca usa ataque telegrafado; contato lateral sozinho nao causa dano.
-		if _is_demo_villain(i) and not (previous_foot_y <= enemy_top + 6.0 and hero_pos.y > previous_foot_y + 0.1):
+		if not (previous_foot_y <= enemy_top + 6.0 and hero_pos.y > previous_foot_y + 0.1):
 			continue
 		# Ao cair de cima, vence o inimigo e ganha rebote.
 		# A colisao lateral tira um coracao e provoca recuo.
@@ -1833,8 +1838,6 @@ func _check_threat_collisions(previous_foot_y: float) -> bool:
 			air_time = 0.0
 			landing_timer = 0.0
 			return false
-		_take_damage(enemy_pos.x)
-		return true
 	for i in range(moving_obstacles.size()):
 		var center: Vector2 = _obstacle_position(moving_obstacles[i], i)
 		var obstacle_box := Rect2(center.x - OBSTACLE_RADIUS, center.y - OBSTACLE_RADIUS, OBSTACLE_RADIUS * 2.0, OBSTACLE_RADIUS * 2.0)
@@ -2174,7 +2177,7 @@ func _activate_nanicolina() -> void:
 
 func _collect_nano_pickups() -> void:
 	for i in range(nano_pickups.size()):
-		if nano_pickup_collected[i]:
+		if nano_pickup_collected[i] and (nano_charges > 0 or _nano_active()):
 			continue
 		var pickup: Vector2 = nano_pickups[i]
 		if absf(hero_pos.x - pickup.x) <= 24.0 and pickup.y >= hero_pos.y - _hero_collision_height() - 10.0 and pickup.y <= hero_pos.y + 10.0:
@@ -2671,6 +2674,7 @@ func _save_game() -> void:
 	var data: Dictionary = {
 		"version": SAVE_VERSION,
 		"checkpoint_active": checkpoint_active,
+		"tutorial_checkpoint_index": tutorial_checkpoint_index,
 		"puzzle_gate_open": puzzle_gate_open,
 		"crates": _pack_crates(),
 		"medals": _pack_flags(medal_collected),
@@ -2734,8 +2738,9 @@ func _load_game() -> void:
 	if int(data.get("version", -1)) != SAVE_VERSION:
 		return
 
-	checkpoint_active = bool(data.get("checkpoint_active", false))
-	respawn_point = Stage.checkpoint() if checkpoint_active else Stage.RESPAWN
+	tutorial_checkpoint_index = clampi(int(data.get("tutorial_checkpoint_index", -1)), -1, Stage.checkpoints().size() - 1)
+	checkpoint_active = tutorial_checkpoint_index >= 0
+	respawn_point = Stage.checkpoints()[tutorial_checkpoint_index] if checkpoint_active else Stage.RESPAWN
 	puzzle_gate_open = bool(data.get("puzzle_gate_open", false))
 
 	var saved_crates: Variant = data.get("crates", [])
@@ -2840,6 +2845,15 @@ func _finish_story() -> void:
 	_mark_save_dirty()
 	queue_redraw()
 
+func _tutorial_boss_defeated() -> bool:
+	for i in range(enemy_types.size()):
+		if enemy_types[i] == "tripa_seca" and enemy_active[i]:
+			return false
+	return true
+
+func _tutorial_exit_ready() -> bool:
+	return puzzle_gate_open and _lever_gate_open() and lever_states.size() >= 2 and lever_states[1] and _tutorial_boss_defeated()
+
 func _update_level_progress() -> void:
 	_collect_golden_hearts()
 	_collect_combat_pickups()
@@ -2858,20 +2872,25 @@ func _update_level_progress() -> void:
 			feedback.burst(medal, "medal", "+ MEDALHA")
 			_play_sfx("pickup")
 
-	var mark: Vector2 = Stage.checkpoint()
-	if not checkpoint_active and grounded:
-		if absf(hero_pos.x - mark.x) <= 31.0 and absf(hero_pos.y - mark.y) <= 7.0:
+	if grounded and not _ability_pose_locked():
+		var checkpoints := Stage.checkpoints()
+		for index in range(tutorial_checkpoint_index + 1, checkpoints.size()):
+			var mark: Vector2 = checkpoints[index]
+			if absf(hero_pos.x - mark.x) > 31.0 or absf(hero_pos.y - mark.y) > 7.0:
+				continue
+			tutorial_checkpoint_index = index
 			checkpoint_active = true
 			respawn_point = mark
 			_mark_save_dirty()
 			feedback.burst(mark + Vector2(0.0, -52.0), "checkpoint", "CHECKPOINT!")
 			_play_sfx("checkpoint")
-			if not checkpoint_story_seen:
+			if index == 3 and not checkpoint_story_seen:
 				checkpoint_story_seen = true
 				_start_story("checkpoint")
+			break
 
 	var door: Rect2 = Stage.exit_door()
-	if not stage_complete and puzzle_gate_open and grounded and not _ability_pose_locked():
+	if not stage_complete and _tutorial_exit_ready() and grounded and not _ability_pose_locked():
 		if hero_pos.x >= door.position.x - 4.0 and hero_pos.x <= door.end.x + 4.0:
 			if absf(hero_pos.y - door.end.y) < 8.0:
 				finish_medals = medal_count
@@ -2942,6 +2961,7 @@ func _restart_stage() -> void:
 		lever_states[i] = false
 	crates = Stage.crates()
 	checkpoint_active = false
+	tutorial_checkpoint_index = -1
 	respawn_point = Stage.RESPAWN
 	stage_complete = false
 	finish_medals = 0
@@ -3125,7 +3145,7 @@ func _draw() -> void:
 			if not (not sandwich_pending_secret and sandwich_pending_index == i):
 				_draw_combat_pickup(combat_pickups[i])
 	for i in range(nano_pickups.size()):
-		if not nano_pickup_collected[i]:
+		if not nano_pickup_collected[i] or (nano_charges == 0 and not _nano_active()):
 			_draw_nano_pickup(nano_pickups[i])
 	if horn_effect_time > 0.0:
 		_draw_horn_wave()
@@ -3195,49 +3215,52 @@ func _draw() -> void:
 		_draw_title_screen()
 
 func _tutorial_hint() -> String:
-	# Dicas contextuais: nao bloqueiam controles nem exigem leitura para avancar.
-	if title_active or story_active or pause_menu_open or stage_complete or game_over:
+	if title_active or story_active or pause_menu_open or stage_complete or game_over or _defeat_active() or _get_up_active() or _hammer_special_active():
 		return ""
-	if act_banner_timer > 0.0 or stage_banner_timer > 0.0 or ledge_hanging or ledge_climbing:
+	if act_banner_timer > 0.0:
 		return ""
+	if ledge_hanging:
+		return "CIMA para subir; BAIXO para soltar."
+	if ledge_climbing:
+		return "Subindo a borda..."
 	if swinging:
-		return "BALANCE PARA OS LADOS  /  PULO PARA SOLTAR"
+		return "Balance esquerda/direita; PULO para soltar."
 	if climbing:
-		return "CIMA OU BAIXO  /  PULO PARA SOLTAR"
+		return "CIMA ou BAIXO; PULO para soltar."
 	if _nearby_lever_index() >= 0:
-		return "USE O BOTAO DE ATAQUE PARA ATIVAR A ALAVANCA"
-	var duel := _active_duel_enemy_index()
-	if duel >= 0 and absf(hero_pos.x - enemy_positions[duel].x) < 125.0:
-		if enemy_attack_windup[duel] > 0.0:
-			return "DESVIE DO GOLPE!"
-		if enemy_recovery[duel] > 0.0:
-			return "AGORA! CONTRA-ATAQUE"
-		return "ATAQUE E RECUE  /  EVITE OS GOLPES"
-	var x := hero_pos.x
-	if x < 165.0:
-		return "DESLIZE O POLEGAR ESQUERDO PARA ANDAR"
-	if x < 244.0:
-		return "DIRECIONAL PARA BAIXO: AGACHE"
-	if x < 420.0:
-		return "CIMA NA ESCADA  /  SEGURE PULO PARA SALTAR MAIS ALTO"
-	if x >= 550.0 and x < 740.0 and not puzzle_gate_open:
-		return "EMPURRE A CAIXA ATE A PLACA PARA ABRIR A GRADE"
-	if (x >= 765.0 and x <= 850.0) or (x >= 1560.0 and x <= 1635.0):
-		return "TOQUE A CORDA PARA AGARRAR AUTOMATICAMENTE"
-	if x >= 1260.0 and x <= 1415.0 and nano_unlocked and not _nano_active():
-		return "USE A NANICOLINA PARA PASSAR PELO TUNEL"
-	return ""
+		return "ATAQUE / USAR ativa a alavanca."
+	for i in range(enemy_positions.size()):
+		if not enemy_active[i] or absf(hero_pos.x - enemy_positions[i].x) > 135.0 or absf(hero_pos.y - enemy_positions[i].y) > 55.0:
+			continue
+		if enemy_stun[i] > 0.0:
+			return "Inimigo paralisado! Aproveite para atacar."
+		if enemy_attack_windup[i] > 0.0:
+			return "Vai atacar! Recue ou pule."
+		if enemy_recovery[i] > 0.0:
+			return "Agora! Contra-ataque."
+	if hero_pos.x > Stage.exit_door().position.x - 120.0 and not _tutorial_exit_ready():
+		if not _tutorial_boss_defeated():
+			return "Derrote Tripa Seca para liberar a saida."
+		return "Ative a placa e as duas alavancas restantes."
+	if hero_pos.x >= 2680.0 and hero_pos.x < 2815.0 and not _nano_active() and nano_charges == 0:
+		return "Volte a capsula para recarregar a Nanicolina."
+	var lesson := Stage.lesson_at(hero_pos.x)
+	return String(lesson["touch"] if OS.has_feature("mobile") or joystick_touch_id != -1 else lesson["keys"])
 
 func _draw_tutorial_hint() -> void:
 	var hint := _tutorial_hint()
 	if hint.is_empty():
 		return
+	var lesson := Stage.lesson_at(hero_pos.x)
+	var heading := "%02d/%02d  %s" % [int(lesson["number"]), int(lesson["total"]), String(lesson["title"])]
 	var font := ThemeDB.fallback_font
-	var width := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	var width := maxf(font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, font.get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x) + 24.0
 	var left := (SCREEN_WIDTH - width) * 0.5
-	draw_rect(Rect2(left - 9.0, 40.0, width + 18.0, 22.0), Color(0.07, 0.06, 0.12, 0.78))
-	draw_rect(Rect2(left - 9.0, 40.0, 2.0, 22.0), Color("#e6b65f"))
-	_draw_retro_text(Vector2(left, 55.0), hint, 11, Color("#fff0cf"))
+	draw_rect(Rect2(left, 39.0, width, 34.0), Color(0.045, 0.04, 0.08, 0.90))
+	draw_rect(Rect2(left, 39.0, 3.0, 34.0), Color("#e6b65f"))
+	_draw_retro_text(Vector2(left + 12.0, 52.0), heading, 10, Color("#edbd68"))
+	_draw_retro_text(Vector2(left + 12.0, 66.0), hint, 12, Color("#fff0cf"))
+
 
 func _begin_from_title(new_game: bool) -> void:
 	if not title_active:
@@ -3318,10 +3341,12 @@ func _draw_far_buildings() -> void:
 	if city_bg_art != null:
 		# Fundo distante e largo o suficiente para o deslocamento de camera
 		# (max. 1760 * fator 0.15 = 264, largura 1024).
-		draw_texture(city_bg_art, Vector2.ZERO)
+		for panel in range(2):
+			draw_texture(city_bg_art, Vector2(float(panel * city_bg_art.get_width()), 0.0))
 		return
 	if sky_panorama != null:
-		draw_texture(sky_panorama, Vector2.ZERO)
+		for panel in range(2):
+			draw_texture(sky_panorama, Vector2(float(panel * sky_panorama.get_width()), 0.0))
 		return
 	# Fundo original de seguranca, quando o SVG nao for importado.
 	draw_rect(Rect2(-120.0, 41.0, 3100.0, 253.0), Color("#777387"))
@@ -3363,12 +3388,12 @@ func _draw_near_buildings() -> void:
 	if city_mid_art != null:
 		# Fachadas em 3 paineis para cobrir os 2400px de fase, sem alterar
 		# plataformas nem criar paredes falsas no caminho do Chapolin.
-		for panel in range(3):
+		for panel in range(int(ceil(Stage.WORLD_WIDTH / 1024.0)) + 1):
 			draw_texture(city_mid_art, Vector2(float(panel) * 1024.0, 0.0))
 		return
 	if city_facades != null:
 		# Tres paineis em parallax; so cenografia, sem colisao nova.
-		for i in range(3):
+		for i in range(int(ceil(Stage.WORLD_WIDTH / 1024.0)) + 1):
 			draw_texture(city_facades, Vector2(float(i) * 1024.0, 0.0))
 		return
 	# Fachadas originais permanecem como fallback caso falte a textura.
@@ -3583,9 +3608,11 @@ func _draw_combat_pickup(pickup: Vector3) -> void:
 	draw_circle(pos, 12.0, Color("#deb983"))
 	draw_circle(pos, 9.0, Color("#4b3e46"))
 	if kind == 1:
-		# Cabo e cabeca da marreta.
-		draw_line(pos + Vector2(-3.0, 7.0), pos + Vector2(5.0, -6.0), Color("#d0a476"), 3.0)
-		draw_rect(Rect2(pos.x - 2.0, pos.y - 10.0, 14.0, 6.0), Color("#a7aab0"))
+		# Marreta classica: cabo amarelo, cabeca vermelha sanfonada.
+		draw_line(pos + Vector2(-3.0, 7.0), pos + Vector2(3.0, -4.0), Color("#f4ce44"), 3.0)
+		draw_rect(Rect2(pos.x - 8.0, pos.y - 11.0, 21.0, 9.0), Color("#c82d2b"))
+		for ridge in range(5):
+			draw_rect(Rect2(pos.x - 7.0 + ridge * 4.0, pos.y - 12.0, 2.0, 11.0), Color("#ef4d3a"))
 	elif kind == 2:
 		# Cone de sopro da corneta.
 		draw_line(pos + Vector2(-8.0, 4.0), pos + Vector2(2.0, 4.0), Color("#e5bc72"), 4.0)
@@ -3678,7 +3705,7 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 	var alert_range: float = float(profile.get("alert_range", ENEMY_ALERT_RANGE))
 	var alerting: bool = absf(hero_pos.x - pos.x) <= alert_range and absf(hero_pos.y - pos.y) <= 54.0 and not stunned
 	if alerting:
-		var alert_y: float = -136.0 if _is_demo_villain(enemy_index) else -49.0
+		var alert_y: float = -136.0 if _is_demo_villain(enemy_index) else -_enemy_collision_height(enemy_index) - 16.0
 		var pulse := 1.0 + sin(scene_ambience_clock * 10.0) * 0.08
 		draw_circle(pos + Vector2(0.0, alert_y), 9.0 * pulse, Color(0.55, 0.12, 0.12, 0.78))
 		draw_string(ThemeDB.fallback_font, pos + Vector2(-3.0, alert_y + 4.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fff2d7"))
@@ -3708,32 +3735,66 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 				var attack_ratio: float = 1.0 - enemy_attack_windup[enemy_index] / windup
 				draw_arc(pos + Vector2(float(direction) * 25.0, -72.0), 16.0, -PI * 0.5, -PI * 0.5 + TAU * attack_ratio, 20, Color("#ffcf73"), 3.0)
 		return
-	# Capanga de televisao: boina, bigode e colete, substituindo apenas a
-	# aparencia do robo de papelao. A colisao dos figurantes continua intocada.
-	var look: float = 1.0 if direction >= 0.0 else -1.0
-	# Botas e pernas.
-	draw_rect(Rect2(pos.x - 10.0, pos.y - 7.0, 8.0, 7.0), Color("#282836"))
-	draw_rect(Rect2(pos.x + 2.0, pos.y - 7.0, 8.0, 7.0), Color("#282836"))
-	draw_line(pos + Vector2(-6.0, -13.0), pos + Vector2(-7.0, -3.0), Color("#343445"), 5.0)
-	draw_line(pos + Vector2(5.0, -13.0), pos + Vector2(7.0, -3.0), Color("#343445"), 5.0)
-	# Colete de capanga e camisa listrada.
-	draw_rect(Rect2(pos.x - 10.0, pos.y - 21.0, 20.0, 14.0), Color("#232c3b"))
-	draw_rect(Rect2(pos.x - 4.0, pos.y - 20.0, 8.0, 13.0), Color("#ddc4a8"))
-	for j in range(3):
-		draw_line(Vector2(pos.x - 3.0, pos.y - 18.0 + float(j) * 4.0), Vector2(pos.x + 3.0, pos.y - 18.0 + float(j) * 4.0), Color("#7d5c57"), 1.0)
-	draw_line(pos + Vector2(-9.0, -18.0), pos + Vector2(-15.0, -13.0), Color("#c79e7c"), 4.0)
-	draw_line(pos + Vector2(9.0, -18.0), pos + Vector2(16.0, -14.0), Color("#c79e7c"), 4.0)
-	# Cabeca, nariz, bigode e boina.
-	draw_circle(pos + Vector2(0.0, -27.0), 8.0, Color("#c99373"))
-	draw_circle(pos + Vector2(look * 5.0, -25.0), 2.5, Color("#d6a486"))
-	draw_line(pos + Vector2(-5.0, -22.0), pos + Vector2(4.0, -22.0), Color("#302a31"), 3.0)
-	draw_circle(pos + Vector2(look * 3.0, -28.0), 1.5, Color("#27222c"))
-	draw_rect(Rect2(pos.x - 9.0, pos.y - 36.0, 18.0, 6.0), Color("#272634"))
-	draw_rect(Rect2(pos.x - 11.0, pos.y - 32.0, 21.0, 3.0), Color("#272634"))
+	# Figurante adulto em escala coerente, com poses de patrulha, alerta,
+	# soco, atordoamento e queda. Um atlas futuro substitui este fallback.
+	var state := _enemy_state(enemy_index)
+	var age: float = enemy_state_time[enemy_index]
+	var flash: float = enemy_hit_flash[enemy_index]
+	if _draw_enemy_state_sprite(pos, direction, kind, state, enemy_index, flash):
+		return
+	var look := 1.0 if direction >= 0.0 else -1.0
+	var stride := sin(age * 12.0) * 9.0 if state == "walk" else 0.0
+	var bob := absf(sin(age * 12.0)) * 2.0 if state == "walk" else 0.0
+	var lean := -6.0 * look if state == "hurt" else (4.0 * look if state == "attack" else 0.0)
+	var skin := Color("#d5a17c") if flash <= 0.0 else Color("#f6a197")
+	var dark := Color("#262637")
+	var cloth := Color("#4d5965")
+	var shirt := Color("#c3b4a1")
+	draw_ellipse_shadow(pos, 23.0, 4.0, Color(0.02, 0.02, 0.04, 0.40))
+	if state == "death":
+		draw_rect(Rect2(pos.x - 32.0, pos.y - 17.0, 52.0, 15.0), dark)
+		draw_circle(pos + Vector2(29.0 * look, -10.0), 10.0, skin)
+		return
+	# Pes ficam na mesma linha de contato do retangulo de colisao.
+	var hip := pos + Vector2(lean, -39.0 + bob)
+	var shoulder := pos + Vector2(lean, -69.0 + bob)
+	var foot_a := pos + Vector2(-9.0 + stride, -5.0)
+	var foot_b := pos + Vector2(9.0 - stride, -5.0)
+	for foot in [foot_b, foot_a]:
+		draw_line(hip, hip.lerp(foot, 0.5) + Vector2(-3.0 * look, 0.0), dark, 13.0)
+		draw_line(hip.lerp(foot, 0.5), foot, cloth, 11.0)
+		draw_rect(Rect2(foot.x - 8.0, foot.y - 1.0, 16.0, 6.0), dark)
+	draw_rect(Rect2(shoulder.x - 15.0, shoulder.y - 4.0, 30.0, 35.0), dark)
+	draw_rect(Rect2(shoulder.x - 7.0, shoulder.y - 1.0, 14.0, 29.0), shirt)
+	for j in range(4):
+		draw_line(shoulder + Vector2(-6.0, float(j * 6)), shoulder + Vector2(6.0, float(j * 6)), Color("#71645d"), 2.0)
+	draw_line(shoulder + Vector2(-12.0, 0.0), hip + Vector2(-10.0, -5.0), cloth, 6.0)
+	draw_line(shoulder + Vector2(12.0, 0.0), hip + Vector2(10.0, -5.0), cloth, 6.0)
+	var reach := 33.0 if state == "attack" else (13.0 if state == "alert" else 15.0 + stride * 0.4)
+	var hand := shoulder + Vector2(reach * look, 4.0 if state in ["alert", "attack"] else 23.0)
+	draw_line(shoulder + Vector2(-10.0 * look, 3.0), shoulder + Vector2(-17.0 * look, 19.0), cloth, 8.0)
+	draw_circle(shoulder + Vector2(-17.0 * look, 19.0), 5.0, skin)
+	draw_line(shoulder + Vector2(12.0 * look, 2.0), hand, cloth, 9.0)
+	draw_circle(hand, 6.0, skin)
+	var head := shoulder + Vector2(4.0 * look, -15.0)
+	draw_circle(head, 13.0, dark)
+	draw_circle(head + Vector2(look * 2.0, 1.0), 11.0, skin)
+	draw_rect(Rect2(head.x - 13.0, head.y - 15.0, 25.0, 7.0), dark)
+	draw_rect(Rect2(head.x - 15.0, head.y - 10.0, 30.0, 4.0), cloth)
+	draw_circle(head + Vector2(10.0 * look, 2.0), 3.5, skin.lightened(0.15))
+	draw_rect(Rect2(head.x - 5.0 + look * 4.0, head.y + 5.0, 10.0, 3.0), dark)
+	draw_circle(head + Vector2(5.0 * look, -2.0), 1.6, dark)
 	if stunned:
-		draw_circle(pos + Vector2(0.0, -24.0), 17.0, Color(0.37, 0.78, 0.90, 0.12))
-		draw_arc(pos + Vector2(0.0, -24.0), 17.0, 0.0, TAU, 24, Color("#86d7e9"), 2.0)
-		draw_string(ThemeDB.fallback_font, Vector2(pos.x - 9.0, pos.y - 43.0), "ZZ", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#d1f7ff"))
+		draw_arc(head, 19.0, 0.0, TAU, 24, Color("#86d7e9"), 2.0)
+		_draw_retro_text(head + Vector2(-8.0, -18.0), "ZZ", 10, Color("#d1f7ff"))
+	if enemy_attack_windup[enemy_index] > 0.0:
+		var ratio := 1.0 - enemy_attack_windup[enemy_index] / maxf(0.01, float(profile["attack_windup"]))
+		draw_arc(hand, 13.0, -PI * 0.5, -PI * 0.5 + TAU * ratio, 18, Color("#ffca72"), 3.0)
+	if alerting:
+		var hp := float(enemy_health[enemy_index]) / maxf(1.0, float(enemy_max_health[enemy_index]))
+		draw_rect(Rect2(pos.x - 18.0, pos.y - 124.0, 36.0, 5.0), dark)
+		draw_rect(Rect2(pos.x - 17.0, pos.y - 123.0, 34.0 * hp, 3.0), Color("#d75b4f"))
+
 
 func _draw_rolling_obstacle(center: Vector2) -> void:
 	# Rolo giratorio de cenografia, sem violencia grafica.
@@ -3769,11 +3830,15 @@ func _draw_medal(world_pos: Vector2) -> void:
 	draw_string(ThemeDB.fallback_font, world_pos + Vector2(-5.5, 3.0), "CH", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#463332"))
 
 func _draw_checkpoint() -> void:
-	var mark: Vector2 = Stage.checkpoint()
+	var checkpoints := Stage.checkpoints()
+	for i in range(checkpoints.size()):
+		_draw_checkpoint_marker(checkpoints[i], i <= tutorial_checkpoint_index)
+
+func _draw_checkpoint_marker(mark: Vector2, active: bool) -> void:
 	var pole_top := mark + Vector2(0.0, -78.0)
 	draw_line(mark, pole_top, Color("#493d3c"), 5.0)
 	draw_line(mark + Vector2(-7.0, 0.0), mark + Vector2(7.0, 0.0), Color("#c5a279"), 4.0)
-	var flag_color := Color("#77bd85") if checkpoint_active else Color("#b47b60")
+	var flag_color := Color("#77bd85") if active else Color("#b47b60")
 	draw_colored_polygon(PackedVector2Array([
 		pole_top, pole_top + Vector2(45.0, 9.0),
 		pole_top + Vector2(0.0, 26.0)
@@ -3791,7 +3856,7 @@ func _draw_exit_door() -> void:
 	draw_rect(Rect2(door.position.x + 8.0, door.position.y + 10.0, door.size.x - 16.0, door.size.y - 10.0), Color("#4d4650"))
 	draw_circle(door.position + Vector2(door.size.x - 13.0, door.size.y * 0.58), 3.0, Color("#f3cc86"))
 	draw_rect(Rect2(door.position.x - 7.0, door.position.y - 23.0, door.size.x + 14.0, 14.0), Color("#dec093"))
-	draw_string(ThemeDB.fallback_font, door.position + Vector2(4.0, -12.0), "SAIDA", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#46382f"))
+	draw_string(ThemeDB.fallback_font, door.position + Vector2(4.0, -12.0), "SAIDA" if _tutorial_exit_ready() else "FECHADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#46382f"))
 
 func _draw_finish_screen() -> void:
 	# Fechamento de episodio com avaliacao real da partida.
