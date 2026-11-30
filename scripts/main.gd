@@ -106,7 +106,7 @@ const LEVER_HEIGHT_REACH := 58.0
 const MAX_STORED_LIVES := 99
 const BREAK_EFFECT_SECONDS := 0.42
 const PUSH_ANIMATION_HOLD := 0.16
-const HURT_ANIMATION_HOLD := 0.28
+const HURT_ANIMATION_HOLD := AnimCatalog.HURT_SECONDS
 const RUN_START_HOLD := 0.20
 const RUN_STOP_HOLD := 0.24
 const STORY_SKIP_RECT := Rect2(63.0, 278.0, 157.0, 48.0)
@@ -201,6 +201,7 @@ var air_time := 0.0
 var landing_timer := 0.0
 var push_animation_timer := 0.0
 var hurt_animation_timer := 0.0
+var hurt_visual_facing := 1
 var ability_animation_timer := 0.0
 var ability_animation_state := ""
 var sandwich_pending_index := -1
@@ -600,13 +601,13 @@ func _physics_process(delta: float) -> void:
 		_update_camera(delta)
 		queue_redraw()
 		return
-	if not _ability_pose_locked() and _handle_rope(delta):
+	if hurt_animation_timer <= 0.0 and not _ability_pose_locked() and _handle_rope(delta):
 		if not _check_threat_collisions(previous_foot_y):
 			_update_level_progress()
 		_update_camera(delta)
 		queue_redraw()
 		return
-	if not _ability_pose_locked() and _handle_ladder(delta):
+	if hurt_animation_timer <= 0.0 and not _ability_pose_locked() and _handle_ladder(delta):
 		if not _check_threat_collisions(previous_foot_y):
 			_update_level_progress()
 		_update_camera(delta)
@@ -617,7 +618,7 @@ func _physics_process(delta: float) -> void:
 		axis = move_axis
 	if absf(axis) < 0.1:
 		axis = gamepad_move_axis
-	if _ability_pose_locked():
+	if _ability_pose_locked() or hurt_animation_timer > 0.0:
 		axis = 0.0
 	var direction := 0
 	if absf(axis) > 0.1:
@@ -676,8 +677,8 @@ func _physics_process(delta: float) -> void:
 	var was_grounded := grounded
 	# Plataforma responsiva no celular: o comando de pulo fica memorizado por
 	# alguns milissegundos e ainda funciona logo depois de sair da borda.
-	var jump_pressed := not _ability_pose_locked() and (Input.is_action_just_pressed("ui_accept") or jump_requested)
-	if _ability_pose_locked():
+	var jump_pressed := hurt_animation_timer <= 0.0 and not _ability_pose_locked() and (Input.is_action_just_pressed("ui_accept") or jump_requested)
+	if _ability_pose_locked() or hurt_animation_timer > 0.0:
 		jump_buffer_timer = 0.0
 	if jump_pressed:
 		jump_buffer_timer = JUMP_BUFFER_TIME
@@ -1052,7 +1053,7 @@ func _try_grab_ledge() -> bool:
 	# Somente bordas autorizadas pela fase; caixas comuns nao oferecem apoio.
 	# Mantem a captura automatica enquanto cai, mas so se estiver voltado
 	# para a borda sinalizada. Evita agarramentos a todo instante.
-	if grounded or vertical_speed <= 0.0 or _nano_active() or swinging or climbing or ledge_cooldown > 0.0:
+	if hurt_animation_timer > 0.0 or grounded or vertical_speed <= 0.0 or _nano_active() or swinging or climbing or ledge_cooldown > 0.0:
 		return false
 	for grip in ledge_grab_points:
 		var edge_x: float = grip.x
@@ -1840,6 +1841,13 @@ func _take_damage(source_x: float) -> void:
 	health -= 1
 	damage_taken_count += 1
 	hurt_animation_timer = HURT_ANIMATION_HOLD
+	hurt_visual_facing = AnimCatalog.hurt_facing(hero_pos.x, source_x, facing)
+	facing = hurt_visual_facing
+	current_animation = "hurt"
+	animation_time = 0.0
+	hammer_swing_time = 0.0
+	horizontal_velocity = 0.0
+	jump_buffer_timer = 0.0
 	combo_step = 0
 	combo_timer = 0.0
 	combo_display_timer = 0.0
@@ -1863,7 +1871,7 @@ func _take_damage(source_x: float) -> void:
 	ledge_hanging = false
 	ledge_climbing = false
 	hurt_grace = DAMAGE_GRACE
-	damage_knockback_vx = -DAMAGE_KNOCKBACK if hero_pos.x < source_x else DAMAGE_KNOCKBACK
+	damage_knockback_vx = -float(hurt_visual_facing) * DAMAGE_KNOCKBACK
 	vertical_speed = DAMAGE_RECOIL_UP
 	grounded = false
 	swinging = false
@@ -1879,6 +1887,7 @@ func _take_damage(source_x: float) -> void:
 	queue_redraw()
 
 func _lose_life() -> void:
+	hurt_animation_timer = 0.0
 	_cancel_pending_sandwich()
 	nano_grow_elapsed = -1.0
 	nano_shrink_elapsed = -1.0
@@ -2164,7 +2173,7 @@ func _perform_combo_attack() -> void:
 	queue_redraw()
 
 func _perform_air_attack() -> void:
-	if _hammer_special_active() or _ability_pose_locked():
+	if _hammer_special_active() or _ability_pose_locked() or hurt_animation_timer > 0.0:
 		return
 	if grounded or air_attack_used or stage_complete or game_over:
 		return
@@ -3009,6 +3018,8 @@ func _draw() -> void:
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.
 	var hero_scale: float = nano_body_scale
 	var visual_facing: int = 1 if climbing and hero_animation_textures.has("ladder") else (combat_facing if hammer_swing_time > 0.0 else facing)
+	if hurt_animation_timer > 0.0:
+		visual_facing = hurt_visual_facing
 	if ledge_climbing and hero_animation_textures.has("ledge_climb"):
 		# A borda permanece fixa durante todos os oito quadros.
 		_world_draw_transform(ledge_edge - Vector2(camera_x, 0.0) + shake_offset, 0.0, Vector2(float(ledge_side), 1.0))
@@ -3029,7 +3040,7 @@ func _draw() -> void:
 	else:
 		_world_draw_transform(Vector2(roundf(hero_pos.x - camera_x), roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(visual_facing) * hero_scale, hero_scale))
 	# Pisca durante a invulnerabilidade sem alterar os sprites oficiais.
-	if _hammer_special_active() or hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
+	if _hammer_special_active() or hurt_animation_timer > 0.0 or hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
 		_draw_chapolin()
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	if _hammer_special_active():
@@ -3889,6 +3900,8 @@ func _draw_chapolin() -> void:
 			var local_frame: int = 0
 			if state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "hurt":
+				local_frame = AnimCatalog.hurt_frame(hurt_animation_timer)
 			elif state_key == "eat_sandwich":
 				local_frame = AnimCatalog.sandwich_frame(ability_animation_timer)
 			elif state_key == "nano_grow":
@@ -3937,7 +3950,6 @@ func _draw_chapolin() -> void:
 			else:
 				var duration := 0.0
 				match state_key:
-					"hurt": duration = HURT_ANIMATION_HOLD
 					"air_attack": duration = HAMMER_SWING_DURATION
 					"ledge_climb": duration = LEDGE_CLIMB_SECONDS
 				local_frame = AnimCatalog.frame_at(spec, animation_time, duration) - first_frame
@@ -4014,6 +4026,8 @@ func _draw_chapolin() -> void:
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
 	if state_key == "eat_sandwich" and hero_animation_textures.has("eat_sandwich"):
 		dest = Rect2(-AnimCatalog.SANDWICH_ANCHOR, frame_size)
+	if state_key == "hurt" and hero_animation_textures.has("hurt"):
+		dest = Rect2(-AnimCatalog.HURT_ANCHOR, frame_size)
 	if state_key == "nano_grow" and hero_animation_textures.has("nano_grow"):
 		dest = Rect2(-AnimCatalog.NANO_GROW_ANCHOR, frame_size)
 	if state_key == "nano_shrink" and hero_animation_textures.has("nano_shrink"):

@@ -133,6 +133,12 @@ if [[ ! -s "$SANDWICH_EAT_ASSET" ]] || [[ "$(dd if="$SANDWICH_EAT_ASSET" bs=1 co
   exit 1
 fi
 echo "Sanduiche: oito quadros de consumo copiados para o Android."
+HURT_ASSET="$DEST_DIR/assets/chapolin/hurt.webp"
+if [[ ! -s "$HURT_ASSET" ]] || [[ "$(dd if="$HURT_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$HURT_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
+  echo "ERRO: atlas aprovado de dano ausente ou invalido." >&2
+  exit 1
+fi
+echo "Receber dano: quatro quadros oficiais copiados para o Android."
 NANO_GROW_ASSET="$DEST_DIR/assets/chapolin/nano_grow.webp"
 if [[ ! -s "$NANO_GROW_ASSET" ]] || [[ "$(dd if="$NANO_GROW_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$NANO_GROW_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
   echo "ERRO: atlas aprovado do crescimento ausente ou invalido." >&2
@@ -278,7 +284,6 @@ echo
 echo "ARTES DE ANIMACAO PLANEJADAS (nao bloqueiam o jogo):"
 required_optional=(
   "assets/chapolin/air_attack.webp"
-  "assets/chapolin/hurt.webp"
   "assets/chapolin/death.webp"
   "assets/chapolin/victory.webp"
   "assets/enemies/tripa_seca/walk.webp"

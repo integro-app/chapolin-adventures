@@ -29,6 +29,7 @@ func _init() -> void:
 	_check_nano_shrink_animation()
 	_check_nano_grow_animation()
 	_check_sandwich_animation()
+	_check_hero_hurt_animation()
 	_check_ledge_hang_animation()
 	_check_ledge_climb_animation()
 	_check_crouch_animation()
@@ -670,3 +671,29 @@ func _check_sandwich_animation() -> void:
 	_expect(ItemProfiles.heal_amount("sandwich_common", 1, 3) == 2, "sanduiche comum cura um")
 	_expect(ItemProfiles.heal_amount("sandwich_common", 3, 3) == 3, "cura nao ultrapassa limite")
 	_expect(ItemProfiles.heal_amount("sandwich_rare", 1, 3) == 3, "sanduiche raro cura tudo")
+
+func _check_hero_hurt_animation() -> void:
+	var spec := AnimCatalog.chapolin_spec("hurt")
+	_expect(int(spec["frames"]) == 4 and not bool(spec["loop"]), "dano precisa de quatro quadros sem repetir")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas aprovado de dano ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de dano invalido")
+		if tex != null:
+			_expect(tex.get_width() == 512 and tex.get_height() == 112, "celulas de dano devem ter 128x112")
+	for i in range(4):
+		var remaining := AnimCatalog.HURT_SECONDS - (float(i) + 0.5) * AnimCatalog.HURT_FRAME_SECONDS
+		_expect(AnimCatalog.hurt_frame(remaining) == i, "sequencia de dano incorreta")
+	for hz in [30, 60, 120]:
+		var seen: Array[int] = []
+		var remaining := AnimCatalog.HURT_SECONDS
+		while remaining > 0.0:
+			var frame := AnimCatalog.hurt_frame(remaining)
+			if not seen.has(frame):
+				seen.append(frame)
+			remaining = maxf(0.0, remaining - 1.0 / float(hz))
+		_expect(seen == [0, 1, 2, 3], "todos os quadros de dano devem aparecer na ordem")
+	_expect(AnimCatalog.hurt_facing(100.0, 120.0, -1) == 1, "dano da direita deve olhar para direita")
+	_expect(AnimCatalog.hurt_facing(100.0, 80.0, 1) == -1, "dano da esquerda deve olhar para esquerda")
+	_expect(AnimCatalog.hurt_facing(100.0, 100.0, -1) == -1, "sobreposicao deve preservar direcao anterior")

@@ -4,6 +4,11 @@ extends RefCounted
 # Nao reutilizar outra animacao para mascarar asset ausente.
 
 # Especial da Marreta: as tres folhas tem o mesmo eixo corporal.
+const HURT_FRAMES := 4
+const HURT_FRAME_SECONDS := 0.09
+const HURT_SECONDS := HURT_FRAMES * HURT_FRAME_SECONDS
+const HURT_CELL := Vector2(128.0, 112.0)
+const HURT_ANCHOR := Vector2(56.0, 108.0)
 const SANDWICH_FRAMES := 8
 const SANDWICH_FRAME_SECONDS := 0.08
 const SANDWICH_SECONDS := SANDWICH_FRAMES * SANDWICH_FRAME_SECONDS
@@ -109,7 +114,7 @@ const CHAPOLIN := {
 	"nano_grow": {"path": "res://assets/chapolin/nano_grow.webp", "first": 0, "frames": NANO_GROW_FRAMES, "atlas_frames": NANO_GROW_FRAMES, "fps": float(NANO_GROW_FRAMES) / NANO_RESIZE_SECONDS, "loop": false},
 	"nano_shrink": {"path": "res://assets/chapolin/nano_shrink.webp", "first": 0, "frames": NANO_SHRINK_FRAMES, "atlas_frames": NANO_SHRINK_FRAMES, "fps": float(NANO_SHRINK_FRAMES) / NANO_RESIZE_SECONDS, "loop": false},
 	"nano": {"path": "res://assets/chapolin/nano.webp", "first": 0, "frames": NANO_DRINK_FRAMES, "atlas_frames": NANO_DRINK_FRAMES, "fps": 1.0 / NANO_DRINK_FRAME_SECONDS, "loop": false},
-	"hurt": {"path": "res://assets/chapolin/hurt.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
+	"hurt": {"path": "res://assets/chapolin/hurt.webp", "first": 0, "frames": HURT_FRAMES, "atlas_frames": HURT_FRAMES, "fps": 1.0 / HURT_FRAME_SECONDS, "loop": false},
 	"death": {"path": "res://assets/chapolin/death.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": false},
 	"victory": {"path": "res://assets/chapolin/victory.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true}
 }
@@ -441,3 +446,13 @@ static func sandwich_frame(remaining: float) -> int:
 static func sandwich_bite_crossed(previous: float, remaining: float) -> bool:
 	var threshold := SANDWICH_SECONDS - SANDWICH_BITE_AT
 	return previous > threshold and remaining <= threshold
+
+# A mesma contagem controla a pose e a janela de recuperacao.
+static func hurt_frame(remaining: float) -> int:
+	var elapsed := HURT_SECONDS - clampf(remaining, 0.0, HURT_SECONDS)
+	return clampi(int(floor(elapsed / HURT_FRAME_SECONDS + 0.00001)), 0, HURT_FRAMES - 1)
+
+static func hurt_facing(hero_x: float, source_x: float, previous_facing: int) -> int:
+	if is_equal_approx(hero_x, source_x):
+		return previous_facing
+	return 1 if source_x > hero_x else -1
