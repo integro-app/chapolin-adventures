@@ -4,6 +4,14 @@ extends RefCounted
 # Nao reutilizar outra animacao para mascarar asset ausente.
 
 # Especial da Marreta: as tres folhas tem o mesmo eixo corporal.
+const THROW_FRAMES := 6
+const THROW_FRAME_SECONDS := 0.10
+const THROW_SECONDS := THROW_FRAMES * THROW_FRAME_SECONDS
+const THROW_CELL := Vector2(160.0, 144.0)
+const THROW_ANCHOR := Vector2(72.0, 136.0)
+const THROW_SPEED_X := 290.0
+const THROW_SPEED_Y := -285.0
+const THROW_DRAG := 350.0
 const HURT_FRAMES := 4
 const HURT_FRAME_SECONDS := 0.09
 const HURT_SECONDS := HURT_FRAMES * HURT_FRAME_SECONDS
@@ -114,6 +122,7 @@ const CHAPOLIN := {
 	"nano_grow": {"path": "res://assets/chapolin/nano_grow.webp", "first": 0, "frames": NANO_GROW_FRAMES, "atlas_frames": NANO_GROW_FRAMES, "fps": float(NANO_GROW_FRAMES) / NANO_RESIZE_SECONDS, "loop": false},
 	"nano_shrink": {"path": "res://assets/chapolin/nano_shrink.webp", "first": 0, "frames": NANO_SHRINK_FRAMES, "atlas_frames": NANO_SHRINK_FRAMES, "fps": float(NANO_SHRINK_FRAMES) / NANO_RESIZE_SECONDS, "loop": false},
 	"nano": {"path": "res://assets/chapolin/nano.webp", "first": 0, "frames": NANO_DRINK_FRAMES, "atlas_frames": NANO_DRINK_FRAMES, "fps": 1.0 / NANO_DRINK_FRAME_SECONDS, "loop": false},
+	"knockback": {"path": "res://assets/chapolin/knockback.webp", "first": 0, "frames": THROW_FRAMES, "atlas_frames": THROW_FRAMES, "fps": 1.0 / THROW_FRAME_SECONDS, "loop": false},
 	"hurt": {"path": "res://assets/chapolin/hurt.webp", "first": 0, "frames": HURT_FRAMES, "atlas_frames": HURT_FRAMES, "fps": 1.0 / HURT_FRAME_SECONDS, "loop": false},
 	"death": {"path": "res://assets/chapolin/death.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": false},
 	"victory": {"path": "res://assets/chapolin/victory.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true}
@@ -456,3 +465,11 @@ static func hurt_facing(hero_x: float, source_x: float, previous_facing: int) ->
 	if is_equal_approx(hero_x, source_x):
 		return previous_facing
 	return 1 if source_x > hero_x else -1
+
+# O ultimo quadro permanece durante quedas longas; a aterrissagem encerra a pose.
+static func throw_frame(remaining: float) -> int:
+	var elapsed := THROW_SECONDS - clampf(remaining, 0.0, THROW_SECONDS)
+	return clampi(int(floor(elapsed / THROW_FRAME_SECONDS + 0.00001)), 0, THROW_FRAMES - 1)
+
+static func throw_remaining(remaining: float, delta: float) -> float:
+	return maxf(0.001, remaining - delta)

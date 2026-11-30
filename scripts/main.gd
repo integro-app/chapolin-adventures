@@ -201,6 +201,7 @@ var air_time := 0.0
 var landing_timer := 0.0
 var push_animation_timer := 0.0
 var hurt_animation_timer := 0.0
+var strong_knockback_active := false
 var hurt_visual_facing := 1
 var ability_animation_timer := 0.0
 var ability_animation_state := ""
@@ -535,7 +536,10 @@ func _physics_process(delta: float) -> void:
 	act_banner_timer = maxf(0.0, act_banner_timer - delta)
 	_update_stage_act()
 	push_animation_timer = maxf(0.0, push_animation_timer - delta)
-	hurt_animation_timer = maxf(0.0, hurt_animation_timer - delta)
+	if strong_knockback_active:
+		hurt_animation_timer = AnimCatalog.throw_remaining(hurt_animation_timer, delta)
+	else:
+		hurt_animation_timer = maxf(0.0, hurt_animation_timer - delta)
 	var previous_ability_time := ability_animation_timer
 	ability_animation_timer = maxf(0.0, ability_animation_timer - delta)
 	if ability_animation_state == "horn" and not stage_complete and not game_over and AnimCatalog.horn_press_crossed(previous_ability_time, ability_animation_timer):
@@ -667,7 +671,8 @@ func _physics_process(delta: float) -> void:
 	if absf(damage_knockback_vx) > 0.1:
 		# Um golpe recua o heroi por pouco tempo; depois o joystick retoma.
 		travel = damage_knockback_vx * delta
-		damage_knockback_vx = move_toward(damage_knockback_vx, 0.0, 600.0 * delta)
+		var recoil_drag := AnimCatalog.THROW_DRAG if strong_knockback_active else 600.0
+		damage_knockback_vx = move_toward(damage_knockback_vx, 0.0, recoil_drag * delta)
 	# O contato e reavaliado a cada quadro: soltar ou inverter o comando
 	# encerra o esforco imediatamente, sem alterar as colisoes existentes.
 	push_animation_timer = 0.0
@@ -709,7 +714,7 @@ func _physics_process(delta: float) -> void:
 		jump_cut_requested = false
 		if jump_buffer_timer > 0.0:
 			buffered_short_jump = true
-		if not grounded and vertical_speed < -JUMP_CUT_MIN_SPEED:
+		if hurt_animation_timer <= 0.0 and not grounded and vertical_speed < -JUMP_CUT_MIN_SPEED:
 			vertical_speed *= JUMP_CUT_FACTOR
 
 	if not grounded:
@@ -741,6 +746,11 @@ func _physics_process(delta: float) -> void:
 			feedback.footstep(hero_pos, horizontal_velocity, delta)
 		air_attack_used = false
 		if not was_grounded:
+			if strong_knockback_active:
+				strong_knockback_active = false
+				hurt_animation_timer = 0.0
+				damage_knockback_vx = 0.0
+				_add_camera_shake(2.5, 0.12)
 			landing_timer = LAND_DURATION
 			feedback.burst(hero_pos + Vector2(0.0, -2.0), "land")
 			_play_sfx("land")
@@ -768,7 +778,7 @@ func _physics_process(delta: float) -> void:
 	if hammer_swing_time > 0.0 and combat_attack_state == "air_attack":
 		desired = "air_attack"
 	elif hurt_animation_timer > 0.0:
-		desired = "hurt"
+		desired = "knockback" if strong_knockback_active else "hurt"
 	elif _nano_shrinking() and hero_animation_textures.has("nano_shrink"):
 		desired = "nano_shrink"
 	elif _nano_growing() and hero_animation_textures.has("nano_grow"):
@@ -1733,7 +1743,7 @@ func _update_enemy_patrols(delta: float) -> void:
 						_hero_collision_height()
 					)
 					if CombatGeometry.overlaps(enemy_attack_box, hero_hurtbox):
-						_take_damage(enemy_pos.x)
+						_take_damage(enemy_pos.x, true)
 						feedback.burst(enemy_pos + Vector2(float(direction) * 28.0, -72.0), "enemy", "POW!")
 						_add_camera_shake(4.0, 0.18)
 					enemy_attack_cooldown[i] = attack_cooldown
@@ -1802,12 +1812,12 @@ func _check_threat_collisions(previous_foot_y: float) -> bool:
 		var center: Vector2 = _obstacle_position(moving_obstacles[i], i)
 		var obstacle_box := Rect2(center.x - OBSTACLE_RADIUS, center.y - OBSTACLE_RADIUS, OBSTACLE_RADIUS * 2.0, OBSTACLE_RADIUS * 2.0)
 		if CombatGeometry.overlaps(hero_box, obstacle_box):
-			_take_damage(center.x)
+			_take_damage(center.x, true)
 			return true
 	return false
 
-func _take_damage(source_x: float) -> void:
-	if _hammer_special_active():
+func _take_damage(source_x: float, heavy: bool = false) -> void:
+	if _hammer_special_active() or strong_knockback_active:
 		return
 	if hurt_grace > 0.0 or game_over or stage_complete:
 		return
@@ -1840,10 +1850,11 @@ func _take_damage(source_x: float) -> void:
 		return
 	health -= 1
 	damage_taken_count += 1
-	hurt_animation_timer = HURT_ANIMATION_HOLD
+	strong_knockback_active = heavy and hero_animation_textures.has("knockback")
+	hurt_animation_timer = AnimCatalog.THROW_SECONDS if strong_knockback_active else HURT_ANIMATION_HOLD
 	hurt_visual_facing = AnimCatalog.hurt_facing(hero_pos.x, source_x, facing)
 	facing = hurt_visual_facing
-	current_animation = "hurt"
+	current_animation = "knockback" if strong_knockback_active else "hurt"
 	animation_time = 0.0
 	hammer_swing_time = 0.0
 	horizontal_velocity = 0.0
@@ -1862,7 +1873,10 @@ func _take_damage(source_x: float) -> void:
 	_mark_save_dirty()
 	feedback.burst(hero_pos + Vector2(0.0, -48.0), "hurt", "-1 CORACAO")
 	hitstop_time = maxf(hitstop_time, HITSTOP_HEAVY)
-	_add_camera_shake(5.2, 0.24)
+	if strong_knockback_active:
+		_add_camera_shake(7.0, 0.30)
+	else:
+		_add_camera_shake(5.2, 0.24)
 	_play_sfx("hurt")
 	if health <= 0:
 		_lose_life()
@@ -1871,8 +1885,10 @@ func _take_damage(source_x: float) -> void:
 	ledge_hanging = false
 	ledge_climbing = false
 	hurt_grace = DAMAGE_GRACE
-	damage_knockback_vx = -float(hurt_visual_facing) * DAMAGE_KNOCKBACK
-	vertical_speed = DAMAGE_RECOIL_UP
+	damage_knockback_vx = -float(hurt_visual_facing) * (AnimCatalog.THROW_SPEED_X if strong_knockback_active else DAMAGE_KNOCKBACK)
+	vertical_speed = AnimCatalog.THROW_SPEED_Y if strong_knockback_active else DAMAGE_RECOIL_UP
+	jump_cut_requested = false
+	buffered_short_jump = false
 	grounded = false
 	swinging = false
 	climbing = false
@@ -1887,6 +1903,7 @@ func _take_damage(source_x: float) -> void:
 	queue_redraw()
 
 func _lose_life() -> void:
+	strong_knockback_active = false
 	hurt_animation_timer = 0.0
 	_cancel_pending_sandwich()
 	nano_grow_elapsed = -1.0
@@ -2848,6 +2865,7 @@ func _restart_stage() -> void:
 	queue_redraw()
 
 func _respawn() -> void:
+	strong_knockback_active = false
 	_cancel_pending_sandwich()
 	hammer_special_elapsed = -1.0
 	run_touch_id = -1
@@ -3900,6 +3918,8 @@ func _draw_chapolin() -> void:
 			var local_frame: int = 0
 			if state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "knockback":
+				local_frame = AnimCatalog.throw_frame(hurt_animation_timer)
 			elif state_key == "hurt":
 				local_frame = AnimCatalog.hurt_frame(hurt_animation_timer)
 			elif state_key == "eat_sandwich":
@@ -4026,6 +4046,8 @@ func _draw_chapolin() -> void:
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
 	if state_key == "eat_sandwich" and hero_animation_textures.has("eat_sandwich"):
 		dest = Rect2(-AnimCatalog.SANDWICH_ANCHOR, frame_size)
+	if state_key == "knockback" and hero_animation_textures.has("knockback"):
+		dest = Rect2(-AnimCatalog.THROW_ANCHOR, frame_size)
 	if state_key == "hurt" and hero_animation_textures.has("hurt"):
 		dest = Rect2(-AnimCatalog.HURT_ANCHOR, frame_size)
 	if state_key == "nano_grow" and hero_animation_textures.has("nano_grow"):

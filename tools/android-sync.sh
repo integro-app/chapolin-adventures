@@ -139,6 +139,12 @@ if [[ ! -s "$HURT_ASSET" ]] || [[ "$(dd if="$HURT_ASSET" bs=1 count=4 status=non
   exit 1
 fi
 echo "Receber dano: quatro quadros oficiais copiados para o Android."
+THROW_ASSET="$DEST_DIR/assets/chapolin/knockback.webp"
+if [[ ! -s "$THROW_ASSET" ]] || [[ "$(dd if="$THROW_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$THROW_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
+  echo "ERRO: atlas de arremesso ausente ou invalido." >&2
+  exit 1
+fi
+echo "Arremesso: seis quadros oficiais copiados para o Android."
 NANO_GROW_ASSET="$DEST_DIR/assets/chapolin/nano_grow.webp"
 if [[ ! -s "$NANO_GROW_ASSET" ]] || [[ "$(dd if="$NANO_GROW_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$NANO_GROW_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
   echo "ERRO: atlas aprovado do crescimento ausente ou invalido." >&2

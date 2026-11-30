@@ -30,6 +30,7 @@ func _init() -> void:
 	_check_nano_grow_animation()
 	_check_sandwich_animation()
 	_check_hero_hurt_animation()
+	_check_throw_animation()
 	_check_ledge_hang_animation()
 	_check_ledge_climb_animation()
 	_check_crouch_animation()
@@ -697,3 +698,27 @@ func _check_hero_hurt_animation() -> void:
 	_expect(AnimCatalog.hurt_facing(100.0, 120.0, -1) == 1, "dano da direita deve olhar para direita")
 	_expect(AnimCatalog.hurt_facing(100.0, 80.0, 1) == -1, "dano da esquerda deve olhar para esquerda")
 	_expect(AnimCatalog.hurt_facing(100.0, 100.0, -1) == -1, "sobreposicao deve preservar direcao anterior")
+
+func _check_throw_animation() -> void:
+	var spec := AnimCatalog.chapolin_spec("knockback")
+	_expect(int(spec["frames"]) == 6 and not bool(spec["loop"]), "arremesso deve ter seis quadros sem repetir")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas de arremesso ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de arremesso invalido")
+		if tex != null:
+			_expect(tex.get_width() == 960 and tex.get_height() == 144, "celulas devem ter 160x144")
+	for i in range(6):
+		var remaining := AnimCatalog.THROW_SECONDS - (float(i) + 0.5) * AnimCatalog.THROW_FRAME_SECONDS
+		_expect(AnimCatalog.throw_frame(remaining) == i, "ordem de arremesso incorreta")
+	for hz in [30, 60, 120]:
+		var remaining := AnimCatalog.THROW_SECONDS
+		var seen: Array[int] = []
+		for step in range(int(ceil(float(hz) * 1.2))):
+			var frame := AnimCatalog.throw_frame(remaining)
+			if not seen.has(frame):
+				seen.append(frame)
+			remaining = AnimCatalog.throw_remaining(remaining, 1.0 / float(hz))
+		_expect(seen.size() == 6, "todos os quadros devem aparecer")
+		_expect(AnimCatalog.throw_frame(remaining) == 5 and remaining > 0.0, "queda longa deve manter ultimo quadro ate pousar")
