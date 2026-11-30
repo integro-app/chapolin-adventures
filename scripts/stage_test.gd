@@ -38,7 +38,7 @@ static func platforms() -> Array[Rect2]:
 		Rect2(1190.0, 207.0, 164.0, 18.0),
 		Rect2(2320.0, 245.0, 96.0, 18.0),
 		Rect2(2465.0, 210.0, 90.0, 18.0),
-		Rect2(3570.0, 220.0, 190.0, 18.0),
+		Rect2(3570.0, 200.0, 190.0, 18.0),
 		Rect2(3800.0, 251.0, 100.0, 18.0)
 	]
 
@@ -53,7 +53,7 @@ static func low_beams() -> Array[Rect2]:
 	return [
 		Rect2(735.0, 187.0, 100.0, 45.0),
 		Rect2(1380.0, 187.0, 32.0, 23.0),
-		Rect2(3650.0, 187.0, 52.0, 23.0)
+		Rect2(3395.0, 187.0, 34.0, 23.0)
 	]
 
 static func ladders() -> Array[Rect2]:
@@ -61,7 +61,7 @@ static func ladders() -> Array[Rect2]:
 		Rect2(935.0, 180.0, 22.0, 120.0),
 		Rect2(1270.0, 207.0, 22.0, 93.0),
 		Rect2(2355.0, 245.0, 22.0, 55.0),
-		Rect2(3605.0, 220.0, 22.0, 80.0)
+		Rect2(3605.0, 200.0, 22.0, 100.0)
 	]
 
 static func ropes() -> Array[Vector3]:
@@ -87,7 +87,7 @@ static func medals() -> Array[Vector2]:
 		Vector2(1220.0, 176.0),
 		Vector2(2490.0, 180.0),
 		Vector2(3530.0, 270.0),
-		Vector2(3730.0, 192.0)
+		Vector2(3730.0, 172.0)
 	]
 
 static func golden_hearts() -> Array[Vector2]:
@@ -124,8 +124,8 @@ static func golden_hearts() -> Array[Vector2]:
 		Vector2(3340.0, 270.0),
 		Vector2(3400.0, 270.0),
 		Vector2(3500.0, 270.0),
-		Vector2(3635.0, 190.0),
-		Vector2(3750.0, 190.0),
+		Vector2(3635.0, 170.0),
+		Vector2(3750.0, 170.0),
 		Vector2(3860.0, 222.0),
 		Vector2(3950.0, 270.0),
 		Vector2(4130.0, 270.0),
@@ -185,7 +185,7 @@ static func nano_tunnels() -> Array[Rect2]:
 static func ledge_grab_points() -> Array[Vector3]:
 	return [
 		Vector3(1190.0, 207.0, 1.0),
-		Vector3(3570.0, 220.0, 1.0)
+		Vector3(3570.0, 200.0, 1.0)
 	]
 
 static func moving_platforms() -> Array[Dictionary]:
@@ -206,13 +206,13 @@ static func lever_gate() -> Rect2:
 static func fragile_walls() -> Array[Rect2]:
 	return [
 		Rect2(1040.0, 136.0, 22.0, 44.0),
-		Rect2(3710.0, 176.0, 22.0, 44.0)
+		Rect2(3710.0, 156.0, 22.0, 44.0)
 	]
 
 static func secret_rewards() -> Array[Vector2]:
 	return [
 		Vector2(1085.0, 150.0),
-		Vector2(3745.0, 190.0)
+		Vector2(3745.0, 170.0)
 	]
 
 static func story_dialogue(scene_id: String) -> Array[Dictionary]:
@@ -253,7 +253,7 @@ static func lessons() -> Array[Dictionary]:
 		{"x": 915.0,"title":"ESCADAS","touch":"Cima / baixo na escada.","keys":"Setas cima / baixo na escada."},
 		{"x": 1110.0,"title":"AGARRAR BORDAS","touch":"Salte rumo a borda; CIMA para subir.","keys":"Salte rumo a borda; seta CIMA."},
 		{"x": 1380.0,"title":"EMPURRAR CAIXAS","touch":"Empurre a caixa ate a placa.","keys":"Ande contra a caixa ate a placa."},
-		{"x": 1690.0,"title":"CORDA","touch":"Salte na corda, balance e solte com PULO.","keys":"Salte na corda, balance e use Espaco."},
+		{"x": 1690.0,"title":"CORDA","touch":"Corra, salte na corda e solte com PULO.","keys":"Corra, salte na corda e use Espaco."},
 		{"x": 2040.0,"title":"COMBATE","touch":"ATAQUE: toque em sequencia para o combo.","keys":"E/F: ataque em sequencia."},
 		{"x": 2300.0,"title":"CORNETA / CURA","touch":"Pegue a corneta; paralise o capanga a frente.","keys":"L: corneta. Sanduiche recupera vida."},
 		{"x": 2650.0,"title":"NANICOLINA","touch":"Use a Nanicolina para cruzar o tunel.","keys":"N: Nanicolina. Atravesse o tunel."},

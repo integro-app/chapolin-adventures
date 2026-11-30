@@ -982,6 +982,11 @@ func _rope_near(x: float, y: float) -> Vector3:
 
 func _handle_rope(delta: float) -> bool:
 	if not swinging:
+		# Uma plataforma movel e uma rota valida, nao uma armadilha de captura.
+		if grounded:
+			for platform in moving_platform_rects:
+				if _on_surface(hero_pos.x, hero_pos.y, platform):
+					return false
 		var nearby := _rope_near(hero_pos.x, hero_pos.y)
 		# Ao soltar, o Chapolin deve se afastar antes de agarrar a mesma corda.
 		if rope_blocked_anchor_x >= 0.0 and (nearby.z <= 0.0 or absf(nearby.x - rope_blocked_anchor_x) > 1.0):
@@ -1825,11 +1830,11 @@ func _check_threat_collisions(previous_foot_y: float) -> bool:
 		var enemy_box: Rect2 = CombatGeometry.hurtbox(enemy_pos, enemy_half_width, enemy_height)
 		if not CombatGeometry.overlaps(hero_box, enemy_box):
 			continue
-		# Tripa Seca usa ataque telegrafado; contato lateral sozinho nao causa dano.
+		# Todos os inimigos usam ataque anunciado; contato lateral nao causa dano.
 		if not (previous_foot_y <= enemy_top + 6.0 and hero_pos.y > previous_foot_y + 0.1):
 			continue
 		# Ao cair de cima, vence o inimigo e ganha rebote.
-		# A colisao lateral tira um coracao e provoca recuo.
+		# O dano lateral vem apenas do golpe anunciado.
 		if previous_foot_y <= enemy_top + 6.0 and hero_pos.y > previous_foot_y + 0.1:
 			_enemy_take_hit(i, 1, 20.0, 0.38, "TUM!")
 			hero_pos.y = enemy_top - 3.0
@@ -3214,6 +3219,21 @@ func _draw() -> void:
 	if title_active:
 		_draw_title_screen()
 
+func _tutorial_objective() -> String:
+	if stage_complete:
+		return "RESGATE CONCLUIDO"
+	if hero_pos.x > 4150.0:
+		if not _tutorial_boss_defeated():
+			return "DERROTE TRIPA SECA"
+		if _tutorial_exit_ready():
+			return "RESGATE A MORADORA"
+		return "TERMINE OS MECANISMOS"
+	if hero_pos.x >= 2880.0 and not _lever_gate_open():
+		return "ABRA A GRADE"
+	if hero_pos.x >= 3020.0 and not lever_states[1]:
+		return "LIGUE A PLATAFORMA"
+	return String(Stage.lesson_at(hero_pos.x)["title"])
+
 func _tutorial_hint() -> String:
 	if title_active or story_active or pause_menu_open or stage_complete or game_over or _defeat_active() or _get_up_active() or _hammer_special_active():
 		return ""
@@ -3224,7 +3244,7 @@ func _tutorial_hint() -> String:
 	if ledge_climbing:
 		return "Subindo a borda..."
 	if swinging:
-		return "Balance esquerda/direita; PULO para soltar."
+		return "Balance; BAIXO alonga a corda; PULO solta."
 	if climbing:
 		return "CIMA ou BAIXO; PULO para soltar."
 	if _nearby_lever_index() >= 0:
@@ -3252,7 +3272,7 @@ func _draw_tutorial_hint() -> void:
 	if hint.is_empty():
 		return
 	var lesson := Stage.lesson_at(hero_pos.x)
-	var heading := "%02d/%02d  %s" % [int(lesson["number"]), int(lesson["total"]), String(lesson["title"])]
+	var heading := "TRECHO %02d/%02d  %s" % [int(lesson["number"]), int(lesson["total"]), String(lesson["title"])]
 	var font := ThemeDB.fallback_font
 	var width := maxf(font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, font.get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x) + 24.0
 	var left := (SCREEN_WIDTH - width) * 0.5
@@ -3666,7 +3686,7 @@ func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, stat
 	var frame_size := Vector2(float(tex.get_width()) / float(atlas_frames), float(tex.get_height()))
 	var region := Rect2(float(frame) * frame_size.x, 0.0, frame_size.x, frame_size.y)
 	var actor_id: String = String(CombatProfiles.enemy(kind).get("actor_id", ""))
-	var drawn_height: float = CharacterScale.pixels_for_actor(actor_id, STAND_HEIGHT) if not actor_id.is_empty() else ENEMY_HEIGHT
+	var drawn_height: float = CharacterScale.pixels_for_actor(actor_id, STAND_HEIGHT) if not actor_id.is_empty() else _enemy_collision_height(enemy_index)
 	var drawn_width: float = frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(pos.x - drawn_width * 0.5, pos.y - drawn_height, drawn_width, drawn_height)
 	if direction < 0.0:
@@ -4582,17 +4602,7 @@ func _draw_controls_v3() -> void:
 	_draw_retro_heart(Vector2(157.0, 10.0), true, true)
 	_draw_retro_text(Vector2(180.0, 24.0), "%02d" % golden_heart_bank, 14, Color("#ffdc76"))
 	_draw_retro_text(Vector2(245.0, 17.0), String(stage_metadata.get("stage_title", "CIDADE DE PAPELAO")), 12, Color("#fff0cf"))
-	var objective: String = "EMPURRE A CAIXA"
-	if puzzle_gate_open and not checkpoint_active:
-		objective = "SIGA AO CHECKPOINT"
-	elif checkpoint_active and (lever_states.is_empty() or not lever_states[0]):
-		objective = "ENCONTRE A ALAVANCA"
-	elif lever_states.size() > 1 and not lever_states[1]:
-		objective = "LIGUE A PLATAFORMA"
-	elif lever_states.size() > 1 and lever_states[1]:
-		objective = "RESGATE A MORADORA"
-	if stage_complete:
-		objective = "RESGATE CONCLUIDO"
+	var objective: String = _tutorial_objective()
 	_draw_retro_text(Vector2(245.0, 31.0), objective, 10, Color("#f6d38e"))
 	_draw_hud_v4_status_icon(Vector2(485.0, 19.0), 4, 24.0)
 	_draw_retro_text(Vector2(499.0, 24.0), "%02d" % medal_count, 13, Color("#fff0cf"))
@@ -4600,9 +4610,6 @@ func _draw_controls_v3() -> void:
 	draw_rect(Rect2(611.0, 13.0, 4.0, 14.0), Color("#ffe5aa"))
 	draw_rect(Rect2(621.0, 13.0, 4.0, 14.0), Color("#ffe5aa"))
 
-	if ledge_hanging:
-		draw_rect(Rect2(187.0, 60.0, 266.0, 20.0), Color(0.05, 0.07, 0.12, 0.74))
-		draw_string(ThemeDB.fallback_font, Vector2(199.0, 74.0), "CIMA: SUBIR   BAIXO: SOLTAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#ffe4b4"))
 	if save_notice_time > 0.0 and not pause_menu_open:
 		draw_rect(Rect2(574.0, 60.0, 54.0, 16.0), Color(0.07, 0.19, 0.14, 0.80))
 		draw_string(ThemeDB.fallback_font, Vector2(582.0, 72.0), "SALVO", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#b3dfb4"))
@@ -4679,17 +4686,7 @@ func _draw_controls_legacy() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(41.0, 23.0), "CHAPOLIN", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#ffe2aa"))
 	draw_string(ThemeDB.fallback_font, Vector2(43.0, 37.0), "ADVENTURES", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#d79978"))
 	draw_string(ThemeDB.fallback_font, Vector2(123.0, 20.0), String(stage_metadata.get("stage_title", "CIDADE DE PAPELAO")), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#f8e9d3"))
-	var objective: String = "EMPURRE A CAIXA"
-	if puzzle_gate_open and not checkpoint_active:
-		objective = "SIGA AO CHECKPOINT"
-	elif checkpoint_active and (lever_states.is_empty() or not lever_states[0]):
-		objective = "ENCONTRE A ALAVANCA"
-	elif lever_states.size() > 1 and not lever_states[1]:
-		objective = "LIGUE A PLATAFORMA"
-	elif lever_states.size() > 1 and lever_states[1]:
-		objective = "RESGATE A MORADORA"
-	if stage_complete:
-		objective = "RESGATE CONCLUIDO"
+	var objective: String = _tutorial_objective()
 	draw_circle(Vector2(126.0, 33.0), 2.0, Color("#e0ad73"))
 	draw_string(ThemeDB.fallback_font, Vector2(134.0, 37.0), objective, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#cbbfb6"))
 
@@ -4703,9 +4700,6 @@ func _draw_controls_legacy() -> void:
 	_draw_hud_icon(Vector2(600.0, 24.0), "pause", 27.0)
 
 	# Interacoes contextuais aparecem so perto da acao correspondente.
-	if ledge_hanging:
-		draw_rect(Rect2(180.0, 62.0, 265.0, 23.0), Color(0.07, 0.08, 0.15, 0.83))
-		draw_string(ThemeDB.fallback_font, Vector2(193.0, 78.0), "CIMA: SUBIR   BAIXO: SOLTAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f5d7a0"))
 	var lever_index: int = _nearby_lever_index()
 	if not pause_menu_open and not stage_complete and not game_over:
 		_draw_hud_action(Vector2(580.0, 229.0), 20.0, "lever", "USAR" if lever_index >= 0 else "ATAQUE", true, Color("#e1b56c"))

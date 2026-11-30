@@ -828,6 +828,8 @@ func _check_tutorial_layout() -> void:
 	_expect(300.0 - Stage.low_beams()[0].end.y >= 64.0 and 300.0 - Stage.low_beams()[0].end.y < 83.0, "passagem de engatinhar")
 	_expect(300.0 - Stage.nano_tunnels()[0].end.y >= 35.0 and 300.0 - Stage.nano_tunnels()[0].end.y < 64.0, "tunel exclusivamente nano")
 	_expect(Stage.nano_pickups().size() >= 2, "recarga nos dois lados do tunel")
+	for grip in Stage.ledge_grab_points():
+		_expect(Stage.FLOOR_Y - grip.y > AnimCatalog.LEDGE_HANG_DEPTH, "borda com espaco para pendurar")
 	_expect(Stage.enemy_types().back() == "tripa_seca", "chefe no encerramento")
 	_expect(int(CombatProfiles.enemy("capanga")["max_health"]) == 2, "capanga ensina combo")
 	_expect(float(CombatProfiles.enemy("capanga")["attack_windup"]) >= 0.5, "ataque iniciante legivel")
