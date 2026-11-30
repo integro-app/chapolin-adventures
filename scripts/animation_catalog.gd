@@ -6,6 +6,11 @@ extends RefCounted
 const COMBO_FRAME_SECONDS := 0.05
 const COMBO_ATLAS_CELL := Vector2(112.0, 104.0)
 const COMBO_FOOT_ANCHOR_X := 38.0
+const LEDGE_HANG_CELL := Vector2(64.0, 96.0)
+const LEDGE_HANG_ANCHOR := Vector2(42.0, 8.0)
+const LEDGE_HANG_DEPTH := 86.0
+const LEDGE_GRAB_SECONDS := 0.18
+const LEDGE_SWAY_SECONDS := 0.20
 const LADDER_RUNG_SPACING := 12.0
 const LADDER_CYCLE_DISTANCE := LADDER_RUNG_SPACING * 2.0
 const LADDER_CLIMB_SPEED := 48.0
@@ -46,7 +51,7 @@ const CHAPOLIN := {
 	"ladder_enter": {"path": "res://assets/chapolin/ladder_enter.webp", "first": 0, "frames": LADDER_ENTER_FRAMES, "atlas_frames": LADDER_ENTER_FRAMES, "fps": 1.0 / LADDER_ENTER_FRAME_SECONDS, "loop": false},
 	"ladder_exit": {"path": "res://assets/chapolin/ladder_exit.webp", "first": 0, "frames": LADDER_EXIT_FRAMES, "atlas_frames": LADDER_EXIT_FRAMES, "fps": 14.285714, "loop": false},
 	"rope": {"path": "res://assets/chapolin/rope.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true},
-	"ledge": {"path": "res://assets/chapolin/ledge.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 6.0, "loop": true},
+	"ledge": {"path": "res://assets/chapolin/ledge.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 5.0, "loop": true},
 	"ledge_climb": {"path": "res://assets/chapolin/ledge_climb.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 8.0, "loop": false},
 	"horn": {"path": "res://assets/chapolin/horn.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
 	"nano": {"path": "res://assets/chapolin/nano.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
@@ -270,3 +275,13 @@ static func combo_hit_remaining(state: String, fallback: float) -> float:
 static func combo_frame(state: String, remaining: float) -> int:
 	var duration := combo_duration(state, 0.23)
 	return frame_at(chapolin_spec(state), duration - remaining, duration)
+
+# Agarra uma vez, estende o corpo e alterna as pernas sem mover as maos.
+static func ledge_hang_frame(elapsed: float) -> int:
+	if elapsed < LEDGE_GRAB_SECONDS:
+		return 0
+	var phase := int(floor((elapsed - LEDGE_GRAB_SECONDS) / LEDGE_SWAY_SECONDS)) % 4
+	return [1, 2, 1, 3][phase]
+
+static func ledge_hang_rect(cell: Vector2) -> Rect2:
+	return Rect2(-LEDGE_HANG_ANCHOR, cell)

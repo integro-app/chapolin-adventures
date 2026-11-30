@@ -94,10 +94,10 @@ const NANO_TUNNEL_MARGIN := 0.5
 const SAVE_PATH := "user://chapolin_save_v1.json"
 const SAVE_VERSION := 1
 const AUTOSAVE_INTERVAL := 0.8
-const LEDGE_HANG_DEPTH := 74.0
+const LEDGE_HANG_DEPTH := AnimCatalog.LEDGE_HANG_DEPTH
 const LEDGE_HANG_SIDE_OFFSET := 14.0
 const LEDGE_GRAB_X_TOLERANCE := 14.0
-const LEDGE_GRAB_Y_MIN := 2.0
+const LEDGE_GRAB_Y_MIN := 60.0
 const LEDGE_GRAB_Y_MAX := 83.0
 const LEDGE_CLIMB_SECONDS := 0.30
 const LEDGE_RELEASE_DELAY := 0.55
@@ -1012,6 +1012,9 @@ func _try_grab_ledge() -> bool:
 		var target_x: float = edge_x - float(side) * LEDGE_HANG_SIDE_OFFSET
 		if absf(hero_pos.x - target_x) > LEDGE_GRAB_X_TOLERANCE:
 			continue
+		# Nao captura se os pes da pose pendurada atravessariam um piso.
+		if _find_landing_surface(top, top + LEDGE_HANG_DEPTH - 0.1, target_x) < INF:
+			continue
 		var candidate_edge := Vector2(edge_x, top)
 		if candidate_edge.distance_to(ledge_blocked_edge) < 2.0:
 			continue
@@ -1021,6 +1024,17 @@ func _try_grab_ledge() -> bool:
 			continue
 		ledge_hanging = true
 		ledge_climbing = false
+		# A captura interrompe o golpe: nao ha impacto invisivel pendurado.
+		hammer_swing_time = 0.0
+		hammer_tool_swinging = false
+		combat_hit_pending = false
+		combat_input_buffer = 0.0
+		combat_input_lock = 0.0
+		combo_step = 0
+		combo_timer = 0.0
+		combo_display_timer = 0.0
+		combat_attack_state = ""
+		horizontal_velocity = 0.0
 		ledge_edge = candidate_edge
 		ledge_side = side
 		hero_pos = candidate_edge + Vector2(-float(side) * LEDGE_HANG_SIDE_OFFSET, LEDGE_HANG_DEPTH)
@@ -1057,8 +1071,8 @@ func _handle_ledge(delta: float) -> void:
 
 	if not ledge_hanging:
 		return
-	var up: bool = climb_up_held or Input.is_action_pressed("ui_up")
-	var down: bool = climb_down_held or Input.is_action_pressed("ui_down")
+	var up: bool = climb_up_held or Input.is_action_pressed("ui_up") or gamepad_vertical_axis < -0.55
+	var down: bool = climb_down_held or Input.is_action_pressed("ui_down") or gamepad_vertical_axis > 0.55
 	if up or Input.is_action_just_pressed("ui_accept") or jump_requested:
 		var landing_x: float = ledge_edge.x + float(ledge_side) * (HERO_HALF_WIDTH + 6.0)
 		var landing := Vector2(landing_x, ledge_edge.y)
@@ -1828,6 +1842,8 @@ func _nano_active() -> bool:
 	return nano_remaining > 0.0
 
 func _hero_collision_height() -> float:
+	if ledge_hanging:
+		return LEDGE_HANG_DEPTH + 4.0
 	if _nano_active():
 		return STAND_HEIGHT * nano_scale
 	return CROUCH_HEIGHT if is_crouching else STAND_HEIGHT
@@ -2657,13 +2673,16 @@ func _draw() -> void:
 		_draw_respawn_shield()
 	if hammer_tool_swinging and hammer_swing_time > 0.0 and combat_texture == null:
 		_draw_hammer_swing()
-	if ledge_hanging:
+	if ledge_hanging and not hero_animation_textures.has("ledge"):
 		_draw_ledge_grip()
 
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.
 	var hero_scale: float = nano_scale if _nano_active() else 1.0
 	var visual_facing: int = 1 if climbing and hero_animation_textures.has("ladder") else (combat_facing if hammer_swing_time > 0.0 else facing)
-	if climbing and ladder_enter_elapsed >= 0.0 and hero_animation_textures.has("ladder_enter"):
+	if ledge_hanging and hero_animation_textures.has("ledge"):
+		# Origem no ponto de apoio: os pes podem balancar, a mao nao desliza.
+		draw_set_transform(ledge_edge - Vector2(camera_x, 0.0) + shake_offset, 0.0, Vector2(float(ledge_side), 1.0))
+	elif climbing and ladder_enter_elapsed >= 0.0 and hero_animation_textures.has("ladder_enter"):
 		# Origem na borda, com aproximacao suave pelo lado de chegada.
 		var offset := AnimCatalog.ladder_enter_offset(ladder_enter_start_x + float(ladder_enter_side) * 8.0, ladder_enter_elapsed)
 		var rim := Vector2(climb_ladder.get_center().x + offset - camera_x, climb_ladder.position.y)
@@ -3461,7 +3480,7 @@ func _draw_chapolin() -> void:
 	var sprite: Texture2D = null
 	var frame: int = 0
 	var atlas_frames: int = 8
-	var combat_active := not climbing and not swinging and hammer_swing_time > 0.0 and combat_attack_state != "air_attack"
+	var combat_active := not ledge_hanging and not ledge_climbing and not climbing and not swinging and hammer_swing_time > 0.0 and combat_attack_state != "air_attack"
 	var dedicated_combo := combat_active and AnimCatalog.is_ground_combo(combat_attack_state) and hero_animation_textures.has(combat_attack_state)
 	var using_combat := dedicated_combo or (combat_active and combat_texture != null)
 
@@ -3488,6 +3507,8 @@ func _draw_chapolin() -> void:
 			var local_frame: int = 0
 			if state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "ledge":
+				local_frame = AnimCatalog.ledge_hang_frame(animation_time)
 			elif state_key == "rope":
 				local_frame = AnimCatalog.rope_frame(rope_angle, rope_angular_velocity, ROPE_MAX_ANGLE)
 			elif state_key == "ladder":
@@ -3599,6 +3620,8 @@ func _draw_chapolin() -> void:
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
+	if ledge_hanging and state_key == "ledge" and hero_animation_textures.has("ledge"):
+		dest = AnimCatalog.ledge_hang_rect(frame_size)
 	if dedicated_combo:
 		# Pes alinhados ao mesmo eixo, espelhado junto com a direcao do golpe.
 		dest.position.x = -AnimCatalog.COMBO_FOOT_ANCHOR_X * drawn_height / frame_size.y

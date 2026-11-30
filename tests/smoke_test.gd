@@ -23,6 +23,7 @@ func _init() -> void:
 	_check_assets()
 	_check_animation_catalog()
 	_check_ground_combo_animation()
+	_check_ledge_hang_animation()
 	_check_crouch_animation()
 	_check_landing_animation()
 	_check_fall_animation()
@@ -418,3 +419,24 @@ func _check_ground_combo_animation() -> void:
 			_expect(impacts == 1, "cada golpe deve causar apenas um impacto")
 	_expect(is_equal_approx(AnimCatalog.combo_duration("hammer", 0.23), 0.23), "duracao da marreta deve permanecer intacta")
 	_expect(is_equal_approx(AnimCatalog.combo_hit_remaining("air_attack", 0.23), 0.23 * 0.48), "ataque aereo deve manter o tempo original")
+
+func _check_ledge_hang_animation() -> void:
+	var spec := AnimCatalog.chapolin_spec("ledge")
+	_expect(int(spec["frames"]) == 4, "agarrar bordas deve ter quatro quadros")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas de agarrar bordas ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de borda invalido")
+		if tex != null:
+			_expect(tex.get_width() == 256 and tex.get_height() == 96, "celulas de borda devem ter 64x96")
+	_expect(AnimCatalog.ledge_hang_frame(0.0) == 0, "captura deve iniciar na pose de agarre")
+	_expect(AnimCatalog.ledge_hang_frame(0.19) == 1, "captura deve estender o corpo")
+	_expect(AnimCatalog.ledge_hang_frame(0.39) == 2, "balanco esquerdo ausente")
+	_expect(AnimCatalog.ledge_hang_frame(0.59) == 1, "balanco deve passar pela pose central")
+	_expect(AnimCatalog.ledge_hang_frame(0.79) == 3, "balanco direito ausente")
+	for step in range(100):
+		_expect(AnimCatalog.ledge_hang_frame(0.19 + float(step) * 0.1) in [1, 2, 3], "captura nao deve se repetir")
+	var dest := AnimCatalog.ledge_hang_rect(AnimCatalog.LEDGE_HANG_CELL)
+	_expect((dest.position + AnimCatalog.LEDGE_HANG_ANCHOR).is_zero_approx(), "maos devem permanecer na ancora")
+	_expect(AnimCatalog.LEDGE_HANG_DEPTH <= 86.0, "pose nao deve atravessar piso do tutorial")

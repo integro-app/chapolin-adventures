@@ -161,6 +161,12 @@ if [[ ! -s "$ROPE_ASSET" ]] || [[ "$(dd if="$ROPE_ASSET" bs=1 count=4 status=non
   exit 1
 fi
 echo "Balanco na corda oficial validado: oito quadros copiados para o Android."
+LEDGE_ASSET="$DEST_DIR/assets/chapolin/ledge.webp"
+if [[ ! -s "$LEDGE_ASSET" ]] || [[ "$(dd if="$LEDGE_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$LEDGE_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
+  echo "ERRO: atlas de agarrar bordas ausente ou invalido." >&2
+  exit 1
+fi
+echo "Agarrar bordas oficial: quatro quadros copiados para o Android."
 
 
 # Protege sistemas que ja estavam validados antes das evolucoes recentes.
@@ -228,7 +234,6 @@ echo
 echo "ARTES DE ANIMACAO PLANEJADAS (nao bloqueiam o jogo):"
 required_optional=(
   "assets/chapolin/air_attack.webp"
-  "assets/chapolin/ledge.webp"
   "assets/chapolin/ledge_climb.webp"
   "assets/chapolin/horn.webp"
   "assets/chapolin/nano.webp"
