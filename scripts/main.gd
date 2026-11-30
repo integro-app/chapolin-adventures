@@ -132,6 +132,7 @@ var horn_stun_seconds := 3.5
 var nano_max_charges := 3
 var nano_duration := 9.0
 var nano_scale := 0.34
+var nano_body_scale := 1.0
 var golden_hearts_per_life := 100
 
 var hero_pos := Vector2(120.0, 300.0)
@@ -536,6 +537,8 @@ func _physics_process(delta: float) -> void:
 	run_start_timer = maxf(0.0, run_start_timer - delta)
 	run_stop_timer = maxf(0.0, run_stop_timer - delta)
 	if ability_animation_timer <= 0.0:
+		if ability_animation_state == "nano" and previous_ability_time > 0.0 and not stage_complete and not game_over:
+			_activate_nanicolina()
 		ability_animation_state = ""
 	camera_shake_time = maxf(0.0, camera_shake_time - delta)
 	camera_shake_strength = move_toward(camera_shake_strength, 0.0, CAMERA_SHAKE_DECAY * delta)
@@ -590,13 +593,13 @@ func _physics_process(delta: float) -> void:
 		_update_camera(delta)
 		queue_redraw()
 		return
-	if not _horn_animating() and _handle_rope(delta):
+	if not _ability_pose_locked() and _handle_rope(delta):
 		if not _check_threat_collisions(previous_foot_y):
 			_update_level_progress()
 		_update_camera(delta)
 		queue_redraw()
 		return
-	if not _horn_animating() and _handle_ladder(delta):
+	if not _ability_pose_locked() and _handle_ladder(delta):
 		if not _check_threat_collisions(previous_foot_y):
 			_update_level_progress()
 		_update_camera(delta)
@@ -607,7 +610,7 @@ func _physics_process(delta: float) -> void:
 		axis = move_axis
 	if absf(axis) < 0.1:
 		axis = gamepad_move_axis
-	if _horn_animating():
+	if _ability_pose_locked():
 		axis = 0.0
 	var direction := 0
 	if absf(axis) > 0.1:
@@ -616,7 +619,7 @@ func _physics_process(delta: float) -> void:
 			facing = direction
 	# Agachamento continua normal; a Nanicolina substitui a altura de colisao.
 	var wants_crouch := crouch_held or gamepad_vertical_axis > 0.55 or (Input.is_action_pressed("ui_down") and _ladder_near(hero_pos.x, hero_pos.y).size.x == 0.0)
-	is_crouching = grounded and not _nano_active() and not _horn_animating() and (wants_crouch or _under_low_beam(hero_pos.x, hero_pos.y))
+	is_crouching = grounded and not _nano_active() and not _ability_pose_locked() and (wants_crouch or _under_low_beam(hero_pos.x, hero_pos.y))
 	if direction == 0 or direction != run_direction or not grounded or is_crouching:
 		run_hold_time = 0.0
 		if (direction != 0 and direction != run_direction) or not grounded or is_crouching:
@@ -666,8 +669,8 @@ func _physics_process(delta: float) -> void:
 	var was_grounded := grounded
 	# Plataforma responsiva no celular: o comando de pulo fica memorizado por
 	# alguns milissegundos e ainda funciona logo depois de sair da borda.
-	var jump_pressed := not _horn_animating() and (Input.is_action_just_pressed("ui_accept") or jump_requested)
-	if _horn_animating():
+	var jump_pressed := not _ability_pose_locked() and (Input.is_action_just_pressed("ui_accept") or jump_requested)
+	if _ability_pose_locked():
 		jump_buffer_timer = 0.0
 	if jump_pressed:
 		jump_buffer_timer = JUMP_BUFFER_TIME
@@ -1155,7 +1158,7 @@ func _lever_gate_open() -> bool:
 	return lever_states.size() > 0 and lever_states[0]
 
 func _nearby_lever_index() -> int:
-	if _hammer_special_active() or _horn_animating():
+	if _hammer_special_active() or _ability_pose_locked():
 		return -1
 	if pause_menu_open or title_active or story_active or stage_complete or game_over or ledge_hanging or ledge_climbing or swinging or climbing:
 		return -1
@@ -1796,7 +1799,7 @@ func _take_damage(source_x: float) -> void:
 		return
 	if hurt_grace > 0.0 or game_over or stage_complete:
 		return
-	if _horn_animating():
+	if _ability_pose_locked():
 		ability_animation_timer = 0.0
 		ability_animation_state = ""
 	# Regra oficial: a Marreta Bionica absorve um dano e e perdida.
@@ -1900,17 +1903,20 @@ func _lose_life() -> void:
 	queue_redraw()
 
 func _nano_active() -> bool:
-	return nano_remaining > 0.0
+	return nano_remaining > 0.0 or nano_body_scale < 0.9999
+
+func _ability_pose_locked() -> bool:
+	return ability_animation_timer > 0.0 and ability_animation_state in ["horn", "nano"]
 
 func _hero_collision_height() -> float:
 	if ledge_hanging:
 		return LEDGE_HANG_DEPTH + 4.0
 	if _nano_active():
-		return STAND_HEIGHT * nano_scale
+		return STAND_HEIGHT * nano_body_scale
 	return CROUCH_HEIGHT if is_crouching else STAND_HEIGHT
 
 func _hero_collision_half_width() -> float:
-	return HERO_HALF_WIDTH * nano_scale if _nano_active() else HERO_HALF_WIDTH
+	return HERO_HALF_WIDTH * nano_body_scale if _nano_active() else HERO_HALF_WIDTH
 
 func _inside_nano_passage() -> bool:
 	# So mantem o efeito ativo enquanto o personagem esta abaixo do telhado.
@@ -1919,33 +1925,63 @@ func _inside_nano_passage() -> bool:
 			return true
 	return false
 
+func _nano_growth_clear() -> bool:
+	if swinging or climbing or ledge_hanging or ledge_climbing or _inside_nano_passage() or _under_low_beam(hero_pos.x, hero_pos.y):
+		return false
+	if hero_pos.x < HERO_HALF_WIDTH or hero_pos.x > Stage.WORLD_WIDTH - HERO_HALF_WIDTH:
+		return false
+	if not _ledge_destination_is_clear(hero_pos):
+		return false
+	var bounds := Rect2(hero_pos.x - HERO_HALF_WIDTH, hero_pos.y - STAND_HEIGHT, HERO_HALF_WIDTH * 2.0, STAND_HEIGHT - 1.0)
+	for surface in raised_platforms + moving_platform_rects + ground_segments:
+		if bounds.intersects(surface):
+			return false
+	return true
+
 func _update_nano_timer(delta: float) -> void:
-	if nano_remaining <= 0.0:
+	if nano_remaining <= 0.0 and nano_body_scale >= 1.0:
 		return
 	nano_remaining = maxf(0.0, nano_remaining - delta)
-	if nano_remaining <= 0.0 and _inside_nano_passage():
-		# Evita crescer dentro da passagem e travar a movimentacao.
+	if nano_remaining <= 0.0 and not _nano_growth_clear():
+		# Nunca aumenta dentro de uma passagem ou de um obstaculo.
 		nano_remaining = 0.12
+	var target := nano_scale if nano_remaining > 0.0 else 1.0
+	nano_body_scale = AnimCatalog.nano_resize(nano_body_scale, target, nano_scale, delta)
 
 func _use_nano() -> void:
-	if _hammer_special_active() or _horn_animating():
+	if _hammer_special_active() or ability_animation_timer > 0.0:
 		return
-	if pause_menu_open or title_active or story_active or game_over or stage_complete or not nano_unlocked or nano_charges <= 0 or _nano_active() or combat_hit_pending or ledge_hanging or ledge_climbing:
+	if pause_menu_open or title_active or story_active or game_over or stage_complete or not nano_unlocked or nano_charges <= 0 or _nano_active() or combat_hit_pending or hammer_swing_time > 0.0 or hurt_animation_timer > 0.0 or ledge_hanging or ledge_climbing:
 		return
-	if swinging or climbing:
+	if swinging or climbing or not grounded or _under_low_beam(hero_pos.x, hero_pos.y):
+		return
+	if not hero_animation_textures.has("nano"):
+		push_warning("NANICOLINA: atlas aprovado indisponivel")
+		return
+	ability_animation_state = "nano"
+	ability_animation_timer = AnimCatalog.NANO_DRINK_SECONDS
+	current_animation = "nano"
+	animation_time = 0.0
+	horizontal_velocity = 0.0
+	is_crouching = false
+	_reset_crouch_visuals()
+	running = false
+	run_hold_time = 0.0
+	run_start_timer = 0.0
+	run_stop_timer = 0.0
+	jump_requested = false
+	jump_buffer_timer = 0.0
+	combat_input_buffer = 0.0
+	queue_redraw()
+
+func _activate_nanicolina() -> void:
+	if nano_charges <= 0 or not nano_unlocked:
 		return
 	nano_charges -= 1
 	_mark_save_dirty()
 	feedback.burst(hero_pos + Vector2(0.0, -39.0), "nano", "NANICOLINA")
 	_play_sfx("nano")
 	nano_remaining = nano_duration
-	ability_animation_state = "nano"
-	ability_animation_timer = 0.42
-	is_crouching = false
-	_reset_crouch_visuals()
-	running = false
-	run_hold_time = 0.0
-	queue_redraw()
 
 func _collect_nano_pickups() -> void:
 	for i in range(nano_pickups.size()):
@@ -2045,7 +2081,7 @@ func _resolve_combo_hit() -> void:
 	queue_redraw()
 
 func _perform_combo_attack() -> void:
-	if _hammer_special_active() or _horn_animating():
+	if _hammer_special_active() or _ability_pose_locked():
 		return
 	if pause_menu_open or title_active or story_active or stage_complete or game_over or swinging or climbing or ledge_hanging or ledge_climbing or hurt_animation_timer > 0.0:
 		return
@@ -2071,7 +2107,7 @@ func _perform_combo_attack() -> void:
 	queue_redraw()
 
 func _perform_air_attack() -> void:
-	if _hammer_special_active() or _horn_animating():
+	if _hammer_special_active() or _ability_pose_locked():
 		return
 	if grounded or air_attack_used or stage_complete or game_over:
 		return
@@ -2100,7 +2136,7 @@ func _hammer_special_assets_ready() -> bool:
 	return hammer_flight_texture != null and hero_animation_textures.has("hammer_call") and hero_animation_textures.has("hammer_attack") and hero_animation_textures.has("hammer_release")
 
 func _use_hammer() -> void:
-	if _hammer_special_active() or _horn_animating() or pause_menu_open or title_active or story_active or stage_complete or game_over or not hammer_unlocked or hammer_cooldown > 0.0 or combat_hit_pending or hammer_swing_time > 0.0 or swinging or climbing or ledge_hanging or ledge_climbing or hurt_animation_timer > 0.0:
+	if _hammer_special_active() or _ability_pose_locked() or pause_menu_open or title_active or story_active or stage_complete or game_over or not hammer_unlocked or hammer_cooldown > 0.0 or combat_hit_pending or hammer_swing_time > 0.0 or swinging or climbing or ledge_hanging or ledge_climbing or hurt_animation_timer > 0.0:
 		return
 	# O golpe cinematografico precisa de apoio e espaco para o arco da marreta.
 	if not grounded or _nano_active() or _under_low_beam(hero_pos.x, hero_pos.y):
@@ -2687,6 +2723,7 @@ func _respawn() -> void:
 	gamepad_run_held = false
 	hero_pos = respawn_point
 	nano_remaining = 0.0
+	nano_body_scale = 1.0
 	hammer_swing_time = 0.0
 	combo_step = 0
 	combo_timer = 0.0
@@ -2750,6 +2787,13 @@ func _respawn() -> void:
 	coyote_timer = 0.0
 	jump_buffer_timer = 0.0
 
+# Aplica zoom ao mundo, incluindo os sprites e os efeitos, sem tocar na HUD.
+func _world_draw_transform(position: Vector2, angle: float, scale: Vector2) -> void:
+	var zoom := AnimCatalog.nano_zoom(nano_body_scale, nano_scale)
+	var pivot := Vector2(hero_pos.x - camera_x, hero_pos.y - STAND_HEIGHT * nano_body_scale * 0.5)
+	var offset := AnimCatalog.nano_camera_offset(zoom, pivot, camera_x, Stage.WORLD_WIDTH, Vector2(SCREEN_WIDTH, 360.0))
+	draw_set_transform(position * zoom + offset, angle, scale * zoom)
+
 func _draw() -> void:
 	# Noite azul-violeta como na arte aprovada. Nenhuma arte do heroi e alterada.
 	draw_rect(Rect2(0.0, 0.0, 640.0, 360.0), Color("#11172d"))
@@ -2759,16 +2803,16 @@ func _draw() -> void:
 	draw_rect(Rect2(0.0, 300.0, 640.0, 60.0), Color("#292235"))
 
 	var shake_offset := _camera_shake_offset()
-	draw_set_transform(Vector2(-camera_x * 0.15, 0.0) + shake_offset * 0.4, 0.0, Vector2.ONE)
+	_world_draw_transform(Vector2(-camera_x * 0.15, 0.0) + shake_offset * 0.4, 0.0, Vector2.ONE)
 	_draw_far_buildings()
-	draw_set_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE)
+	_world_draw_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE)
 	_draw_near_buildings()
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if city_lights_art == null:
 		_draw_stage_lighting()
 
-	draw_set_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
+	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	# Sem cenografia procedural do prototipo sobre a arte aprovada.
 	# Escadas, plataformas, caixas e elementos funcionais permanecem.
 	for ladder in ladders:
@@ -2833,31 +2877,31 @@ func _draw() -> void:
 		_draw_ledge_grip()
 
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.
-	var hero_scale: float = nano_scale if _nano_active() else 1.0
+	var hero_scale: float = nano_body_scale
 	var visual_facing: int = 1 if climbing and hero_animation_textures.has("ladder") else (combat_facing if hammer_swing_time > 0.0 else facing)
 	if ledge_climbing and hero_animation_textures.has("ledge_climb"):
 		# A borda permanece fixa durante todos os oito quadros.
-		draw_set_transform(ledge_edge - Vector2(camera_x, 0.0) + shake_offset, 0.0, Vector2(float(ledge_side), 1.0))
+		_world_draw_transform(ledge_edge - Vector2(camera_x, 0.0) + shake_offset, 0.0, Vector2(float(ledge_side), 1.0))
 	elif ledge_hanging and hero_animation_textures.has("ledge"):
 		# Origem no ponto de apoio: os pes podem balancar, a mao nao desliza.
-		draw_set_transform(ledge_edge - Vector2(camera_x, 0.0) + shake_offset, 0.0, Vector2(float(ledge_side), 1.0))
+		_world_draw_transform(ledge_edge - Vector2(camera_x, 0.0) + shake_offset, 0.0, Vector2(float(ledge_side), 1.0))
 	elif climbing and ladder_enter_elapsed >= 0.0 and hero_animation_textures.has("ladder_enter"):
 		# Origem na borda, com aproximacao suave pelo lado de chegada.
 		var offset := AnimCatalog.ladder_enter_offset(ladder_enter_start_x + float(ladder_enter_side) * 8.0, ladder_enter_elapsed)
 		var rim := Vector2(climb_ladder.get_center().x + offset - camera_x, climb_ladder.position.y)
-		draw_set_transform(rim + shake_offset, 0.0, Vector2(float(ladder_enter_side), 1.0))
+		_world_draw_transform(rim + shake_offset, 0.0, Vector2(float(ladder_enter_side), 1.0))
 	elif climbing and ladder_exit_elapsed >= 0.0 and hero_animation_textures.has("ladder_exit"):
 		var rim := Vector2(climb_ladder.position.x + climb_ladder.size.x * 0.5 - camera_x, climb_ladder.position.y)
-		draw_set_transform(rim + shake_offset, 0.0, Vector2(float(ladder_exit_side), 1.0))
+		_world_draw_transform(rim + shake_offset, 0.0, Vector2(float(ladder_exit_side), 1.0))
 	elif swinging and hero_animation_textures.has("rope"):
 		var grip := rope_anchor + Vector2(sin(rope_angle), cos(rope_angle)) * rope_grip_distance
-		draw_set_transform(grip - Vector2(camera_x, 0.0) + shake_offset, -rope_angle, Vector2(float(facing) * hero_scale, hero_scale))
+		_world_draw_transform(grip - Vector2(camera_x, 0.0) + shake_offset, -rope_angle, Vector2(float(facing) * hero_scale, hero_scale))
 	else:
-		draw_set_transform(Vector2(roundf(hero_pos.x - camera_x), roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(visual_facing) * hero_scale, hero_scale))
+		_world_draw_transform(Vector2(roundf(hero_pos.x - camera_x), roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(visual_facing) * hero_scale, hero_scale))
 	# Pisca durante a invulnerabilidade sem alterar os sprites oficiais.
 	if _hammer_special_active() or hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
 		_draw_chapolin()
-	draw_set_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
+	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	if _hammer_special_active():
 		_draw_hammer_special_flight()
 	feedback.draw_on(self)
@@ -3647,9 +3691,9 @@ func _draw_hammer_special_flight() -> void:
 	var throwing := hammer_special_elapsed >= AnimCatalog.HAMMER_THROW_START
 	var angle := (hammer_special_elapsed - AnimCatalog.HAMMER_THROW_START) * 14.0 * float(combat_facing) if throwing else 0.0
 	var offset := _camera_shake_offset()
-	draw_set_transform(pos - Vector2(camera_x, 0.0) + offset, angle, Vector2(float(combat_facing), 1.0))
+	_world_draw_transform(pos - Vector2(camera_x, 0.0) + offset, angle, Vector2(float(combat_facing), 1.0))
 	draw_texture_rect(hammer_flight_texture, Rect2(-size * 0.5, size), false)
-	draw_set_transform(Vector2(-camera_x, 0.0) + offset, 0.0, Vector2.ONE)
+	_world_draw_transform(Vector2(-camera_x, 0.0) + offset, 0.0, Vector2.ONE)
 
 func _draw_chapolin() -> void:
 	if _hammer_special_active():
@@ -3695,6 +3739,8 @@ func _draw_chapolin() -> void:
 			var local_frame: int = 0
 			if state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "nano":
+				local_frame = AnimCatalog.nano_drink_frame(ability_animation_timer)
 			elif state_key == "horn":
 				local_frame = AnimCatalog.horn_frame(ability_animation_timer)
 			elif state_key == "ledge":
@@ -3738,7 +3784,6 @@ func _draw_chapolin() -> void:
 					"hurt": duration = HURT_ANIMATION_HOLD
 					"air_attack": duration = HAMMER_SWING_DURATION
 					"ledge_climb": duration = LEDGE_CLIMB_SECONDS
-					"nano": duration = 0.42
 				local_frame = AnimCatalog.frame_at(spec, animation_time, duration) - first_frame
 			frame = clampi(first_frame + local_frame, first_frame, mini(atlas_frames - 1, first_frame + state_frames - 1))
 
@@ -3811,6 +3856,8 @@ func _draw_chapolin() -> void:
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
+	if state_key == "nano" and hero_animation_textures.has("nano"):
+		dest = Rect2(-AnimCatalog.NANO_DRINK_ANCHOR, frame_size)
 	if state_key == "horn" and hero_animation_textures.has("horn"):
 		dest = Rect2(-AnimCatalog.HORN_ANCHOR, frame_size)
 	if ledge_hanging and state_key == "ledge" and hero_animation_textures.has("ledge"):

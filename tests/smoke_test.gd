@@ -25,6 +25,7 @@ func _init() -> void:
 	_check_ground_combo_animation()
 	_check_hammer_special_animation()
 	_check_horn_animation()
+	_check_nanicolina_animation()
 	_check_ledge_hang_animation()
 	_check_ledge_climb_animation()
 	_check_crouch_animation()
@@ -543,3 +544,31 @@ func _check_horn_animation() -> void:
 		_expect(count == 1, "corneta deve disparar apenas uma vez")
 	_expect(AnimCatalog.horn_bell_position(Vector2.ZERO, 1).is_equal_approx(Vector2(36, -66)), "origem da onda deve ser a corneta")
 	_expect(AnimCatalog.horn_bell_position(Vector2.ZERO, -1).is_equal_approx(Vector2(-36, -66)), "origem deve espelhar com o heroi")
+
+func _check_nanicolina_animation() -> void:
+	var spec := AnimCatalog.chapolin_spec("nano")
+	_expect(int(spec["frames"]) == 8 and not bool(spec["loop"]), "nanicolina deve ter oito quadros")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas de nanicolina ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de nanicolina invalido")
+		if tex != null:
+			_expect(tex.get_width() == 1024 and tex.get_height() == 112, "celulas de nanicolina devem ter 128x112")
+	for i in range(8):
+		var remaining := AnimCatalog.NANO_DRINK_SECONDS - (float(i) + 0.5) * AnimCatalog.NANO_DRINK_FRAME_SECONDS
+		_expect(AnimCatalog.nano_drink_frame(remaining) == i, "sequencia da nanicolina incorreta")
+	for hz in [30, 60, 120]:
+		var scale := 1.0
+		for step in range(int(ceil(AnimCatalog.NANO_RESIZE_SECONDS * float(hz)))):
+			scale = AnimCatalog.nano_resize(scale, 0.34, 0.34, 1.0 / float(hz))
+		_expect(is_equal_approx(scale, 0.34), "encolhimento deve terminar na escala oficial")
+		_expect(is_equal_approx(AnimCatalog.nano_zoom(scale, 0.34), 2.5), "zoom nano deve ampliar o mundo")
+		for step in range(int(ceil(AnimCatalog.NANO_RESIZE_SECONDS * float(hz)))):
+			scale = AnimCatalog.nano_resize(scale, 1.0, 0.34, 1.0 / float(hz))
+		_expect(is_equal_approx(scale, 1.0), "crescimento deve retornar a escala oficial")
+		_expect(is_equal_approx(AnimCatalog.nano_zoom(scale, 0.34), 1.0), "camera deve retornar ao tamanho normal")
+	var screen := Vector2(640, 360)
+	_expect(AnimCatalog.nano_camera_offset(1.0, Vector2(215, 250), 500.0, 2400.0, screen).is_zero_approx(), "zoom normal nao altera camera")
+	var offset := AnimCatalog.nano_camera_offset(2.5, Vector2(215, 250), 500.0, 2400.0, screen)
+	_expect((Vector2(215, 250) * 2.5 + offset).is_equal_approx(Vector2(320, 216)), "camera deve focar Chapolin pequeno")

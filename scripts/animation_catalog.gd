@@ -4,6 +4,13 @@ extends RefCounted
 # Nao reutilizar outra animacao para mascarar asset ausente.
 
 # Especial da Marreta: as tres folhas tem o mesmo eixo corporal.
+const NANO_DRINK_FRAMES := 8
+const NANO_DRINK_FRAME_SECONDS := 0.09
+const NANO_DRINK_SECONDS := NANO_DRINK_FRAMES * NANO_DRINK_FRAME_SECONDS
+const NANO_DRINK_CELL := Vector2(128.0, 112.0)
+const NANO_DRINK_ANCHOR := Vector2(48.0, 108.0)
+const NANO_RESIZE_SECONDS := 0.32
+const NANO_CAMERA_MAX_ZOOM := 2.5
 const HORN_FRAMES := 8
 const HORN_FRAME_SECONDS := 0.07
 const HORN_SECONDS := HORN_FRAMES * HORN_FRAME_SECONDS
@@ -86,7 +93,7 @@ const CHAPOLIN := {
 	"ledge": {"path": "res://assets/chapolin/ledge.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 5.0, "loop": true},
 	"ledge_climb": {"path": "res://assets/chapolin/ledge_climb.webp", "first": 0, "frames": LEDGE_CLIMB_FRAMES, "atlas_frames": LEDGE_CLIMB_FRAMES, "fps": float(LEDGE_CLIMB_FRAMES) / LEDGE_CLIMB_SECONDS, "loop": false},
 	"horn": {"path": "res://assets/chapolin/horn.webp", "first": 0, "frames": HORN_FRAMES, "atlas_frames": HORN_FRAMES, "fps": 1.0 / HORN_FRAME_SECONDS, "loop": false},
-	"nano": {"path": "res://assets/chapolin/nano.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
+	"nano": {"path": "res://assets/chapolin/nano.webp", "first": 0, "frames": NANO_DRINK_FRAMES, "atlas_frames": NANO_DRINK_FRAMES, "fps": 1.0 / NANO_DRINK_FRAME_SECONDS, "loop": false},
 	"hurt": {"path": "res://assets/chapolin/hurt.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
 	"death": {"path": "res://assets/chapolin/death.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": false},
 	"victory": {"path": "res://assets/chapolin/victory.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true}
@@ -371,3 +378,24 @@ static func horn_press_crossed(previous: float, remaining: float) -> bool:
 
 static func horn_bell_position(feet: Vector2, side: int) -> Vector2:
 	return feet + Vector2(HORN_BELL_OFFSET.x * float(side), HORN_BELL_OFFSET.y)
+
+static func nano_drink_frame(remaining: float) -> int:
+	return clampi(int(floor((NANO_DRINK_SECONDS - clampf(remaining, 0.0, NANO_DRINK_SECONDS)) / NANO_DRINK_FRAME_SECONDS + 0.00001)), 0, NANO_DRINK_FRAMES - 1)
+
+static func nano_resize(current: float, target: float, small_scale: float, delta: float) -> float:
+	return move_toward(current, target, (1.0 - small_scale) * maxf(delta, 0.0) / NANO_RESIZE_SECONDS)
+
+static func nano_zoom(body_scale: float, small_scale: float) -> float:
+	var progress := clampf((1.0 - body_scale) / maxf(0.001, 1.0 - small_scale), 0.0, 1.0)
+	return lerpf(1.0, NANO_CAMERA_MAX_ZOOM, smoothstep(0.0, 1.0, progress))
+
+# Transforma somente a cena: os controles permanecem em coordenadas de tela.
+static func nano_camera_offset(zoom: float, hero_screen: Vector2, camera_x: float, world_width: float, screen: Vector2) -> Vector2:
+	if zoom <= 1.0:
+		return Vector2.ZERO
+	var progress := clampf((zoom - 1.0) / (NANO_CAMERA_MAX_ZOOM - 1.0), 0.0, 1.0)
+	var focus := hero_screen.lerp(Vector2(screen.x * 0.5, screen.y * 0.60), progress)
+	var offset := focus - hero_screen * zoom
+	offset.x = clampf(offset.x, screen.x - (world_width - camera_x) * zoom, camera_x * zoom)
+	offset.y = clampf(offset.y, screen.y * (1.0 - zoom), 0.0)
+	return offset
