@@ -10,6 +10,9 @@ const NANO_DRINK_SECONDS := NANO_DRINK_FRAMES * NANO_DRINK_FRAME_SECONDS
 const NANO_DRINK_CELL := Vector2(128.0, 112.0)
 const NANO_DRINK_ANCHOR := Vector2(48.0, 108.0)
 const NANO_RESIZE_SECONDS := 0.32
+const NANO_GROW_FRAMES := 8
+const NANO_GROW_CELL := Vector2(128.0, 112.0)
+const NANO_GROW_ANCHOR := Vector2(48.0, 108.0)
 const NANO_SHRINK_FRAMES := 8
 const NANO_SHRINK_CELL := Vector2(128.0, 112.0)
 const NANO_SHRINK_ANCHOR := Vector2(48.0, 108.0)
@@ -96,6 +99,7 @@ const CHAPOLIN := {
 	"ledge": {"path": "res://assets/chapolin/ledge.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 5.0, "loop": true},
 	"ledge_climb": {"path": "res://assets/chapolin/ledge_climb.webp", "first": 0, "frames": LEDGE_CLIMB_FRAMES, "atlas_frames": LEDGE_CLIMB_FRAMES, "fps": float(LEDGE_CLIMB_FRAMES) / LEDGE_CLIMB_SECONDS, "loop": false},
 	"horn": {"path": "res://assets/chapolin/horn.webp", "first": 0, "frames": HORN_FRAMES, "atlas_frames": HORN_FRAMES, "fps": 1.0 / HORN_FRAME_SECONDS, "loop": false},
+	"nano_grow": {"path": "res://assets/chapolin/nano_grow.webp", "first": 0, "frames": NANO_GROW_FRAMES, "atlas_frames": NANO_GROW_FRAMES, "fps": float(NANO_GROW_FRAMES) / NANO_RESIZE_SECONDS, "loop": false},
 	"nano_shrink": {"path": "res://assets/chapolin/nano_shrink.webp", "first": 0, "frames": NANO_SHRINK_FRAMES, "atlas_frames": NANO_SHRINK_FRAMES, "fps": float(NANO_SHRINK_FRAMES) / NANO_RESIZE_SECONDS, "loop": false},
 	"nano": {"path": "res://assets/chapolin/nano.webp", "first": 0, "frames": NANO_DRINK_FRAMES, "atlas_frames": NANO_DRINK_FRAMES, "fps": 1.0 / NANO_DRINK_FRAME_SECONDS, "loop": false},
 	"hurt": {"path": "res://assets/chapolin/hurt.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
@@ -411,3 +415,14 @@ static func nano_shrink_frame(elapsed: float) -> int:
 
 static func nano_shrink_scale(elapsed: float, small_scale: float) -> float:
 	return lerpf(1.0, small_scale, clampf(elapsed / NANO_RESIZE_SECONDS, 0.0, 1.0))
+
+# A arte tem escala normalizada: somente a transformacao do mundo muda o tamanho.
+static func nano_grow_frame(elapsed: float) -> int:
+	var progress := clampf(elapsed / NANO_RESIZE_SECONDS, 0.0, 1.0)
+	return clampi(int(floor(progress * float(NANO_GROW_FRAMES) + 0.00001)), 0, NANO_GROW_FRAMES - 1)
+
+static func nano_grow_scale(elapsed: float, small_scale: float) -> float:
+	return lerpf(small_scale, 1.0, clampf(elapsed / NANO_RESIZE_SECONDS, 0.0, 1.0))
+
+static func nano_growth_ready(has_support: bool, clear_space: bool, busy: bool) -> bool:
+	return has_support and clear_space and not busy

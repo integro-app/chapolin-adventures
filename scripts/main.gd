@@ -134,6 +134,7 @@ var nano_duration := 9.0
 var nano_scale := 0.34
 var nano_body_scale := 1.0
 var nano_shrink_elapsed := -1.0
+var nano_grow_elapsed := -1.0
 var golden_hearts_per_life := 100
 
 var hero_pos := Vector2(120.0, 300.0)
@@ -764,6 +765,8 @@ func _physics_process(delta: float) -> void:
 		desired = "hurt"
 	elif _nano_shrinking() and hero_animation_textures.has("nano_shrink"):
 		desired = "nano_shrink"
+	elif _nano_growing() and hero_animation_textures.has("nano_grow"):
+		desired = "nano_grow"
 	elif ability_animation_timer > 0.0 and not ability_animation_state.is_empty():
 		desired = ability_animation_state
 	elif push_animation_timer > 0.0 and grounded:
@@ -1870,6 +1873,7 @@ func _take_damage(source_x: float) -> void:
 	queue_redraw()
 
 func _lose_life() -> void:
+	nano_grow_elapsed = -1.0
 	nano_shrink_elapsed = -1.0
 	nano_remaining = 0.0
 	nano_body_scale = 1.0
@@ -1914,8 +1918,11 @@ func _nano_active() -> bool:
 func _nano_shrinking() -> bool:
 	return nano_shrink_elapsed >= 0.0
 
+func _nano_growing() -> bool:
+	return nano_grow_elapsed >= 0.0
+
 func _ability_pose_locked() -> bool:
-	return _nano_shrinking() or (ability_animation_timer > 0.0 and ability_animation_state in ["horn", "nano"])
+	return _nano_shrinking() or _nano_growing() or (ability_animation_timer > 0.0 and ability_animation_state in ["horn", "nano"])
 
 func _hero_collision_height() -> float:
 	if ledge_hanging:
@@ -1956,14 +1963,34 @@ func _update_nano_timer(delta: float) -> void:
 		if nano_shrink_elapsed >= AnimCatalog.NANO_RESIZE_SECONDS:
 			nano_shrink_elapsed = -1.0
 		return
-	if nano_remaining <= 0.0 and nano_body_scale >= 1.0:
+	if nano_remaining <= 0.0 and nano_body_scale >= 1.0 and not _nano_growing():
 		return
 	nano_remaining = maxf(0.0, nano_remaining - delta)
-	if nano_remaining <= 0.0 and not _nano_growth_clear():
-		# Nunca aumenta dentro de uma passagem ou de um obstaculo.
+	if nano_remaining > 0.0:
+		nano_body_scale = AnimCatalog.nano_resize(nano_body_scale, nano_scale, nano_scale, delta)
+		return
+	# Aguarda apoio e espaco para o corpo adulto; nao interrompe um golpe.
+	var busy := hammer_swing_time > 0.0 or combat_hit_pending or hurt_animation_timer > 0.0 or absf(damage_knockback_vx) > 0.1 or ability_animation_timer > 0.0
+	var safe := AnimCatalog.nano_growth_ready(grounded and _has_support(hero_pos.x, hero_pos.y), _nano_growth_clear(), busy)
+	if not safe:
+		# Se uma plataforma mudar durante a transicao, volta ao tamanho seguro.
+		nano_grow_elapsed = -1.0
 		nano_remaining = 0.12
-	var target := nano_scale if nano_remaining > 0.0 else 1.0
-	nano_body_scale = AnimCatalog.nano_resize(nano_body_scale, target, nano_scale, delta)
+		nano_body_scale = nano_scale
+		return
+	if not _nano_growing():
+		nano_grow_elapsed = 0.0
+		nano_body_scale = nano_scale
+		horizontal_velocity = 0.0
+		jump_requested = false
+		jump_buffer_timer = 0.0
+		combat_input_buffer = 0.0
+		return
+	nano_grow_elapsed = minf(AnimCatalog.NANO_RESIZE_SECONDS, nano_grow_elapsed + delta)
+	nano_body_scale = AnimCatalog.nano_grow_scale(nano_grow_elapsed, nano_scale)
+	if nano_grow_elapsed >= AnimCatalog.NANO_RESIZE_SECONDS:
+		nano_body_scale = 1.0
+		nano_grow_elapsed = -1.0
 
 func _use_nano() -> void:
 	if _hammer_special_active() or ability_animation_timer > 0.0:
@@ -1999,6 +2026,7 @@ func _activate_nanicolina() -> void:
 	feedback.burst(hero_pos + Vector2(0.0, -39.0), "nano", "NANICOLINA")
 	_play_sfx("nano")
 	nano_remaining = nano_duration
+	nano_grow_elapsed = -1.0
 	nano_shrink_elapsed = 0.0
 	nano_body_scale = 1.0
 	horizontal_velocity = 0.0
@@ -2747,6 +2775,7 @@ func _respawn() -> void:
 	nano_remaining = 0.0
 	nano_body_scale = 1.0
 	nano_shrink_elapsed = -1.0
+	nano_grow_elapsed = -1.0
 	hammer_swing_time = 0.0
 	combo_step = 0
 	combo_timer = 0.0
@@ -3762,6 +3791,8 @@ func _draw_chapolin() -> void:
 			var local_frame: int = 0
 			if state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "nano_grow":
+				local_frame = AnimCatalog.nano_grow_frame(nano_grow_elapsed)
 			elif state_key == "nano_shrink":
 				local_frame = AnimCatalog.nano_shrink_frame(nano_shrink_elapsed)
 			elif state_key == "nano":
@@ -3881,6 +3912,8 @@ func _draw_chapolin() -> void:
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
+	if state_key == "nano_grow" and hero_animation_textures.has("nano_grow"):
+		dest = Rect2(-AnimCatalog.NANO_GROW_ANCHOR, frame_size)
 	if state_key == "nano_shrink" and hero_animation_textures.has("nano_shrink"):
 		dest = Rect2(-AnimCatalog.NANO_SHRINK_ANCHOR, frame_size)
 	if state_key == "nano" and hero_animation_textures.has("nano"):

@@ -27,6 +27,7 @@ func _init() -> void:
 	_check_horn_animation()
 	_check_nanicolina_animation()
 	_check_nano_shrink_animation()
+	_check_nano_grow_animation()
 	_check_ledge_hang_animation()
 	_check_ledge_climb_animation()
 	_check_crouch_animation()
@@ -605,3 +606,39 @@ func _check_nano_shrink_animation() -> void:
 		_expect(visited.size() == 8, "todos os quadros devem aparecer a 30/60/120 FPS")
 		_expect(is_equal_approx(previous_scale, 0.34), "escala final incorreta")
 		_expect(is_equal_approx(previous_zoom, 2.5), "zoom final incorreto")
+
+func _check_nano_grow_animation() -> void:
+	var spec := AnimCatalog.chapolin_spec("nano_grow")
+	_expect(int(spec["frames"]) == 8 and not bool(spec["loop"]), "retorno deve ter oito poses")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas de crescimento ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de crescimento invalido")
+		if tex != null:
+			_expect(tex.get_width() == 1024 and tex.get_height() == 112, "celulas de crescimento devem ter 128x112")
+	var duration := AnimCatalog.NANO_RESIZE_SECONDS
+	for i in range(8):
+		_expect(AnimCatalog.nano_grow_frame(duration * (float(i) + 0.5) / 8.0) == i, "ordem de crescimento incorreta")
+	_expect(AnimCatalog.nano_grow_frame(duration) == 7, "pose final deve estar em tamanho normal")
+	for hz in [30, 60, 120]:
+		var elapsed := 0.0
+		var previous_scale := 0.34
+		var previous_zoom := 2.5
+		var visited := {}
+		while elapsed < duration:
+			visited[AnimCatalog.nano_grow_frame(elapsed)] = true
+			var scale := AnimCatalog.nano_grow_scale(elapsed, 0.34)
+			var zoom := AnimCatalog.nano_zoom(scale, 0.34)
+			_expect(scale >= previous_scale - 0.001, "crescimento deve ser progressivo")
+			_expect(zoom <= previous_zoom + 0.001, "camera deve se afastar progressivamente")
+			previous_scale = scale
+			previous_zoom = zoom
+			elapsed = minf(duration, elapsed + 1.0 / float(hz))
+		_expect(visited.size() == 8, "todos os quadros devem ser exibidos")
+		_expect(is_equal_approx(AnimCatalog.nano_grow_scale(duration, 0.34), 1.0), "escala normal deve ser restaurada")
+		_expect(is_equal_approx(AnimCatalog.nano_zoom(AnimCatalog.nano_grow_scale(duration, 0.34), 0.34), 1.0), "zoom normal deve ser restaurado")
+	_expect(AnimCatalog.nano_growth_ready(true, true, false), "crescimento seguro deve ser permitido")
+	_expect(not AnimCatalog.nano_growth_ready(true, false, false), "nao crescer dentro de tunel")
+	_expect(not AnimCatalog.nano_growth_ready(false, true, false), "aguardar pouso")
+	_expect(not AnimCatalog.nano_growth_ready(true, true, true), "aguardar fim do golpe")
