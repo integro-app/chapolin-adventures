@@ -878,3 +878,21 @@ func _check_ledge_capture() -> void:
 					break
 				pos = next
 			_expect(captured, "captura nao pode depender do FPS")
+
+	# Saltos reais a partir de diferentes distancias, incluindo o apice.
+	for side in [-1, 1]:
+		for hz in [30, 60, 120]:
+			for height in [90.0, 93.0, 100.0, 120.0]:
+				for distance in [35.0, 60.0, 85.0]:
+					var edge := Vector2(500.0, 300.0 - float(height))
+					var pos := Vector2(edge.x - float(distance) * float(side), 300.0)
+					var speed := -350.0
+					var captured := false
+					for step in range(hz):
+						speed += 900.0 / float(hz)
+						var next_pos := pos + Vector2(190.0 * float(side), speed) / float(hz)
+						if AnimCatalog.ledge_capture_swept(pos, next_pos, edge, side, speed, 900.0, true):
+							captured = true
+							break
+						pos = next_pos
+					_expect(captured, "salto para borda deve capturar antes de atravessar")

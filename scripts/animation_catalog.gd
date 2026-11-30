@@ -532,7 +532,7 @@ static func ledge_capture_swept(previous: Vector2, current: Vector2, edge: Vecto
 	if vertical_speed < 0.0 and finish.y - vertical_speed * vertical_speed / (2.0 * gravity) <= 3.0:
 		return false
 	var motion := finish - start
-	var lower := Vector2(-8.0, 52.0)
+	var lower := Vector2(-8.0, 24.0)
 	var upper := Vector2(32.0, 94.0)
 	var enter := 0.0
 	var leave := 1.0
