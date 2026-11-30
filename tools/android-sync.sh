@@ -134,7 +134,7 @@ if [[ ! -s "$LADDER_ASSET" ]] || [[ "$(dd if="$LADDER_ASSET" bs=1 count=4 status
   echo "ERRO: atlas aprovado de escada ausente ou invalido." >&2
   exit 1
 fi
-echo "Escada vertical oficial validada: oito quadros copiados para o Android."
+echo "Escada vertical oficial validada: quatro quadros copiados para o Android."
 ROPE_ASSET="$DEST_DIR/assets/chapolin/rope.webp"
 if [[ ! -s "$ROPE_ASSET" ]] || [[ "$(dd if="$ROPE_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$ROPE_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
   echo "ERRO: atlas aprovado de corda ausente ou invalido." >&2

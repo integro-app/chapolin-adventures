@@ -5,8 +5,8 @@ extends RefCounted
 
 const LADDER_RUNG_SPACING := 12.0
 const LADDER_CYCLE_DISTANCE := LADDER_RUNG_SPACING * 2.0
-const LADDER_CLIMB_SPEED := 24.0
-const LADDER_FRAME_COUNT := 8
+const LADDER_CLIMB_SPEED := 48.0
+const LADDER_FRAME_COUNT := 4
 
 const CHAPOLIN := {
 	"idle": {"path": "res://assets/chapolin_idle.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 4.35, "loop": true},
@@ -166,7 +166,9 @@ static func push_frame(elapsed: float) -> int:
 static func can_show_push(on_ground: bool, direction: int, travel: float, crouching: bool, miniaturized: bool, in_combat: bool) -> bool:
 	return on_ground and direction != 0 and float(direction) * travel > 0.0 and not crouching and not miniaturized and not in_combat
 
-# Um ciclo completo corresponde a dois degraus. A descida percorre
+# Quatro poses: braco direito/perna esquerda, transicao, braco esquerdo/
+# perna direita, transicao oposta. Um ciclo corresponde a dois degraus.
+# A descida percorre
 # os mesmos quadros ao contrario e a pausa preserva o ponto de apoio.
 static func ladder_phase(phase: float, displacement_y: float) -> float:
 	return fposmod(phase - displacement_y / LADDER_CYCLE_DISTANCE, 1.0)

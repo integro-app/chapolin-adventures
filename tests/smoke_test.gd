@@ -279,16 +279,18 @@ func _check_push_animation() -> void:
 
 func _check_ladder_animation() -> void:
 	var spec: Dictionary = AnimCatalog.chapolin_spec("ladder")
-	_expect(int(spec["frames"]) == 8 and int(spec["atlas_frames"]) == 8, "escada deve ter oito quadros")
+	_expect(int(spec["frames"]) == 4 and int(spec["atlas_frames"]) == 4, "escada deve ter quatro quadros")
 	var path := String(spec["path"])
 	_expect(ResourceLoader.exists(path), "atlas aprovado de escada ausente")
 	if ResourceLoader.exists(path):
 		var tex := load(path) as Texture2D
 		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de escada invalido")
 		if tex != null:
-			_expect(tex.get_width() == 448 and tex.get_height() == 104, "celulas de escada devem ter 56x104")
+			_expect(tex.get_width() == 224 and tex.get_height() == 104, "celulas de escada devem ter 56x104")
 	_expect(is_equal_approx(float(spec["fps"]), 8.0), "cadencia de escada deve ser oito quadros por segundo")
-	_expect(is_equal_approx(AnimCatalog.LADDER_CYCLE_DISTANCE / AnimCatalog.LADDER_CLIMB_SPEED, 1.0), "ciclo completo deve durar um segundo")
+	_expect(is_equal_approx(AnimCatalog.LADDER_CLIMB_SPEED, 48.0), "velocidade de escada deve ser 48 pixels por segundo")
+	_expect(is_equal_approx(AnimCatalog.LADDER_CYCLE_DISTANCE / AnimCatalog.LADDER_CLIMB_SPEED, 0.5), "ciclo completo deve durar meio segundo")
+	_expect(is_equal_approx(AnimCatalog.LADDER_CYCLE_DISTANCE / float(AnimCatalog.LADDER_FRAME_COUNT), 6.0), "cada pose deve avancar seis pixels")
 	# Simula deslocamento real com diferentes taxas de atualizacao.
 	for hz in [30, 60, 120]:
 		var phase := 0.25
@@ -298,13 +300,15 @@ func _check_ladder_animation() -> void:
 		for step in range(hz):
 			phase = AnimCatalog.ladder_phase(phase, AnimCatalog.LADDER_CLIMB_SPEED / float(hz))
 		_expect(is_equal_approx(phase, 0.25), "ciclo de descida depende da taxa de quadros")
-	_expect(AnimCatalog.ladder_frame(0.25) == 2, "escada inicia na pose neutra")
+	_expect(AnimCatalog.ladder_frame(0.25) == 1, "escada inicia na pose de transicao")
 	_expect(is_equal_approx(AnimCatalog.ladder_phase(0.25, 0.0), 0.25), "parar deve congelar a pose")
 	_expect(is_equal_approx(AnimCatalog.ladder_phase(0.25, -6.0), 0.5), "subida deve avancar o ciclo")
 	_expect(is_equal_approx(AnimCatalog.ladder_phase(0.5, 6.0), 0.25), "descida deve inverter o ciclo")
 	_expect(is_equal_approx(AnimCatalog.ladder_phase(0.25, -24.0), 0.25), "dois degraus devem completar o ciclo")
-	for i in range(8):
-		_expect(AnimCatalog.ladder_frame((float(i) + 0.5) / 8.0) == i, "ordem dos quadros de escada invalida")
+	for i in range(4):
+		_expect(AnimCatalog.ladder_frame((float(i) + 0.5) / 4.0) == i, "ordem dos quadros de escada invalida")
+	_expect(AnimCatalog.ladder_frame(AnimCatalog.ladder_phase(0.125, -12.0)) == 2, "um degrau deve inverter os membros")
+	_expect(AnimCatalog.ladder_frame(AnimCatalog.ladder_phase(0.625, 12.0)) == 0, "descida deve inverter os membros")
 
 func _check_rope_animation() -> void:
 	var spec: Dictionary = AnimCatalog.chapolin_spec("rope")
