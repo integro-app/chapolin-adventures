@@ -30,6 +30,7 @@ func _init() -> void:
 	_check_push_animation()
 	_check_ladder_animation()
 	_check_ladder_exit_animation()
+	_check_ladder_enter_animation()
 	_check_rope_animation()
 	_check_feedback_limits()
 
@@ -357,3 +358,30 @@ func _check_ladder_exit_animation() -> void:
 			if is_equal_approx(ladder.position.y, platform.position.y) and platform.position.x <= ladder.get_center().x - 16.0 and platform.end.x >= ladder.get_center().x + 16.0:
 				supported = true
 		_expect(supported, "escada tutorial deve terminar sobre plataforma")
+
+func _check_ladder_enter_animation() -> void:
+	var spec := AnimCatalog.chapolin_spec("ladder_enter")
+	_expect(int(spec["frames"]) == 7 and not bool(spec["loop"]), "entrada deve ter sete quadros sem repeticao")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas de entrada na escada ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de entrada invalido")
+		if tex != null:
+			_expect(tex.get_width() == 560 and tex.get_height() == 156, "atlas deve ter celulas 80x156")
+	_expect(AnimCatalog.ladder_enter_count(48.0) == 6, "escada curta deve usar seis poses")
+	_expect(AnimCatalog.ladder_enter_count(88.0) == 7, "escada longa deve usar sete poses")
+	_expect(AnimCatalog.ladder_enter_count(20.0) == 0, "escada pequena demais deve usar fallback")
+	for ladder in Stage.ladders():
+		var count := AnimCatalog.ladder_enter_count(ladder.size.y)
+		var duration := AnimCatalog.ladder_enter_duration(count)
+		_expect(AnimCatalog.ladder_enter_frame(count, 0.0) == 0, "entrada inicia na plataforma")
+		_expect(AnimCatalog.ladder_enter_frame(count, duration) == count - 1, "entrada termina na pose de escalada")
+		_expect(AnimCatalog.ladder_enter_depth(count, duration) <= ladder.size.y - 5.0, "pes nao podem cruzar piso")
+		var previous := 0.0
+		for step in range(101):
+			var depth := AnimCatalog.ladder_enter_depth(count, duration * float(step) / 100.0)
+			_expect(depth >= previous - 0.001, "entrada nao deve voltar a subir")
+			previous = depth
+	_expect(is_equal_approx(AnimCatalog.ladder_enter_offset(-24.0, 0.0), -24.0), "preservar lado de chegada")
+	_expect(is_zero_approx(AnimCatalog.ladder_enter_offset(24.0, 0.21)), "centralizar na escada")

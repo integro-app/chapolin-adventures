@@ -7,6 +7,11 @@ const LADDER_RUNG_SPACING := 12.0
 const LADDER_CYCLE_DISTANCE := LADDER_RUNG_SPACING * 2.0
 const LADDER_CLIMB_SPEED := 48.0
 const LADDER_FRAME_COUNT := 4
+const LADDER_ENTER_FRAMES := 7
+const LADDER_ENTER_FRAME_SECONDS := 0.07
+const LADDER_ENTER_CELL := Vector2(80.0, 156.0)
+const LADDER_ENTER_ANCHOR := Vector2(40.0, 104.0)
+const LADDER_ENTER_DEPTHS := [0.0, 0.0, 0.0, 25.0, 26.0, 39.0, 46.0]
 const LADDER_EXIT_FRAMES := 7
 const LADDER_EXIT_SECONDS := 0.49
 const LADDER_EXIT_CELL := Vector2(104.0, 172.0)
@@ -35,6 +40,7 @@ const CHAPOLIN := {
 	"crouch": {"path": "res://assets/chapolin/crouch.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 24.0, "loop": false},
 	"push": {"path": "res://assets/chapolin/push.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true},
 	"ladder": {"path": "res://assets/chapolin/ladder.webp", "first": 0, "frames": LADDER_FRAME_COUNT, "atlas_frames": LADDER_FRAME_COUNT, "fps": LADDER_CLIMB_SPEED / LADDER_CYCLE_DISTANCE * LADDER_FRAME_COUNT, "loop": true},
+	"ladder_enter": {"path": "res://assets/chapolin/ladder_enter.webp", "first": 0, "frames": LADDER_ENTER_FRAMES, "atlas_frames": LADDER_ENTER_FRAMES, "fps": 1.0 / LADDER_ENTER_FRAME_SECONDS, "loop": false},
 	"ladder_exit": {"path": "res://assets/chapolin/ladder_exit.webp", "first": 0, "frames": LADDER_EXIT_FRAMES, "atlas_frames": LADDER_EXIT_FRAMES, "fps": 14.285714, "loop": false},
 	"rope": {"path": "res://assets/chapolin/rope.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true},
 	"ledge": {"path": "res://assets/chapolin/ledge.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 6.0, "loop": true},
@@ -218,3 +224,25 @@ static func ladder_exit_depth(first: int, elapsed: float) -> float:
 static func ladder_exit_travel(first: int, elapsed: float) -> float:
 	var cursor := float(first) + clampf(elapsed / ladder_exit_duration(first), 0.0, 1.0) * float(LADDER_EXIT_FRAMES - first)
 	return LADDER_EXIT_STEP_X * smoothstep(3.0, 6.0, cursor)
+
+# Entrada no topo: sete poses independentes da saida aprovada.
+# Escadas curtas terminam na sexta pose para manter os pes acima do piso.
+static func ladder_enter_count(height: float) -> int:
+	for i in range(LADDER_ENTER_FRAMES - 1, 2, -1):
+		if height >= float(LADDER_ENTER_DEPTHS[i]) + 5.0:
+			return i + 1
+	return 0
+
+static func ladder_enter_duration(count: int) -> float:
+	return float(count) * LADDER_ENTER_FRAME_SECONDS
+
+static func ladder_enter_frame(count: int, elapsed: float) -> int:
+	return clampi(int(floor(maxf(0.0, elapsed) / LADDER_ENTER_FRAME_SECONDS)), 0, maxi(0, count - 1))
+
+static func ladder_enter_depth(count: int, elapsed: float) -> float:
+	var cursor := clampf(elapsed / LADDER_ENTER_FRAME_SECONDS, 0.0, float(count - 1))
+	var i := int(floor(cursor))
+	return lerpf(float(LADDER_ENTER_DEPTHS[i]), float(LADDER_ENTER_DEPTHS[mini(i + 1, count - 1)]), cursor - float(i))
+
+static func ladder_enter_offset(initial_offset: float, elapsed: float) -> float:
+	return initial_offset * (1.0 - smoothstep(0.0, 0.21, elapsed))
