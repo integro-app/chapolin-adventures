@@ -135,6 +135,12 @@ if [[ ! -s "$LADDER_ASSET" ]] || [[ "$(dd if="$LADDER_ASSET" bs=1 count=4 status
   exit 1
 fi
 echo "Escada vertical oficial validada: oito quadros copiados para o Android."
+ROPE_ASSET="$DEST_DIR/assets/chapolin/rope.webp"
+if [[ ! -s "$ROPE_ASSET" ]] || [[ "$(dd if="$ROPE_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$ROPE_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
+  echo "ERRO: atlas aprovado de corda ausente ou invalido." >&2
+  exit 1
+fi
+echo "Balanco na corda oficial validado: oito quadros copiados para o Android."
 
 
 # Protege sistemas que ja estavam validados antes das evolucoes recentes.
@@ -202,7 +208,6 @@ echo
 echo "ARTES DE ANIMACAO PLANEJADAS (nao bloqueiam o jogo):"
 required_optional=(
   "assets/chapolin/air_attack.webp"
-  "assets/chapolin/rope.webp"
   "assets/chapolin/ledge.webp"
   "assets/chapolin/ledge_climb.webp"
   "assets/chapolin/horn.webp"

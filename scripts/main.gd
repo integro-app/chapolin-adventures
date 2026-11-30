@@ -2572,7 +2572,11 @@ func _draw() -> void:
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.
 	var hero_scale: float = nano_scale if _nano_active() else 1.0
 	var visual_facing: int = 1 if climbing and hero_animation_textures.has("ladder") else (combat_facing if hammer_swing_time > 0.0 else facing)
-	draw_set_transform(Vector2(roundf(hero_pos.x - camera_x), roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(visual_facing) * hero_scale, hero_scale))
+	if swinging and hero_animation_textures.has("rope"):
+		var grip := rope_anchor + Vector2(sin(rope_angle), cos(rope_angle)) * rope_grip_distance
+		draw_set_transform(grip - Vector2(camera_x, 0.0) + shake_offset, -rope_angle, Vector2(float(facing) * hero_scale, hero_scale))
+	else:
+		draw_set_transform(Vector2(roundf(hero_pos.x - camera_x), roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(visual_facing) * hero_scale, hero_scale))
 	# Pisca durante a invulnerabilidade sem alterar os sprites oficiais.
 	if hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
 		_draw_chapolin()
@@ -3358,7 +3362,7 @@ func _draw_chapolin() -> void:
 	var sprite: Texture2D = null
 	var frame: int = 0
 	var atlas_frames: int = 8
-	var using_combat: bool = not climbing and hammer_swing_time > 0.0 and combat_texture != null and combat_attack_state != "air_attack"
+	var using_combat: bool = not climbing and not swinging and hammer_swing_time > 0.0 and combat_texture != null and combat_attack_state != "air_attack"
 
 	if using_combat:
 		sprite = combat_texture
@@ -3377,6 +3381,8 @@ func _draw_chapolin() -> void:
 			var local_frame: int = 0
 			if state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "rope":
+				local_frame = AnimCatalog.rope_frame(rope_angle, rope_angular_velocity, ROPE_MAX_ANGLE)
 			elif state_key == "ladder":
 				local_frame = AnimCatalog.ladder_frame(ladder_cycle_phase)
 			elif state_key == "push":
@@ -3482,6 +3488,8 @@ func _draw_chapolin() -> void:
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
+	if swinging and state_key == "rope" and hero_animation_textures.has("rope"):
+		dest.position = -AnimCatalog.rope_grip_offset(frame_size, dest.size)
 	if state_key == "push" and not using_combat and hero_animation_textures.has("push"):
 		# Ancora horizontal das palmas no atlas; os pes mantem a altura real.
 		# O espelhamento do personagem tambem espelha o ponto de contato.

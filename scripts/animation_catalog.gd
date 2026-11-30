@@ -24,7 +24,7 @@ const CHAPOLIN := {
 	"crouch": {"path": "res://assets/chapolin/crouch.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 24.0, "loop": false},
 	"push": {"path": "res://assets/chapolin/push.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true},
 	"ladder": {"path": "res://assets/chapolin/ladder.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 7.0, "loop": true},
-	"rope": {"path": "res://assets/chapolin/rope.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 7.0, "loop": true},
+	"rope": {"path": "res://assets/chapolin/rope.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true},
 	"ledge": {"path": "res://assets/chapolin/ledge.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 6.0, "loop": true},
 	"ledge_climb": {"path": "res://assets/chapolin/ledge_climb.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 8.0, "loop": false},
 	"horn": {"path": "res://assets/chapolin/horn.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
@@ -168,3 +168,16 @@ static func ladder_phase(phase: float, displacement_y: float) -> float:
 
 static func ladder_frame(phase: float) -> int:
 	return clampi(int(floor(fposmod(phase, 1.0) * 8.0)), 0, 7)
+
+# Seleciona a expressao pela amplitude e velocidade reais do pendulo.
+static func rope_frame(angle: float, angular_velocity: float, max_angle: float) -> int:
+	var amplitude := clampf(absf(angle) / maxf(0.01, max_angle), 0.0, 1.0)
+	var intensity := maxf(amplitude, clampf(absf(angular_velocity) / 3.0, 0.0, 1.0))
+	if intensity < 0.12:
+		return 0
+	var step := clampi(int(floor(intensity * 4.0)), 0, 3)
+	var returning := angle * angular_velocity < 0.0
+	return 7 - step if returning else step
+
+static func rope_grip_offset(cell_size: Vector2, drawn_size: Vector2) -> Vector2:
+	return Vector2(64.0 / 112.0, 29.0 / 112.0) * drawn_size if cell_size.x > 0.0 and cell_size.y > 0.0 else Vector2.ZERO

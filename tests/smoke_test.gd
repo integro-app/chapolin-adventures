@@ -29,6 +29,7 @@ func _init() -> void:
 	_check_run_stop_animation()
 	_check_push_animation()
 	_check_ladder_animation()
+	_check_rope_animation()
 	_check_feedback_limits()
 
 	if failures.is_empty():
@@ -293,3 +294,19 @@ func _check_ladder_animation() -> void:
 	_expect(is_equal_approx(AnimCatalog.ladder_phase(0.25, -24.0), 0.25), "dois degraus devem completar o ciclo")
 	for i in range(8):
 		_expect(AnimCatalog.ladder_frame((float(i) + 0.5) / 8.0) == i, "ordem dos quadros de escada invalida")
+
+func _check_rope_animation() -> void:
+	var spec: Dictionary = AnimCatalog.chapolin_spec("rope")
+	_expect(int(spec["frames"]) == 8 and int(spec["atlas_frames"]) == 8, "corda deve ter oito quadros")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas aprovado de corda ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de corda invalido")
+		if tex != null:
+			_expect(tex.get_width() == 896 and tex.get_height() == 112, "celulas de corda devem ter 112x112")
+	_expect(AnimCatalog.rope_frame(0.0, 0.0, 0.78) == 0, "corda parada deve usar pose neutra")
+	_expect(AnimCatalog.rope_frame(0.75, 0.2, 0.78) == 3, "amplitude alta deve usar pose de panico")
+	_expect(AnimCatalog.rope_frame(0.75, -0.2, 0.78) == 4, "retorno deve usar pose de recuperacao")
+	_expect(AnimCatalog.rope_frame(-0.75, -0.2, 0.78) == 3, "balanco deve ser simetrico")
+	_expect(AnimCatalog.rope_grip_offset(Vector2(112, 112), Vector2(112, 112)).is_equal_approx(Vector2(64, 29)), "ancora da corda incorreta")
