@@ -183,10 +183,16 @@ static func nano_tunnels() -> Array[Rect2]:
 	]
 
 static func ledge_grab_points() -> Array[Vector3]:
-	return [
-		Vector3(1190.0, 207.0, 1.0),
-		Vector3(3570.0, 200.0, 1.0)
-	]
+	# Toda plataforma fixa alta o suficiente aceita as duas direcoes.
+	# Plataformas baixas continuam com salto normal: a pose pendurada
+	# completa atravessaria o piso.
+	var points: Array[Vector3] = []
+	for platform in platforms():
+		if FLOOR_Y - platform.position.y < 90.0 or platform.size.x < 80.0:
+			continue
+		points.append(Vector3(platform.position.x, platform.position.y, 1.0))
+		points.append(Vector3(platform.end.x, platform.position.y, -1.0))
+	return points
 
 static func moving_platforms() -> Array[Dictionary]:
 	return [

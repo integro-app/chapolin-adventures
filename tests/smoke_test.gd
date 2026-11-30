@@ -37,6 +37,7 @@ func _init() -> void:
 	_check_get_up_animation()
 	_check_ledge_hang_animation()
 	_check_ledge_climb_animation()
+	_check_ledge_capture()
 	_check_crouch_animation()
 	_check_crawl_animation()
 	_check_landing_animation()
@@ -849,3 +850,31 @@ func _check_studio_art() -> void:
 				_expect(tex.get_width() == widths[i] and tex.get_height() == 300, "dimensoes do painel incorretas")
 		total += int(widths[i])
 	_expect(float(total) == Stage.WORLD_WIDTH, "cenografia precisa cobrir todos os atos")
+
+func _check_ledge_capture() -> void:
+	var grips := Stage.ledge_grab_points()
+	_expect(grips.size() == 8, "quatro plataformas altas com duas bordas cada")
+	for platform in Stage.platforms():
+		if Stage.FLOOR_Y - platform.position.y < 90.0:
+			continue
+		_expect(Vector3(platform.position.x, platform.position.y, 1.0) in grips, "borda esquerda ausente")
+		_expect(Vector3(platform.end.x, platform.position.y, -1.0) in grips, "borda direita ausente")
+	for side in [-1, 1]:
+		var edge := Vector2(500.0, 200.0)
+		var before := edge + Vector2(-40.0 * side, 70.0)
+		var after := edge + Vector2(2.0 * side, 78.0)
+		_expect(AnimCatalog.ledge_capture_swept(before, after, edge, side, 120.0, 900.0, true), "captura continua em ambos os lados")
+		_expect(AnimCatalog.ledge_capture_swept(edge + Vector2(-18.0 * side, 94.0), edge + Vector2(-12.0 * side, 85.0), edge, side, -100.0, 900.0, true), "captura na subida sem altura para pousar")
+		_expect(not AnimCatalog.ledge_capture_swept(before, after, edge, side, 120.0, 900.0, false), "nao captura sem intencao")
+		_expect(not AnimCatalog.ledge_capture_swept(edge + Vector2(30.0 * side, 70.0), after, edge, side, 100.0, 900.0, true), "nao captura pelo interior")
+		_expect(not AnimCatalog.ledge_capture_swept(edge + Vector2(-20.0 * side, 60.0), edge + Vector2(-14.0 * side, 54.0), edge, side, -350.0, 900.0, true), "salto com altura suficiente preserva pouso")
+		for hz in [30, 60, 120]:
+			var pos := edge + Vector2(-75.0 * side, 60.0)
+			var captured := false
+			for step in range(hz):
+				var next := pos + Vector2(190.0 * side, 70.0) / float(hz)
+				if AnimCatalog.ledge_capture_swept(pos, next, edge, side, 70.0, 900.0, true):
+					captured = true
+					break
+				pos = next
+			_expect(captured, "captura nao pode depender do FPS")

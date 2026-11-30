@@ -515,3 +515,36 @@ static func crawl_frame(distance: float) -> int:
 
 static func crawl_advance(distance: float, actual_travel: float) -> float:
 	return fposmod(distance + absf(actual_travel), CRAWL_CYCLE_DISTANCE)
+
+# Janela continua de captura: coordenadas locais a borda, espelhadas
+# pelo lado. A intersecao do trajeto evita perder o agarre entre frames.
+static func ledge_capture_swept(previous: Vector2, current: Vector2, edge: Vector2, side: int, vertical_speed: float, gravity: float, toward: bool) -> bool:
+	if side != 1 and side != -1:
+		return false
+	if not toward or gravity <= 0.0:
+		return false
+	var start := Vector2((edge.x - previous.x) * float(side), previous.y - edge.y)
+	var finish := Vector2((edge.x - current.x) * float(side), current.y - edge.y)
+	# Nao puxa o heroi de dentro da plataforma para o canto.
+	if start.x < -8.0:
+		return false
+	# Se o salto ainda pode atingir o topo, deixe o pouso normal acontecer.
+	if vertical_speed < 0.0 and finish.y - vertical_speed * vertical_speed / (2.0 * gravity) <= 3.0:
+		return false
+	var motion := finish - start
+	var lower := Vector2(-8.0, 52.0)
+	var upper := Vector2(32.0, 94.0)
+	var enter := 0.0
+	var leave := 1.0
+	for axis in range(2):
+		if absf(motion[axis]) < 0.0001:
+			if start[axis] < lower[axis] or start[axis] > upper[axis]:
+				return false
+			continue
+		var a: float = (lower[axis] - start[axis]) / motion[axis]
+		var b: float = (upper[axis] - start[axis]) / motion[axis]
+		enter = maxf(enter, minf(a, b))
+		leave = minf(leave, maxf(a, b))
+		if enter > leave:
+			return false
+	return true

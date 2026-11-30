@@ -96,9 +96,7 @@ const SAVE_VERSION := 1
 const AUTOSAVE_INTERVAL := 0.8
 const LEDGE_HANG_DEPTH := AnimCatalog.LEDGE_HANG_DEPTH
 const LEDGE_HANG_SIDE_OFFSET := 14.0
-const LEDGE_GRAB_X_TOLERANCE := 14.0
-const LEDGE_GRAB_Y_MIN := 60.0
-const LEDGE_GRAB_Y_MAX := 83.0
+const LEDGE_GRAB_X_TOLERANCE := 32.0
 const LEDGE_CLIMB_SECONDS := AnimCatalog.LEDGE_CLIMB_SECONDS
 const LEDGE_RELEASE_DELAY := 0.55
 const LEVER_REACH := 43.0
@@ -587,6 +585,7 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 	var previous_foot_y: float = hero_pos.y
+	var previous_ledge_position: Vector2 = hero_pos
 	for i in range(break_effects.size()):
 		break_effects[i] = maxf(0.0, break_effects[i] - delta)
 	_update_nano_timer(delta)
@@ -771,8 +770,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			hero_pos.y = next_y
 
-	# Captura a borda durante a queda, antes de aplicar os eventos do pouso.
-	if _try_grab_ledge():
+	# Captura continua durante salto/queda; pousos normais tem prioridade.
+	if _try_grab_ledge(previous_ledge_position, direction):
 		feedback.burst(ledge_edge, "ledge")
 		if not _check_threat_collisions(previous_foot_y):
 			_update_level_progress()
@@ -1110,62 +1109,85 @@ func _ledge_climb_landing(edge: Vector2, side: int) -> Vector2:
 	var distance := AnimCatalog.LEDGE_CLIMB_LANDING_X if hero_animation_textures.has("ledge_climb") else HERO_HALF_WIDTH + 6.0
 	return edge + Vector2(float(side) * distance, 0.0)
 
-func _try_grab_ledge() -> bool:
-	# Somente bordas autorizadas pela fase; caixas comuns nao oferecem apoio.
-	# Mantem a captura automatica enquanto cai, mas so se estiver voltado
-	# para a borda sinalizada. Evita agarramentos a todo instante.
-	if hurt_animation_timer > 0.0 or grounded or vertical_speed <= 0.0 or _nano_active() or swinging or climbing or ledge_cooldown > 0.0:
+func _ledge_hang_space_clear(position: Vector2) -> bool:
+	# Usa o corpo na pose suspensa, sem atravessar caixas, vigas e grades.
+	var bounds := Rect2(position.x - HERO_HALF_WIDTH, position.y - LEDGE_HANG_DEPTH, HERO_HALF_WIDTH * 2.0, LEDGE_HANG_DEPTH - 1.0)
+	for obstacle in low_beams + nano_tunnels + crates:
+		if bounds.intersects(obstacle):
+			return false
+	if not puzzle_gate_open:
+		for gate in puzzle_gates:
+			if bounds.intersects(gate):
+				return false
+	if not _lever_gate_open() and bounds.intersects(lever_gate):
 		return false
+	for i in range(fragile_walls.size()):
+		if not fragile_broken[i] and bounds.intersects(fragile_walls[i]):
+			return false
+	return true
+
+func _try_grab_ledge(previous: Vector2, direction: int) -> bool:
+	if hurt_animation_timer > 0.0 or grounded or _ability_pose_locked() or _nano_active() or swinging or climbing or ledge_cooldown > 0.0:
+		return false
+	var best_score := INF
+	var candidate_edge := Vector2.ZERO
+	var candidate_side := 0
 	for grip in ledge_grab_points:
-		var edge_x: float = grip.x
-		var top: float = grip.y
+		var edge := Vector2(grip.x, grip.y)
 		var side: int = int(grip.z)
-		if facing != side:
+		# Intencao: comando em direcao a borda ou inercia na mesma direcao.
+		var toward: bool = direction == side or (direction == 0 and facing == side and horizontal_velocity * float(side) > 5.0)
+		if not AnimCatalog.ledge_capture_swept(previous, hero_pos, edge, side, vertical_speed, GRAVITY, toward):
 			continue
-		var feet_drop: float = hero_pos.y - top
-		if feet_drop < LEDGE_GRAB_Y_MIN or feet_drop > LEDGE_GRAB_Y_MAX:
+		var target_x: float = edge.x - float(side) * LEDGE_HANG_SIDE_OFFSET
+		# O corpo precisa caber fora do canto e sobre a plataforma.
+		if _find_landing_surface(edge.y, edge.y + LEDGE_HANG_DEPTH - 0.1, target_x) < INF:
 			continue
-		var target_x: float = edge_x - float(side) * LEDGE_HANG_SIDE_OFFSET
-		if absf(hero_pos.x - target_x) > LEDGE_GRAB_X_TOLERANCE:
+		if edge.distance_to(ledge_blocked_edge) < 2.0:
 			continue
-		# Nao captura se os pes da pose pendurada atravessariam um piso.
-		if _find_landing_surface(top, top + LEDGE_HANG_DEPTH - 0.1, target_x) < INF:
-			continue
-		var candidate_edge := Vector2(edge_x, top)
-		if candidate_edge.distance_to(ledge_blocked_edge) < 2.0:
-			continue
-		var landing := _ledge_climb_landing(candidate_edge, side)
+		var landing := _ledge_climb_landing(edge, side)
 		if not _has_support(landing.x, landing.y) or not _ledge_destination_is_clear(landing):
 			continue
-		ledge_hanging = true
-		ledge_climbing = false
-		# A captura interrompe o golpe: nao ha impacto invisivel pendurado.
-		hammer_swing_time = 0.0
-		hammer_tool_swinging = false
-		combat_hit_pending = false
-		combat_input_buffer = 0.0
-		combat_input_lock = 0.0
-		combo_step = 0
-		combo_timer = 0.0
-		combo_display_timer = 0.0
-		combat_attack_state = ""
-		horizontal_velocity = 0.0
-		ledge_edge = candidate_edge
-		ledge_side = side
-		hero_pos = candidate_edge + Vector2(-float(side) * LEDGE_HANG_SIDE_OFFSET, LEDGE_HANG_DEPTH)
-		grounded = false
-		vertical_speed = 0.0
-		rope_release_vx = 0.0
-		damage_knockback_vx = 0.0
-		running = false
-		is_crouching = false
-		_reset_crouch_visuals()
-		jump_requested = false
-		run_hold_time = 0.0
-		air_time = 0.0
-		_update_climb_visuals(0.0, "ledge")
-		return true
-	return false
+		var hanging := Vector2(target_x, edge.y + LEDGE_HANG_DEPTH)
+		if not _ledge_hang_space_clear(hanging):
+			continue
+		var score := hero_pos.distance_squared_to(hanging)
+		if score < best_score:
+			best_score = score
+			candidate_edge = edge
+			candidate_side = side
+	if candidate_side == 0:
+		return false
+	var side := candidate_side
+	facing = side
+	ledge_hanging = true
+	ledge_climbing = false
+	# A captura interrompe o golpe: nao ha impacto invisivel pendurado.
+	hammer_swing_time = 0.0
+	hammer_tool_swinging = false
+	combat_hit_pending = false
+	combat_input_buffer = 0.0
+	combat_input_lock = 0.0
+	combo_step = 0
+	combo_timer = 0.0
+	combo_display_timer = 0.0
+	combat_attack_state = ""
+	horizontal_velocity = 0.0
+	ledge_edge = candidate_edge
+	ledge_side = side
+	hero_pos = candidate_edge + Vector2(-float(side) * LEDGE_HANG_SIDE_OFFSET, LEDGE_HANG_DEPTH)
+	grounded = false
+	vertical_speed = 0.0
+	rope_release_vx = 0.0
+	damage_knockback_vx = 0.0
+	running = false
+	is_crouching = false
+	_reset_crouch_visuals()
+	jump_requested = false
+	run_hold_time = 0.0
+	air_time = 0.0
+	_update_climb_visuals(0.0, "ledge")
+	return true
 
 func _handle_ledge(delta: float) -> void:
 	if ledge_climbing:
@@ -3264,7 +3286,7 @@ func _tutorial_hint() -> String:
 	if act_banner_timer > 0.0:
 		return ""
 	if ledge_hanging:
-		return "CIMA para subir; BAIXO para soltar."
+		return "CIMA ou PULO: subir. BAIXO: soltar."
 	if ledge_climbing:
 		return "Subindo a borda..."
 	if swinging:
