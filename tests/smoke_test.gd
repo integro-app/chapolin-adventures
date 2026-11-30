@@ -36,6 +36,7 @@ func _init() -> void:
 	_check_ledge_hang_animation()
 	_check_ledge_climb_animation()
 	_check_crouch_animation()
+	_check_crawl_animation()
 	_check_landing_animation()
 	_check_fall_animation()
 	_check_run_start_animation()
@@ -778,3 +779,25 @@ func _check_get_up_animation() -> void:
 			elapsed = AnimCatalog.get_up_advance(elapsed, 1.0 / float(hz))
 		_expect(visited.size() == 7, "todos os quadros devem aparecer")
 		_expect(is_equal_approx(elapsed, AnimCatalog.GET_UP_SECONDS), "recuperacao deve terminar no tempo previsto")
+
+func _check_crawl_animation() -> void:
+	var spec := AnimCatalog.chapolin_spec("crawl")
+	_expect(int(spec["frames"]) == 8 and bool(spec["loop"]), "engatinhar precisa de oito quadros em ciclo")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas de engatinhar ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de engatinhar invalido")
+		if tex != null:
+			_expect(tex.get_width() == 1024 and tex.get_height() == 112, "celulas de engatinhar precisam de 128x112")
+	for i in range(8):
+		_expect(AnimCatalog.crawl_frame((float(i) + 0.5) * 6.0) == i, "ordem do ciclo incorreta")
+	_expect(AnimCatalog.crawl_frame(48.0) == 0, "ciclo deve repetir")
+	_expect(is_equal_approx(AnimCatalog.crawl_advance(10.0, 0.0), 10.0), "nao animar sem deslocamento")
+	_expect(is_equal_approx(AnimCatalog.crawl_advance(10.0, -6.0), 16.0), "ciclo funciona para esquerda")
+	_expect(AnimCatalog.CRAWL_HEIGHT < 83.0 and AnimCatalog.CRAWL_HEIGHT > 36.0, "preserva passagem exclusiva da Nanicolina")
+	for hz in [30, 60, 120]:
+		var distance := 0.0
+		for step in range(hz):
+			distance = AnimCatalog.crawl_advance(distance, 92.0 / float(hz))
+		_expect(is_equal_approx(distance, 44.0), "ciclo deve independer da taxa de quadros")

@@ -169,6 +169,12 @@ if [[ ! -s "$CROUCH_ASSET" ]] || [[ "$(dd if="$CROUCH_ASSET" bs=1 count=4 status
   exit 1
 fi
 echo "Agachamento oficial validado: oito quadros copiados para o Android."
+CRAWL_ASSET="$DEST_DIR/assets/chapolin/crawl.webp"
+if [[ ! -s "$CRAWL_ASSET" ]] || [[ "$(dd if="$CRAWL_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$CRAWL_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
+  echo "ERRO: atlas oficial de engatinhar ausente ou invalido." >&2
+  exit 1
+fi
+echo "Engatinhar: oito quadros oficiais copiados para o Android."
 LAND_ASSET="$DEST_DIR/assets/chapolin/land.webp"
 if [[ ! -s "$LAND_ASSET" ]] || [[ "$(dd if="$LAND_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$LAND_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
   echo "ERRO: atlas aprovado de aterrissagem ausente ou invalido." >&2

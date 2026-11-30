@@ -178,6 +178,8 @@ var ledge_climb_from := Vector2.ZERO
 var ledge_climb_to := Vector2.ZERO
 var crouch_held := false
 var is_crouching := false
+var crawling := false
+var crawl_distance := 0.0
 var crouch_amount := 0.0
 var crouch_hold_time := 0.0
 var crouch_reached_bottom := false
@@ -643,6 +645,13 @@ func _physics_process(delta: float) -> void:
 	# Agachamento continua normal; a Nanicolina substitui a altura de colisao.
 	var wants_crouch := crouch_held or gamepad_vertical_axis > 0.55 or (Input.is_action_pressed("ui_down") and _ladder_near(hero_pos.x, hero_pos.y).size.x == 0.0)
 	is_crouching = grounded and not _nano_active() and not _ability_pose_locked() and (wants_crouch or _under_low_beam(hero_pos.x, hero_pos.y))
+	# Mantem o agachamento original parado; entra no ciclo ao deslocar.
+	# Uma vez engatinhando, fica baixo ate sair da passagem e soltar o comando.
+	if not is_crouching or not hero_animation_textures.has("crawl"):
+		crawling = false
+		crawl_distance = 0.0
+	elif crouch_amount >= 1.0 and direction != 0 and hurt_animation_timer <= 0.0:
+		crawling = true
 	if direction == 0 or direction != run_direction or not grounded or is_crouching:
 		run_hold_time = 0.0
 		if (direction != 0 and direction != run_direction) or not grounded or is_crouching:
@@ -663,6 +672,8 @@ func _physics_process(delta: float) -> void:
 	was_running_last_frame = running
 	var move_speed := NANO_SPEED if _nano_active() else (CROUCH_SPEED if is_crouching else (RUN_SPEED if running else SPEED))
 	var target_velocity_x: float = axis * move_speed
+	if is_crouching and not crawling and hero_animation_textures.has("crawl"):
+		target_velocity_x = 0.0
 	if hammer_swing_time > 0.0:
 		target_velocity_x *= 0.42 if hammer_tool_swinging else 0.72
 	if grounded:
@@ -688,7 +699,10 @@ func _physics_process(delta: float) -> void:
 	# encerra o esforco imediatamente, sem alterar as colisoes existentes.
 	push_animation_timer = 0.0
 	var push_direction := direction if AnimCatalog.can_show_push(grounded, direction, travel, is_crouching, _nano_active(), hammer_swing_time > 0.0 or hurt_animation_timer > 0.0 or ability_animation_timer > 0.0) else 0
+	var crawl_previous_x := hero_pos.x
 	hero_pos.x = _move_x_with_crates(travel, push_direction)
+	if crawling:
+		crawl_distance = AnimCatalog.crawl_advance(crawl_distance, hero_pos.x - crawl_previous_x)
 
 	var was_grounded := grounded
 	# Plataforma responsiva no celular: o comando de pulo fica memorizado por
@@ -803,6 +817,8 @@ func _physics_process(delta: float) -> void:
 			desired = "land_approach"
 		else:
 			desired = "fall" if vertical_speed >= 70.0 else "jump"
+	elif crawling and grounded and is_crouching:
+		desired = "crawl"
 	elif is_crouching or (grounded and crouch_amount > 0.0):
 		desired = "crouch"
 	elif landing_timer > 0.0:
@@ -2050,6 +2066,8 @@ func _hero_collision_height() -> float:
 		return LEDGE_HANG_DEPTH + 4.0
 	if _nano_active():
 		return STAND_HEIGHT * nano_body_scale
+	if is_crouching and crawling:
+		return AnimCatalog.CRAWL_HEIGHT
 	return CROUCH_HEIGHT if is_crouching else STAND_HEIGHT
 
 func _hero_collision_half_width() -> float:
@@ -3930,6 +3948,8 @@ func _draw_story_scene() -> void:
 
 
 func _reset_crouch_visuals() -> void:
+	crawling = false
+	crawl_distance = 0.0
 	crouch_amount = 0.0
 	crouch_hold_time = 0.0
 	crouch_reached_bottom = false
@@ -4006,7 +4026,9 @@ func _draw_chapolin() -> void:
 			var state_frames: int = maxi(1, int(spec.get("frames", 1)))
 			var first_frame: int = int(spec.get("first", 0))
 			var local_frame: int = 0
-			if state_key == "crouch":
+			if state_key == "crawl":
+				local_frame = AnimCatalog.crawl_frame(crawl_distance)
+			elif state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
 			elif state_key == "get_up":
 				local_frame = AnimCatalog.get_up_frame(get_up_elapsed)
@@ -4138,6 +4160,8 @@ func _draw_chapolin() -> void:
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
+	if state_key == "crawl" and hero_animation_textures.has("crawl"):
+		dest = Rect2(-AnimCatalog.CRAWL_ANCHOR, frame_size)
 	if state_key == "get_up" and hero_animation_textures.has("get_up"):
 		dest = Rect2(-AnimCatalog.GET_UP_ANCHOR, frame_size)
 	if state_key == "death" and hero_animation_textures.has("death"):

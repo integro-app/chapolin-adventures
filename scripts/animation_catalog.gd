@@ -12,6 +12,11 @@ const THROW_ANCHOR := Vector2(72.0, 136.0)
 const THROW_SPEED_X := 290.0
 const THROW_SPEED_Y := -285.0
 const THROW_DRAG := 350.0
+const CRAWL_FRAMES := 8
+const CRAWL_CYCLE_DISTANCE := 48.0
+const CRAWL_CELL := Vector2(128.0, 112.0)
+const CRAWL_ANCHOR := Vector2(64.0, 108.0)
+const CRAWL_HEIGHT := 64.0
 const GET_UP_FRAMES := 7
 const GET_UP_FRAME_SECONDS := 0.10
 const GET_UP_SECONDS := GET_UP_FRAMES * GET_UP_FRAME_SECONDS
@@ -120,6 +125,7 @@ const CHAPOLIN := {
 
 	# Estes estados exigem artes proprias. Enquanto os arquivos nao existirem,
 	# o catalogo acusa pendencia em vez de reutilizar jump/idle.
+	"crawl": {"path": "res://assets/chapolin/crawl.webp", "first": 0, "frames": CRAWL_FRAMES, "atlas_frames": CRAWL_FRAMES, "fps": 12.0, "loop": true},
 	"crouch": {"path": "res://assets/chapolin/crouch.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 24.0, "loop": false},
 	"push": {"path": "res://assets/chapolin/push.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true},
 	"ladder": {"path": "res://assets/chapolin/ladder.webp", "first": 0, "frames": LADDER_FRAME_COUNT, "atlas_frames": LADDER_FRAME_COUNT, "fps": LADDER_CLIMB_SPEED / LADDER_CYCLE_DISTANCE * LADDER_FRAME_COUNT, "loop": true},
@@ -502,3 +508,10 @@ static func get_up_frame(elapsed: float) -> int:
 
 static func get_up_advance(elapsed: float, delta: float) -> float:
 	return minf(GET_UP_SECONDS, maxf(0.0, elapsed) + maxf(0.0, delta))
+
+# Ciclo por distancia real: nao caminha no lugar contra uma parede.
+static func crawl_frame(distance: float) -> int:
+	return clampi(int(floor(fposmod(distance, CRAWL_CYCLE_DISTANCE) / CRAWL_CYCLE_DISTANCE * float(CRAWL_FRAMES) + 0.000001)), 0, CRAWL_FRAMES - 1)
+
+static func crawl_advance(distance: float, actual_travel: float) -> float:
+	return fposmod(distance + absf(actual_travel), CRAWL_CYCLE_DISTANCE)
