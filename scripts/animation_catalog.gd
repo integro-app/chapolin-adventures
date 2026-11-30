@@ -12,6 +12,12 @@ const THROW_ANCHOR := Vector2(72.0, 136.0)
 const THROW_SPEED_X := 290.0
 const THROW_SPEED_Y := -285.0
 const THROW_DRAG := 350.0
+const DEFEAT_FRAMES := 8
+const DEFEAT_FRAME_SECONDS := 0.12
+const DEFEAT_SECONDS := DEFEAT_FRAMES * DEFEAT_FRAME_SECONDS
+const DEFEAT_IMPACT_AT := 4.0 * DEFEAT_FRAME_SECONDS
+const DEFEAT_CELL := Vector2(160.0, 144.0)
+const DEFEAT_ANCHOR := Vector2(80.0, 136.0)
 const HURT_FRAMES := 4
 const HURT_FRAME_SECONDS := 0.09
 const HURT_SECONDS := HURT_FRAMES * HURT_FRAME_SECONDS
@@ -124,7 +130,7 @@ const CHAPOLIN := {
 	"nano": {"path": "res://assets/chapolin/nano.webp", "first": 0, "frames": NANO_DRINK_FRAMES, "atlas_frames": NANO_DRINK_FRAMES, "fps": 1.0 / NANO_DRINK_FRAME_SECONDS, "loop": false},
 	"knockback": {"path": "res://assets/chapolin/knockback.webp", "first": 0, "frames": THROW_FRAMES, "atlas_frames": THROW_FRAMES, "fps": 1.0 / THROW_FRAME_SECONDS, "loop": false},
 	"hurt": {"path": "res://assets/chapolin/hurt.webp", "first": 0, "frames": HURT_FRAMES, "atlas_frames": HURT_FRAMES, "fps": 1.0 / HURT_FRAME_SECONDS, "loop": false},
-	"death": {"path": "res://assets/chapolin/death.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": false},
+	"death": {"path": "res://assets/chapolin/death.webp", "first": 0, "frames": DEFEAT_FRAMES, "atlas_frames": DEFEAT_FRAMES, "fps": 1.0 / DEFEAT_FRAME_SECONDS, "loop": false},
 	"victory": {"path": "res://assets/chapolin/victory.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true}
 }
 
@@ -473,3 +479,13 @@ static func throw_frame(remaining: float) -> int:
 
 static func throw_remaining(remaining: float, delta: float) -> float:
 	return maxf(0.001, remaining - delta)
+
+static func defeat_frame(elapsed: float) -> int:
+	return clampi(int(floor(maxf(0.0, elapsed) / DEFEAT_FRAME_SECONDS + 0.00001)), 0, DEFEAT_FRAMES - 1)
+
+static func defeat_advance(elapsed: float, delta: float, supported: bool) -> float:
+	var limit := DEFEAT_SECONDS if supported else DEFEAT_IMPACT_AT - 0.0001
+	return minf(limit, elapsed + maxf(0.0, delta))
+
+static func defeat_impact_crossed(previous: float, elapsed: float) -> bool:
+	return previous < DEFEAT_IMPACT_AT and elapsed >= DEFEAT_IMPACT_AT

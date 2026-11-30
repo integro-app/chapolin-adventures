@@ -202,6 +202,7 @@ var landing_timer := 0.0
 var push_animation_timer := 0.0
 var hurt_animation_timer := 0.0
 var strong_knockback_active := false
+var defeat_elapsed := -1.0
 var hurt_visual_facing := 1
 var ability_animation_timer := 0.0
 var ability_animation_state := ""
@@ -529,6 +530,9 @@ func _physics_process(delta: float) -> void:
 		hitstop_time = maxf(0.0, hitstop_time - delta)
 		queue_redraw()
 		return
+	if _defeat_active():
+		_update_defeat(delta)
+		return
 	feedback.tick(delta)
 	stage_elapsed += delta
 	scene_ambience_clock += delta
@@ -592,6 +596,9 @@ func _physics_process(delta: float) -> void:
 	hazard_clock += delta
 	_advance_moving_platforms(delta)
 	_update_enemy_patrols(delta)
+	if _defeat_active() or game_over:
+		queue_redraw()
+		return
 	rope_regrab_delay = maxf(0.0, rope_regrab_delay - delta)
 	ledge_cooldown = maxf(0.0, ledge_cooldown - delta)
 	# Depois de soltar, so libera a mesma borda quando o heroi se afasta.
@@ -761,7 +768,7 @@ func _physics_process(delta: float) -> void:
 
 	# Cair num vao consome uma vida (sem apagar o checkpoint ou medalhas).
 	if hero_pos.y > 435.0:
-		_lose_life()
+		_lose_life(true)
 		queue_redraw()
 		return
 
@@ -1817,7 +1824,7 @@ func _check_threat_collisions(previous_foot_y: float) -> bool:
 	return false
 
 func _take_damage(source_x: float, heavy: bool = false) -> void:
-	if _hammer_special_active() or strong_knockback_active:
+	if _defeat_active() or _hammer_special_active() or strong_knockback_active:
 		return
 	if hurt_grace > 0.0 or game_over or stage_complete:
 		return
@@ -1902,20 +1909,23 @@ func _take_damage(source_x: float, heavy: bool = false) -> void:
 	jump_requested = false
 	queue_redraw()
 
-func _lose_life() -> void:
+func _defeat_active() -> bool:
+	return defeat_elapsed >= 0.0
+
+func _lose_life(void_fall: bool = false) -> void:
+	if _defeat_active() or game_over:
+		return
 	strong_knockback_active = false
 	hurt_animation_timer = 0.0
 	_cancel_pending_sandwich()
 	nano_grow_elapsed = -1.0
 	nano_shrink_elapsed = -1.0
-	nano_remaining = 0.0
-	nano_body_scale = 1.0
 	hammer_special_elapsed = -1.0
 	ability_animation_timer = 0.0
 	ability_animation_state = ""
 	lives = maxi(0, lives - 1)
 	lives_lost_count += 1
-	health = MAX_HEALTH
+	health = 0
 	combo_step = 0
 	combo_timer = 0.0
 	combo_display_timer = 0.0
@@ -1928,21 +1938,72 @@ func _lose_life() -> void:
 	hammer_swing_time = 0.0
 	hammer_tool_swinging = false
 	horn_effect_time = 0.0
-	_mark_save_dirty()
 	damage_knockback_vx = 0.0
+	horizontal_velocity = 0.0
+	ledge_hanging = false
+	ledge_climbing = false
+	running = false
+	swinging = false
+	climbing = false
+	is_crouching = false
+	_reset_crouch_visuals()
+	hurt_grace = 0.0
+	_clear_gameplay_input()
+	current_animation = "death"
+	animation_time = 0.0
+	if void_fall:
+		_finish_defeat()
+		return
+	grounded = grounded and _has_support(hero_pos.x, hero_pos.y)
+	vertical_speed = 0.0 if grounded else maxf(0.0, vertical_speed)
+	defeat_elapsed = 0.0
+	_mark_save_dirty()
+	queue_redraw()
+
+func _update_defeat(delta: float) -> void:
+	feedback.tick(delta)
+	camera_shake_time = maxf(0.0, camera_shake_time - delta)
+	camera_shake_strength = move_toward(camera_shake_strength, 0.0, CAMERA_SHAKE_DECAY * delta)
+	if not grounded:
+		var last_y := hero_pos.y
+		vertical_speed += GRAVITY * delta
+		var next_y := last_y + vertical_speed * delta
+		var surface := _find_landing_surface(last_y, next_y, hero_pos.x)
+		if surface < INF:
+			hero_pos.y = surface
+			vertical_speed = 0.0
+			grounded = true
+		else:
+			hero_pos.y = next_y
+		if hero_pos.y > 435.0:
+			_finish_defeat()
+			return
+	var previous := defeat_elapsed
+	defeat_elapsed = AnimCatalog.defeat_advance(previous, delta, grounded)
+	animation_time = defeat_elapsed
+	if AnimCatalog.defeat_impact_crossed(previous, defeat_elapsed):
+		feedback.burst(hero_pos + Vector2(0.0, -2.0), "land")
+		_play_sfx("land")
+		_add_camera_shake(3.5, 0.16)
+	_update_camera(delta)
+	if defeat_elapsed >= AnimCatalog.DEFEAT_SECONDS:
+		_finish_defeat()
+	queue_redraw()
+
+func _finish_defeat() -> void:
+	defeat_elapsed = -1.0
+	_clear_gameplay_input()
 	if lives == 0:
-		ledge_hanging = false
-		ledge_climbing = false
 		game_over = true
 		current_animation = "death"
-		animation_time = 0.0
-		running = false
-		swinging = false
-		climbing = false
+		animation_time = AnimCatalog.DEFEAT_SECONDS
 		vertical_speed = 0.0
-		_release_joystick()
 	else:
+		health = MAX_HEALTH
 		_respawn()
+		current_animation = "idle"
+		animation_time = 0.0
+	_mark_save_dirty()
 	queue_redraw()
 
 func _nano_active() -> bool:
@@ -2576,7 +2637,7 @@ func _save_game() -> void:
 		"lever_states": _pack_flags(lever_states),
 		"fragile_broken": _pack_flags(fragile_broken),
 		"secret_collected": _pack_flags(secret_collected),
-		"health": health,
+		"health": MAX_HEALTH if _defeat_active() and lives > 0 else health,
 		"lives": lives,
 		"hammer_unlocked": hammer_unlocked,
 		"horn_unlocked": horn_unlocked,
@@ -2865,6 +2926,7 @@ func _restart_stage() -> void:
 	queue_redraw()
 
 func _respawn() -> void:
+	defeat_elapsed = -1.0
 	strong_knockback_active = false
 	_cancel_pending_sandwich()
 	hammer_special_elapsed = -1.0
@@ -3058,7 +3120,7 @@ func _draw() -> void:
 	else:
 		_world_draw_transform(Vector2(roundf(hero_pos.x - camera_x), roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(visual_facing) * hero_scale, hero_scale))
 	# Pisca durante a invulnerabilidade sem alterar os sprites oficiais.
-	if _hammer_special_active() or hurt_animation_timer > 0.0 or hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
+	if _defeat_active() or _hammer_special_active() or hurt_animation_timer > 0.0 or hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
 		_draw_chapolin()
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	if _hammer_special_active():
@@ -3918,6 +3980,8 @@ func _draw_chapolin() -> void:
 			var local_frame: int = 0
 			if state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "death":
+				local_frame = AnimCatalog.defeat_frame(animation_time)
 			elif state_key == "knockback":
 				local_frame = AnimCatalog.throw_frame(hurt_animation_timer)
 			elif state_key == "hurt":
@@ -4044,6 +4108,8 @@ func _draw_chapolin() -> void:
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
+	if state_key == "death" and hero_animation_textures.has("death"):
+		dest = Rect2(-AnimCatalog.DEFEAT_ANCHOR, frame_size)
 	if state_key == "eat_sandwich" and hero_animation_textures.has("eat_sandwich"):
 		dest = Rect2(-AnimCatalog.SANDWICH_ANCHOR, frame_size)
 	if state_key == "knockback" and hero_animation_textures.has("knockback"):
@@ -4546,6 +4612,8 @@ func _notification(what: int) -> void:
 		_clear_gameplay_input()
 
 func _input(event: InputEvent) -> void:
+	if _defeat_active():
+		return
 	if _hammer_special_active():
 		# Pausa continua acessivel; comandos de jogo nao se acumulam.
 		if event is InputEventKey and event.keycode != KEY_ESCAPE:

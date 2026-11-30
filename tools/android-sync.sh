@@ -145,6 +145,12 @@ if [[ ! -s "$THROW_ASSET" ]] || [[ "$(dd if="$THROW_ASSET" bs=1 count=4 status=n
   exit 1
 fi
 echo "Arremesso: seis quadros oficiais copiados para o Android."
+DEFEAT_ASSET="$DEST_DIR/assets/chapolin/death.webp"
+if [[ ! -s "$DEFEAT_ASSET" ]] || [[ "$(dd if="$DEFEAT_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$DEFEAT_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
+  echo "ERRO: atlas oficial da derrota ausente ou invalido." >&2
+  exit 1
+fi
+echo "Derrota: oito quadros oficiais copiados para o Android."
 NANO_GROW_ASSET="$DEST_DIR/assets/chapolin/nano_grow.webp"
 if [[ ! -s "$NANO_GROW_ASSET" ]] || [[ "$(dd if="$NANO_GROW_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$NANO_GROW_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
   echo "ERRO: atlas aprovado do crescimento ausente ou invalido." >&2
@@ -290,7 +296,6 @@ echo
 echo "ARTES DE ANIMACAO PLANEJADAS (nao bloqueiam o jogo):"
 required_optional=(
   "assets/chapolin/air_attack.webp"
-  "assets/chapolin/death.webp"
   "assets/chapolin/victory.webp"
   "assets/enemies/tripa_seca/walk.webp"
   "assets/enemies/tripa_seca/alert.webp"

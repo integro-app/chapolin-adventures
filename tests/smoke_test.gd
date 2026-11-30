@@ -31,6 +31,7 @@ func _init() -> void:
 	_check_sandwich_animation()
 	_check_hero_hurt_animation()
 	_check_throw_animation()
+	_check_defeat_animation()
 	_check_ledge_hang_animation()
 	_check_ledge_climb_animation()
 	_check_crouch_animation()
@@ -722,3 +723,32 @@ func _check_throw_animation() -> void:
 			remaining = AnimCatalog.throw_remaining(remaining, 1.0 / float(hz))
 		_expect(seen.size() == 6, "todos os quadros devem aparecer")
 		_expect(AnimCatalog.throw_frame(remaining) == 5 and remaining > 0.0, "queda longa deve manter ultimo quadro ate pousar")
+
+func _check_defeat_animation() -> void:
+	var spec := AnimCatalog.chapolin_spec("death")
+	_expect(int(spec["frames"]) == 8 and not bool(spec["loop"]), "derrota: oito poses sem loop")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas de derrota ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de derrota invalido")
+		if tex != null:
+			_expect(tex.get_width() == 1280 and tex.get_height() == 144, "celulas de derrota devem ter 160x144")
+	for i in range(8):
+		_expect(AnimCatalog.defeat_frame((float(i) + 0.5) * AnimCatalog.DEFEAT_FRAME_SECONDS) == i, "ordem dos quadros da derrota")
+	_expect(AnimCatalog.defeat_frame(10.0) == 7, "mantem a pose final")
+	for hz in [30, 60, 120]:
+		var elapsed := 0.0
+		var impacts := 0
+		for step in range(hz * 2):
+			var previous := elapsed
+			elapsed = AnimCatalog.defeat_advance(elapsed, 1.0 / float(hz), false)
+			if AnimCatalog.defeat_impact_crossed(previous, elapsed):
+				impacts += 1
+		_expect(impacts == 0 and AnimCatalog.defeat_frame(elapsed) == 3, "nao encena impacto no ar")
+		for step in range(hz * 2):
+			var previous := elapsed
+			elapsed = AnimCatalog.defeat_advance(elapsed, 1.0 / float(hz), true)
+			if AnimCatalog.defeat_impact_crossed(previous, elapsed):
+				impacts += 1
+		_expect(impacts == 1 and is_equal_approx(elapsed, AnimCatalog.DEFEAT_SECONDS), "derrota termina apos impacto unico")
