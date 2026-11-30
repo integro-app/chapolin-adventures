@@ -32,6 +32,7 @@ func _init() -> void:
 	_check_hero_hurt_animation()
 	_check_throw_animation()
 	_check_defeat_animation()
+	_check_get_up_animation()
 	_check_ledge_hang_animation()
 	_check_ledge_climb_animation()
 	_check_crouch_animation()
@@ -752,3 +753,28 @@ func _check_defeat_animation() -> void:
 			if AnimCatalog.defeat_impact_crossed(previous, elapsed):
 				impacts += 1
 		_expect(impacts == 1 and is_equal_approx(elapsed, AnimCatalog.DEFEAT_SECONDS), "derrota termina apos impacto unico")
+
+func _check_get_up_animation() -> void:
+	var spec := AnimCatalog.chapolin_spec("get_up")
+	_expect(int(spec["frames"]) == 7 and not bool(spec["loop"]), "recuperacao deve ter sete quadros sem repetir")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas de recuperacao ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de recuperacao invalido")
+		if tex != null:
+			_expect(tex.get_width() == 1120 and tex.get_height() == 144, "celulas de recuperacao devem ter 160x144")
+	_expect(AnimCatalog.GET_UP_ANCHOR == AnimCatalog.DEFEAT_ANCHOR, "recuperacao e derrota devem compartilhar apoio")
+	for i in range(7):
+		_expect(AnimCatalog.get_up_frame((float(i) + 0.5) * AnimCatalog.GET_UP_FRAME_SECONDS) == i, "ordem dos quadros de recuperacao")
+	_expect(AnimCatalog.get_up_frame(10.0) == 6, "recuperacao nao deve repetir")
+	for hz in [30, 60, 120]:
+		var elapsed := 0.0
+		var visited: Array[int] = []
+		for step in range(int(ceil(AnimCatalog.GET_UP_SECONDS * float(hz))) + 1):
+			var frame := AnimCatalog.get_up_frame(elapsed)
+			if not visited.has(frame):
+				visited.append(frame)
+			elapsed = AnimCatalog.get_up_advance(elapsed, 1.0 / float(hz))
+		_expect(visited.size() == 7, "todos os quadros devem aparecer")
+		_expect(is_equal_approx(elapsed, AnimCatalog.GET_UP_SECONDS), "recuperacao deve terminar no tempo previsto")

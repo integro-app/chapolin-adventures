@@ -12,6 +12,11 @@ const THROW_ANCHOR := Vector2(72.0, 136.0)
 const THROW_SPEED_X := 290.0
 const THROW_SPEED_Y := -285.0
 const THROW_DRAG := 350.0
+const GET_UP_FRAMES := 7
+const GET_UP_FRAME_SECONDS := 0.10
+const GET_UP_SECONDS := GET_UP_FRAMES * GET_UP_FRAME_SECONDS
+const GET_UP_CELL := Vector2(160.0, 144.0)
+const GET_UP_ANCHOR := Vector2(80.0, 136.0)
 const DEFEAT_FRAMES := 8
 const DEFEAT_FRAME_SECONDS := 0.12
 const DEFEAT_SECONDS := DEFEAT_FRAMES * DEFEAT_FRAME_SECONDS
@@ -130,6 +135,7 @@ const CHAPOLIN := {
 	"nano": {"path": "res://assets/chapolin/nano.webp", "first": 0, "frames": NANO_DRINK_FRAMES, "atlas_frames": NANO_DRINK_FRAMES, "fps": 1.0 / NANO_DRINK_FRAME_SECONDS, "loop": false},
 	"knockback": {"path": "res://assets/chapolin/knockback.webp", "first": 0, "frames": THROW_FRAMES, "atlas_frames": THROW_FRAMES, "fps": 1.0 / THROW_FRAME_SECONDS, "loop": false},
 	"hurt": {"path": "res://assets/chapolin/hurt.webp", "first": 0, "frames": HURT_FRAMES, "atlas_frames": HURT_FRAMES, "fps": 1.0 / HURT_FRAME_SECONDS, "loop": false},
+	"get_up": {"path": "res://assets/chapolin/get_up.webp", "first": 0, "frames": GET_UP_FRAMES, "atlas_frames": GET_UP_FRAMES, "fps": 1.0 / GET_UP_FRAME_SECONDS, "loop": false},
 	"death": {"path": "res://assets/chapolin/death.webp", "first": 0, "frames": DEFEAT_FRAMES, "atlas_frames": DEFEAT_FRAMES, "fps": 1.0 / DEFEAT_FRAME_SECONDS, "loop": false},
 	"victory": {"path": "res://assets/chapolin/victory.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true}
 }
@@ -489,3 +495,10 @@ static func defeat_advance(elapsed: float, delta: float, supported: bool) -> flo
 
 static func defeat_impact_crossed(previous: float, elapsed: float) -> bool:
 	return previous < DEFEAT_IMPACT_AT and elapsed >= DEFEAT_IMPACT_AT
+
+# Recuperacao sem loop; a ultima pose devolve o controle ao jogador.
+static func get_up_frame(elapsed: float) -> int:
+	return clampi(int(floor(maxf(0.0, elapsed) / GET_UP_FRAME_SECONDS + 0.00001)), 0, GET_UP_FRAMES - 1)
+
+static func get_up_advance(elapsed: float, delta: float) -> float:
+	return minf(GET_UP_SECONDS, maxf(0.0, elapsed) + maxf(0.0, delta))

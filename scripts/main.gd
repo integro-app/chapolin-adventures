@@ -203,6 +203,7 @@ var push_animation_timer := 0.0
 var hurt_animation_timer := 0.0
 var strong_knockback_active := false
 var defeat_elapsed := -1.0
+var get_up_elapsed := -1.0
 var hurt_visual_facing := 1
 var ability_animation_timer := 0.0
 var ability_animation_state := ""
@@ -532,6 +533,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if _defeat_active():
 		_update_defeat(delta)
+		return
+	if _get_up_active():
+		_update_get_up(delta)
 		return
 	feedback.tick(delta)
 	stage_elapsed += delta
@@ -1824,7 +1828,7 @@ func _check_threat_collisions(previous_foot_y: float) -> bool:
 	return false
 
 func _take_damage(source_x: float, heavy: bool = false) -> void:
-	if _defeat_active() or _hammer_special_active() or strong_knockback_active:
+	if _defeat_active() or _get_up_active() or _hammer_special_active() or strong_knockback_active:
 		return
 	if hurt_grace > 0.0 or game_over or stage_complete:
 		return
@@ -1909,11 +1913,30 @@ func _take_damage(source_x: float, heavy: bool = false) -> void:
 	jump_requested = false
 	queue_redraw()
 
+func _get_up_active() -> bool:
+	return get_up_elapsed >= 0.0
+
+func _update_get_up(delta: float) -> void:
+	# O renascimento ja foi contabilizado; nao avanca inimigos nem cronometro.
+	feedback.tick(delta)
+	camera_shake_time = maxf(0.0, camera_shake_time - delta)
+	camera_shake_strength = move_toward(camera_shake_strength, 0.0, CAMERA_SHAKE_DECAY * delta)
+	get_up_elapsed = AnimCatalog.get_up_advance(get_up_elapsed, delta)
+	animation_time = get_up_elapsed
+	_update_camera(delta)
+	if get_up_elapsed >= AnimCatalog.GET_UP_SECONDS:
+		get_up_elapsed = -1.0
+		current_animation = "idle"
+		animation_time = 0.0
+		hurt_grace = DAMAGE_GRACE
+		_clear_gameplay_input()
+	queue_redraw()
+
 func _defeat_active() -> bool:
 	return defeat_elapsed >= 0.0
 
 func _lose_life(void_fall: bool = false) -> void:
-	if _defeat_active() or game_over:
+	if _defeat_active() or _get_up_active() or game_over:
 		return
 	strong_knockback_active = false
 	hurt_animation_timer = 0.0
@@ -2001,7 +2024,11 @@ func _finish_defeat() -> void:
 	else:
 		health = MAX_HEALTH
 		_respawn()
-		current_animation = "idle"
+		if hero_animation_textures.has("get_up"):
+			get_up_elapsed = 0.0
+			current_animation = "get_up"
+		else:
+			current_animation = "idle"
 		animation_time = 0.0
 	_mark_save_dirty()
 	queue_redraw()
@@ -2927,6 +2954,7 @@ func _restart_stage() -> void:
 
 func _respawn() -> void:
 	defeat_elapsed = -1.0
+	get_up_elapsed = -1.0
 	strong_knockback_active = false
 	_cancel_pending_sandwich()
 	hammer_special_elapsed = -1.0
@@ -3120,7 +3148,7 @@ func _draw() -> void:
 	else:
 		_world_draw_transform(Vector2(roundf(hero_pos.x - camera_x), roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(visual_facing) * hero_scale, hero_scale))
 	# Pisca durante a invulnerabilidade sem alterar os sprites oficiais.
-	if _defeat_active() or _hammer_special_active() or hurt_animation_timer > 0.0 or hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
+	if _get_up_active() or _defeat_active() or _hammer_special_active() or hurt_animation_timer > 0.0 or hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
 		_draw_chapolin()
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	if _hammer_special_active():
@@ -3980,6 +4008,8 @@ func _draw_chapolin() -> void:
 			var local_frame: int = 0
 			if state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "get_up":
+				local_frame = AnimCatalog.get_up_frame(get_up_elapsed)
 			elif state_key == "death":
 				local_frame = AnimCatalog.defeat_frame(animation_time)
 			elif state_key == "knockback":
@@ -4108,6 +4138,8 @@ func _draw_chapolin() -> void:
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
+	if state_key == "get_up" and hero_animation_textures.has("get_up"):
+		dest = Rect2(-AnimCatalog.GET_UP_ANCHOR, frame_size)
 	if state_key == "death" and hero_animation_textures.has("death"):
 		dest = Rect2(-AnimCatalog.DEFEAT_ANCHOR, frame_size)
 	if state_key == "eat_sandwich" and hero_animation_textures.has("eat_sandwich"):
@@ -4612,7 +4644,7 @@ func _notification(what: int) -> void:
 		_clear_gameplay_input()
 
 func _input(event: InputEvent) -> void:
-	if _defeat_active():
+	if _defeat_active() or _get_up_active():
 		return
 	if _hammer_special_active():
 		# Pausa continua acessivel; comandos de jogo nao se acumulam.
