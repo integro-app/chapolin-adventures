@@ -529,7 +529,10 @@ func _physics_process(delta: float) -> void:
 	_update_stage_act()
 	push_animation_timer = maxf(0.0, push_animation_timer - delta)
 	hurt_animation_timer = maxf(0.0, hurt_animation_timer - delta)
+	var previous_ability_time := ability_animation_timer
 	ability_animation_timer = maxf(0.0, ability_animation_timer - delta)
+	if ability_animation_state == "horn" and not stage_complete and not game_over and AnimCatalog.horn_press_crossed(previous_ability_time, ability_animation_timer):
+		_resolve_horn_press()
 	run_start_timer = maxf(0.0, run_start_timer - delta)
 	run_stop_timer = maxf(0.0, run_stop_timer - delta)
 	if ability_animation_timer <= 0.0:
@@ -587,13 +590,13 @@ func _physics_process(delta: float) -> void:
 		_update_camera(delta)
 		queue_redraw()
 		return
-	if _handle_rope(delta):
+	if not _horn_animating() and _handle_rope(delta):
 		if not _check_threat_collisions(previous_foot_y):
 			_update_level_progress()
 		_update_camera(delta)
 		queue_redraw()
 		return
-	if _handle_ladder(delta):
+	if not _horn_animating() and _handle_ladder(delta):
 		if not _check_threat_collisions(previous_foot_y):
 			_update_level_progress()
 		_update_camera(delta)
@@ -604,6 +607,8 @@ func _physics_process(delta: float) -> void:
 		axis = move_axis
 	if absf(axis) < 0.1:
 		axis = gamepad_move_axis
+	if _horn_animating():
+		axis = 0.0
 	var direction := 0
 	if absf(axis) > 0.1:
 		direction = 1 if axis > 0.0 else -1
@@ -611,7 +616,7 @@ func _physics_process(delta: float) -> void:
 			facing = direction
 	# Agachamento continua normal; a Nanicolina substitui a altura de colisao.
 	var wants_crouch := crouch_held or gamepad_vertical_axis > 0.55 or (Input.is_action_pressed("ui_down") and _ladder_near(hero_pos.x, hero_pos.y).size.x == 0.0)
-	is_crouching = grounded and not _nano_active() and (wants_crouch or _under_low_beam(hero_pos.x, hero_pos.y))
+	is_crouching = grounded and not _nano_active() and not _horn_animating() and (wants_crouch or _under_low_beam(hero_pos.x, hero_pos.y))
 	if direction == 0 or direction != run_direction or not grounded or is_crouching:
 		run_hold_time = 0.0
 		if (direction != 0 and direction != run_direction) or not grounded or is_crouching:
@@ -661,7 +666,9 @@ func _physics_process(delta: float) -> void:
 	var was_grounded := grounded
 	# Plataforma responsiva no celular: o comando de pulo fica memorizado por
 	# alguns milissegundos e ainda funciona logo depois de sair da borda.
-	var jump_pressed := Input.is_action_just_pressed("ui_accept") or jump_requested
+	var jump_pressed := not _horn_animating() and (Input.is_action_just_pressed("ui_accept") or jump_requested)
+	if _horn_animating():
+		jump_buffer_timer = 0.0
 	if jump_pressed:
 		jump_buffer_timer = JUMP_BUFFER_TIME
 		buffered_short_jump = false
@@ -1148,7 +1155,7 @@ func _lever_gate_open() -> bool:
 	return lever_states.size() > 0 and lever_states[0]
 
 func _nearby_lever_index() -> int:
-	if _hammer_special_active():
+	if _hammer_special_active() or _horn_animating():
 		return -1
 	if pause_menu_open or title_active or story_active or stage_complete or game_over or ledge_hanging or ledge_climbing or swinging or climbing:
 		return -1
@@ -1789,6 +1796,9 @@ func _take_damage(source_x: float) -> void:
 		return
 	if hurt_grace > 0.0 or game_over or stage_complete:
 		return
+	if _horn_animating():
+		ability_animation_timer = 0.0
+		ability_animation_state = ""
 	# Regra oficial: a Marreta Bionica absorve um dano e e perdida.
 	if hammer_unlocked:
 		hammer_unlocked = false
@@ -1855,6 +1865,8 @@ func _take_damage(source_x: float) -> void:
 
 func _lose_life() -> void:
 	hammer_special_elapsed = -1.0
+	ability_animation_timer = 0.0
+	ability_animation_state = ""
 	lives = maxi(0, lives - 1)
 	lives_lost_count += 1
 	health = MAX_HEALTH
@@ -1916,7 +1928,7 @@ func _update_nano_timer(delta: float) -> void:
 		nano_remaining = 0.12
 
 func _use_nano() -> void:
-	if _hammer_special_active():
+	if _hammer_special_active() or _horn_animating():
 		return
 	if pause_menu_open or title_active or story_active or game_over or stage_complete or not nano_unlocked or nano_charges <= 0 or _nano_active() or combat_hit_pending or ledge_hanging or ledge_climbing:
 		return
@@ -2033,7 +2045,7 @@ func _resolve_combo_hit() -> void:
 	queue_redraw()
 
 func _perform_combo_attack() -> void:
-	if _hammer_special_active():
+	if _hammer_special_active() or _horn_animating():
 		return
 	if pause_menu_open or title_active or story_active or stage_complete or game_over or swinging or climbing or ledge_hanging or ledge_climbing or hurt_animation_timer > 0.0:
 		return
@@ -2059,7 +2071,7 @@ func _perform_combo_attack() -> void:
 	queue_redraw()
 
 func _perform_air_attack() -> void:
-	if _hammer_special_active():
+	if _hammer_special_active() or _horn_animating():
 		return
 	if grounded or air_attack_used or stage_complete or game_over:
 		return
@@ -2088,7 +2100,7 @@ func _hammer_special_assets_ready() -> bool:
 	return hammer_flight_texture != null and hero_animation_textures.has("hammer_call") and hero_animation_textures.has("hammer_attack") and hero_animation_textures.has("hammer_release")
 
 func _use_hammer() -> void:
-	if _hammer_special_active() or pause_menu_open or title_active or story_active or stage_complete or game_over or not hammer_unlocked or hammer_cooldown > 0.0 or combat_hit_pending or hammer_swing_time > 0.0 or swinging or climbing or ledge_hanging or ledge_climbing or hurt_animation_timer > 0.0:
+	if _hammer_special_active() or _horn_animating() or pause_menu_open or title_active or story_active or stage_complete or game_over or not hammer_unlocked or hammer_cooldown > 0.0 or combat_hit_pending or hammer_swing_time > 0.0 or swinging or climbing or ledge_hanging or ledge_climbing or hurt_animation_timer > 0.0:
 		return
 	# O golpe cinematografico precisa de apoio e espaco para o arco da marreta.
 	if not grounded or _nano_active() or _under_low_beam(hero_pos.x, hero_pos.y):
@@ -2196,27 +2208,53 @@ func _resolve_hammer_special_impact() -> void:
 			break
 	queue_redraw()
 
+func _horn_animating() -> bool:
+	return ability_animation_state == "horn" and ability_animation_timer > 0.0
+
 func _use_horn() -> void:
-	if _hammer_special_active():
+	if _hammer_special_active() or ability_animation_timer > 0.0:
 		return
-	if pause_menu_open or title_active or story_active or stage_complete or game_over or not horn_unlocked or horn_charges <= 0 or horn_cooldown > 0.0 or swinging or climbing or ledge_hanging or ledge_climbing or combat_hit_pending:
+	if pause_menu_open or title_active or story_active or stage_complete or game_over or not horn_unlocked or horn_charges <= 0 or horn_cooldown > 0.0 or swinging or climbing or ledge_hanging or ledge_climbing or combat_hit_pending or hammer_swing_time > 0.0 or hurt_animation_timer > 0.0:
+		return
+	if not grounded or _nano_active() or _under_low_beam(hero_pos.x, hero_pos.y):
+		return
+	if not hero_animation_textures.has("horn"):
+		push_warning("CORNETA: atlas aprovado indisponivel")
+		return
+	horn_cooldown = HORN_COOLDOWN
+	horn_blast_facing = facing
+	ability_animation_state = "horn"
+	ability_animation_timer = AnimCatalog.HORN_SECONDS
+	current_animation = "horn"
+	animation_time = 0.0
+	horizontal_velocity = 0.0
+	running = false
+	is_crouching = false
+	_reset_crouch_visuals()
+	run_hold_time = 0.0
+	run_start_timer = 0.0
+	run_stop_timer = 0.0
+	jump_requested = false
+	jump_buffer_timer = 0.0
+	combat_input_buffer = 0.0
+	queue_redraw()
+
+func _resolve_horn_press() -> void:
+	# A carga, o som, a onda e a paralisia acontecem no mesmo quadro.
+	if horn_charges <= 0 or not horn_unlocked:
 		return
 	horn_charges -= 1
 	_mark_save_dirty()
-	feedback.burst(hero_pos + Vector2(float(facing) * 24.0, -48.0), "horn")
+	horn_blast_origin = AnimCatalog.horn_bell_position(hero_pos, horn_blast_facing)
+	feedback.burst(horn_blast_origin, "horn")
 	_play_sfx("horn")
-	horn_cooldown = HORN_COOLDOWN
 	horn_effect_time = HORN_EFFECT_DURATION
-	ability_animation_state = "horn"
-	ability_animation_timer = 0.38
-	horn_blast_origin = hero_pos + Vector2(float(facing) * 28.0, -48.0)
-	horn_blast_facing = facing
 	# Corneta nao elimina inimigos: paralisa os que estiverem na frente.
 	for i in range(enemy_positions.size()):
 		if not enemy_active[i]:
 			continue
 		var enemy_pos: Vector2 = enemy_positions[i]
-		var forward: float = float(facing) * (enemy_pos.x - hero_pos.x)
+		var forward: float = float(horn_blast_facing) * (enemy_pos.x - hero_pos.x)
 		if forward >= -8.0 and forward <= HORN_RANGE and absf(enemy_pos.y - hero_pos.y) <= 68.0:
 			var kind: String = enemy_types[i] if i < enemy_types.size() else "capanga"
 			var profile: Dictionary = CombatProfiles.enemy(kind)
@@ -3236,11 +3274,14 @@ func _draw_hammer_swing() -> void:
 
 func _draw_horn_wave() -> void:
 	var progress: float = 1.0 - horn_effect_time / HORN_EFFECT_DURATION
-	var radius: float = 20.0 + HORN_RANGE * progress
-	var start_angle: float = -PI * 0.5 if horn_blast_facing > 0 else PI * 0.5
-	var end_angle: float = PI * 0.5 if horn_blast_facing > 0 else PI * 1.5
-	draw_arc(horn_blast_origin, radius, start_angle, end_angle, 32, Color(0.57, 0.89, 0.99, 0.80 - progress * 0.65), 3.0)
-	draw_circle(horn_blast_origin, 6.0, Color("#e2c993"))
+	var angle := 0.0 if horn_blast_facing > 0 else PI
+	for i in range(3):
+		var radius := 8.0 + (HORN_RANGE - AnimCatalog.HORN_BELL_OFFSET.x) * progress - float(i) * 13.0
+		if radius <= 2.0:
+			continue
+		var alpha := clampf((1.0 - progress) * (0.88 - float(i) * 0.13), 0.0, 1.0)
+		draw_arc(horn_blast_origin, radius, angle - PI * 0.43, angle + PI * 0.43, 32, Color(0.48, 0.78, 1.0, alpha * 0.45), 5.0, true)
+		draw_arc(horn_blast_origin, radius, angle - PI * 0.43, angle + PI * 0.43, 32, Color(0.83, 0.94, 1.0, alpha), 2.0, true)
 
 func draw_ellipse_shadow(center: Vector2, radius_x: float, radius_y: float, color: Color) -> void:
 	var points := PackedVector2Array()
@@ -3654,6 +3695,8 @@ func _draw_chapolin() -> void:
 			var local_frame: int = 0
 			if state_key == "crouch":
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
+			elif state_key == "horn":
+				local_frame = AnimCatalog.horn_frame(ability_animation_timer)
 			elif state_key == "ledge":
 				local_frame = AnimCatalog.ledge_hang_frame(animation_time)
 			elif state_key == "ledge_climb":
@@ -3695,7 +3738,6 @@ func _draw_chapolin() -> void:
 					"hurt": duration = HURT_ANIMATION_HOLD
 					"air_attack": duration = HAMMER_SWING_DURATION
 					"ledge_climb": duration = LEDGE_CLIMB_SECONDS
-					"horn": duration = 0.38
 					"nano": duration = 0.42
 				local_frame = AnimCatalog.frame_at(spec, animation_time, duration) - first_frame
 			frame = clampi(first_frame + local_frame, first_frame, mini(atlas_frames - 1, first_frame + state_frames - 1))
@@ -3769,6 +3811,8 @@ func _draw_chapolin() -> void:
 	var drawn_height: float = STAND_HEIGHT
 	var drawn_width := frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
+	if state_key == "horn" and hero_animation_textures.has("horn"):
+		dest = Rect2(-AnimCatalog.HORN_ANCHOR, frame_size)
 	if ledge_hanging and state_key == "ledge" and hero_animation_textures.has("ledge"):
 		dest = AnimCatalog.ledge_hang_rect(frame_size)
 	if ledge_climbing and state_key == "ledge_climb" and hero_animation_textures.has("ledge_climb"):

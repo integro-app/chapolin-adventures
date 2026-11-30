@@ -24,6 +24,7 @@ func _init() -> void:
 	_check_animation_catalog()
 	_check_ground_combo_animation()
 	_check_hammer_special_animation()
+	_check_horn_animation()
 	_check_ledge_hang_animation()
 	_check_ledge_climb_animation()
 	_check_crouch_animation()
@@ -515,3 +516,30 @@ func _check_hammer_special_animation() -> void:
 	var throw_pos := AnimCatalog.hammer_flight_position(AnimCatalog.HAMMER_THROW_START, hero, -1)
 	var exit_pos := AnimCatalog.hammer_flight_position(AnimCatalog.HAMMER_THROW_END - 0.001, hero, -1)
 	_expect(throw_pos.x < hero.x and exit_pos.y < throw_pos.y, "marreta deve voltar ao ceu e respeitar espelhamento")
+
+func _check_horn_animation() -> void:
+	var spec := AnimCatalog.chapolin_spec("horn")
+	_expect(int(spec["frames"]) == 8 and not bool(spec["loop"]), "corneta deve ter oito quadros sem repetir")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas de corneta ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de corneta invalido")
+		if tex != null:
+			_expect(tex.get_width() == 896 and tex.get_height() == 112, "celulas de corneta devem ter 112x112")
+	_expect(is_equal_approx(AnimCatalog.HORN_SECONDS, 0.56), "duracao da corneta incorreta")
+	for i in range(8):
+		var remaining := AnimCatalog.HORN_SECONDS - (float(i) + 0.5) * AnimCatalog.HORN_FRAME_SECONDS
+		_expect(AnimCatalog.horn_frame(remaining) == i, "sequencia de corneta incorreta")
+	_expect(AnimCatalog.horn_frame(AnimCatalog.HORN_SECONDS - AnimCatalog.HORN_PRESS_AT) == 5, "paralisia deve coincidir com aperto")
+	for hz in [30, 60, 120]:
+		var remaining := AnimCatalog.HORN_SECONDS
+		var count := 0
+		while remaining > 0.0:
+			var previous := remaining
+			remaining = maxf(0.0, remaining - 1.0 / float(hz))
+			if AnimCatalog.horn_press_crossed(previous, remaining):
+				count += 1
+		_expect(count == 1, "corneta deve disparar apenas uma vez")
+	_expect(AnimCatalog.horn_bell_position(Vector2.ZERO, 1).is_equal_approx(Vector2(36, -66)), "origem da onda deve ser a corneta")
+	_expect(AnimCatalog.horn_bell_position(Vector2.ZERO, -1).is_equal_approx(Vector2(-36, -66)), "origem deve espelhar com o heroi")

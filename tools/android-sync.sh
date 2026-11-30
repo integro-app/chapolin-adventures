@@ -109,6 +109,12 @@ for hammer_asset in hammer_call hammer_attack hammer_release hammer_flight; do
   fi
 done
 echo "Marreta Bionica especial: 32 quadros e marreta de voo copiados."
+HORN_ASSET="$DEST_DIR/assets/chapolin/horn.webp"
+if [[ ! -s "$HORN_ASSET" ]] || [[ "$(dd if="$HORN_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$HORN_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
+  echo "ERRO: atlas aprovado da corneta ausente ou invalido." >&2
+  exit 1
+fi
+echo "Corneta paralisadora: oito quadros de acionamento manual copiados."
 CROUCH_ASSET="$DEST_DIR/assets/chapolin/crouch.webp"
 if [[ ! -s "$CROUCH_ASSET" ]] || [[ "$(dd if="$CROUCH_ASSET" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$CROUCH_ASSET" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
   echo "ERRO: atlas aprovado de agachamento ausente ou invalido." >&2
@@ -248,7 +254,6 @@ echo
 echo "ARTES DE ANIMACAO PLANEJADAS (nao bloqueiam o jogo):"
 required_optional=(
   "assets/chapolin/air_attack.webp"
-  "assets/chapolin/horn.webp"
   "assets/chapolin/nano.webp"
   "assets/chapolin/hurt.webp"
   "assets/chapolin/death.webp"

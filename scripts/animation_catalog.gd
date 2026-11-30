@@ -4,6 +4,13 @@ extends RefCounted
 # Nao reutilizar outra animacao para mascarar asset ausente.
 
 # Especial da Marreta: as tres folhas tem o mesmo eixo corporal.
+const HORN_FRAMES := 8
+const HORN_FRAME_SECONDS := 0.07
+const HORN_SECONDS := HORN_FRAMES * HORN_FRAME_SECONDS
+const HORN_PRESS_AT := 5.0 * HORN_FRAME_SECONDS
+const HORN_CELL := Vector2(112.0, 112.0)
+const HORN_ANCHOR := Vector2(44.0, 108.0)
+const HORN_BELL_OFFSET := Vector2(36.0, -66.0)
 const HAMMER_SPECIAL_CELL := Vector2(144.0, 192.0)
 const HAMMER_SPECIAL_ANCHOR := Vector2(48.0, 164.0)
 const HAMMER_SPECIAL_FRAME_SECONDS := 0.08
@@ -78,7 +85,7 @@ const CHAPOLIN := {
 	"rope": {"path": "res://assets/chapolin/rope.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true},
 	"ledge": {"path": "res://assets/chapolin/ledge.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 5.0, "loop": true},
 	"ledge_climb": {"path": "res://assets/chapolin/ledge_climb.webp", "first": 0, "frames": LEDGE_CLIMB_FRAMES, "atlas_frames": LEDGE_CLIMB_FRAMES, "fps": float(LEDGE_CLIMB_FRAMES) / LEDGE_CLIMB_SECONDS, "loop": false},
-	"horn": {"path": "res://assets/chapolin/horn.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
+	"horn": {"path": "res://assets/chapolin/horn.webp", "first": 0, "frames": HORN_FRAMES, "atlas_frames": HORN_FRAMES, "fps": 1.0 / HORN_FRAME_SECONDS, "loop": false},
 	"nano": {"path": "res://assets/chapolin/nano.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
 	"hurt": {"path": "res://assets/chapolin/hurt.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
 	"death": {"path": "res://assets/chapolin/death.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": false},
@@ -354,3 +361,13 @@ static func hammer_flight_position(elapsed: float, hero: Vector2, side: int) -> 
 		var p := clampf((elapsed - HAMMER_THROW_START) / (HAMMER_THROW_END - HAMMER_THROW_START), 0.0, 1.0)
 		return Vector2(hero.x + float(side) * (20.0 + 12.0 * p), lerpf(hero.y - 94.0, -42.0, 1.0 - (1.0 - p) * (1.0 - p)))
 	return Vector2(INF, INF)
+
+static func horn_frame(remaining: float) -> int:
+	return clampi(int(floor((HORN_SECONDS - clampf(remaining, 0.0, HORN_SECONDS)) / HORN_FRAME_SECONDS + 0.00001)), 0, HORN_FRAMES - 1)
+
+static func horn_press_crossed(previous: float, remaining: float) -> bool:
+	var threshold := HORN_SECONDS - HORN_PRESS_AT
+	return previous > threshold and remaining <= threshold
+
+static func horn_bell_position(feet: Vector2, side: int) -> Vector2:
+	return feet + Vector2(HORN_BELL_OFFSET.x * float(side), HORN_BELL_OFFSET.y)
