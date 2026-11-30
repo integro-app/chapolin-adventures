@@ -24,6 +24,7 @@ func _init() -> void:
 	_check_animation_catalog()
 	_check_ground_combo_animation()
 	_check_ledge_hang_animation()
+	_check_ledge_climb_animation()
 	_check_crouch_animation()
 	_check_landing_animation()
 	_check_fall_animation()
@@ -440,3 +441,35 @@ func _check_ledge_hang_animation() -> void:
 	var dest := AnimCatalog.ledge_hang_rect(AnimCatalog.LEDGE_HANG_CELL)
 	_expect((dest.position + AnimCatalog.LEDGE_HANG_ANCHOR).is_zero_approx(), "maos devem permanecer na ancora")
 	_expect(AnimCatalog.LEDGE_HANG_DEPTH <= 86.0, "pose nao deve atravessar piso do tutorial")
+
+func _check_ledge_climb_animation() -> void:
+	var spec := AnimCatalog.chapolin_spec("ledge_climb")
+	_expect(int(spec["frames"]) == 8 and not bool(spec["loop"]), "escalar bordas deve ter oito quadros sem repetir")
+	var path := String(spec["path"])
+	_expect(ResourceLoader.exists(path), "atlas de escalar bordas ausente")
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_expect(AnimCatalog.valid_texture(tex, spec), "atlas de escalar bordas invalido")
+		if tex != null:
+			_expect(tex.get_width() == 896 and tex.get_height() == 220, "celulas de escalada devem ter 112x220")
+	var duration := AnimCatalog.LEDGE_CLIMB_SECONDS
+	var dest := AnimCatalog.ledge_climb_rect(AnimCatalog.LEDGE_CLIMB_CELL)
+	_expect((dest.position + AnimCatalog.LEDGE_CLIMB_ANCHOR).is_zero_approx(), "origem da escalada deve coincidir com a borda")
+	for side in [-1, 1]:
+		_expect(AnimCatalog.ledge_climb_offset(0.0, side).is_equal_approx(Vector2(-14.0 * side, 86.0)), "escalada deve partir da pose pendurada")
+		_expect(AnimCatalog.ledge_climb_offset(duration, side).is_equal_approx(Vector2(28.0 * side, 0.0)), "pes devem terminar no patamar")
+		var previous := 86.0
+		for step in range(101):
+			var offset := AnimCatalog.ledge_climb_offset(duration * float(step) / 100.0, side)
+			_expect(offset.y <= previous + 0.001 and offset.y >= 0.0, "escalada nao pode descer")
+			previous = offset.y
+	for i in range(8):
+		_expect(AnimCatalog.ledge_climb_frame(duration * (float(i) + 0.5) / 8.0) == i, "ordem dos quadros de escalada invalida")
+	_expect(AnimCatalog.ledge_climb_frame(duration) == 7, "ultimo quadro da escalada incorreto")
+	for grip in Stage.ledge_grab_points():
+		var supported := false
+		var x := grip.x + grip.z * AnimCatalog.LEDGE_CLIMB_LANDING_X
+		for platform in Stage.platforms():
+			if is_equal_approx(grip.y, platform.position.y) and x - 11.0 >= platform.position.x and x + 11.0 <= platform.end.x:
+				supported = true
+		_expect(supported, "borda precisa terminar com apoio na plataforma")

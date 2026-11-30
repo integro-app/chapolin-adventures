@@ -6,6 +6,13 @@ extends RefCounted
 const COMBO_FRAME_SECONDS := 0.05
 const COMBO_ATLAS_CELL := Vector2(112.0, 104.0)
 const COMBO_FOOT_ANCHOR_X := 38.0
+const LEDGE_CLIMB_FRAMES := 8
+const LEDGE_CLIMB_SECONDS := 0.56
+const LEDGE_CLIMB_CELL := Vector2(112.0, 220.0)
+const LEDGE_CLIMB_ANCHOR := Vector2(48.0, 112.0)
+const LEDGE_CLIMB_LANDING_X := 28.0
+# Apoio fixo; o corpo sobe antes de transferir o peso para o patamar.
+const LEDGE_CLIMB_OFFSETS := [Vector2(-14, 86), Vector2(-14, 82), Vector2(-11, 79), Vector2(-6, 65), Vector2(9, 39), Vector2(20, 14), Vector2(24, 1), Vector2(28, 0)]
 const LEDGE_HANG_CELL := Vector2(64.0, 96.0)
 const LEDGE_HANG_ANCHOR := Vector2(42.0, 8.0)
 const LEDGE_HANG_DEPTH := 86.0
@@ -52,7 +59,7 @@ const CHAPOLIN := {
 	"ladder_exit": {"path": "res://assets/chapolin/ladder_exit.webp", "first": 0, "frames": LADDER_EXIT_FRAMES, "atlas_frames": LADDER_EXIT_FRAMES, "fps": 14.285714, "loop": false},
 	"rope": {"path": "res://assets/chapolin/rope.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": true},
 	"ledge": {"path": "res://assets/chapolin/ledge.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 5.0, "loop": true},
-	"ledge_climb": {"path": "res://assets/chapolin/ledge_climb.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 8.0, "loop": false},
+	"ledge_climb": {"path": "res://assets/chapolin/ledge_climb.webp", "first": 0, "frames": LEDGE_CLIMB_FRAMES, "atlas_frames": LEDGE_CLIMB_FRAMES, "fps": float(LEDGE_CLIMB_FRAMES) / LEDGE_CLIMB_SECONDS, "loop": false},
 	"horn": {"path": "res://assets/chapolin/horn.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
 	"nano": {"path": "res://assets/chapolin/nano.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
 	"hurt": {"path": "res://assets/chapolin/hurt.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
@@ -285,3 +292,17 @@ static func ledge_hang_frame(elapsed: float) -> int:
 
 static func ledge_hang_rect(cell: Vector2) -> Rect2:
 	return Rect2(-LEDGE_HANG_ANCHOR, cell)
+
+static func ledge_climb_frame(elapsed: float) -> int:
+	return clampi(int(floor(clampf(elapsed / LEDGE_CLIMB_SECONDS, 0.0, 1.0) * float(LEDGE_CLIMB_FRAMES))), 0, LEDGE_CLIMB_FRAMES - 1)
+
+static func ledge_climb_offset(elapsed: float, side: int) -> Vector2:
+	var cursor := clampf(elapsed / LEDGE_CLIMB_SECONDS * float(LEDGE_CLIMB_FRAMES), 0.0, float(LEDGE_CLIMB_FRAMES - 1))
+	var index := int(floor(cursor))
+	var start: Vector2 = LEDGE_CLIMB_OFFSETS[index]
+	var finish: Vector2 = LEDGE_CLIMB_OFFSETS[mini(index + 1, LEDGE_CLIMB_FRAMES - 1)]
+	var offset := start.lerp(finish, cursor - float(index))
+	return Vector2(offset.x * float(side), offset.y)
+
+static func ledge_climb_rect(cell: Vector2) -> Rect2:
+	return Rect2(-LEDGE_CLIMB_ANCHOR, cell)

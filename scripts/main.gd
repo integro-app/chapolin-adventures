@@ -99,7 +99,7 @@ const LEDGE_HANG_SIDE_OFFSET := 14.0
 const LEDGE_GRAB_X_TOLERANCE := 14.0
 const LEDGE_GRAB_Y_MIN := 60.0
 const LEDGE_GRAB_Y_MAX := 83.0
-const LEDGE_CLIMB_SECONDS := 0.30
+const LEDGE_CLIMB_SECONDS := AnimCatalog.LEDGE_CLIMB_SECONDS
 const LEDGE_RELEASE_DELAY := 0.55
 const LEVER_REACH := 43.0
 const LEVER_HEIGHT_REACH := 58.0
@@ -994,6 +994,10 @@ func _ledge_destination_is_clear(destination: Vector2) -> bool:
 			return false
 	return true
 
+func _ledge_climb_landing(edge: Vector2, side: int) -> Vector2:
+	var distance := AnimCatalog.LEDGE_CLIMB_LANDING_X if hero_animation_textures.has("ledge_climb") else HERO_HALF_WIDTH + 6.0
+	return edge + Vector2(float(side) * distance, 0.0)
+
 func _try_grab_ledge() -> bool:
 	# Somente bordas autorizadas pela fase; caixas comuns nao oferecem apoio.
 	# Mantem a captura automatica enquanto cai, mas so se estiver voltado
@@ -1018,9 +1022,8 @@ func _try_grab_ledge() -> bool:
 		var candidate_edge := Vector2(edge_x, top)
 		if candidate_edge.distance_to(ledge_blocked_edge) < 2.0:
 			continue
-		var landing_x: float = edge_x + float(side) * (HERO_HALF_WIDTH + 6.0)
-		var landing := Vector2(landing_x, top)
-		if not _ledge_destination_is_clear(landing):
+		var landing := _ledge_climb_landing(candidate_edge, side)
+		if not _has_support(landing.x, landing.y) or not _ledge_destination_is_clear(landing):
 			continue
 		ledge_hanging = true
 		ledge_climbing = false
@@ -1054,17 +1057,26 @@ func _try_grab_ledge() -> bool:
 
 func _handle_ledge(delta: float) -> void:
 	if ledge_climbing:
-		ledge_climb_elapsed += delta
+		ledge_climb_elapsed = minf(LEDGE_CLIMB_SECONDS, ledge_climb_elapsed + delta)
 		var fraction: float = clampf(ledge_climb_elapsed / LEDGE_CLIMB_SECONDS, 0.0, 1.0)
-		var eased: float = fraction * fraction * (3.0 - 2.0 * fraction)
-		hero_pos = ledge_climb_from.lerp(ledge_climb_to, eased)
+		if hero_animation_textures.has("ledge_climb"):
+			hero_pos = ledge_edge + AnimCatalog.ledge_climb_offset(ledge_climb_elapsed, ledge_side)
+		else:
+			var eased: float = fraction * fraction * (3.0 - 2.0 * fraction)
+			hero_pos = ledge_climb_from.lerp(ledge_climb_to, eased)
+		horizontal_velocity = 0.0
+		vertical_speed = 0.0
+		jump_requested = false
+		jump_buffer_timer = 0.0
+		facing = ledge_side
 		if fraction >= 1.0:
 			ledge_climbing = false
-			grounded = true
+			hero_pos = ledge_climb_to
+			grounded = _has_support(hero_pos.x, hero_pos.y)
 			vertical_speed = 0.0
 			landing_timer = 0.0
 			ledge_cooldown = LEDGE_RELEASE_DELAY
-			_update_climb_visuals(delta, "idle")
+			_update_climb_visuals(delta, "idle" if grounded else "fall")
 		else:
 			_update_climb_visuals(delta, "ledge_climb")
 		return
@@ -1074,15 +1086,16 @@ func _handle_ledge(delta: float) -> void:
 	var up: bool = climb_up_held or Input.is_action_pressed("ui_up") or gamepad_vertical_axis < -0.55
 	var down: bool = climb_down_held or Input.is_action_pressed("ui_down") or gamepad_vertical_axis > 0.55
 	if up or Input.is_action_just_pressed("ui_accept") or jump_requested:
-		var landing_x: float = ledge_edge.x + float(ledge_side) * (HERO_HALF_WIDTH + 6.0)
-		var landing := Vector2(landing_x, ledge_edge.y)
+		var landing := _ledge_climb_landing(ledge_edge, ledge_side)
 		jump_requested = false
-		if _ledge_destination_is_clear(landing):
+		if _has_support(landing.x, landing.y) and _ledge_destination_is_clear(landing):
 			ledge_hanging = false
 			ledge_climbing = true
 			ledge_climb_elapsed = 0.0
 			ledge_climb_from = hero_pos
 			ledge_climb_to = landing
+			jump_buffer_timer = 0.0
+			_update_climb_visuals(0.0, "ledge_climb")
 			_handle_ledge(delta)
 			return
 	elif down:
@@ -2679,7 +2692,10 @@ func _draw() -> void:
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.
 	var hero_scale: float = nano_scale if _nano_active() else 1.0
 	var visual_facing: int = 1 if climbing and hero_animation_textures.has("ladder") else (combat_facing if hammer_swing_time > 0.0 else facing)
-	if ledge_hanging and hero_animation_textures.has("ledge"):
+	if ledge_climbing and hero_animation_textures.has("ledge_climb"):
+		# A borda permanece fixa durante todos os oito quadros.
+		draw_set_transform(ledge_edge - Vector2(camera_x, 0.0) + shake_offset, 0.0, Vector2(float(ledge_side), 1.0))
+	elif ledge_hanging and hero_animation_textures.has("ledge"):
 		# Origem no ponto de apoio: os pes podem balancar, a mao nao desliza.
 		draw_set_transform(ledge_edge - Vector2(camera_x, 0.0) + shake_offset, 0.0, Vector2(float(ledge_side), 1.0))
 	elif climbing and ladder_enter_elapsed >= 0.0 and hero_animation_textures.has("ladder_enter"):
@@ -3509,6 +3525,8 @@ func _draw_chapolin() -> void:
 				local_frame = AnimCatalog.crouch_frame(crouch_amount, is_crouching, crouch_reached_bottom, crouch_hold_time)
 			elif state_key == "ledge":
 				local_frame = AnimCatalog.ledge_hang_frame(animation_time)
+			elif state_key == "ledge_climb":
+				local_frame = AnimCatalog.ledge_climb_frame(ledge_climb_elapsed)
 			elif state_key == "rope":
 				local_frame = AnimCatalog.rope_frame(rope_angle, rope_angular_velocity, ROPE_MAX_ANGLE)
 			elif state_key == "ladder":
@@ -3622,6 +3640,8 @@ func _draw_chapolin() -> void:
 	var dest := Rect2(-drawn_width / 2.0, -drawn_height, drawn_width, drawn_height)
 	if ledge_hanging and state_key == "ledge" and hero_animation_textures.has("ledge"):
 		dest = AnimCatalog.ledge_hang_rect(frame_size)
+	if ledge_climbing and state_key == "ledge_climb" and hero_animation_textures.has("ledge_climb"):
+		dest = AnimCatalog.ledge_climb_rect(frame_size)
 	if dedicated_combo:
 		# Pes alinhados ao mesmo eixo, espelhado junto com a direcao do golpe.
 		dest.position.x = -AnimCatalog.COMBO_FOOT_ANCHOR_X * drawn_height / frame_size.y
