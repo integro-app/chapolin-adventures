@@ -106,3 +106,6 @@ Atlas originais de piso/plataforma com paletas por ato, adereços de bastidor, c
 
 ## CA-ART-DIRECTION-001 — Modern Retro Cinematic
 Diretriz artística oficial aprovada em 01/12/2026. Ver [ca-art-direction-001.md](ca-art-direction-001.md). Todos os novos assets e revisões devem respeitar esse padrão; a Cidade de Papelão será a primeira fase de referência. Os atlas iniciais de CA-FINAL-ENV-001 são base estrutural até aprovação visual e técnica.
+
+## CA-FINAL-ENV-001A — revisão de cenário e obstáculos
+Oito novos atlas/faixas, quatro atos com variantes determinísticas, horizonte e cidade contínua, iluminação localizada, detalhes de mecanismos, bordas e fragmentos. Regras e geometria originais preservadas. Validação visual, Godot e Android pendentes. Ver docs/ca-final-env-001a.md.

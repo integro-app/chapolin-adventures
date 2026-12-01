@@ -14,3 +14,6 @@ Arte criada como atlas vetorial em grade pixelada, importado pelo Godot e filtra
 
 ## CA-ART-DIRECTION-001 — Modern Retro Cinematic
 Diretriz artística oficial aprovada em 01/12/2026. Ver [ca-art-direction-001.md](ca-art-direction-001.md). Todos os novos assets e revisões devem respeitar esse padrão; a Cidade de Papelão será a primeira fase de referência. Os atlas iniciais de CA-FINAL-ENV-001 são base estrutural até aprovação visual e técnica.
+
+## Revisão CA-FINAL-ENV-001A
+Ver [ca-final-env-001a.md](ca-final-env-001a.md). Novo horizonte e faixa de cidade, atlas de variações, arquitetura, iluminação localizada, porta e feedback visual de mecanismos/fragmentos. Arte e desempenho aguardam aprovação em jogo.

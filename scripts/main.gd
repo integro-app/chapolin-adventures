@@ -3384,7 +3384,9 @@ func _draw() -> void:
 	_draw_studio_sets()
 	_draw_studio_wings()
 	_draw_studio_pit_depth()
+	FinalEnvironment.draw_architecture(self, camera_x, SCREEN_WIDTH)
 	FinalEnvironment.draw_dressing(self, camera_x, SCREEN_WIDTH)
+	FinalEnvironment.draw_lighting(self, camera_x, SCREEN_WIDTH, scene_ambience_clock)
 	if ca_env_003_ready:
 		_draw_ca_env_003_rig()
 
@@ -3399,6 +3401,13 @@ func _draw() -> void:
 		_draw_stone(surface, true)
 	for surface in raised_platforms:
 		_draw_stone(surface, false)
+	# Edge markings belong to solid floor, not the chasm.
+	for i in range(ground_segments.size() - 1):
+		var left_edge: float = ground_segments[i].end.x
+		var right_edge: float = ground_segments[i + 1].position.x
+		if _studio_visible(left_edge, right_edge - left_edge):
+			FinalEnvironment.draw_edge_warning(self, left_edge, false, Stage.FLOOR_Y)
+			FinalEnvironment.draw_edge_warning(self, right_edge, true, Stage.FLOOR_Y)
 	# CA-FINAL-ENV: o filete de contato ja esta no atlas novo.
 	for ladder in ladders:
 		_draw_ladder(ladder)
@@ -3418,7 +3427,9 @@ func _draw() -> void:
 		elif break_effects[i] > 0.0:
 			_draw_paper_debris(fragile_walls[i], break_effects[i])
 	for block in crates:
-		_draw_crate(block)
+		if _studio_visible(block.position.x, block.size.x):
+			FinalEnvironment.draw_contact(self, Vector2(block.get_center().x, block.end.y), block.size.x + 12.0)
+			_draw_crate(block)
 	for beam in low_beams:
 		_draw_low_beam(beam)
 	for tunnel in nano_tunnels:
@@ -3610,7 +3621,7 @@ func _draw_cinematic_atmosphere() -> void:
 	draw_rect(Rect2(0.0, 0.0, 7.0, 360.0), Color(0.03, 0.03, 0.07, 0.26))
 	draw_rect(Rect2(633.0, 0.0, 7.0, 360.0), Color(0.03, 0.03, 0.07, 0.26))
 	draw_rect(Rect2(0.0, 345.0, 640.0, 15.0), Color(0.03, 0.03, 0.07, 0.23))
-	for i in range(11):
+	for i in range(16):
 		var drift: float = scene_ambience_clock * (4.0 + float(i % 4))
 		var x: float = fposmod(35.0 + float(i * 71) + drift - camera_x * 0.07, 640.0)
 		var y: float = 85.0 + float((i * 41) % 192) + sin(scene_ambience_clock * 0.6 + float(i)) * 7.0
@@ -3815,9 +3826,11 @@ func _draw_ca_env_003_background(shake_offset: Vector2) -> void:
 	_world_draw_transform(Vector2(-camera_x * 0.22, 0.0) + shake_offset * 0.3, 0.0, Vector2.ONE, 0.22)
 	draw_rect(Rect2(-2000.0, 266.0, Stage.WORLD_WIDTH + 4000.0, 70.0), Color("#454c70"))
 	_draw_ca_env_003_repeat(ca_env_003_mountains, 0.22, 131.0, 5.0, -120.0, Color.WHITE)
+	_world_draw_transform(Vector2(-camera_x * 0.32, 0.0) + shake_offset * 0.42, 0.0, Vector2.ONE, 0.32)
+	_draw_ca_env_003_repeat(FinalEnvironment.HORIZON, 0.32, 180.0, 1.0, -128.0, Color(0.85, 0.85, 0.98, 0.85))
 	# Reduced contrast separates cardboard facades from climbable props.
 	_world_draw_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE, 0.52)
-	_draw_ca_env_003_repeat(ca_env_003_facades, 0.52, 114.0, 4.0, -160.0, Color(0.71, 0.70, 0.80, 1.0))
+	_draw_ca_env_003_repeat(FinalEnvironment.CITY_STRIP, 0.52, 110.0, 1.0, -160.0, Color(0.88, 0.86, 0.97, 1.0))
 
 func _draw_ca_env_003_rig() -> void:
 	# Rig belongs to the set, at the same depth as the existing backstage props.
@@ -4048,6 +4061,7 @@ func _draw_nano_tunnel(tunnel: Rect2) -> void:
 	draw_rect(Rect2(tunnel.position.x + 3.0, tunnel.position.y + 2.0, tunnel.size.x - 6.0, tunnel.size.y - 5.0), Color("#bd926d"))
 	draw_line(Vector2(tunnel.position.x, tunnel.end.y - 2.0), Vector2(tunnel.end.x, tunnel.end.y - 2.0), Color("#f0c79d"), 3.0)
 	draw_line(tunnel.position + Vector2(5.0, 2.0), tunnel.end - Vector2(5.0, 2.0), Color("#795356"), 2.0)
+	FinalEnvironment.draw_metal_rim(self, tunnel)
 	# Passagem sem etiqueta; colisao e dimensoes originais mantidas.
 
 func _draw_nano_pickup(pos: Vector2) -> void:
@@ -4062,13 +4076,20 @@ func _draw_fragile_wall(wall: Rect2) -> void:
 	FinalEnvironment.draw_fragile(self, wall)
 
 func _draw_paper_debris(wall: Rect2, time_left: float) -> void:
-	var progress: float = 1.0 - time_left / BREAK_EFFECT_SECONDS
+	var progress: float = clampf(1.0 - time_left / BREAK_EFFECT_SECONDS, 0.0, 1.0)
 	var center: Vector2 = wall.get_center()
-	for i in range(6):
-		var angle: float = float(i) * TAU / 6.0
+	for i in range(12):
+		var angle: float = float(i) * TAU / 12.0
 		var direction := Vector2(cos(angle), sin(angle))
-		var piece: Vector2 = center + direction * (5.0 + 29.0 * progress)
-		draw_rect(Rect2(piece.x - 3.0, piece.y - 2.0, 6.0, 4.0), Color("#cfaa83"))
+		var piece: Vector2 = center + direction * (5.0 + (23.0 + float(i % 3) * 7.0) * progress) + Vector2(0.0, 18.0 * progress * progress)
+		var size: float = 2.0 + float(i % 4)
+		var color := Color(0.81, 0.67, 0.49, 1.0 - progress)
+		if i % 3 == 0:
+			color = Color(0.94, 0.79, 0.58, 1.0 - progress)
+		draw_colored_polygon(PackedVector2Array([piece + Vector2(-size, 0.0), piece + Vector2(0.0, -size * 0.5), piece + Vector2(size, size * 0.5), piece + Vector2(0.0, size)]), color)
+	for i in range(5):
+		var dust := center + Vector2(float(i - 2) * (5.0 + progress * 11.0), progress * 10.0)
+		draw_circle(dust, 3.0 + progress * 4.0, Color(0.86, 0.72, 0.57, 0.12 * (1.0 - progress)))
 
 func _draw_secret_medal(pos: Vector2) -> void:
 	draw_circle(pos, 11.0, Color("#f6daa0"))
@@ -4337,7 +4358,9 @@ func _draw_rolling_obstacle(center: Vector2) -> void:
 	# Rolo giratorio de cenografia, sem violencia grafica.
 	draw_circle(center + Vector2(1.0, 2.0), OBSTACLE_RADIUS + 1.0, Color("#352f3a"))
 	draw_circle(center, OBSTACLE_RADIUS, Color("#bb6d52"))
+	draw_circle(center, OBSTACLE_RADIUS - 2.0, Color("#68454a"))
 	draw_circle(center, OBSTACLE_RADIUS - 4.0, Color("#dca475"))
+	draw_arc(center, OBSTACLE_RADIUS - 5.0, PI, TAU, 16, Color("#edc49a"), 1.0)
 	draw_circle(center, 5.0, Color("#66505a"))
 	for i in range(4):
 		var angle: float = hazard_clock * 3.0 + float(i) * PI * 0.5
@@ -4426,13 +4449,13 @@ func _draw_studio_extras() -> void:
 
 func _draw_exit_door() -> void:
 	var door: Rect2 = Stage.exit_door()
-	draw_rect(Rect2(door.position.x - 6.0, door.position.y - 9.0, door.size.x + 12.0, door.size.y + 9.0), Color("#624642"))
-	draw_rect(door, Color("#332e42"))
-	draw_rect(Rect2(door.position.x + 5.0, door.position.y + 6.0, door.size.x - 10.0, door.size.y - 6.0), Color("#86694e"))
-	draw_rect(Rect2(door.position.x + 8.0, door.position.y + 10.0, door.size.x - 16.0, door.size.y - 10.0), Color("#4d4650"))
-	draw_circle(door.position + Vector2(door.size.x - 13.0, door.size.y * 0.58), 3.0, Color("#f3cc86"))
-	draw_rect(Rect2(door.position.x - 7.0, door.position.y - 23.0, door.size.x + 14.0, 14.0), Color("#dec093"))
-	draw_string(ThemeDB.fallback_font, door.position + Vector2(4.0, -12.0), "SAIDA" if _tutorial_exit_ready() else "FECHADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#46382f"))
+	if not _studio_visible(door.position.x, door.size.x):
+		return
+	var ready: bool = _tutorial_exit_ready()
+	FinalEnvironment.draw_exit(self, door, ready)
+	draw_rect(Rect2(door.position.x - 4.0, door.position.y - 18.0, door.size.x + 8.0, 15.0), Color("#352e39"))
+	draw_rect(Rect2(door.position.x - 2.0, door.position.y - 16.0, door.size.x + 4.0, 11.0), Color("#91af89") if ready else Color("#bd8b6c"))
+	draw_string(ThemeDB.fallback_font, door.position + Vector2(6.0, -7.0), "SAIDA" if ready else "FECHADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#292a33"))
 
 func _draw_finish_screen() -> void:
 	# Fechamento de episodio com avaliacao real da partida.
@@ -4524,6 +4547,7 @@ func _draw_low_beam(beam: Rect2) -> void:
 	draw_line(Vector2(beam.position.x, beam.end.y - 3.0), Vector2(beam.end.x, beam.end.y - 3.0), Color("#e1c393"), 3.0)
 	draw_circle(Vector2(beam.position.x + 6.0, beam.position.y + 7.0), 2.0, Color("#e4cda6"))
 	draw_circle(Vector2(beam.end.x - 6.0, beam.position.y + 7.0), 2.0, Color("#e4cda6"))
+	FinalEnvironment.draw_metal_rim(self, beam)
 	# Sem etiqueta do prototipo sobre a viga.
 
 func _draw_rescue_npc() -> void:
@@ -4906,7 +4930,10 @@ func _draw_lever(index: int) -> void:
 	draw_circle(base + Vector2(handle_direction * 14.0, -43.0), 6.0, Color("#70ba7c") if activated else Color("#e3a960"))
 	# A alavanca usa luz de estado; HUD contextual continua exibindo USAR.
 	var status_color := Color("#7fc38d") if activated else Color("#d6aa75")
+	draw_circle(base + Vector2(0.0, -16.0), 5.0, Color(status_color.r, status_color.g, status_color.b, 0.16))
 	draw_circle(base + Vector2(0.0, -16.0), 3.0, status_color)
+	draw_rect(Rect2(base.x - 6.0, base.y - 7.0, 2.0, 2.0), Color("#d1b69a"))
+	draw_rect(Rect2(base.x + 4.0, base.y - 7.0, 2.0, 2.0), Color("#d1b69a"))
 
 func _draw_lever_gate() -> void:
 	var gate: Rect2 = lever_gate
@@ -4939,6 +4966,7 @@ func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> 
 		draw_circle(Vector2(bolt_x, platform.position.y + 8.0), 1.5, Color("#564449"))
 	if ca_env_002_moving_deck != null:
 		draw_texture_rect(ca_env_002_moving_deck, platform, false)
+	FinalEnvironment.draw_metal_rim(self, platform)
 	# Luz informa de imediato se a plataforma esta ligada ou aguardando alavanca.
 	draw_circle(Vector2(center_x, rail_y), 5.0, Color("#7ac88f") if powered else Color("#c77b68"))
 

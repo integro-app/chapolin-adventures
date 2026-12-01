@@ -24,6 +24,7 @@ func _init() -> void:
 	_check_tutorial_layout()
 	_check_studio_art()
 	_check_final_environment()
+	_check_modern_retro_environment()
 	_check_combat()
 	_check_combat_geometry()
 	_check_official_rules()
@@ -1124,3 +1125,20 @@ func _check_final_environment() -> void:
 	for prop in FinalEnvironment.DRESSING:
 		_expect(prop.x >= 0.0 and prop.x <= Stage.WORLD_WIDTH and prop.y >= 0.0 and prop.y < 5.0, "Final ENV: adereco dentro do set")
 	_expect(Stage.ground().size() == 4 and Stage.platforms().size() == 6 and Stage.checkpoints().size() == 1, "Final ENV: geometria original")
+
+func _check_modern_retro_environment() -> void:
+	_expect(FinalEnvironment.FLOOR_VARIANTS.get_size() == Vector2(1152, 60), "ENV 001A: 12 variantes de piso")
+	_expect(FinalEnvironment.DECK_VARIANTS.get_size() == Vector2(1152, 18), "ENV 001A: 12 variantes de plataforma")
+	_expect(FinalEnvironment.HORIZON.get_size() == Vector2(2048, 120), "ENV 001A: horizonte")
+	_expect(FinalEnvironment.CITY_STRIP.get_size() == Vector2(3072, 190), "ENV 001A: cidade continua")
+	_expect(FinalEnvironment.DRESSING_V2.get_size() == Vector2(512, 96), "ENV 001A: oito aderecos")
+	_expect(FinalEnvironment.EXIT.get_size() == Vector2(130, 100), "ENV 001A: porta com dois estados")
+	_expect(FinalEnvironment.GLOW.get_size() == Vector2(128, 128), "ENV 001A: luz")
+	_expect(FinalEnvironment.CONTACT_SHADOW.get_size() == Vector2(128, 32), "ENV 001A: sombra")
+	for a in range(4):
+		for i in range(15):
+			var src: Rect2 = FinalEnvironment.variant_source(a, i, 13.0, true)
+			_expect(src.position.x >= float(a * 288) and src.end.x <= float((a + 1) * 288) and src.size == Vector2(13, 60), "ENV 001A: recorte por ato")
+	for item in FinalEnvironment.ARCHITECTURE:
+		_expect(item.x >= 0.0 and item.x <= Stage.WORLD_WIDTH and item.y >= 0.0 and item.y < 8.0, "ENV 001A: arquitetura")
+	_expect(Stage.ropes().size() == 2 and Stage.ladders().size() == 4 and Stage.moving_platforms().size() == 2 and Stage.fragile_walls().size() == 2, "ENV 001A: estrutura preservada")

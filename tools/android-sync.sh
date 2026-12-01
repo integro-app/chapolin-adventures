@@ -84,6 +84,14 @@ env_assets=(
   assets/stage/ca_final_env_001/crate.svg
   assets/stage/ca_final_env_001/fragile.svg
   scripts/final_environment.gd
+  assets/stage/ca_final_env_001a/floor_variants.svg
+  assets/stage/ca_final_env_001a/platform_variants.svg
+  assets/stage/ca_final_env_001a/horizon.svg
+  assets/stage/ca_final_env_001a/city_strip.svg
+  assets/stage/ca_final_env_001a/dressing.svg
+  assets/stage/ca_final_env_001a/exit_atlas.svg
+  assets/stage/ca_final_env_001a/lamp_glow.svg
+  assets/stage/ca_final_env_001a/contact_shadow.svg
   scripts/env_002_structures.gd
   scripts/env_002_lab.gd
   scenes/env_002_lab.tscn
