@@ -14,6 +14,7 @@ const ItemProfiles = preload("res://scripts/item_profiles.gd")
 const BossDirector = preload("res://scripts/boss_director.gd")
 const TripaAI = preload("res://scripts/tripa_seca_ai.gd")
 const TripaFrames = preload("res://scripts/tripa_seca_frames.gd")
+const TripaShots = preload("res://scripts/tripa_seca_shots.gd")
 const SPEED := 190.0
 const RUN_SPEED := 290.0
 const RUN_DELAY := 0.32
@@ -379,6 +380,8 @@ var tripa_seca_texture: Texture2D
 var hero_animation_textures: Dictionary = {}
 var enemy_animation_textures: Dictionary = {}
 var tripa_frame_textures: Dictionary = {}
+var tripa_volleys: Dictionary = {}
+var tripa_projectiles: Array[Dictionary] = []
 var missing_animation_assets: Array[String] = []
 
 func _ready() -> void:
@@ -544,7 +547,7 @@ func _ready() -> void:
 				else:
 					push_warning("ATLAS_INIMIGO_INVALIDO: %s" % path)
 	tripa_frame_textures.clear()
-	for state in ["idle", "walk", "run"]:
+	for state in ["idle", "walk", "run", "draw", "attack"]:
 		var tripa_spec: Dictionary = AnimCatalog.enemy_spec("tripa_seca", state)
 		var frames: Dictionary = TripaFrames.load_frames(String(tripa_spec["path"]), int(tripa_spec["frames"]))
 		if frames.is_empty():
@@ -674,19 +677,19 @@ func _physics_process(delta: float) -> void:
 			ledge_blocked_edge = Vector2(-1000.0, -1000.0)
 	if ledge_hanging or ledge_climbing:
 		_handle_ledge(delta)
-		if not _check_threat_collisions(previous_foot_y):
+		if not _check_threat_collisions(previous_foot_y, delta):
 			_update_level_progress()
 		_update_camera(delta)
 		queue_redraw()
 		return
 	if hurt_animation_timer <= 0.0 and not _ability_pose_locked() and _handle_rope(delta):
-		if not _check_threat_collisions(previous_foot_y):
+		if not _check_threat_collisions(previous_foot_y, delta):
 			_update_level_progress()
 		_update_camera(delta)
 		queue_redraw()
 		return
 	if hurt_animation_timer <= 0.0 and not _ability_pose_locked() and _handle_ladder(delta):
-		if not _check_threat_collisions(previous_foot_y):
+		if not _check_threat_collisions(previous_foot_y, delta):
 			_update_level_progress()
 		_update_camera(delta)
 		queue_redraw()
@@ -821,7 +824,7 @@ func _physics_process(delta: float) -> void:
 	# Captura continua durante salto/queda; pousos normais tem prioridade.
 	if _try_grab_ledge(previous_ledge_position, direction):
 		feedback.burst(ledge_edge, "ledge")
-		if not _check_threat_collisions(previous_foot_y):
+		if not _check_threat_collisions(previous_foot_y, delta):
 			_update_level_progress()
 		_update_camera(delta)
 		queue_redraw()
@@ -851,7 +854,7 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 
-	if _check_threat_collisions(previous_foot_y):
+	if _check_threat_collisions(previous_foot_y, delta):
 		queue_redraw()
 		return
 	_update_level_progress()
@@ -1673,6 +1676,8 @@ func _move_x_with_crates(distance: float, push_direction: int = 0) -> float:
 	return next_x
 
 func _reset_enemies() -> void:
+	tripa_volleys.clear()
+	tripa_projectiles.clear()
 	enemy_positions.clear()
 	enemy_directions.clear()
 	enemy_active.clear()
@@ -1768,10 +1773,12 @@ func _update_enemy_patrols(delta: float) -> void:
 		# O primeiro instante do impacto pertence ao estado HURT; depois entra
 		# em STUN. Isso permite sprites distintos sem mudar a logica de dano.
 		if enemy_hit_flash[i] > 0.0:
+			_cancel_tripa_volley(i)
 			_set_enemy_state(i, "hurt")
 			continue
 
 		if enemy_stun[i] > 0.0:
+			_cancel_tripa_volley(i)
 			_set_enemy_state(i, "stun")
 			enemy_stun[i] = maxf(0.0, enemy_stun[i] - delta)
 			enemy_attack_windup[i] = 0.0
@@ -1807,11 +1814,12 @@ func _update_enemy_patrols(delta: float) -> void:
 			enemy_engaged[i] = true
 			feedback.burst(enemy_pos + Vector2(0.0, -112.0), "enemy", "TRIPA SECA!")
 			_add_camera_shake(1.6, 0.12)
-		# Tripa Seca usa locomocao e recuo; nao entra no ataque de soco
-		# dos capangas. Seu ataque proprio sera o revolver.
+		# Tripa Seca usa exclusivamente disparos; nunca o ataque dos capangas.
 		if _is_demo_villain(i):
 			enemy_attack_windup[i] = 0.0
 			enemy_recovery[i] = 0.0
+			if _update_tripa_volley(i, dx, sees_hero):
+				continue
 			var decision: Dictionary = TripaAI.step(enemy_pos.x, direction, _enemy_state(i), enemy_state_time[i], dx, sees_hero, patrol, profile, chase_speed_mult, delta)
 			enemy_pos.x = float(decision["x"])
 			enemy_positions[i] = enemy_pos
@@ -1895,13 +1903,134 @@ func _update_enemy_patrols(delta: float) -> void:
 		enemy_positions[i] = enemy_pos
 		enemy_directions[i] = direction
 
+func _cancel_tripa_volley(index: int) -> void:
+	if tripa_volleys.has(index):
+		tripa_volleys.erase(index)
+		enemy_attack_cooldown[index] = maxf(enemy_attack_cooldown[index], 0.75)
+
+func _tripa_scale_factor() -> float:
+	return CharacterScale.calibrated_pixels_for_actor("ramon_valdes", STAND_HEIGHT) / TripaFrames.BODY_HEIGHT
+
+func _tripa_begin_aim(index: int, volley: Dictionary) -> void:
+	var dx: float = hero_pos.x - enemy_positions[index].x
+	var direction: float = 1.0 if dx >= 0.0 else -1.0
+	var remaining: Array = volley["remaining"]
+	volley["low"] = bool(remaining.pop_front())
+	volley["direction"] = direction
+	volley["target_x"] = hero_pos.x
+	volley["bank"] = (int(volley["bank"]) + 1) % 2
+	enemy_directions[index] = direction
+	_set_enemy_state(index, "aim")
+
+func _update_tripa_volley(index: int, dx: float, sees_hero: bool) -> bool:
+	if not tripa_frame_textures.has("draw") or not tripa_frame_textures.has("attack"):
+		return false
+	if not tripa_volleys.has(index):
+		if not sees_hero or absf(dx) < TripaShots.MIN_RANGE or absf(dx) > TripaShots.MAX_RANGE or enemy_attack_cooldown[index] > 0.0:
+			return false
+		tripa_volleys[index] = {"remaining": TripaShots.pattern(enemy_phase[index]), "low": false, "direction": 1.0 if dx >= 0.0 else -1.0, "target_x": hero_pos.x, "bank": 1}
+		enemy_directions[index] = float(tripa_volleys[index]["direction"])
+		_set_enemy_state(index, "draw")
+		return true
+	var volley: Dictionary = tripa_volleys[index]
+	var age: float = enemy_state_time[index]
+	var state: String = _enemy_state(index)
+	enemy_directions[index] = float(volley["direction"])
+	match state:
+		"draw":
+			if age >= TripaShots.DRAW_TIME:
+				_tripa_begin_aim(index, volley)
+		"aim":
+			var aim_duration: float = TripaShots.AIM_TIME if enemy_phase[index] < 2 else 0.68
+			if age >= aim_duration:
+				var feet: Vector2 = enemy_positions[index]
+				var direction: float = float(volley["direction"])
+				var origin: Vector2 = TripaShots.muzzle(feet, direction, _tripa_scale_factor())
+				tripa_projectiles.append(TripaShots.projectile(origin, feet.y, direction, float(volley["target_x"]), bool(volley["low"])))
+				_play_sfx("enemy")
+				_set_enemy_state(index, "attack")
+		"attack":
+			if age >= TripaShots.SHOT_TIME:
+				var remaining: Array = volley["remaining"]
+				if not remaining.is_empty() and sees_hero and absf(dx) >= TripaShots.MIN_RANGE and absf(dx) <= TripaShots.MAX_RANGE:
+					_tripa_begin_aim(index, volley)
+				else:
+					_set_enemy_state(index, "holster")
+		"holster":
+			if age >= TripaShots.HOLSTER_TIME:
+				tripa_volleys.erase(index)
+				enemy_attack_cooldown[index] = randf_range(0.9, 1.45)
+				_set_enemy_state(index, "idle")
+		_:
+			_cancel_tripa_volley(index)
+			return false
+	return true
+
+func _tick_tripa_projectiles(delta: float) -> bool:
+	var hit_hero := false
+	if tripa_projectiles.is_empty():
+		return false
+	var solids: Array[Rect2] = []
+	solids.append_array(ground_segments)
+	solids.append_array(raised_platforms)
+	solids.append_array(moving_platform_rects)
+	solids.append_array(crates)
+	if not puzzle_gate_open:
+		solids.append_array(puzzle_gates)
+	if not _lever_gate_open():
+		solids.append(lever_gate)
+	for i in range(fragile_walls.size()):
+		if not fragile_broken[i]:
+			solids.append(fragile_walls[i])
+	var body_height: float = _hero_collision_height()
+	if is_crouching and not _nano_active():
+		body_height = minf(body_height, TripaShots.CROUCH_PROJECTILE_HEIGHT)
+	var hero_box: Rect2 = CombatGeometry.hurtbox(hero_pos, _hero_collision_half_width(), body_height)
+	for i in range(tripa_projectiles.size() - 1, -1, -1):
+		var shot: Dictionary = tripa_projectiles[i]
+		var start: Vector2 = shot["pos"]
+		var velocity: Vector2 = shot["vel"]
+		var finish: Vector2 = start + velocity * delta
+		var first_solid := 2.0
+		for solid in solids:
+			var t: float = TripaShots.hit_fraction(start, finish, solid)
+			if t >= 0.0:
+				first_solid = minf(first_solid, t)
+		var hero_t: float = TripaShots.hit_fraction(start, finish, hero_box)
+		if hero_t >= 0.0 and hero_t < first_solid:
+			tripa_projectiles.remove_at(i)
+			if hurt_grace <= 0.0 and not hit_hero:
+				_take_damage(start.x - signf(velocity.x) * 12.0, false)
+				hit_hero = true
+			continue
+		if first_solid <= 1.0:
+			tripa_projectiles.remove_at(i)
+			continue
+		shot["pos"] = finish
+		shot["life"] = float(shot["life"]) - delta
+		if float(shot["life"]) <= 0.0 or finish.x < 0.0 or finish.x > Stage.WORLD_WIDTH or finish.y > 360.0:
+			tripa_projectiles.remove_at(i)
+	return hit_hero
+
+func _draw_tripa_projectiles() -> void:
+	for shot in tripa_projectiles:
+		var center: Vector2 = shot["pos"]
+		var velocity: Vector2 = shot["vel"]
+		var direction: Vector2 = velocity.normalized()
+		draw_line(center - direction * 11.0, center, Color(1.0, 0.40, 0.12, 0.52), 4.0, true)
+		draw_line(center - direction * 6.0, center, Color("#ffbf46"), 3.0, true)
+		draw_circle(center, 2.6, Color("#fff5b0"))
+		draw_circle(center, 1.3, Color.WHITE)
+
 func _obstacle_position(obstacle: Vector3, index: int) -> Vector2:
 	var center_x: float = (obstacle.x + obstacle.y) * 0.5
 	var amplitude: float = (obstacle.y - obstacle.x) * 0.5
 	var phase: float = hazard_clock * 1.75 + float(index) * 1.8
 	return Vector2(center_x + sin(phase) * amplitude, obstacle.z - OBSTACLE_RADIUS)
 
-func _check_threat_collisions(previous_foot_y: float) -> bool:
+func _check_threat_collisions(previous_foot_y: float, delta: float) -> bool:
+	if _tick_tripa_projectiles(delta):
+		return true
 	if hurt_grace > 0.0 or stage_complete:
 		return false
 	var hero_height: float = _hero_collision_height()
@@ -2286,6 +2415,7 @@ func _collect_nano_pickups() -> void:
 func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float, caption: String) -> bool:
 	if index < 0 or index >= enemy_positions.size() or not enemy_active[index]:
 		return false
+	_cancel_tripa_volley(index)
 	enemy_health[index] = maxi(0, enemy_health[index] - damage)
 	enemy_stun[index] = maxf(enemy_stun[index], stun_time)
 	enemy_hit_flash[index] = 0.12
@@ -2297,6 +2427,8 @@ func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float
 	feedback.show_combat_caption(caption)
 	if enemy_health[index] <= 0:
 		enemy_active[index] = false
+		if _is_demo_villain(index):
+			tripa_projectiles.clear()
 		enemy_stun[index] = 0.0
 		enemy_knockback[index] = 0.0
 		_set_enemy_state(index, "death")
@@ -3091,6 +3223,13 @@ func _restart_stage() -> void:
 	queue_redraw()
 
 func _respawn() -> void:
+	tripa_projectiles.clear()
+	for key in tripa_volleys.keys():
+		var index: int = int(key)
+		if index < enemy_active.size() and enemy_active[index]:
+			_set_enemy_state(index, "idle")
+			enemy_attack_cooldown[index] = 1.0
+	tripa_volleys.clear()
 	defeat_elapsed = -1.0
 	get_up_elapsed = -1.0
 	strong_knockback_active = false
@@ -3271,6 +3410,7 @@ func _draw() -> void:
 	for i in range(enemy_positions.size()):
 		if enemy_active[i] or (i < enemy_death_timer.size() and enemy_death_timer[i] > 0.0):
 			_draw_paper_enemy(enemy_positions[i], enemy_directions[i], enemy_stun[i] > 0.0, i)
+	_draw_tripa_projectiles()
 	for i in range(moving_obstacles.size()):
 		_draw_rolling_obstacle(_obstacle_position(moving_obstacles[i], i))
 	if hurt_grace > 0.0 and not _hammer_special_active():
@@ -3996,7 +4136,7 @@ func _enemy_texture(kind: String, state: String) -> Texture2D:
 	return null
 
 func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, state: String, enemy_index: int, hit_flash: float = 0.0) -> bool:
-	if kind == "tripa_seca" and state in ["idle", "walk", "run"]:
+	if kind == "tripa_seca" and state in ["idle", "walk", "run", "draw", "aim", "attack", "holster"]:
 		return _draw_tripa_frame(pos, direction, state, enemy_index, hit_flash)
 	var tex: Texture2D = _enemy_texture(kind, state)
 	if tex == null:
@@ -4022,23 +4162,45 @@ func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, stat
 	return true
 
 func _draw_tripa_frame(pos: Vector2, direction: float, state: String, enemy_index: int, hit_flash: float) -> bool:
-	if not tripa_frame_textures.has(state):
+	var atlas_state: String = "attack" if state == "aim" else ("draw" if state == "holster" else state)
+	if not tripa_frame_textures.has(atlas_state):
 		return false
-	var frames: Dictionary = tripa_frame_textures[state]
+	var frames: Dictionary = tripa_frame_textures[atlas_state]
 	var side: String = "left" if direction < 0.0 else "right"
 	var poses: Array = frames[side]
-	var spec: Dictionary = AnimCatalog.enemy_spec("tripa_seca", state)
+	var spec: Dictionary = AnimCatalog.enemy_spec("tripa_seca", atlas_state)
 	var elapsed: float = enemy_state_time[enemy_index] if enemy_index >= 0 and enemy_index < enemy_state_time.size() else 0.0
 	var frame: int = clampi(AnimCatalog.frame_at(spec, elapsed), 0, poses.size() - 1)
+	var volley: Dictionary = tripa_volleys.get(enemy_index, {})
+	var bank: int = int(volley.get("bank", 0)) * 3
+	if state == "aim":
+		frame = bank
+	elif state == "attack":
+		frame = bank + (1 if elapsed < 0.09 else (2 if elapsed < 0.22 else 0))
+	elif state == "holster":
+		frame = poses.size() - 1 - frame
+	frame = clampi(frame, 0, poses.size() - 1)
 	var tex: Texture2D = poses[frame] as Texture2D
 	if tex == null:
 		return false
-	var scale_factor: float = CharacterScale.calibrated_pixels_for_actor("ramon_valdes", STAND_HEIGHT) / TripaFrames.BODY_HEIGHT
+	var scale_factor: float = _tripa_scale_factor()
 	var size := Vector2(TripaFrames.CELL, TripaFrames.CELL) * scale_factor
 	var dest := Rect2(pos.x - size.x * 0.5, pos.y - TripaFrames.FOOT_Y * scale_factor, size.x, size.y)
 	var tint := Color(1.0, 0.58, 0.58, 1.0) if hit_flash > 0.0 else Color.WHITE
 	# Textura de uma unica pose com destino positivo em ambas as direcoes.
 	draw_texture_rect(tex, dest, false, tint)
+	if state == "attack" and elapsed < 0.09:
+		var muzzle: Vector2 = TripaShots.muzzle(pos, direction, scale_factor)
+		draw_circle(muzzle, 6.0, Color(1.0, 0.63, 0.13, 0.68))
+		draw_circle(muzzle, 3.0, Color("#fff7bc"))
+		draw_line(muzzle, muzzle + Vector2(direction * 10.0, 0.0), Color("#ffce52"), 2.0, true)
+	if state == "aim":
+		var low: bool = bool(volley.get("low", false))
+		var notice: String = "TIRO BAIXO: PULE!" if low else "TIRO ALTO: ABAIXE!"
+		var label_color: Color = Color("#ffdc86") if low else Color("#b9edff")
+		var notice_pos := pos + Vector2(-52.0, -_enemy_collision_height(enemy_index) - 52.0)
+		draw_rect(Rect2(notice_pos + Vector2(-3.0, -11.0), Vector2(110.0, 15.0)), Color(0.05, 0.03, 0.08, 0.86))
+		_draw_retro_text(notice_pos, notice, 9, label_color)
 	return true
 
 func _draw_tripa_seca_enemy(pos: Vector2, direction: float, stunned: bool, hit_flash: float = 0.0) -> void:

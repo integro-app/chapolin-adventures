@@ -266,7 +266,7 @@ static func lessons() -> Array[Dictionary]:
 		{"x": 2880.0,"title":"ALAVANCAS","touch":"Aproxime-se e toque em ATAQUE / USAR.","keys":"E/F perto da alavanca."},
 		{"x": 3020.0,"title":"PLATAFORMA MOVEL","touch":"Ligue a plataforma, salte e espere a travessia.","keys":"Ligue com E/F; salte com Espaco."},
 		{"x": 3320.0,"title":"PROVA FINAL","touch":"Combine os comandos; busque os segredos.","keys":"Combine comandos e explore."},
-		{"x": 3950.0,"title":"DUELO FINAL","touch":"Ataque, recue e use seus especiais.","keys":"E/F: combo | K: marreta | L: corneta."}
+		{"x": 3950.0,"title":"DUELO FINAL","touch":"Tiro alto: abaixe. Tiro baixo: pule.","keys":"E/F: combo | K: marreta | L: corneta."}
 	]
 
 static func lesson_at(x: float) -> Dictionary:

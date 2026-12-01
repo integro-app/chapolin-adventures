@@ -13,6 +13,7 @@ const ItemProfiles = preload("res://scripts/item_profiles.gd")
 const BossDirector = preload("res://scripts/boss_director.gd")
 const TripaAI = preload("res://scripts/tripa_seca_ai.gd")
 const TripaFrames = preload("res://scripts/tripa_seca_frames.gd")
+const TripaShots = preload("res://scripts/tripa_seca_shots.gd")
 
 var failures: Array[String] = []
 
@@ -29,6 +30,7 @@ func _init() -> void:
 	_check_animation_catalog()
 	_check_tripa_locomotion()
 	_check_tripa_frame_rendering()
+	_check_tripa_projectiles()
 	_check_ground_combo_animation()
 	_check_hammer_special_animation()
 	_check_horn_animation()
@@ -986,7 +988,7 @@ func _check_tripa_locomotion() -> void:
 	_expect(walk["state"] == "walk" and float(walk["x"]) > 0.0, "Tripa: patrulha")
 	var run: Dictionary = TripaAI.step(100.0, 1.0, "walk", 0.5, 140.0, true, patrol, profile, 1.0, 0.1)
 	_expect(run["state"] == "run" and float(run["x"]) > 100.0, "Tripa: perseguicao")
-	var near: Dictionary = TripaAI.step(100.0, 1.0, "run", 0.5, 60.0, true, patrol, profile, 1.0, 0.1)
+	var near: Dictionary = TripaAI.step(100.0, 1.0, "run", 0.5, 110.0, true, patrol, profile, 1.0, 0.1)
 	_expect(near["state"] == "idle" and near["x"] == 100.0, "Tripa: distancia preferida")
 	var retreat: Dictionary = TripaAI.step(100.0, 1.0, "idle", 0.5, 20.0, true, patrol, profile, 1.0, 0.1)
 	_expect(retreat["state"] == "walk" and float(retreat["x"]) < 100.0 and retreat["direction"] == -1.0, "Tripa: recuo")
@@ -996,7 +998,7 @@ func _check_tripa_locomotion() -> void:
 	_expect(lost["state"] == "walk" and float(lost["x"]) < 100.0, "Tripa: retorno a patrulha")
 
 func _check_tripa_frame_rendering() -> void:
-	for state in ["idle", "walk", "run"]:
+	for state in ["idle", "walk", "run", "draw", "attack"]:
 		var spec: Dictionary = AnimCatalog.enemy_spec("tripa_seca", state)
 		var count: int = int(spec["frames"])
 		var atlas: Image = TripaFrames.read_atlas(String(spec["path"]))
@@ -1014,3 +1016,29 @@ func _check_tripa_frame_rendering() -> void:
 			var expected := normal.duplicate() as Image
 			expected.flip_x()
 			_expect(expected.get_data() == flipped.get_data(), "Tripa: espelhamento incorreto %s/%d" % [state, i])
+
+func _check_tripa_projectiles() -> void:
+	var scale_factor: float = CharacterScale.calibrated_pixels_for_actor("ramon_valdes", 101.0) / TripaFrames.BODY_HEIGHT
+	var feet := Vector2(100.0, 300.0)
+	var right: Vector2 = TripaShots.muzzle(feet, 1.0, scale_factor)
+	var left: Vector2 = TripaShots.muzzle(feet, -1.0, scale_factor)
+	_expect(absf(right.x + left.x - 2.0 * feet.x) < 0.01 and right.y == left.y, "Tripa: cano espelhado")
+	var high: Dictionary = TripaShots.projectile(right, feet.y, 1.0, 240.0, false)
+	var v: Vector2 = high["vel"]
+	_expect(absf(v.length() - TripaShots.SPEED) < 0.01 and v.y == 0.0, "Tripa: tiro alto visivel")
+	var standing := CombatGeometry.hurtbox(Vector2(240.0, 300.0), 11.0, 101.0)
+	var crouched := CombatGeometry.hurtbox(Vector2(240.0, 300.0), 11.0, TripaShots.CROUCH_PROJECTILE_HEIGHT)
+	_expect(TripaShots.hit_fraction(right, Vector2(260.0, right.y), standing) >= 0.0, "Tripa: tiro alto atinge em pe")
+	_expect(TripaShots.hit_fraction(right, Vector2(260.0, right.y), crouched) < 0.0, "Tripa: agachar evita tiro alto")
+	var low: Dictionary = TripaShots.projectile(right, feet.y, 1.0, 240.0, true)
+	var low_vel: Vector2 = low["vel"]
+	var before := Vector2(220.0, right.y + low_vel.y * (220.0 - right.x) / low_vel.x)
+	var after := Vector2(260.0, right.y + low_vel.y * (260.0 - right.x) / low_vel.x)
+	var airborne := CombatGeometry.hurtbox(Vector2(240.0, 244.0), 11.0, 101.0)
+	_expect(TripaShots.hit_fraction(before, after, airborne) < 0.0, "Tripa: pulo evita tiro baixo")
+	_expect(TripaShots.hit_fraction(before, after, standing) >= 0.0, "Tripa: tiro baixo atinge em pe")
+	_expect(TripaShots.hit_fraction(right, Vector2(260.0, right.y), Rect2(180.0, 190.0, 10.0, 110.0)) >= 0.0, "Tripa: obstaculo intercepta")
+	for phase in [1, 2]:
+		for i in range(16):
+			var pattern: Array[bool] = TripaShots.pattern(phase)
+			_expect(pattern.size() >= (2 if phase == 2 else 1) and pattern.size() <= 3, "Tripa: quantidade de tiros")

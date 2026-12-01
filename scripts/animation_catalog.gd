@@ -152,7 +152,8 @@ const ENEMIES := {
 		"walk": {"path": "res://assets/enemies/tripa_seca/walk.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 7.0, "loop": true},
 		"run": {"path": "res://assets/enemies/tripa_seca/run.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 11.8, "loop": true},
 		"alert": {"path": "res://assets/enemies/tripa_seca/alert.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 7.0, "loop": false},
-		"attack": {"path": "res://assets/enemies/tripa_seca/attack.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 9.0, "loop": false},
+		"draw": {"path": "res://assets/enemies/tripa_seca/draw.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
+		"attack": {"path": "res://assets/enemies/tripa_seca/attack.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
 		"hurt": {"path": "res://assets/enemies/tripa_seca/hurt.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
 		"stun": {"path": "res://assets/enemies/tripa_seca/stun.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 5.0, "loop": true},
 		"death": {"path": "res://assets/enemies/tripa_seca/death.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.0, "loop": false}

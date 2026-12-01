@@ -48,6 +48,8 @@ static func validate(stage, enemy_types: Array[String]) -> Array[String]:
 		"res://assets/enemies/tripa_seca/idle.webp",
 		"res://assets/enemies/tripa_seca/walk.webp",
 		"res://assets/enemies/tripa_seca/run.webp",
+		"res://assets/enemies/tripa_seca/draw.webp",
+		"res://assets/enemies/tripa_seca/attack.webp",
 		"res://assets/cast/checkpoint_red.png",
 		"res://assets/cast/checkpoint_purple.png",
 		"res://assets/cast/enemy_light.png",

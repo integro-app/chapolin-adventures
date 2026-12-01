@@ -113,20 +113,20 @@ if [[ "$TRIPA_RIFF" != "RIFF" || "$TRIPA_WEBP" != "WEBP" ]]; then
   echo "ERRO: assets/enemies/tripa_seca/idle.webp existe, mas nao e um WebP valido." >&2
   exit 1
 fi
-for tripa_anim in walk run; do
+for tripa_anim in walk run draw attack; do
   asset="$DEST_DIR/assets/enemies/tripa_seca/$tripa_anim.webp"
   if [[ ! -s "$asset" ]] || [[ "$(dd if="$asset" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$asset" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
     echo "ERRO: atlas Tripa Seca ausente ou invalido: $tripa_anim" >&2
     exit 1
   fi
 done
-for rel in assets/enemies/tripa_seca/idle.webp assets/enemies/tripa_seca/walk.webp assets/enemies/tripa_seca/run.webp scripts/tripa_seca_ai.gd scripts/tripa_seca_frames.gd scripts/tutorial_cast.gd assets/cast/checkpoint_red.png assets/cast/checkpoint_purple.png assets/cast/enemy_light.png assets/cast/enemy_medium.png assets/cast/npc_worker.png; do
+for rel in assets/enemies/tripa_seca/idle.webp assets/enemies/tripa_seca/walk.webp assets/enemies/tripa_seca/run.webp assets/enemies/tripa_seca/draw.webp assets/enemies/tripa_seca/attack.webp scripts/tripa_seca_shots.gd scripts/tripa_seca_ai.gd scripts/tripa_seca_frames.gd scripts/tutorial_cast.gd assets/cast/checkpoint_red.png assets/cast/checkpoint_purple.png assets/cast/enemy_light.png assets/cast/enemy_medium.png assets/cast/npc_worker.png; do
   if [[ ! -s "$DEST_DIR/$rel" ]] || ! cmp -s "$TEMP_DIR/$rel" "$DEST_DIR/$rel"; then
     echo "ERRO: arquivo CA-CHAR/CA16 ausente ou diferente: $rel" >&2
     exit 1
   fi
 done
-echo "Tripa Seca oficial validado: idle (6), walk (8), run (8); WebP lossless."
+echo "Tripa Seca oficial validado: idle (6), walk (8), run (8), draw (6), attack (6); WebP lossless."
 echo "Elenco CA16 e rotinas Tripa Seca validados byte a byte."
 
 COMBAT_ASSET="$DEST_DIR/assets/chapolin/combat.webp"
@@ -358,7 +358,6 @@ required_optional=(
   "assets/chapolin/air_attack.webp"
   "assets/chapolin/victory.webp"
   "assets/enemies/tripa_seca/alert.webp"
-  "assets/enemies/tripa_seca/attack.webp"
   "assets/enemies/tripa_seca/hurt.webp"
   "assets/enemies/tripa_seca/stun.webp"
   "assets/enemies/tripa_seca/death.webp"
