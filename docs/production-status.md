@@ -1,6 +1,6 @@
 # Chapolin Adventures — baseline de produção
 
-Atualizado em 2026-11-29.
+Atualizado em 2026-12-01.
 
 ## Baseline jogável preservada
 
@@ -31,7 +31,7 @@ Combate não cria grades, não bloqueia a saída e não substitui a lógica de p
 - Marreta Biônica em combate, objetos frágeis e absorção de um dano;
 - Corneta com resistência configurável por inimigo;
 - Nanicolina com regra centralizada;
-- Tripa Seca com arte-base aprovada, escala oficial de Ramón Valdés, vida, telegraph, recuo, recuperação, stun, fase 2 e câmera de duelo;
+- Tripa Seca CA-CHAR-001 com 22 quadros aprovados (idle 6, walk 8, run 8), atlas WebP transparentes, escala oficial de Ramón Valdés, patrulha, pausa, percepção, perseguição, recuo, vida, stun, fase 2 e câmera de duelo. Ataque corpo a corpo desativado até implementação do revólver;
 - 20 corações dourados no prólogo e regra persistente de 100 = 1 vida;
 - quatro atos narrativos não bloqueantes;
 - rank S/A/B/C, tempo, dano, mortes e recordes persistentes;
@@ -58,8 +58,8 @@ Chapolin:
 - victory.
 
 Tripa Seca:
-- walk;
-- alert;
+- draw / sacar revólver;
+- alert / mirar;
 - attack;
 - hurt;
 - stun;

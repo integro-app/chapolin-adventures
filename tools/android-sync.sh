@@ -113,7 +113,14 @@ if [[ "$TRIPA_RIFF" != "RIFF" || "$TRIPA_WEBP" != "WEBP" ]]; then
   echo "ERRO: assets/enemies/tripa_seca/idle.webp existe, mas nao e um WebP valido." >&2
   exit 1
 fi
-echo "Tripa Seca oficial validado: WebP lossless copiado para o Android."
+for tripa_anim in walk run; do
+  asset="$DEST_DIR/assets/enemies/tripa_seca/$tripa_anim.webp"
+  if [[ ! -s "$asset" ]] || [[ "$(dd if="$asset" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$asset" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
+    echo "ERRO: atlas Tripa Seca ausente ou invalido: $tripa_anim" >&2
+    exit 1
+  fi
+done
+echo "Tripa Seca oficial validado: idle (6), walk (8), run (8); WebP lossless."
 
 COMBAT_ASSET="$DEST_DIR/assets/chapolin/combat.webp"
 if [[ ! -s "$COMBAT_ASSET" ]]; then
@@ -343,7 +350,6 @@ echo "ARTES DE ANIMACAO PLANEJADAS (nao bloqueiam o jogo):"
 required_optional=(
   "assets/chapolin/air_attack.webp"
   "assets/chapolin/victory.webp"
-  "assets/enemies/tripa_seca/walk.webp"
   "assets/enemies/tripa_seca/alert.webp"
   "assets/enemies/tripa_seca/attack.webp"
   "assets/enemies/tripa_seca/hurt.webp"

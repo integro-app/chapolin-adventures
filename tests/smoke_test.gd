@@ -10,6 +10,7 @@ const CombatGeometry = preload("res://scripts/combat_geometry.gd")
 const CharacterScale = preload("res://scripts/character_scale.gd")
 const ItemProfiles = preload("res://scripts/item_profiles.gd")
 const BossDirector = preload("res://scripts/boss_director.gd")
+const TripaAI = preload("res://scripts/tripa_seca_ai.gd")
 
 var failures: Array[String] = []
 
@@ -24,6 +25,7 @@ func _init() -> void:
 	_check_progression()
 	_check_assets()
 	_check_animation_catalog()
+	_check_tripa_locomotion()
 	_check_ground_combo_animation()
 	_check_hammer_special_animation()
 	_check_horn_animation()
@@ -945,3 +947,32 @@ func _check_vertical_camera() -> void:
 		var zoom_offset := AnimCatalog.nano_camera_offset(2.5, pivot, 0.0, Stage.WORLD_WIDTH, Vector2(640.0, screen_height))
 		_expect(is_equal_approx(pivot.x * 2.5 + zoom_offset.x, 320.0), "zoom preserva centro horizontal")
 	_expect(absf(AnimCatalog.vertical_camera_y(234.0, screen_height)) < 8.0, "pulo do chao desloca pouco a camera")
+
+func _check_tripa_locomotion() -> void:
+	var profile: Dictionary = CombatProfiles.enemy("tripa_seca")
+	for state in ["idle", "walk", "run"]:
+		var spec: Dictionary = AnimCatalog.enemy_spec("tripa_seca", state)
+		var expected_frames: int = 6 if state == "idle" else 8
+		_expect(int(spec.get("frames", 0)) == expected_frames, "Tripa: quadros de %s incorretos" % state)
+		var path: String = String(spec.get("path", ""))
+		_expect(ResourceLoader.exists(path), "Tripa: atlas ausente %s" % state)
+		if ResourceLoader.exists(path):
+			var tex: Texture2D = load(path) as Texture2D
+			_expect(AnimCatalog.valid_texture(tex, spec), "Tripa: atlas invalido %s" % state)
+			if tex != null:
+				_expect(tex.get_width() == expected_frames * 160 and tex.get_height() == 160, "Tripa: celulas divergentes em %s" % state)
+	var patrol := Vector3(0.0, 260.0, 300.0)
+	var idle: Dictionary = TripaAI.step(0.0, 1.0, "idle", 0.1, 500.0, false, patrol, profile, 1.0, 0.1)
+	_expect(idle["state"] == "idle" and idle["x"] == 0.0, "Tripa: pausa inicial")
+	var walk: Dictionary = TripaAI.step(0.0, 1.0, "idle", 1.0, 500.0, false, patrol, profile, 1.0, 0.1)
+	_expect(walk["state"] == "walk" and float(walk["x"]) > 0.0, "Tripa: patrulha")
+	var run: Dictionary = TripaAI.step(100.0, 1.0, "walk", 0.5, 140.0, true, patrol, profile, 1.0, 0.1)
+	_expect(run["state"] == "run" and float(run["x"]) > 100.0, "Tripa: perseguicao")
+	var near: Dictionary = TripaAI.step(100.0, 1.0, "run", 0.5, 60.0, true, patrol, profile, 1.0, 0.1)
+	_expect(near["state"] == "idle" and near["x"] == 100.0, "Tripa: distancia preferida")
+	var retreat: Dictionary = TripaAI.step(100.0, 1.0, "idle", 0.5, 20.0, true, patrol, profile, 1.0, 0.1)
+	_expect(retreat["state"] == "walk" and float(retreat["x"]) < 100.0 and retreat["direction"] == -1.0, "Tripa: recuo")
+	var edge: Dictionary = TripaAI.step(259.0, 1.0, "walk", 0.5, 500.0, false, patrol, profile, 1.0, 1.0)
+	_expect(edge["state"] == "idle" and edge["x"] == 260.0 and edge["direction"] == -1.0, "Tripa: limite da patrulha")
+	var lost: Dictionary = TripaAI.step(100.0, -1.0, "run", 0.5, -500.0, false, patrol, profile, 1.0, 0.1)
+	_expect(lost["state"] == "walk" and float(lost["x"]) < 100.0, "Tripa: retorno a patrulha")

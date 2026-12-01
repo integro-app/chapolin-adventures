@@ -46,6 +46,8 @@ static func validate(stage, enemy_types: Array[String]) -> Array[String]:
 		"res://assets/chapolin/jump.png",
 		"res://assets/chapolin/combat.webp",
 		"res://assets/enemies/tripa_seca/idle.webp",
+		"res://assets/enemies/tripa_seca/walk.webp",
+		"res://assets/enemies/tripa_seca/run.webp",
 		"res://assets/hud/v4/hud_bar_clean.webp",
 		"res://assets/hud/v4/hud_status_icons.webp",
 		"res://assets/hud/v3/hud_icons.webp",

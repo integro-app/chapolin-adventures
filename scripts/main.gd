@@ -11,6 +11,7 @@ const CombatGeometry = preload("res://scripts/combat_geometry.gd")
 const CharacterScale = preload("res://scripts/character_scale.gd")
 const ItemProfiles = preload("res://scripts/item_profiles.gd")
 const BossDirector = preload("res://scripts/boss_director.gd")
+const TripaAI = preload("res://scripts/tripa_seca_ai.gd")
 const SPEED := 190.0
 const RUN_SPEED := 290.0
 const RUN_DELAY := 0.32
@@ -1692,7 +1693,7 @@ func _reset_enemies() -> void:
 		enemy_recovery.append(0.0)
 		enemy_engaged.append(false)
 		enemy_phase.append(1)
-		enemy_states.append("walk")
+		enemy_states.append("idle" if kind == "tripa_seca" else "walk")
 		enemy_state_time.append(0.0)
 		enemy_death_timer.append(0.0)
 
@@ -1789,6 +1790,17 @@ func _update_enemy_patrols(delta: float) -> void:
 			enemy_engaged[i] = true
 			feedback.burst(enemy_pos + Vector2(0.0, -112.0), "enemy", "TRIPA SECA!")
 			_add_camera_shake(1.6, 0.12)
+		# Tripa Seca usa locomocao e recuo; nao entra no ataque de soco
+		# dos capangas. Seu ataque proprio sera o revolver.
+		if _is_demo_villain(i):
+			enemy_attack_windup[i] = 0.0
+			enemy_recovery[i] = 0.0
+			var decision: Dictionary = TripaAI.step(enemy_pos.x, direction, _enemy_state(i), enemy_state_time[i], dx, sees_hero, patrol, profile, chase_speed_mult, delta)
+			enemy_pos.x = float(decision["x"])
+			enemy_positions[i] = enemy_pos
+			enemy_directions[i] = float(decision["direction"])
+			_set_enemy_state(i, String(decision["state"]))
+			continue
 		var retreat_range: float = float(profile.get("retreat_range", 0.0))
 		var retreat_speed: float = float(profile.get("retreat_speed", 40.0)) * retreat_speed_mult
 
@@ -3971,6 +3983,13 @@ func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, stat
 	var drawn_height: float = CharacterScale.pixels_for_actor(actor_id, STAND_HEIGHT) if not actor_id.is_empty() else _enemy_collision_height(enemy_index)
 	var drawn_width: float = frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(pos.x - drawn_width * 0.5, pos.y - drawn_height, drawn_width, drawn_height)
+	# Atlas CA-CHAR-001: celulas 160x160, eixo central x=80,
+	# sola y=151; 116 pixels aproximados de altura sem chapeu.
+	# Um unico fator para idle/walk/run, sem redimensionar cada pose.
+	if kind == "tripa_seca" and state in ["idle", "walk", "run"]:
+		var actor_scale: float = drawn_height / 116.0
+		drawn_width = frame_size.x * actor_scale
+		dest = Rect2(pos.x - drawn_width * 0.5, pos.y - 151.0 * actor_scale, drawn_width, frame_size.y * actor_scale)
 	if direction < 0.0:
 		region.position.x += region.size.x
 		region.size.x = -region.size.x
@@ -3979,25 +3998,11 @@ func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, stat
 	return true
 
 func _draw_tripa_seca_enemy(pos: Vector2, direction: float, stunned: bool, hit_flash: float = 0.0) -> void:
-	# A resolucao do arquivo nunca define o tamanho do ator na fase.
-	# Escala oficial: Chapolin 1,55 m / Ramon Valdes 1,77 m, medidos sem chapeu.
-	var source_size := Vector2(float(tripa_seca_texture.get_width()), float(tripa_seca_texture.get_height()))
-	var tripa_profile: Dictionary = CombatProfiles.enemy("tripa_seca")
-	var actor_id: String = String(tripa_profile.get("actor_id", "ramon_valdes"))
-	var drawn_height: float = CharacterScale.pixels_for_actor(actor_id, STAND_HEIGHT)
-	var drawn_width: float = source_size.x * drawn_height / maxf(1.0, source_size.y)
-	draw_ellipse_shadow(pos, maxf(15.0, drawn_width * 0.30), 4.5, Color(0.02, 0.02, 0.04, 0.34))
-	var flip_x: bool = direction < 0.0
-	var dest := Rect2(pos.x - drawn_width * 0.5, pos.y - drawn_height, drawn_width, drawn_height)
-	var source := Rect2(0.0, 0.0, source_size.x, source_size.y)
-	if flip_x:
-		source.position.x = source_size.x
-		source.size.x = -source_size.x
-	var modulate := Color(1.0, 0.58, 0.58, 1.0) if hit_flash > 0.0 else Color.WHITE
-	draw_texture_rect_region(tripa_seca_texture, dest, source, modulate, false)
+	# Um quadro oficial enquanto hurt/stun/death aguardam os assets.
+	var drawn_height: float = CharacterScale.pixels_for_actor("ramon_valdes", STAND_HEIGHT)
+	_draw_enemy_state_sprite(pos, direction, "tripa_seca", "idle", -1, hit_flash)
 	if stunned:
-		var head_y := -drawn_height * 0.72
-		draw_arc(pos + Vector2(0.0, head_y), 30.0, 0.0, TAU, 28, Color("#86d7e9"), 2.0)
+		draw_arc(pos + Vector2(0.0, -drawn_height * 0.72), 30.0, 0.0, TAU, 28, Color("#86d7e9"), 2.0)
 		draw_string(ThemeDB.fallback_font, pos + Vector2(-10.0, -drawn_height - 14.0), "ZZ", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#d1f7ff"))
 
 
@@ -4013,6 +4018,7 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 		draw_string(ThemeDB.fallback_font, pos + Vector2(-3.0, alert_y + 4.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fff2d7"))
 
 	if _is_demo_villain(enemy_index):
+		draw_ellipse_shadow(pos, 20.0, 4.5, Color(0.02, 0.02, 0.04, 0.34))
 		var tripa_state: String = _enemy_state(enemy_index)
 		var hit_flash: float = enemy_hit_flash[enemy_index] if enemy_index >= 0 and enemy_index < enemy_hit_flash.size() else 0.0
 		var drew_state: bool = _draw_enemy_state_sprite(pos, direction, "tripa_seca", tripa_state, enemy_index, hit_flash)

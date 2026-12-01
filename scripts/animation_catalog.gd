@@ -148,8 +148,9 @@ const CHAPOLIN := {
 
 const ENEMIES := {
 	"tripa_seca": {
-		"idle": {"path": "res://assets/enemies/tripa_seca/idle.webp", "first": 0, "frames": 1, "atlas_frames": 1, "fps": 1.0, "loop": true},
+		"idle": {"path": "res://assets/enemies/tripa_seca/idle.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 4.0, "loop": true},
 		"walk": {"path": "res://assets/enemies/tripa_seca/walk.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 7.0, "loop": true},
+		"run": {"path": "res://assets/enemies/tripa_seca/run.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 11.8, "loop": true},
 		"alert": {"path": "res://assets/enemies/tripa_seca/alert.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 7.0, "loop": false},
 		"attack": {"path": "res://assets/enemies/tripa_seca/attack.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 9.0, "loop": false},
 		"hurt": {"path": "res://assets/enemies/tripa_seca/hurt.webp", "first": 0, "frames": 4, "atlas_frames": 4, "fps": 10.0, "loop": false},
