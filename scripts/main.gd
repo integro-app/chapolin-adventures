@@ -4761,7 +4761,7 @@ func _draw_combat_notice() -> void:
 	if title_active or story_active or pause_menu_open or game_over or stage_complete:
 		return
 	var has_combo := combo_display_timer > 0.0 and combo_step > 0
-	var has_caption := feedback.combat_caption_life > 0.0
+	var has_caption: bool = float(feedback.combat_caption_life) > 0.0
 	if not has_combo and not has_caption:
 		return
 	var zoom := AnimCatalog.nano_zoom(nano_body_scale, nano_scale)
@@ -4775,7 +4775,7 @@ func _draw_combat_notice() -> void:
 		_draw_retro_text(anchor, "COMBO x%d" % combo_step, 13, tint)
 	if has_caption:
 		var caption_pos := anchor + Vector2(0.0, 15.0 if has_combo else 0.0)
-		_draw_retro_text(caption_pos, feedback.combat_caption, 12, Color("#fff0cf"))
+		_draw_retro_text(caption_pos, String(feedback.combat_caption), 12, Color("#fff0cf"))
 
 func _draw_controls() -> void:
 	# Um unico caminho de desenho: HUD premium OU fallback — nunca ambas.
