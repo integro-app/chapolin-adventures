@@ -902,14 +902,18 @@ func _check_centered_camera_and_combat_notice() -> void:
 	var width := 640.0
 	for x in [0.0, 120.0, 320.0, 500.0, 860.0, 1910.0, 3200.0, 4480.0, 4700.0, 4800.0]:
 		var camera := AnimCatalog.centered_camera_x(float(x), width, Stage.WORLD_WIDTH)
-		_expect(camera >= 0.0 and camera <= Stage.WORLD_WIDTH - width, "camera dentro da fase")
-		if x >= width * 0.5 and x <= Stage.WORLD_WIDTH - width * 0.5:
-			_expect(is_equal_approx(float(x) - camera, width * 0.5), "heroi centrado sem atraso")
+		_expect(camera >= -width * 0.5 and camera <= Stage.WORLD_WIDTH - width * 0.5, "camera dentro das coxias")
+		_expect(is_equal_approx(float(x) - camera, width * 0.5), "heroi centrado inclusive nas extremidades")
+		for zoom in [1.0, 1.5, 2.5]:
+			var pivot := Vector2(float(x) - camera, 250.0)
+			var offset := AnimCatalog.nano_camera_offset(float(zoom), pivot, camera, Stage.WORLD_WIDTH, Vector2(width, 360.0))
+			_expect(is_equal_approx(pivot.x * float(zoom) + offset.x, width * 0.5), "zoom mantem centro horizontal")
 		var hero_screen := float(x) - camera
 		var notice := AnimCatalog.combat_notice_anchor(hero_screen, width)
 		_expect(notice.x >= 0.0 and notice.x + 108.0 <= width, "aviso dentro da tela")
 		_expect(notice.x + 108.0 < hero_screen - 24.0 or notice.x > hero_screen + 24.0, "aviso longe do heroi")
-	_expect(AnimCatalog.centered_camera_x(100.0, 640.0, 320.0) == 0.0, "fase menor que viewport")
+	_expect(AnimCatalog.centered_camera_x(100.0, 640.0, 320.0) == -220.0, "fase menor que viewport com coxias")
+	_expect(AnimCatalog.centered_camera_x(121.0, width, Stage.WORLD_WIDTH) - AnimCatalog.centered_camera_x(120.0, width, Stage.WORLD_WIDTH) == 1.0, "camera acompanha o primeiro pixel do movimento")
 	var fx = Feedback.new()
 	fx.show_combat_caption("PA!")
 	_expect(fx.combat_caption == "PA!" and fx.labels.is_empty(), "golpe nao cria texto no mundo")

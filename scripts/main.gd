@@ -212,7 +212,7 @@ var run_stop_timer := 0.0
 var was_running_last_frame := false
 var coyote_timer := 0.0
 var jump_buffer_timer := 0.0
-var camera_x := 0.0
+var camera_x := Stage.RESPAWN.x - SCREEN_WIDTH * 0.5
 
 var ground_segments: Array[Rect2] = []
 var raised_platforms: Array[Rect2] = []
@@ -963,9 +963,8 @@ func _active_duel_enemy_index() -> int:
 	return -1
 
 func _update_camera(_delta: float) -> void:
-	# Camera de teste centralizada: o mundo acompanha o heroi sem atraso
-	# horizontal, inclusive durante corridas, cordas, escadas e duelos.
-	# Nos extremos, limita a vista aos limites reais da fase.
+	# Segue cada deslocamento, inclusive antes do primeiro obstaculo.
+	# As coxias completam a vista fora do mapa; a fisica nao muda.
 	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, Stage.WORLD_WIDTH)
 
 func _rope_near(x: float, y: float) -> Vector3:
@@ -3105,6 +3104,9 @@ func _world_draw_transform(position: Vector2, angle: float, scale: Vector2) -> v
 	draw_set_transform(position * zoom + offset, angle, scale * zoom)
 
 func _draw() -> void:
+	# Sincroniza a camera com a pose desenhada, inclusive nos retornos
+	# antecipados da fisica, sem alterar a posicao real do heroi.
+	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, Stage.WORLD_WIDTH)
 	# Noite azul-violeta como na arte aprovada. Nenhuma arte do heroi e alterada.
 	draw_rect(Rect2(0.0, 0.0, 640.0, 360.0), Color("#11172d"))
 	if sky_panorama == null and city_bg_art == null:
@@ -3121,6 +3123,7 @@ func _draw() -> void:
 	# Decoracao em coordenadas do mundo: respeita a camera e o zoom nano.
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	_draw_studio_sets()
+	_draw_studio_wings()
 	_draw_studio_pit_depth()
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -3220,7 +3223,7 @@ func _draw() -> void:
 		var grip := rope_anchor + Vector2(sin(rope_angle), cos(rope_angle)) * rope_grip_distance
 		_world_draw_transform(grip - Vector2(camera_x, 0.0) + shake_offset, -rope_angle, Vector2(float(facing) * hero_scale, hero_scale))
 	else:
-		_world_draw_transform(Vector2(roundf(hero_pos.x - camera_x), roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(visual_facing) * hero_scale, hero_scale))
+		_world_draw_transform(Vector2(hero_pos.x - camera_x, roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(visual_facing) * hero_scale, hero_scale))
 	# Pisca durante a invulnerabilidade sem alterar os sprites oficiais.
 	if _get_up_active() or _defeat_active() or _hammer_special_active() or hurt_animation_timer > 0.0 or hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
 		_draw_chapolin()
@@ -3439,6 +3442,27 @@ func _studio_sign(pos: Vector2, value: String, tint: Color, size: int) -> void:
 	if _studio_visible(pos.x, 160.0):
 		_draw_retro_text(pos, value, size, tint)
 
+func _draw_studio_wings() -> void:
+	# Extensao puramente visual da coxia: nao acrescenta piso ou objetos
+	# jogaveis. As cortinas marcam claramente o limite real do estúdio.
+	var wing_width := SCREEN_WIDTH * 0.5 + 24.0
+	for side in [-1, 1]:
+		var edge := 0.0 if side < 0 else Stage.WORLD_WIDTH
+		var left := edge - wing_width if side < 0 else edge
+		if not _studio_visible(left, wing_width):
+			continue
+		draw_rect(Rect2(left, 0.0, wing_width, 360.0), Color("#20202e"))
+		draw_rect(Rect2(left, 38.0, wing_width, 262.0), Color("#302735"))
+		for i in range(int(ceilf(wing_width / 18.0))):
+			var x := left + float(i) * 18.0
+			draw_rect(Rect2(x, 42.0, 8.0, 244.0), Color("#211e2a"))
+			draw_rect(Rect2(x + 9.0, 42.0, 3.0, 244.0), Color("#55404e"))
+		draw_rect(Rect2(left, 25.0, wing_width, 12.0), Color("#45404c"))
+		draw_rect(Rect2(left, 300.0, wing_width, 60.0), Color("#211e28"))
+		draw_line(Vector2(edge, 40.0), Vector2(edge, 300.0), Color("#a08062"), 3.0)
+		var sign_x := edge - 125.0 if side < 0 else edge + 36.0
+		_draw_retro_text(Vector2(sign_x, 115.0), "BASTIDORES", 11, Color("#a58e80"))
+
 func _draw_studio_pit_depth() -> void:
 	# Os vaos tem sombra e estrutura abaixo do piso, sem falsa travessia.
 	for i in range(ground_segments.size() - 1):
@@ -3489,11 +3513,11 @@ func _draw_far_buildings() -> void:
 	if city_bg_art != null:
 		# Fundo distante e largo o suficiente para o deslocamento de camera
 		# (max. 1760 * fator 0.15 = 264, largura 1024).
-		for panel in range(2):
+		for panel in range(-1, 3):
 			draw_texture(city_bg_art, Vector2(float(panel * city_bg_art.get_width()), 0.0))
 		return
 	if sky_panorama != null:
-		for panel in range(2):
+		for panel in range(-1, 3):
 			draw_texture(sky_panorama, Vector2(float(panel * sky_panorama.get_width()), 0.0))
 		return
 	# Fundo original de seguranca, quando o SVG nao for importado.
@@ -3536,12 +3560,12 @@ func _draw_near_buildings() -> void:
 	if city_mid_art != null:
 		# Fachadas em 3 paineis para cobrir os 2400px de fase, sem alterar
 		# plataformas nem criar paredes falsas no caminho do Chapolin.
-		for panel in range(int(ceil(Stage.WORLD_WIDTH / 1024.0)) + 1):
+		for panel in range(-1, int(ceil(Stage.WORLD_WIDTH / 1024.0)) + 1):
 			draw_texture(city_mid_art, Vector2(float(panel) * 1024.0, 0.0))
 		return
 	if city_facades != null:
 		# Tres paineis em parallax; so cenografia, sem colisao nova.
-		for i in range(int(ceil(Stage.WORLD_WIDTH / 1024.0)) + 1):
+		for i in range(-1, int(ceil(Stage.WORLD_WIDTH / 1024.0)) + 1):
 			draw_texture(city_facades, Vector2(float(i) * 1024.0, 0.0))
 		return
 	# Fachadas originais permanecem como fallback caso falte a textura.

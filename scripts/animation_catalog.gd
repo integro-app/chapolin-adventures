@@ -437,13 +437,14 @@ static func nano_zoom(body_scale: float, small_scale: float) -> float:
 	return lerpf(1.0, NANO_CAMERA_MAX_ZOOM, smoothstep(0.0, 1.0, progress))
 
 # Transforma somente a cena: os controles permanecem em coordenadas de tela.
-static func nano_camera_offset(zoom: float, hero_screen: Vector2, camera_x: float, world_width: float, screen: Vector2) -> Vector2:
+static func nano_camera_offset(zoom: float, hero_screen: Vector2, _camera_x: float, _world_width: float, screen: Vector2) -> Vector2:
 	if zoom <= 1.0:
 		return Vector2.ZERO
 	var progress := clampf((zoom - 1.0) / (NANO_CAMERA_MAX_ZOOM - 1.0), 0.0, 1.0)
 	var focus := hero_screen.lerp(Vector2(screen.x * 0.5, screen.y * 0.60), progress)
 	var offset := focus - hero_screen * zoom
-	offset.x = clampf(offset.x, screen.x - (world_width - camera_x) * zoom, camera_x * zoom)
+	# A camera pode mostrar as coxias decorativas alem dos limites jogaveis.
+	# O foco horizontal permanece no heroi inclusive nas extremidades.
 	offset.y = clampf(offset.y, screen.y * (1.0 - zoom), 0.0)
 	return offset
 
@@ -549,9 +550,9 @@ static func ledge_capture_swept(previous: Vector2, current: Vector2, edge: Vecto
 			return false
 	return true
 
-# Camera centrada no eixo X, preservando os limites e a altura do palco.
-static func centered_camera_x(hero_x: float, screen_width: float, world_width: float) -> float:
-	return clampf(hero_x - screen_width * 0.5, 0.0, maxf(0.0, world_width - screen_width))
+# Camera livre nas extremidades: as coxias completam a imagem sem colisao.
+static func centered_camera_x(hero_x: float, screen_width: float, _world_width: float) -> float:
+	return hero_x - screen_width * 0.5
 
 # O aviso ocupa uma das laterais superiores, distante do corpo do heroi.
 # A faixa central de instrucoes e o indicador de salvamento ficam livres.
