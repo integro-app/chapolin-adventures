@@ -8,3 +8,5 @@ IA: pausa de 0,8 s, patrulha, percepção por distância e nível vertical, apro
 Teste: smoke test valida atlas, quadros e transições de IA; confirmar visualmente no Godot Android.
 
 Correção de visibilidade Android: os atlas são decodificados no carregamento, recortados em texturas individuais e espelhados em memória. O desenho do Tripa usa retângulos positivos nas duas direções; se um estado falhar, busca outro quadro oficial. Logs TRIPA_SECA_ATLAS_OK informam as três folhas carregadas. Teste de recorte e espelhamento adicionado.
+
+Calibração visual após validação no celular: usuário considerou a altura anterior do Tripa apropriada para Rubén Aguirre (1,95 m). Aplicado fator uniforme 1,77/1,95 = 0,907692 à escala de atores nomeados, preservando as alturas oficiais e os 22 quadros, pés ancorados e proporções. Colisão e indicadores acompanham a altura corrigida; arte, velocidade e IA não mudam. Ajuste visual preliminar, a confirmar no Godot Android.

@@ -20,6 +20,15 @@ static func scale_against_chapolin(actor_id: String) -> float:
 static func pixels_for_actor(actor_id: String, chapolin_pixels: float) -> float:
 	return chapolin_pixels * scale_against_chapolin(actor_id)
 
+# Calibracao visual do tutorial: o tamanho anterior do Tripa Seca foi
+# avaliado como adequado a Ruben Aguirre. STAND_HEIGHT do heroi e uma
+# referencia de colisao/celula, nao uma medicao exata do corpo desenhado.
+# Preservar as alturas oficiais e a razao entre atores.
+const VISUAL_CALIBRATION := 1.77 / 1.95
+
+static func calibrated_pixels_for_actor(actor_id: String, chapolin_collision_pixels: float) -> float:
+	return pixels_for_actor(actor_id, chapolin_collision_pixels) * VISUAL_CALIBRATION
+
 static func validate() -> Array[String]:
 	var errors: Array[String] = []
 	if absf(meters("chapolin") - 1.55) > 0.001:

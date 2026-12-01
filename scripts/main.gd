@@ -1734,13 +1734,16 @@ func _enemy_collision_height(index: int) -> float:
 	var profile: Dictionary = CombatProfiles.enemy(kind)
 	var actor_id: String = String(profile.get("actor_id", ""))
 	if not actor_id.is_empty():
-		return CharacterScale.pixels_for_actor(actor_id, STAND_HEIGHT)
+		return CharacterScale.calibrated_pixels_for_actor(actor_id, STAND_HEIGHT)
 	return ENEMY_HEIGHT * float(profile.get("height_scale", 1.0))
 
 func _enemy_collision_half_width(index: int) -> float:
 	var kind: String = enemy_types[index] if index >= 0 and index < enemy_types.size() else "capanga"
 	var profile: Dictionary = CombatProfiles.enemy(kind)
-	return float(profile.get("body_half_width", ENEMY_HALF_WIDTH))
+	var width: float = float(profile.get("body_half_width", ENEMY_HALF_WIDTH))
+	if not String(profile.get("actor_id", "")).is_empty():
+		width *= CharacterScale.VISUAL_CALIBRATION
+	return width
 
 func _update_enemy_patrols(delta: float) -> void:
 	for i in range(enemy_positions.size()):
@@ -4006,7 +4009,7 @@ func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, stat
 	var frame_size := Vector2(float(tex.get_width()) / float(atlas_frames), float(tex.get_height()))
 	var region := Rect2(float(frame) * frame_size.x, 0.0, frame_size.x, frame_size.y)
 	var actor_id: String = String(CombatProfiles.enemy(kind).get("actor_id", ""))
-	var drawn_height: float = CharacterScale.pixels_for_actor(actor_id, STAND_HEIGHT) if not actor_id.is_empty() else _enemy_collision_height(enemy_index)
+	var drawn_height: float = CharacterScale.calibrated_pixels_for_actor(actor_id, STAND_HEIGHT) if not actor_id.is_empty() else _enemy_collision_height(enemy_index)
 	var drawn_width: float = frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(pos.x - drawn_width * 0.5, pos.y - drawn_height, drawn_width, drawn_height)
 	# Regiao de origem sempre positiva. Para outros atlas, inverter o
@@ -4030,7 +4033,7 @@ func _draw_tripa_frame(pos: Vector2, direction: float, state: String, enemy_inde
 	var tex: Texture2D = poses[frame] as Texture2D
 	if tex == null:
 		return false
-	var scale_factor: float = CharacterScale.pixels_for_actor("ramon_valdes", STAND_HEIGHT) / TripaFrames.BODY_HEIGHT
+	var scale_factor: float = CharacterScale.calibrated_pixels_for_actor("ramon_valdes", STAND_HEIGHT) / TripaFrames.BODY_HEIGHT
 	var size := Vector2(TripaFrames.CELL, TripaFrames.CELL) * scale_factor
 	var dest := Rect2(pos.x - size.x * 0.5, pos.y - TripaFrames.FOOT_Y * scale_factor, size.x, size.y)
 	var tint := Color(1.0, 0.58, 0.58, 1.0) if hit_flash > 0.0 else Color.WHITE
@@ -4040,7 +4043,7 @@ func _draw_tripa_frame(pos: Vector2, direction: float, state: String, enemy_inde
 
 func _draw_tripa_seca_enemy(pos: Vector2, direction: float, stunned: bool, hit_flash: float = 0.0) -> void:
 	# Um quadro oficial enquanto hurt/stun/death aguardam os assets.
-	var drawn_height: float = CharacterScale.pixels_for_actor("ramon_valdes", STAND_HEIGHT)
+	var drawn_height: float = CharacterScale.calibrated_pixels_for_actor("ramon_valdes", STAND_HEIGHT)
 	if not _draw_tripa_frame(pos, direction, "idle", -1, hit_flash):
 		# Se apenas um dos atlas foi importado, ainda preservar a arte oficial.
 		if not _draw_tripa_frame(pos, direction, "walk", -1, hit_flash):
@@ -4059,7 +4062,7 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 	var alert_range: float = float(profile.get("alert_range", ENEMY_ALERT_RANGE))
 	var alerting: bool = absf(hero_pos.x - pos.x) <= alert_range and absf(hero_pos.y - pos.y) <= 54.0 and not stunned
 	if alerting:
-		var alert_y: float = -136.0 if _is_demo_villain(enemy_index) else -_enemy_collision_height(enemy_index) - 16.0
+		var alert_y: float = -_enemy_collision_height(enemy_index) - (21.0 if _is_demo_villain(enemy_index) else 16.0)
 		var pulse := 1.0 + sin(scene_ambience_clock * 10.0) * 0.08
 		draw_circle(pos + Vector2(0.0, alert_y), 9.0 * pulse, Color(0.55, 0.12, 0.12, 0.78))
 		draw_string(ThemeDB.fallback_font, pos + Vector2(-3.0, alert_y + 4.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fff2d7"))
@@ -4081,10 +4084,10 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 				or enemy_stun[enemy_index] > 0.0
 			)
 			if duel_visible:
-				var bar_pos := pos + Vector2(-31.0, -151.0)
+				var bar_pos := pos + Vector2(-31.0, -_enemy_collision_height(enemy_index) - 36.0)
 				draw_rect(Rect2(bar_pos, Vector2(62.0, 7.0)), Color(0.04, 0.03, 0.06, 0.86))
 				draw_rect(Rect2(bar_pos + Vector2(2.0, 2.0), Vector2(58.0 * hp_ratio, 3.0)), Color("#d75b4f"))
-				draw_string(ThemeDB.fallback_font, pos + Vector2(-31.0, -158.0), "TRIPA SECA", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ffe0b5"))
+				draw_string(ThemeDB.fallback_font, bar_pos + Vector2(0.0, -7.0), "TRIPA SECA", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ffe0b5"))
 			if enemy_attack_windup[enemy_index] > 0.0:
 				var windup: float = maxf(0.01, float(profile.get("attack_windup", TRIPA_ATTACK_WINDUP)))
 				var attack_ratio: float = 1.0 - enemy_attack_windup[enemy_index] / windup
