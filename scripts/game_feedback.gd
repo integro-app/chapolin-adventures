@@ -11,12 +11,23 @@ var sparks: Array[Dictionary] = []
 var labels: Array[Dictionary] = []
 var clock := 0.0
 var trail_clock := 0.0
+var combat_caption := ""
+var combat_caption_life := 0.0
 
 func reset() -> void:
 	sparks.clear()
 	labels.clear()
 	clock = 0.0
 	trail_clock = 0.0
+	clear_combat_caption()
+
+func show_combat_caption(value: String) -> void:
+	combat_caption = value
+	combat_caption_life = LABEL_LIFETIME
+
+func clear_combat_caption() -> void:
+	combat_caption = ""
+	combat_caption_life = 0.0
 
 # Poeira de corrida sem alocacao excessiva nem efeito na colisao.
 func footstep(origin: Vector2, speed: float, delta: float) -> void:
@@ -72,6 +83,9 @@ func burst(origin: Vector2, kind: String, text: String = "") -> void:
 
 func tick(delta: float) -> void:
 	clock += delta
+	combat_caption_life = maxf(0.0, combat_caption_life - delta)
+	if combat_caption_life <= 0.0:
+		combat_caption = ""
 	for i in range(sparks.size() - 1, -1, -1):
 		var spark: Dictionary = sparks[i]
 		var life: float = float(spark["life"]) - delta

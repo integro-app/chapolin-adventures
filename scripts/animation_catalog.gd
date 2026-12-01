@@ -548,3 +548,13 @@ static func ledge_capture_swept(previous: Vector2, current: Vector2, edge: Vecto
 		if enter > leave:
 			return false
 	return true
+
+# Camera centrada no eixo X, preservando os limites e a altura do palco.
+static func centered_camera_x(hero_x: float, screen_width: float, world_width: float) -> float:
+	return clampf(hero_x - screen_width * 0.5, 0.0, maxf(0.0, world_width - screen_width))
+
+# O aviso ocupa uma das laterais superiores, distante do corpo do heroi.
+# A faixa central de instrucoes e o indicador de salvamento ficam livres.
+static func combat_notice_anchor(hero_screen_x: float, screen_width: float) -> Vector2:
+	var left := 14.0 if hero_screen_x >= screen_width * 0.28 else screen_width - 122.0
+	return Vector2(left, 88.0)

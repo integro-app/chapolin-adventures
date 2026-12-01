@@ -50,6 +50,7 @@ func _init() -> void:
 	_check_ladder_enter_animation()
 	_check_rope_animation()
 	_check_feedback_limits()
+	_check_centered_camera_and_combat_notice()
 
 	if failures.is_empty():
 		print("CHAPOLIN_SMOKE_OK")
@@ -896,3 +897,26 @@ func _check_ledge_capture() -> void:
 							break
 						pos = next_pos
 					_expect(captured, "salto para borda deve capturar antes de atravessar")
+
+func _check_centered_camera_and_combat_notice() -> void:
+	var width := 640.0
+	for x in [0.0, 120.0, 320.0, 500.0, 860.0, 1910.0, 3200.0, 4480.0, 4700.0, 4800.0]:
+		var camera := AnimCatalog.centered_camera_x(float(x), width, Stage.WORLD_WIDTH)
+		_expect(camera >= 0.0 and camera <= Stage.WORLD_WIDTH - width, "camera dentro da fase")
+		if x >= width * 0.5 and x <= Stage.WORLD_WIDTH - width * 0.5:
+			_expect(is_equal_approx(float(x) - camera, width * 0.5), "heroi centrado sem atraso")
+		var hero_screen := float(x) - camera
+		var notice := AnimCatalog.combat_notice_anchor(hero_screen, width)
+		_expect(notice.x >= 0.0 and notice.x + 108.0 <= width, "aviso dentro da tela")
+		_expect(notice.x + 108.0 < hero_screen - 24.0 or notice.x > hero_screen + 24.0, "aviso longe do heroi")
+	_expect(AnimCatalog.centered_camera_x(100.0, 640.0, 320.0) == 0.0, "fase menor que viewport")
+	var fx = Feedback.new()
+	fx.show_combat_caption("PA!")
+	_expect(fx.combat_caption == "PA!" and fx.labels.is_empty(), "golpe nao cria texto no mundo")
+	fx.show_combat_caption("POF!")
+	_expect(fx.combat_caption == "POF!", "aviso novo substitui o anterior")
+	fx.tick(Feedback.LABEL_LIFETIME + 0.1)
+	_expect(fx.combat_caption.is_empty(), "aviso expira")
+	fx.show_combat_caption("TUM!")
+	fx.reset()
+	_expect(fx.combat_caption.is_empty(), "aviso limpa no reset")

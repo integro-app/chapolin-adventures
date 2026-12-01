@@ -54,9 +54,6 @@ const ENEMY_CHASE_SPEED := 68.0
 const ENEMY_ALERT_RANGE := 150.0
 const COYOTE_TIME := 0.11
 const JUMP_BUFFER_TIME := 0.16
-const CAMERA_LOOK_AHEAD := 52.0
-const CAMERA_FOLLOW_SPEED := 8.6
-const CAMERA_RUN_FOLLOW_SPEED := 10.8
 const ENEMY_HALF_WIDTH := 13.0
 const ENEMY_HEIGHT := 27.0
 const ENEMY_STOMP_BOUNCE := -245.0
@@ -965,28 +962,11 @@ func _active_duel_enemy_index() -> int:
 			return i
 	return -1
 
-func _update_camera(delta: float) -> void:
-	# Em duelo proximo, enquadra Chapolin e adversario juntos. Fora dele,
-	# volta ao look-ahead normal de plataforma sem corte de camera.
-	var duel_index := _active_duel_enemy_index()
-	var target: float
-	var follow_speed: float
-	if duel_index >= 0:
-		target = BossDirector.duel_camera_x(
-			hero_pos.x,
-			enemy_positions[duel_index].x,
-			SCREEN_WIDTH,
-			Stage.WORLD_WIDTH
-		)
-		follow_speed = 9.6
-	else:
-		var movement_strength: float = clampf(absf(horizontal_velocity) / RUN_SPEED, 0.0, 1.0)
-		var look_ahead: float = float(facing) * CAMERA_LOOK_AHEAD * movement_strength
-		if swinging or climbing or ledge_hanging or ledge_climbing:
-			look_ahead *= 0.45
-		target = clampf(hero_pos.x - 215.0 + look_ahead, 0.0, Stage.WORLD_WIDTH - SCREEN_WIDTH)
-		follow_speed = CAMERA_RUN_FOLLOW_SPEED if running else CAMERA_FOLLOW_SPEED
-	camera_x = lerpf(camera_x, target, 1.0 - exp(-delta * follow_speed))
+func _update_camera(_delta: float) -> void:
+	# Camera de teste centralizada: o mundo acompanha o heroi sem atraso
+	# horizontal, inclusive durante corridas, cordas, escadas e duelos.
+	# Nos extremos, limita a vista aos limites reais da fase.
+	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, Stage.WORLD_WIDTH)
 
 func _rope_near(x: float, y: float) -> Vector3:
 	# Colisao real com o corpo: pode agarrar no meio da corda ou na ponta.
@@ -1817,7 +1797,8 @@ func _update_enemy_patrols(delta: float) -> void:
 					)
 					if CombatGeometry.overlaps(enemy_attack_box, hero_hurtbox):
 						_take_damage(enemy_pos.x, _is_demo_villain(i))
-						feedback.burst(enemy_pos + Vector2(float(direction) * 28.0, -72.0), "enemy", "POW!")
+						feedback.burst(enemy_pos + Vector2(float(direction) * 28.0, -72.0), "enemy")
+						feedback.show_combat_caption("POW!")
 						_add_camera_shake(4.0, 0.18)
 					enemy_attack_cooldown[i] = attack_cooldown
 					enemy_recovery[i] = float(profile.get("post_attack_recovery", 0.24))
@@ -2243,7 +2224,8 @@ func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float
 	enemy_knockback[index] = float(combat_facing if hammer_swing_time > 0.0 else facing) * knockback * 8.0
 	_set_enemy_state(index, "hurt")
 	var enemy_pos: Vector2 = enemy_positions[index]
-	feedback.burst(enemy_pos + Vector2(0.0, -32.0), "enemy", caption)
+	feedback.burst(enemy_pos + Vector2(0.0, -32.0), "enemy")
+	feedback.show_combat_caption(caption)
 	if enemy_health[index] <= 0:
 		enemy_active[index] = false
 		enemy_stun[index] = 0.0
@@ -2252,7 +2234,8 @@ func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float
 		var kind: String = enemy_types[index] if index < enemy_types.size() else "capanga"
 		var profile: Dictionary = CombatProfiles.enemy(kind)
 		enemy_death_timer[index] = float(profile.get("death_duration", ENEMY_DEATH_DURATION))
-		feedback.burst(enemy_pos + Vector2(0.0, -48.0), "enemy", "DERROTADO!")
+		feedback.burst(enemy_pos + Vector2(0.0, -48.0), "enemy")
+		feedback.show_combat_caption("DERROTADO!")
 		hitstop_time = maxf(hitstop_time, HITSTOP_HEAVY)
 		_add_camera_shake(5.2 if _is_demo_villain(index) else 3.2, 0.22)
 		_play_sfx("enemy")
@@ -2308,7 +2291,7 @@ func _resolve_combo_hit() -> void:
 		combo_timer = 0.0
 		combo_step = 0
 		combo_display_timer = 0.0
-		feedback.burst(hero_pos + Vector2(float(combat_facing) * 34.0, -38.0), "jump", "!")
+		feedback.burst(hero_pos + Vector2(float(combat_facing) * 34.0, -38.0), "jump")
 	_add_camera_shake(1.0 if attack_step < 3 else 2.0, 0.10)
 	if attack_state == "air_attack" and combo_last_hit:
 		vertical_speed = minf(vertical_speed, -145.0)
@@ -2844,7 +2827,7 @@ func _load_game() -> void:
 		game_over = false
 		finish_medals = medal_count
 	hero_pos = respawn_point
-	camera_x = clampf(hero_pos.x - 215.0, 0.0, Stage.WORLD_WIDTH - SCREEN_WIDTH)
+	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, Stage.WORLD_WIDTH)
 	hurt_grace = DAMAGE_GRACE
 
 func _exit_tree() -> void:
@@ -3028,7 +3011,7 @@ func _restart_stage() -> void:
 		golden_heart_collected[i] = false
 	_release_joystick()
 	_respawn()
-	camera_x = 0.0
+	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, Stage.WORLD_WIDTH)
 	current_animation = "idle"
 	animation_time = 0.0
 	_save_game()
@@ -3045,6 +3028,8 @@ func _respawn() -> void:
 	desktop_run_held = false
 	gamepad_run_held = false
 	hero_pos = respawn_point
+	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, Stage.WORLD_WIDTH)
+	feedback.clear_combat_caption()
 	nano_remaining = 0.0
 	nano_body_scale = 1.0
 	nano_shrink_elapsed = -1.0
@@ -3252,6 +3237,7 @@ func _draw() -> void:
 	_draw_act_banner()
 	_draw_controls()
 	_draw_tutorial_hint()
+	_draw_combat_notice()
 	# A cartela antiga de prologo foi aposentada: a HUD v3 ja mostra
 	# titulo e objetivo. Nao desenhar nenhum segundo banner durante a fase.
 	if pause_menu_open:
@@ -4725,13 +4711,6 @@ func _draw_controls_v3() -> void:
 	draw_rect(Rect2(480.0, 279.0, 56.0, 15.0), Color(0.10, 0.09, 0.16, 0.68))
 	draw_string(ThemeDB.fallback_font, Vector2(486.0, 290.0), "USAR" if can_interact else "ATAQUE", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#f6d6a7"))
 
-	# Feedback de combo compacto, sem cobrir o centro da acao.
-	if combo_display_timer > 0.0 and combo_step > 0:
-		var combo_label := "COMBO x%d" % combo_step
-		var combo_color := Color("#ffe19a") if combo_step < 3 else Color("#ffb765")
-		draw_rect(Rect2(282.0, 63.0, 76.0, 20.0), Color(0.04, 0.05, 0.09, 0.70))
-		draw_string(ThemeDB.fallback_font, Vector2(293.0, 78.0), combo_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, combo_color)
-
 	# HUD 16-bit: elementos flutuantes, sem moldura ocupando a tela.
 	for i in range(MAX_HEALTH):
 		_draw_retro_heart(Vector2(12.0 + float(i) * 24.0, 10.0), i < health, false)
@@ -4776,6 +4755,27 @@ func _draw_retro_heart(pos: Vector2, filled: bool, golden: bool) -> void:
 				draw_rect(Rect2(pos + Vector2(x * 3, y * 3), Vector2(3, 3)), shade)
 	if filled:
 		draw_rect(Rect2(pos + Vector2(3, 3), Vector2(3, 3)), tint.lightened(0.55))
+
+func _draw_combat_notice() -> void:
+	# HUD em coordenadas da tela: nao se move com o cenario nem com o zoom.
+	if title_active or story_active or pause_menu_open or game_over or stage_complete:
+		return
+	var has_combo := combo_display_timer > 0.0 and combo_step > 0
+	var has_caption := feedback.combat_caption_life > 0.0
+	if not has_combo and not has_caption:
+		return
+	var zoom := AnimCatalog.nano_zoom(nano_body_scale, nano_scale)
+	var pivot := Vector2(hero_pos.x - camera_x, hero_pos.y - STAND_HEIGHT * nano_body_scale * 0.5)
+	var offset := AnimCatalog.nano_camera_offset(zoom, pivot, camera_x, Stage.WORLD_WIDTH, Vector2(SCREEN_WIDTH, 360.0))
+	var hero_screen_x := (hero_pos.x - camera_x) * zoom + offset.x
+	var anchor := AnimCatalog.combat_notice_anchor(hero_screen_x, SCREEN_WIDTH)
+	var tint := Color("#ffe19a") if combo_step < 3 else Color("#ffb765")
+	# Sem caixa opaca sobre a cabeca; tipografia retro com contorno.
+	if has_combo:
+		_draw_retro_text(anchor, "COMBO x%d" % combo_step, 13, tint)
+	if has_caption:
+		var caption_pos := anchor + Vector2(0.0, 15.0 if has_combo else 0.0)
+		_draw_retro_text(caption_pos, feedback.combat_caption, 12, Color("#fff0cf"))
 
 func _draw_controls() -> void:
 	# Um unico caminho de desenho: HUD premium OU fallback — nunca ambas.
