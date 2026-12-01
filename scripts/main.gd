@@ -12,6 +12,7 @@ const CharacterScale = preload("res://scripts/character_scale.gd")
 const ItemProfiles = preload("res://scripts/item_profiles.gd")
 const BossDirector = preload("res://scripts/boss_director.gd")
 const TripaAI = preload("res://scripts/tripa_seca_ai.gd")
+const TripaFrames = preload("res://scripts/tripa_seca_frames.gd")
 const SPEED := 190.0
 const RUN_SPEED := 290.0
 const RUN_DELAY := 0.32
@@ -375,6 +376,7 @@ var combat_texture: Texture2D
 var tripa_seca_texture: Texture2D
 var hero_animation_textures: Dictionary = {}
 var enemy_animation_textures: Dictionary = {}
+var tripa_frame_textures: Dictionary = {}
 var missing_animation_assets: Array[String] = []
 
 func _ready() -> void:
@@ -539,6 +541,15 @@ func _ready() -> void:
 					enemy_animation_textures["%s:%s" % [String(kind), String(state)]] = tex
 				else:
 					push_warning("ATLAS_INIMIGO_INVALIDO: %s" % path)
+	tripa_frame_textures.clear()
+	for state in ["idle", "walk", "run"]:
+		var tripa_spec: Dictionary = AnimCatalog.enemy_spec("tripa_seca", state)
+		var frames: Dictionary = TripaFrames.load_frames(String(tripa_spec["path"]), int(tripa_spec["frames"]))
+		if frames.is_empty():
+			push_error("TRIPA_SECA_ATLAS_INVALIDO: %s" % state)
+		else:
+			tripa_frame_textures[state] = frames
+			print("TRIPA_SECA_ATLAS_OK: %s (%d quadros, duas direcoes)" % [state, int(tripa_spec["frames"])])
 	missing_animation_assets = AnimCatalog.missing_planned_assets()
 	if not missing_animation_assets.is_empty():
 		print("Chapolin Adventures: %d animacoes planejadas ainda aguardam arte definitiva." % missing_animation_assets.size())
@@ -3969,6 +3980,8 @@ func _enemy_texture(kind: String, state: String) -> Texture2D:
 	return null
 
 func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, state: String, enemy_index: int, hit_flash: float = 0.0) -> bool:
+	if kind == "tripa_seca" and state in ["idle", "walk", "run"]:
+		return _draw_tripa_frame(pos, direction, state, enemy_index, hit_flash)
 	var tex: Texture2D = _enemy_texture(kind, state)
 	if tex == null:
 		return false
@@ -3983,24 +3996,42 @@ func _draw_enemy_state_sprite(pos: Vector2, direction: float, kind: String, stat
 	var drawn_height: float = CharacterScale.pixels_for_actor(actor_id, STAND_HEIGHT) if not actor_id.is_empty() else _enemy_collision_height(enemy_index)
 	var drawn_width: float = frame_size.x * drawn_height / maxf(1.0, frame_size.y)
 	var dest := Rect2(pos.x - drawn_width * 0.5, pos.y - drawn_height, drawn_width, drawn_height)
-	# Atlas CA-CHAR-001: celulas 160x160, eixo central x=80,
-	# sola y=151; 116 pixels aproximados de altura sem chapeu.
-	# Um unico fator para idle/walk/run, sem redimensionar cada pose.
-	if kind == "tripa_seca" and state in ["idle", "walk", "run"]:
-		var actor_scale: float = drawn_height / 116.0
-		drawn_width = frame_size.x * actor_scale
-		dest = Rect2(pos.x - drawn_width * 0.5, pos.y - 151.0 * actor_scale, drawn_width, frame_size.y * actor_scale)
+	# Regiao de origem sempre positiva. Para outros atlas, inverter o
+	# destino em vez de enviar uma largura de origem negativa ao renderer.
 	if direction < 0.0:
-		region.position.x += region.size.x
-		region.size.x = -region.size.x
+		dest.position.x += dest.size.x
+		dest.size.x = -dest.size.x
 	var modulate := Color(1.0, 0.58, 0.58, 1.0) if hit_flash > 0.0 else Color.WHITE
 	draw_texture_rect_region(tex, dest, region, modulate, false)
+	return true
+
+func _draw_tripa_frame(pos: Vector2, direction: float, state: String, enemy_index: int, hit_flash: float) -> bool:
+	if not tripa_frame_textures.has(state):
+		return false
+	var frames: Dictionary = tripa_frame_textures[state]
+	var side: String = "left" if direction < 0.0 else "right"
+	var poses: Array = frames[side]
+	var spec: Dictionary = AnimCatalog.enemy_spec("tripa_seca", state)
+	var elapsed: float = enemy_state_time[enemy_index] if enemy_index >= 0 and enemy_index < enemy_state_time.size() else 0.0
+	var frame: int = clampi(AnimCatalog.frame_at(spec, elapsed), 0, poses.size() - 1)
+	var tex: Texture2D = poses[frame] as Texture2D
+	if tex == null:
+		return false
+	var scale_factor: float = CharacterScale.pixels_for_actor("ramon_valdes", STAND_HEIGHT) / TripaFrames.BODY_HEIGHT
+	var size := Vector2(TripaFrames.CELL, TripaFrames.CELL) * scale_factor
+	var dest := Rect2(pos.x - size.x * 0.5, pos.y - TripaFrames.FOOT_Y * scale_factor, size.x, size.y)
+	var tint := Color(1.0, 0.58, 0.58, 1.0) if hit_flash > 0.0 else Color.WHITE
+	# Textura de uma unica pose com destino positivo em ambas as direcoes.
+	draw_texture_rect(tex, dest, false, tint)
 	return true
 
 func _draw_tripa_seca_enemy(pos: Vector2, direction: float, stunned: bool, hit_flash: float = 0.0) -> void:
 	# Um quadro oficial enquanto hurt/stun/death aguardam os assets.
 	var drawn_height: float = CharacterScale.pixels_for_actor("ramon_valdes", STAND_HEIGHT)
-	_draw_enemy_state_sprite(pos, direction, "tripa_seca", "idle", -1, hit_flash)
+	if not _draw_tripa_frame(pos, direction, "idle", -1, hit_flash):
+		# Se apenas um dos atlas foi importado, ainda preservar a arte oficial.
+		if not _draw_tripa_frame(pos, direction, "walk", -1, hit_flash):
+			_draw_tripa_frame(pos, direction, "run", -1, hit_flash)
 	if stunned:
 		draw_arc(pos + Vector2(0.0, -drawn_height * 0.72), 30.0, 0.0, TAU, 28, Color("#86d7e9"), 2.0)
 		draw_string(ThemeDB.fallback_font, pos + Vector2(-10.0, -drawn_height - 14.0), "ZZ", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#d1f7ff"))
@@ -4022,7 +4053,7 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 		var tripa_state: String = _enemy_state(enemy_index)
 		var hit_flash: float = enemy_hit_flash[enemy_index] if enemy_index >= 0 and enemy_index < enemy_hit_flash.size() else 0.0
 		var drew_state: bool = _draw_enemy_state_sprite(pos, direction, "tripa_seca", tripa_state, enemy_index, hit_flash)
-		if not drew_state and tripa_seca_texture != null:
+		if not drew_state:
 			_draw_tripa_seca_enemy(pos, direction, stunned, hit_flash)
 		if enemy_index >= 0 and enemy_index < enemy_health.size():
 			var hp_ratio: float = float(enemy_health[enemy_index]) / maxf(1.0, float(enemy_max_health[enemy_index]))

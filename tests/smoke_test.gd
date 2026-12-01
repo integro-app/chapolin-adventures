@@ -11,6 +11,7 @@ const CharacterScale = preload("res://scripts/character_scale.gd")
 const ItemProfiles = preload("res://scripts/item_profiles.gd")
 const BossDirector = preload("res://scripts/boss_director.gd")
 const TripaAI = preload("res://scripts/tripa_seca_ai.gd")
+const TripaFrames = preload("res://scripts/tripa_seca_frames.gd")
 
 var failures: Array[String] = []
 
@@ -26,6 +27,7 @@ func _init() -> void:
 	_check_assets()
 	_check_animation_catalog()
 	_check_tripa_locomotion()
+	_check_tripa_frame_rendering()
 	_check_ground_combo_animation()
 	_check_hammer_special_animation()
 	_check_horn_animation()
@@ -976,3 +978,23 @@ func _check_tripa_locomotion() -> void:
 	_expect(edge["state"] == "idle" and edge["x"] == 260.0 and edge["direction"] == -1.0, "Tripa: limite da patrulha")
 	var lost: Dictionary = TripaAI.step(100.0, -1.0, "run", 0.5, -500.0, false, patrol, profile, 1.0, 0.1)
 	_expect(lost["state"] == "walk" and float(lost["x"]) < 100.0, "Tripa: retorno a patrulha")
+
+func _check_tripa_frame_rendering() -> void:
+	for state in ["idle", "walk", "run"]:
+		var spec: Dictionary = AnimCatalog.enemy_spec("tripa_seca", state)
+		var count: int = int(spec["frames"])
+		var atlas: Image = TripaFrames.read_atlas(String(spec["path"]))
+		var split: Dictionary = TripaFrames.split_atlas(atlas, count)
+		_expect(not split.is_empty(), "Tripa: nao foi possivel recortar %s" % state)
+		if split.is_empty():
+			continue
+		var right: Array = split["right"]
+		var left: Array = split["left"]
+		_expect(right.size() == count and left.size() == count, "Tripa: quadros ausentes em %s" % state)
+		for i in range(count):
+			var normal: Image = right[i]
+			var flipped: Image = left[i]
+			_expect(normal.get_used_rect().size.x > 0 and flipped.get_used_rect().size.x > 0, "Tripa: quadro invisivel %s/%d" % [state, i])
+			var expected := normal.duplicate() as Image
+			expected.flip_x()
+			_expect(expected.get_data() == flipped.get_data(), "Tripa: espelhamento incorreto %s/%d" % [state, i])
