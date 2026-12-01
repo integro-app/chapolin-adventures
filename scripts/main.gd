@@ -340,6 +340,8 @@ var city_facades: Texture2D
 var city_bg_art: Texture2D
 var city_mid_art: Texture2D
 var city_set_art: Texture2D
+var ca_env_floor: Texture2D
+var ca_env_platform: Texture2D
 var city_lights_art: Texture2D
 # Quatro alas de cenografia independentes, carregadas uma unica vez.
 const STUDIO_SET_FILES := [
@@ -431,6 +433,10 @@ func _ready() -> void:
 		city_bg_art = load("res://assets/stage/cidade_bg.png")
 	if ResourceLoader.exists("res://assets/stage/cidade_mid.png"):
 		city_mid_art = load("res://assets/stage/cidade_mid.png")
+	if ResourceLoader.exists("res://assets/stage/ca_env_001/floor.png"):
+		ca_env_floor = load("res://assets/stage/ca_env_001/floor.png") as Texture2D
+	if ResourceLoader.exists("res://assets/stage/ca_env_001/platform.png"):
+		ca_env_platform = load("res://assets/stage/ca_env_001/platform.png") as Texture2D
 	if ResourceLoader.exists("res://assets/stage/cidade_set.png"):
 		city_set_art = load("res://assets/stage/cidade_set.png")
 	if ResourceLoader.exists("res://assets/stage/cidade_lights.png"):
@@ -3663,7 +3669,22 @@ func _draw_stage_lighting() -> void:
 		draw_rect(Rect2(x - 8.0, 51.0, 16.0, 3.0), Color("#efc189"))
 		draw_circle(Vector2(x, 53.0), 15.0, Color(1.0, 0.78, 0.45, 0.12))
 
+func _draw_ca_env_strip(surface: Rect2, texture: Texture2D, tile_width: float) -> bool:
+	if texture == null:
+		return false
+	var offset: float = 0.0
+	var source_size: Vector2 = texture.get_size()
+	while offset < surface.size.x:
+		var step: float = minf(tile_width, surface.size.x - offset)
+		var dest := Rect2(surface.position.x + offset, surface.position.y, step, surface.size.y)
+		var src := Rect2(0.0, 0.0, source_size.x * step / tile_width, source_size.y)
+		draw_texture_rect_region(texture, dest, src)
+		offset += step
+	return true
+
 func _draw_art_floor(surface: Rect2) -> void:
+	if _draw_ca_env_strip(surface, ca_env_floor, 84.0):
+		return
 	# Faixa da madeira produzida na arte: acompanha o topo colidivel.
 	# O original inteiro NAO e colado sobre a fase (evita pisos falsos).
 	if city_set_art == null:
@@ -3677,6 +3698,8 @@ func _draw_art_floor(surface: Rect2) -> void:
 		offset += step
 
 func _draw_art_platform_top(surface: Rect2) -> void:
+	if _draw_ca_env_strip(surface, ca_env_platform, 100.0):
+		return
 	if city_set_art == null:
 		return
 	var offset: float = 0.0
