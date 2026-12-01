@@ -109,3 +109,6 @@ Diretriz artística oficial aprovada em 01/12/2026. Ver [ca-art-direction-001.md
 
 ## CA-FINAL-ENV-001A — revisão de cenário e obstáculos
 Oito novos atlas/faixas, quatro atos com variantes determinísticas, horizonte e cidade contínua, iluminação localizada, detalhes de mecanismos, bordas e fragmentos. Regras e geometria originais preservadas. Validação visual, Godot e Android pendentes. Ver docs/ca-final-env-001a.md.
+
+## Matriz visual aprovada
+O mockup CA-VISUAL-MASTER-001 foi aprovado em 01/12/2026. Ver [ca-visual-master-001.md](ca-visual-master-001.md). O cenário vigente permanece baseline técnica; o novo padrão exige assets raster separados, validação em um trecho jogável e aprovação antes da expansão.

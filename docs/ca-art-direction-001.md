@@ -39,3 +39,6 @@ A Cidade de Papelão será a primeira demonstração completa da diretriz. Mante
 5. Aprovação visual do usuário antes de promover arte provisória a definitiva.
 
 A implementação dos efeitos e a escolha de técnicas são subordinadas à qualidade visual e ao desempenho medido. Esta diretriz não declara que o jogo já alcançou tais critérios. Não introduz novas regras de gameplay.
+
+## Matriz visual aprovada
+O mockup CA-VISUAL-MASTER-001 foi aprovado em 01/12/2026. Ver [ca-visual-master-001.md](ca-visual-master-001.md). O cenário vigente permanece baseline técnica; o novo padrão exige assets raster separados, validação em um trecho jogável e aprovação antes da expansão.
