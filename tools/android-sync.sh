@@ -120,7 +120,14 @@ for tripa_anim in walk run; do
     exit 1
   fi
 done
+for rel in assets/enemies/tripa_seca/idle.webp assets/enemies/tripa_seca/walk.webp assets/enemies/tripa_seca/run.webp scripts/tripa_seca_ai.gd scripts/tripa_seca_frames.gd scripts/tutorial_cast.gd assets/cast/checkpoint_red.png assets/cast/checkpoint_purple.png assets/cast/enemy_light.png assets/cast/enemy_medium.png assets/cast/npc_worker.png; do
+  if [[ ! -s "$DEST_DIR/$rel" ]] || ! cmp -s "$TEMP_DIR/$rel" "$DEST_DIR/$rel"; then
+    echo "ERRO: arquivo CA-CHAR/CA16 ausente ou diferente: $rel" >&2
+    exit 1
+  fi
+done
 echo "Tripa Seca oficial validado: idle (6), walk (8), run (8); WebP lossless."
+echo "Elenco CA16 e rotinas Tripa Seca validados byte a byte."
 
 COMBAT_ASSET="$DEST_DIR/assets/chapolin/combat.webp"
 if [[ ! -s "$COMBAT_ASSET" ]]; then

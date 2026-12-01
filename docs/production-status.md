@@ -93,3 +93,7 @@ CHAPOLIN_REIMPORT=1 bash tools/android-sync.sh
 ```
 
 O teste visual no Godot Android continua obrigatório para escala, ergonomia touch, timing de animação e enquadramento de câmera.
+
+## Unificação CA16 e CA-CHAR-001
+
+A branch de teste CA16 foi incorporada à main junto com CA-ENV-001/002/003 e as três animações do Tripa Seca. Preservados os cinco checkpoints românticos, figurantes e capangas. A main é a fonte única para sincronização Android. O projeto instalado em Documents/ChapolinAdventures-CA16 pode ser atualizado explicitamente com CHAPOLIN_GODOT_DIR. O sincronizador verifica os assets e módulos byte a byte. Validação em execução no Godot Android ainda pendente.

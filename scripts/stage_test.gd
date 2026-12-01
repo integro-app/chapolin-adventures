@@ -149,7 +149,7 @@ static func enemy_patrols() -> Array[Vector3]:
 
 static func enemy_types() -> Array[String]:
 	return [
-		"capanga",
+		"capanga_leve",
 		"capanga",
 		"capanga",
 		"tripa_seca"

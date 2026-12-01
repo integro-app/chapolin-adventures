@@ -104,4 +104,8 @@ static func hero_attack(state: String) -> Dictionary:
 	return HERO_ATTACKS.get(state, HERO_ATTACKS["attack_1"])
 
 static func enemy(kind: String) -> Dictionary:
+	if kind == "capanga_leve":
+		var profile: Dictionary = ENEMIES["capanga"].duplicate(true)
+		profile["max_health"] = 1
+		return profile
 	return ENEMIES.get(kind, ENEMIES["capanga"])
