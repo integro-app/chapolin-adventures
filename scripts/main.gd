@@ -5,6 +5,7 @@ const Stage = preload("res://scripts/stage_test.gd")
 const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const FinalEnvironment = preload("res://scripts/final_environment.gd")
+const PremiumTiles = preload("res://scripts/premium_tiles.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const CombatProfiles = preload("res://scripts/combat_profiles.gd")
@@ -3384,8 +3385,8 @@ func _draw() -> void:
 	_draw_studio_sets()
 	_draw_studio_wings()
 	_draw_studio_pit_depth()
-	FinalEnvironment.draw_architecture(self, camera_x, SCREEN_WIDTH)
-	FinalEnvironment.draw_dressing(self, camera_x, SCREEN_WIDTH)
+	# CA-ART-TILE-001: os novos recortes substituem a cenografia vetorial.
+	PremiumTiles.draw_set(self, camera_x, SCREEN_WIDTH)
 	FinalEnvironment.draw_lighting(self, camera_x, SCREEN_WIDTH, scene_ambience_clock)
 	if ca_env_003_ready:
 		_draw_ca_env_003_rig()
@@ -3679,18 +3680,7 @@ func _studio_visible(x: float, width: float = 0.0) -> bool:
 	return x + width >= camera_x - 240.0 and x <= camera_x + SCREEN_WIDTH + 240.0
 
 func _draw_studio_sets() -> void:
-	if studio_sets.size() != 4:
-		return
-	var starts := [0.0, 860.0, 2040.0, 3320.0]
-	var widths := [860.0, 1180.0, 1280.0, 1480.0]
-	var tints := [Color("#d5c2ab"), Color("#e8d4be"), Color("#c8d1d4"), Color("#e8c6b4")]
-	for i in range(studio_sets.size()):
-		var tex: Texture2D = studio_sets[i]
-		var x: float = starts[i]
-		var width: float = widths[i]
-		if tex == null or not _studio_visible(x, width):
-			continue
-		draw_texture_rect(tex, Rect2(x, 0.0, width, 300.0), false, tints[i])
+	# A arquitetura premium e composta depois das coxias. Mantemos os letreiros e feixes.
 	# Letreiros em texto real, pois o importador SVG nao depende de fontes.
 	_studio_sign(Vector2(91.0, 82.0), "ESTUDIO  01", Color("#e0bc86"), 12)
 	_studio_sign(Vector2(515.0, 86.0), "ENSAIO", Color("#c9bba7"), 11)
@@ -3772,6 +3762,7 @@ func _draw_studio_pit_depth() -> void:
 		draw_rect(Rect2(right - 7.0, 300.0, 7.0, 60.0), Color("#49383a"))
 		draw_line(Vector2(left + 7.0, 307.0), Vector2(right - 7.0, 352.0), Color("#302735"), 3.0)
 		draw_line(Vector2(left + 7.0, 352.0), Vector2(right - 7.0, 307.0), Color("#302735"), 3.0)
+		PremiumTiles.draw_pit(self, left, right)
 
 func _draw_studio_floor_trim() -> void:
 	for surface in ground_segments + raised_platforms:
@@ -3819,22 +3810,37 @@ func _draw_ca_env_003_repeat(texture: Texture2D, factor: float, y: float, art_sc
 		draw_texture_rect(texture, Rect2(Vector2(x, y), size), false, tint)
 
 func _draw_ca_env_003_background(shake_offset: Vector2) -> void:
-	# Far sky is deliberately slower than the painted mountains.
+	# Fundo aprovado: panorama composto, espelhado em segmentos adjacentes
+	# para manter continuidade horizontal sem deslocamento abrupto.
 	_world_draw_transform(Vector2(-camera_x * 0.08, 0.0) + shake_offset * 0.15, 0.0, Vector2.ONE, 0.08)
-	draw_rect(Rect2(-2000.0, -360.0, Stage.WORLD_WIDTH + 4000.0, 660.0), Color("#252d55"))
-	_draw_ca_env_003_repeat(ca_env_003_sky, 0.08, -10.0, 5.0, -960.0, Color.WHITE)
-	_world_draw_transform(Vector2(-camera_x * 0.22, 0.0) + shake_offset * 0.3, 0.0, Vector2.ONE, 0.22)
-	draw_rect(Rect2(-2000.0, 266.0, Stage.WORLD_WIDTH + 4000.0, 70.0), Color("#454c70"))
-	_draw_ca_env_003_repeat(ca_env_003_mountains, 0.22, 131.0, 5.0, -120.0, Color.WHITE)
-	_world_draw_transform(Vector2(-camera_x * 0.32, 0.0) + shake_offset * 0.42, 0.0, Vector2.ONE, 0.32)
-	_draw_ca_env_003_repeat(FinalEnvironment.HORIZON, 0.32, 180.0, 1.0, -128.0, Color(0.85, 0.85, 0.98, 0.85))
-	# Reduced contrast separates cardboard facades from climbable props.
-	_world_draw_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE, 0.52)
-	_draw_ca_env_003_repeat(FinalEnvironment.CITY_STRIP, 0.52, 110.0, 1.0, -160.0, Color(0.88, 0.86, 0.97, 1.0))
+	draw_rect(Rect2(-2000.0, -360.0, Stage.WORLD_WIDTH + 4000.0, 660.0), Color("#20294d"))
+	_draw_ca_env_003_repeat(ca_env_003_sky, 0.08, -10.0, 5.0, -960.0, Color(0.80, 0.80, 0.95))
+	var width: float = 1058.0
+	var view: float = camera_x * 0.22
+	var first: int = floori((view - SCREEN_WIDTH) / width)
+	var last: int = ceili((view + SCREEN_WIDTH * 2.0) / width)
+	for panel in range(first, last + 1):
+		var x: float = float(panel) * width
+		var flip: bool = posmod(panel, 2) == 1
+		if flip:
+			x += width
+		_world_draw_transform(Vector2(x - view, 0.0) + shake_offset * 0.30, 0.0, Vector2(-1.0 if flip else 1.0, 1.0), 0.22)
+		draw_texture_rect(PremiumTiles.PANORAMA, Rect2(0.0, -28.0, width, 328.0), false, Color.WHITE)
+	# Fachadas distantes independentes: o recorte raster fica em profundidade
+	# intermediaria, sem desenhar piso ou obstaculo novo.
+	_world_draw_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.6, 0.0, Vector2.ONE, 0.52)
+	var near_x: float = camera_x * 0.52
+	var start: int = floori((near_x - SCREEN_WIDTH) / 310.0)
+	var stop: int = ceili((near_x + SCREEN_WIDTH * 2.0) / 310.0)
+	for i in range(start, stop + 1):
+		var key: String = "facade_arch" if posmod(i, 3) == 0 else ("wall" if posmod(i, 3) == 1 else "facade_door")
+		var src: Rect2 = PremiumTiles.region(key)
+		var height: float = 125.0 + float(posmod(i, 3)) * 15.0
+		var w: float = height * src.size.x / src.size.y
+		PremiumTiles.draw_piece(self, key, Rect2(float(i) * 310.0, 300.0 - height, w, height), Color(0.55, 0.49, 0.72, 0.65))
 
 func _draw_ca_env_003_rig() -> void:
-	# Rig belongs to the set, at the same depth as the existing backstage props.
-	_draw_ca_env_003_repeat(ca_env_003_rig, 1.0, -12.0, 3.0, 0.0, Color.WHITE)
+	PremiumTiles.draw_rig(self, camera_x, SCREEN_WIDTH)
 
 func _draw_ca_env_003_foreground(shake_offset: Vector2) -> void:
 	# Curtains only frame the two ends, never the middle of the playable path.
@@ -4020,17 +4026,11 @@ func _draw_art_platform_top(surface: Rect2) -> void:
 		offset += step
 
 func _draw_stone(surface: Rect2, is_floor: bool) -> void:
-	# Piso e pranchas de madeira pintada, alinhados aos retangulos de colisao.
+	if not _studio_visible(surface.position.x, surface.size.x):
+		return
 	if not is_floor:
-		var leg_left := surface.position.x + 10.0
-		var leg_right := surface.end.x - 10.0
-		draw_line(Vector2(leg_left, surface.end.y), Vector2(leg_left, 300.0), Color("#6d4c38"), 5.0)
-		draw_line(Vector2(leg_right, surface.end.y), Vector2(leg_right, 300.0), Color("#6d4c38"), 5.0)
-		draw_line(Vector2(leg_left, surface.end.y), Vector2(leg_right, 296.0), Color("#98714e"), 2.0)
-		if ca_env_002_support != null and surface.end.y < 300.0:
-			for support_x in [leg_left, leg_right]:
-				draw_texture_rect(ca_env_002_support, Rect2(float(support_x) - 2.5, surface.end.y, 5.0, 300.0 - surface.end.y), false)
-	FinalEnvironment.draw_surface(self, surface, is_floor, camera_x, SCREEN_WIDTH)
+		PremiumTiles.draw_support(self, surface)
+	PremiumTiles.draw_surface(self, surface, is_floor, camera_x, SCREEN_WIDTH)
 
 func _draw_pressure_plate(plate: Rect2) -> void:
 	var pressed := _is_plate_pressed()
@@ -4073,11 +4073,13 @@ func _draw_nano_pickup(pos: Vector2) -> void:
 	draw_line(pos + Vector2(-3.0, -2.0), pos + Vector2(3.0, -2.0), Color("#d7f2cc"), 2.0)
 
 func _draw_fragile_wall(wall: Rect2) -> void:
-	FinalEnvironment.draw_fragile(self, wall)
+	PremiumTiles.draw_piece(self, "fragile", wall)
 
 func _draw_paper_debris(wall: Rect2, time_left: float) -> void:
 	var progress: float = clampf(1.0 - time_left / BREAK_EFFECT_SECONDS, 0.0, 1.0)
 	var center: Vector2 = wall.get_center()
+	var effect_size: float = 30.0 + progress * 28.0
+	PremiumTiles.draw_piece(self, "dust", Rect2(center - Vector2(effect_size * 0.5, effect_size * 0.25), Vector2(effect_size, effect_size * 0.5)), Color(1.0, 0.94, 0.86, (1.0 - progress) * 0.45))
 	for i in range(12):
 		var angle: float = float(i) * TAU / 12.0
 		var direction := Vector2(cos(angle), sin(angle))
@@ -4452,7 +4454,7 @@ func _draw_exit_door() -> void:
 	if not _studio_visible(door.position.x, door.size.x):
 		return
 	var ready: bool = _tutorial_exit_ready()
-	FinalEnvironment.draw_exit(self, door, ready)
+	PremiumTiles.draw_exit(self, door, ready)
 	draw_rect(Rect2(door.position.x - 4.0, door.position.y - 18.0, door.size.x + 8.0, 15.0), Color("#352e39"))
 	draw_rect(Rect2(door.position.x - 2.0, door.position.y - 16.0, door.size.x + 4.0, 11.0), Color("#91af89") if ready else Color("#bd8b6c"))
 	draw_string(ThemeDB.fallback_font, door.position + Vector2(6.0, -7.0), "SAIDA" if ready else "FECHADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#292a33"))
@@ -4484,7 +4486,7 @@ func _draw_finish_screen() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(519.0, 329.0), "REINICIAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
 
 func _draw_crate(block: Rect2) -> void:
-	FinalEnvironment.draw_crate(self, block)
+	PremiumTiles.draw_piece(self, "crate", block)
 
 func _draw_rope(rope: Vector3) -> void:
 	var top := Vector2(rope.x, rope.y)
@@ -4511,32 +4513,8 @@ func _draw_rope(rope: Vector3) -> void:
 		draw_circle(grip_point, 4.0, Color("#f0cf9e"))
 
 func _draw_ladder(ladder: Rect2) -> void:
-	if ca_env_002_ladder != null:
-		# Repeticao vertical com passo original; recorte final sem alterar a area escalavel.
-		var spacing: float = AnimCatalog.LADDER_RUNG_SPACING
-		var offset: float = 0.0
-		var source_size: Vector2 = ca_env_002_ladder.get_size()
-		while offset < ladder.size.y:
-			var step: float = minf(spacing, ladder.size.y - offset)
-			var dest := Rect2(ladder.position.x, ladder.position.y + offset, ladder.size.x, step)
-			var src := Rect2(0.0, 0.0, source_size.x, source_size.y * step / spacing)
-			draw_texture_rect_region(ca_env_002_ladder, dest, src)
-			offset += step
-		return
-	# Degraus com passo constante: a textura nunca e esticada em Y.
-	var left_x := ladder.position.x + 3.0
-	var right_x := ladder.end.x - 3.0
-	draw_line(Vector2(left_x, ladder.position.y - 6.0), Vector2(left_x, ladder.end.y), Color("#44332e"), 6.0)
-	draw_line(Vector2(right_x, ladder.position.y - 6.0), Vector2(right_x, ladder.end.y), Color("#44332e"), 6.0)
-	draw_line(Vector2(left_x, ladder.position.y - 6.0), Vector2(left_x, ladder.end.y), Color("#c39a70"), 3.0)
-	draw_line(Vector2(right_x, ladder.position.y - 6.0), Vector2(right_x, ladder.end.y), Color("#c39a70"), 3.0)
-	var rung_y := ladder.position.y + 5.0
-	while rung_y < ladder.end.y:
-		draw_line(Vector2(left_x, rung_y), Vector2(right_x, rung_y), Color("#533c35"), 5.0)
-		draw_line(Vector2(left_x, rung_y - 1.0), Vector2(right_x, rung_y - 1.0), Color("#ecc49a"), 2.0)
-		draw_rect(Rect2(left_x - 1.0, rung_y - 1.0, 2.0, 2.0), Color("#d9bd98"))
-		draw_rect(Rect2(right_x - 1.0, rung_y - 1.0, 2.0, 2.0), Color("#d9bd98"))
-		rung_y += AnimCatalog.LADDER_RUNG_SPACING
+	if _studio_visible(ladder.position.x, ladder.size.x):
+		PremiumTiles.draw_ladder(self, ladder, AnimCatalog.LADDER_RUNG_SPACING)
 
 func _draw_low_beam(beam: Rect2) -> void:
 	# Viga decorativa com colisao de jogo preservada.
@@ -4964,8 +4942,7 @@ func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> 
 	for i in range(3):
 		var bolt_x: float = platform.position.x + 10.0 + float(i) * (platform.size.x - 20.0) / 2.0
 		draw_circle(Vector2(bolt_x, platform.position.y + 8.0), 1.5, Color("#564449"))
-	if ca_env_002_moving_deck != null:
-		draw_texture_rect(ca_env_002_moving_deck, platform, false)
+	PremiumTiles.draw_moving_deck(self, platform)
 	FinalEnvironment.draw_metal_rim(self, platform)
 	# Luz informa de imediato se a plataforma esta ligada ou aguardando alavanca.
 	draw_circle(Vector2(center_x, rail_y), 5.0, Color("#7ac88f") if powered else Color("#c77b68"))

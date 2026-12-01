@@ -84,6 +84,9 @@ env_assets=(
   assets/stage/ca_final_env_001/crate.svg
   assets/stage/ca_final_env_001/fragile.svg
   scripts/final_environment.gd
+  scripts/premium_tiles.gd
+  assets/stage/ca_art_tile_001/atlas.webp
+  assets/stage/ca_art_tile_001/panorama.webp
   assets/stage/ca_final_env_001a/floor_variants.svg
   assets/stage/ca_final_env_001a/platform_variants.svg
   assets/stage/ca_final_env_001a/horizon.svg

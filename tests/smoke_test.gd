@@ -4,6 +4,7 @@ const Stage = preload("res://scripts/stage_test.gd")
 const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const FinalEnvironment = preload("res://scripts/final_environment.gd")
+const PremiumTiles = preload("res://scripts/premium_tiles.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const CombatProfiles = preload("res://scripts/combat_profiles.gd")
@@ -25,6 +26,7 @@ func _init() -> void:
 	_check_studio_art()
 	_check_final_environment()
 	_check_modern_retro_environment()
+	_check_premium_tiles()
 	_check_combat()
 	_check_combat_geometry()
 	_check_official_rules()
@@ -1142,3 +1144,17 @@ func _check_modern_retro_environment() -> void:
 	for item in FinalEnvironment.ARCHITECTURE:
 		_expect(item.x >= 0.0 and item.x <= Stage.WORLD_WIDTH and item.y >= 0.0 and item.y < 8.0, "ENV 001A: arquitetura")
 	_expect(Stage.ropes().size() == 2 and Stage.ladders().size() == 4 and Stage.moving_platforms().size() == 2 and Stage.fragile_walls().size() == 2, "ENV 001A: estrutura preservada")
+
+func _check_premium_tiles() -> void:
+	_expect(PremiumTiles.ATLAS.get_size() == Vector2(1024, 675), "CA-ART-TILE: atlas original")
+	_expect(PremiumTiles.PANORAMA.get_size() == Vector2(529, 164), "CA-ART-TILE: panorama")
+	_expect(PremiumTiles.REGIONS.size() == 53, "CA-ART-TILE: regioes registradas")
+	var atlas_bounds := Rect2(Vector2.ZERO, PremiumTiles.ATLAS.get_size())
+	for key in PremiumTiles.REGIONS:
+		var src: Rect2 = PremiumTiles.region(String(key))
+		_expect(atlas_bounds.encloses(src) and src.size.x > 0.0 and src.size.y > 0.0, "CA-ART-TILE: recorte %s" % key)
+	for i in range(48):
+		var full: Rect2 = PremiumTiles.surface_region(true, i, 48.0, 48.0)
+		var partial: Rect2 = PremiumTiles.surface_region(true, i, 13.0, 48.0)
+		_expect(full.encloses(partial) and is_equal_approx(partial.size.x, full.size.x * 13.0 / 48.0), "CA-ART-TILE: recorte sem alterar colisao")
+	_expect(Stage.ground().size() == 4 and Stage.platforms().size() == 6 and Stage.checkpoints().size() == 1, "CA-ART-TILE: mapa preservado")

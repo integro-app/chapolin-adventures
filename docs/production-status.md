@@ -112,3 +112,6 @@ Oito novos atlas/faixas, quatro atos com variantes determinísticas, horizonte e
 
 ## Matriz visual aprovada
 O mockup CA-VISUAL-MASTER-001 foi aprovado em 01/12/2026. Ver [ca-visual-master-001.md](ca-visual-master-001.md). O cenário vigente permanece baseline técnica; o novo padrão exige assets raster separados, validação em um trecho jogável e aprovação antes da expansão.
+
+## CA-ART-TILE-001 — raster premium integrado
+Recortes da prancha aprovada substituem o visual vetorial de pisos, plataformas, fachadas, adereços e mecanismos selecionados nos quatro atos. Atlas e panorama separados; arte anterior preservada. Validação Godot Android pendente. Ver docs/ca-art-tile-001.md.
