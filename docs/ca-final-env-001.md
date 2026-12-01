@@ -11,3 +11,6 @@ Primeira revisão de acabamento, sem alterar stage_test.gd, cenas, física, cont
 
 ## Limites
 Arte criada como atlas vetorial em grade pixelada, importado pelo Godot e filtrado nearest; não é uma nova pintura integral do cenário. É revisão visual inicial, não aprovação definitiva. Não foram executados Godot nem testes em aparelho nesta sessão. Validar continuidade das emendas, contraste de obstáculos, zoom Nano, câmera, colisões e desempenho nos quatro atos. Próxima revisão após teste: detalhes localizados, iluminação, porta de saída e mecanismos conforme feedback, sem modificar jogabilidade.
+
+## CA-ART-DIRECTION-001 — Modern Retro Cinematic
+Diretriz artística oficial aprovada em 01/12/2026. Ver [ca-art-direction-001.md](ca-art-direction-001.md). Todos os novos assets e revisões devem respeitar esse padrão; a Cidade de Papelão será a primeira fase de referência. Os atlas iniciais de CA-FINAL-ENV-001 são base estrutural até aprovação visual e técnica.

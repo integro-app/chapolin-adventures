@@ -103,3 +103,6 @@ A partir desta revisão, a Cidade de Papelão possui somente uma mocinha e um po
 
 ## CA-FINAL-ENV-001 — primeira revisão de acabamento
 Atlas originais de piso/plataforma com paletas por ato, adereços de bastidor, caixa e painel frágil integrados ao renderizador. Geometria, elenco, checkpoint único, HUD, câmera e save preservados. Validação visual Android pendente; não declarar arte final aprovada antes do teste.
+
+## CA-ART-DIRECTION-001 — Modern Retro Cinematic
+Diretriz artística oficial aprovada em 01/12/2026. Ver [ca-art-direction-001.md](ca-art-direction-001.md). Todos os novos assets e revisões devem respeitar esse padrão; a Cidade de Papelão será a primeira fase de referência. Os atlas iniciais de CA-FINAL-ENV-001 são base estrutural até aprovação visual e técnica.
