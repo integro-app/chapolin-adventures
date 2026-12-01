@@ -8,3 +8,8 @@
 - Validar em Godot Android: legibilidade dos rostos, proporções, save/respawn, checkpoint sem repetição, golpes, patrulhas, zoom e desempenho. Executar `bash tools/run-smoke.sh` após importação de recursos.
 
 Validação: recorte e transparência conferidos; testes de passagem, espera, cancelamento e retorno adicionados. Execução no Android pendente.
+
+## CA-CP-LOVE-002
+- Seis quadros da garota, dois atlas WebP lossless 864×128 (vermelho e variante roxa por ajuste cromático do vestido). Os sprites estáticos existentes permanecem fora da cena.
+- Após 0,28 s parado, inicia a aproximação de 0,30 s; o quarto quadro marca o beijo e inicia CA-HERO-LOVE-001 (8 quadros / 0,80 s). Duração total 1,10 s. Coração no contato, seguido dos corações do atlas do herói. Ambos voltados um para o outro. Deslocamento exclusivamente visual da garota, sem mudar checkpoint, física ou controles.
+- Passagem direta não inicia a cena. Movimento, pulo, ataque ou dano cancelam a reação; uma por visita. Preservado diálogo narrativo independente. Validação de sincronização e dimensões acrescentada; execução no Android pendente.

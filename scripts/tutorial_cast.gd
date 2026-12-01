@@ -3,6 +3,9 @@ extends RefCounted
 # Nao altera sprites oficiais do heroi, geometria, camera ou save.
 const CHECKPOINT_RED = preload("res://assets/cast/checkpoint_red.png")
 const CHECKPOINT_PURPLE = preload("res://assets/cast/checkpoint_purple.png")
+const KISS_RED = preload("res://assets/cast/checkpoint_kiss_red.webp")
+const KISS_PURPLE = preload("res://assets/cast/checkpoint_kiss_purple.webp")
+const Kiss = preload("res://scripts/checkpoint_love.gd")
 const ENEMY_LIGHT = preload("res://assets/cast/enemy_light.png")
 const ENEMY_MEDIUM = preload("res://assets/cast/enemy_medium.png")
 const WORKER = preload("res://assets/cast/npc_worker.png")
@@ -25,6 +28,20 @@ static func draw_actor(canvas: CanvasItem, tex: Texture2D, feet: Vector2, height
 		source.size.x = -source.size.x
 	var dest := Rect2(roundf(feet.x - width * 0.5), roundf(feet.y - height - bob), width, height)
 	canvas.draw_texture_rect_region(tex, dest, source, tint, false)
+
+static func kiss_texture(index: int) -> Texture2D:
+	return KISS_RED if index % 2 == 0 else KISS_PURPLE
+
+static func draw_kiss(canvas: CanvasItem, index: int, feet: Vector2, height: float, direction: float, time: float) -> void:
+	var scale_factor: float = height / Kiss.GIRL_BODY_HEIGHT
+	var cell: Vector2 = Kiss.GIRL_CELL
+	var source := Rect2(Vector2(float(Kiss.girl_frame(time)) * cell.x, 0.0), cell)
+	var dest := Rect2(feet - Kiss.GIRL_ANCHOR * scale_factor, cell * scale_factor)
+	# Espelhar o destino, mantendo a regiao do atlas positiva.
+	if direction < 0.0:
+		dest.position.x += dest.size.x
+		dest.size.x = -dest.size.x
+	canvas.draw_texture_rect_region(kiss_texture(index), dest, source, Color.WHITE, false, true)
 
 # Coracao em pixels, sem depender de fonte/emoji do Android.
 static func draw_heart(canvas: CanvasItem, pos: Vector2, unit: float, tint: Color) -> void:

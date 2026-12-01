@@ -4418,7 +4418,21 @@ func _draw_checkpoint_marker(mark: Vector2, active: bool, index: int = 0) -> voi
 	var actor_pos := mark + Vector2(0.0, -1.0)
 	var look: float = -1.0 if hero_pos.x < mark.x else 1.0
 	var bob: float = absf(sin(scene_ambience_clock * 2.6 + float(index))) * 1.0
-	TutorialCast.draw_actor(self, TutorialCast.checkpoint_texture(index), actor_pos, height, look, bob)
+	if _checkpoint_love_visible() and index == int(checkpoint_love_state.get("visit", -1)):
+		var time: float = CheckpointLove.elapsed(float(checkpoint_love_state["remaining"]))
+		# Ambos se encaram. Aproximacao cenografica apenas da mocinha,
+		# sem alterar posicao, colisao ou respawn de Chapolin.
+		look = -float(checkpoint_love_facing)
+		var contact_x: float = hero_pos.x + float(checkpoint_love_facing) * 37.0
+		actor_pos.x = lerpf(mark.x, contact_x, CheckpointLove.approach_weight(time))
+		bob = 0.0
+		TutorialCast.draw_kiss(self, index, actor_pos, height, look, time)
+		if time >= CheckpointLove.KISS_AT and time < 0.55:
+			var progress: float = (time - CheckpointLove.KISS_AT) / 0.25
+			var cheek := hero_pos + Vector2(float(checkpoint_love_facing) * 12.0, -STAND_HEIGHT * 0.80 - progress * 12.0)
+			TutorialCast.draw_heart(self, cheek, 1.4, Color(1.0, 0.35, 0.54, 1.0 - progress * 0.65))
+	else:
+		TutorialCast.draw_actor(self, TutorialCast.checkpoint_texture(index), actor_pos, height, look, bob)
 	var color := Color("#ffd56f") if active else Color("#f496b5")
 	TutorialCast.draw_heart(self, mark + Vector2(0.0, -height - 15.0 - bob), 2.0, color)
 	if index == tutorial_checkpoint_index:
@@ -4641,10 +4655,10 @@ func _draw_chapolin() -> void:
 			var source := Rect2(Vector2(float(special_frame) * cell.x, 0.0), cell)
 			draw_texture_rect_region(special_tex, Rect2(-AnimCatalog.HAMMER_SPECIAL_ANCHOR, cell), source, Color.WHITE, false, true)
 			return
-	if _checkpoint_love_visible():
+	if _checkpoint_love_visible() and CheckpointLove.hero_frame(CheckpointLove.elapsed(float(checkpoint_love_state["remaining"]))) >= 0:
 		var love_texture: Texture2D = hero_animation_textures["love"] as Texture2D
-		var elapsed: float = CheckpointLove.DURATION - float(checkpoint_love_state["remaining"])
-		var love_frame: int = clampi(int(floor(elapsed * 10.0)), 0, 7)
+		var elapsed: float = CheckpointLove.elapsed(float(checkpoint_love_state["remaining"]))
+		var love_frame: int = maxi(0, CheckpointLove.hero_frame(elapsed))
 		var cell := Vector2(112.0, 112.0)
 		var scale_factor: float = STAND_HEIGHT / cell.y
 		draw_texture_rect_region(love_texture, Rect2(-Vector2(56.0, 108.0) * scale_factor, cell * scale_factor), Rect2(Vector2(float(love_frame) * cell.x, 0.0), cell), Color.WHITE, false, true)

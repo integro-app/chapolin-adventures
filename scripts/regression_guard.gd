@@ -42,6 +42,8 @@ static func validate(stage, enemy_types: Array[String]) -> Array[String]:
 	var required_assets := [
 		"res://assets/chapolin_idle.png",
 		"res://assets/chapolin/love.webp",
+		"res://assets/cast/checkpoint_kiss_red.webp",
+		"res://assets/cast/checkpoint_kiss_purple.webp",
 		"res://assets/chapolin/walk.png",
 		"res://assets/chapolin/run.png",
 		"res://assets/chapolin/jump.png",
