@@ -342,6 +342,12 @@ var city_mid_art: Texture2D
 var city_set_art: Texture2D
 var ca_env_floor: Texture2D
 var ca_env_platform: Texture2D
+var ca_env_003_sky: Texture2D
+var ca_env_003_mountains: Texture2D
+var ca_env_003_facades: Texture2D
+var ca_env_003_rig: Texture2D
+var ca_env_003_curtain: Texture2D
+var ca_env_003_ready := false
 var ca_env_002_ladder: Texture2D
 var ca_env_002_rope_knot: Texture2D
 var ca_env_002_support: Texture2D
@@ -433,6 +439,17 @@ func _ready() -> void:
 
 	# Os quatro PNGs correspondem as imagens aprovadas. A cenografia
 	# anterior permanece como fallback para problemas de importacao.
+	if ResourceLoader.exists("res://assets/stage/ca_env_003/sky.png"):
+		ca_env_003_sky = load("res://assets/stage/ca_env_003/sky.png") as Texture2D
+	if ResourceLoader.exists("res://assets/stage/ca_env_003/mountains.png"):
+		ca_env_003_mountains = load("res://assets/stage/ca_env_003/mountains.png") as Texture2D
+	if ResourceLoader.exists("res://assets/stage/ca_env_003/facades.png"):
+		ca_env_003_facades = load("res://assets/stage/ca_env_003/facades.png") as Texture2D
+	if ResourceLoader.exists("res://assets/stage/ca_env_003/rig.png"):
+		ca_env_003_rig = load("res://assets/stage/ca_env_003/rig.png") as Texture2D
+	if ResourceLoader.exists("res://assets/stage/ca_env_003/curtain.png"):
+		ca_env_003_curtain = load("res://assets/stage/ca_env_003/curtain.png") as Texture2D
+	ca_env_003_ready = ca_env_003_sky != null and ca_env_003_mountains != null and ca_env_003_facades != null and ca_env_003_rig != null and ca_env_003_curtain != null
 	if ResourceLoader.exists("res://assets/stage/cidade_bg.png"):
 		city_bg_art = load("res://assets/stage/cidade_bg.png")
 	if ResourceLoader.exists("res://assets/stage/cidade_mid.png"):
@@ -3140,10 +3157,13 @@ func _draw() -> void:
 		draw_rect(Rect2(0.0, 156.0, 640.0, 144.0), Color("#5d547b"))
 
 	var shake_offset := _camera_shake_offset()
-	_world_draw_transform(Vector2(-camera_x * 0.15, 0.0) + shake_offset * 0.4, 0.0, Vector2.ONE, 0.15)
-	_draw_far_buildings()
-	_world_draw_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE, 0.52)
-	_draw_near_buildings()
+	if ca_env_003_ready:
+		_draw_ca_env_003_background(shake_offset)
+	else:
+		_world_draw_transform(Vector2(-camera_x * 0.15, 0.0) + shake_offset * 0.4, 0.0, Vector2.ONE, 0.15)
+		_draw_far_buildings()
+		_world_draw_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE, 0.52)
+		_draw_near_buildings()
 
 	# Decoracao em coordenadas do mundo: respeita a camera e o zoom nano.
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
@@ -3151,9 +3171,11 @@ func _draw() -> void:
 	_draw_studio_sets()
 	_draw_studio_wings()
 	_draw_studio_pit_depth()
+	if ca_env_003_ready:
+		_draw_ca_env_003_rig()
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if city_lights_art == null:
+	if city_lights_art == null and not ca_env_003_ready:
 		_draw_stage_lighting()
 
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
@@ -3257,8 +3279,10 @@ func _draw() -> void:
 	if _hammer_special_active():
 		_draw_hammer_special_flight()
 	feedback.draw_on(self)
+	if ca_env_003_ready:
+		_draw_ca_env_003_foreground(shake_offset)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if city_lights_art != null:
+	if city_lights_art != null and not ca_env_003_ready:
 		# O pano dos refletores vem depois dos personagens mas antes do HUD:
 		# feixes e cortinas se sobrepoem a cena, nunca aos controles.
 		draw_texture_rect(city_lights_art, Rect2(0.0, 0.0, SCREEN_WIDTH, 360.0), false, Color(1.0, 1.0, 1.0, 0.30))
@@ -3552,6 +3576,48 @@ func _draw_studio_direction_markers() -> void:
 		if _studio_visible(plate.position.x, plate.size.x) and not puzzle_gate_open:
 			var pulse := 0.46 + sin(scene_ambience_clock * 3.0) * 0.12
 			draw_rect(Rect2(plate.position.x - 3.0, plate.position.y - 4.0, plate.size.x + 6.0, 4.0), Color(1.0, 0.71, 0.30, pulse))
+
+# CA-ENV-003 — layers are purely visual. No geometry or input changes.
+# Tile repetitions are anchored in world coordinates and culled with a margin
+# for nano zoom, camera shake and the original camera's vertical movement.
+func _draw_ca_env_003_repeat(texture: Texture2D, factor: float, y: float, art_scale: float, origin_x: float, tint: Color) -> void:
+	var size: Vector2 = texture.get_size() * art_scale
+	var view_x: float = camera_x * factor
+	var first: int = floori((view_x - origin_x - SCREEN_WIDTH) / size.x)
+	var last: int = ceili((view_x - origin_x + SCREEN_WIDTH * 2.0) / size.x)
+	for panel in range(first, last + 1):
+		var x: float = origin_x + float(panel) * size.x
+		draw_texture_rect(texture, Rect2(Vector2(x, y), size), false, tint)
+
+func _draw_ca_env_003_background(shake_offset: Vector2) -> void:
+	# Far sky is deliberately slower than the painted mountains.
+	_world_draw_transform(Vector2(-camera_x * 0.08, 0.0) + shake_offset * 0.15, 0.0, Vector2.ONE, 0.08)
+	draw_rect(Rect2(-2000.0, -360.0, Stage.WORLD_WIDTH + 4000.0, 660.0), Color("#273399"))
+	_draw_ca_env_003_repeat(ca_env_003_sky, 0.08, -10.0, 5.0, -960.0, Color.WHITE)
+	_world_draw_transform(Vector2(-camera_x * 0.22, 0.0) + shake_offset * 0.3, 0.0, Vector2.ONE, 0.22)
+	draw_rect(Rect2(-2000.0, 266.0, Stage.WORLD_WIDTH + 4000.0, 70.0), Color("#5362a4"))
+	_draw_ca_env_003_repeat(ca_env_003_mountains, 0.22, 131.0, 5.0, -120.0, Color.WHITE)
+	# Reduced contrast separates cardboard facades from climbable props.
+	_world_draw_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE, 0.52)
+	_draw_ca_env_003_repeat(ca_env_003_facades, 0.52, 114.0, 4.0, -160.0, Color(0.80, 0.77, 0.83, 1.0))
+
+func _draw_ca_env_003_rig() -> void:
+	# Rig belongs to the set, at the same depth as the existing backstage props.
+	_draw_ca_env_003_repeat(ca_env_003_rig, 1.0, -12.0, 3.0, 0.0, Color.WHITE)
+
+func _draw_ca_env_003_foreground(shake_offset: Vector2) -> void:
+	# Curtains only frame the two ends, never the middle of the playable path.
+	# Extra 12% movement is relative to each local edge, not the entire world.
+	var size: Vector2 = ca_env_003_curtain.get_size() * 2.0
+	var last_camera: float = maxf(0.0, Stage.WORLD_WIDTH - SCREEN_WIDTH)
+	var left_x: float = -120.0 - camera_x * 0.12
+	var right_x: float = Stage.WORLD_WIDTH - 48.0 + maxf(0.0, last_camera - camera_x) * 0.12
+	if left_x + size.x >= camera_x - SCREEN_WIDTH:
+		_world_draw_transform(Vector2(left_x - camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
+		draw_texture_rect(ca_env_003_curtain, Rect2(Vector2.ZERO, size), false)
+	if right_x <= camera_x + SCREEN_WIDTH * 2.0:
+		_world_draw_transform(Vector2(right_x + size.x - camera_x, 0.0) + shake_offset, 0.0, Vector2(-1.0, 1.0))
+		draw_texture_rect(ca_env_003_curtain, Rect2(Vector2.ZERO, size), false)
 
 func _draw_far_buildings() -> void:
 	if city_bg_art != null:
