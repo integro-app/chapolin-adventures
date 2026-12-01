@@ -4,6 +4,7 @@ extends Node2D
 const Stage = preload("res://scripts/stage_test.gd")
 const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
+const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const CombatProfiles = preload("res://scripts/combat_profiles.gd")
@@ -3383,6 +3384,7 @@ func _draw() -> void:
 	_draw_studio_sets()
 	_draw_studio_wings()
 	_draw_studio_pit_depth()
+	FinalEnvironment.draw_dressing(self, camera_x, SCREEN_WIDTH)
 	if ca_env_003_ready:
 		_draw_ca_env_003_rig()
 
@@ -3397,7 +3399,7 @@ func _draw() -> void:
 		_draw_stone(surface, true)
 	for surface in raised_platforms:
 		_draw_stone(surface, false)
-	_draw_studio_floor_trim()
+	# CA-FINAL-ENV: o filete de contato ja esta no atlas novo.
 	for ladder in ladders:
 		_draw_ladder(ladder)
 	for i in range(moving_platform_rects.size()):
@@ -3693,9 +3695,9 @@ func _draw_studio_sets() -> void:
 		var x := 75.0 + float(i) * 196.0
 		if not _studio_visible(x - 100.0, 200.0):
 			continue
-		var warmth := Color(1.0, 0.79, 0.53, 0.055)
+		var warmth := Color(1.0, 0.79, 0.53, 0.035)
 		if x >= 2040.0 and x < 3320.0:
-			warmth = Color(0.61, 0.83, 0.91, 0.055)
+			warmth = Color(0.61, 0.83, 0.91, 0.040)
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 8.0, 58.0), Vector2(x + 8.0, 58.0), Vector2(x + 86.0, 290.0), Vector2(x - 86.0, 290.0)]), warmth)
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 4.0, 58.0), Vector2(x + 4.0, 58.0), Vector2(x + 42.0, 290.0), Vector2(x - 42.0, 290.0)]), warmth)
 	# Marcas de emenda do set, nunca paredes ou plataformas falsas.
@@ -3808,14 +3810,14 @@ func _draw_ca_env_003_repeat(texture: Texture2D, factor: float, y: float, art_sc
 func _draw_ca_env_003_background(shake_offset: Vector2) -> void:
 	# Far sky is deliberately slower than the painted mountains.
 	_world_draw_transform(Vector2(-camera_x * 0.08, 0.0) + shake_offset * 0.15, 0.0, Vector2.ONE, 0.08)
-	draw_rect(Rect2(-2000.0, -360.0, Stage.WORLD_WIDTH + 4000.0, 660.0), Color("#273399"))
+	draw_rect(Rect2(-2000.0, -360.0, Stage.WORLD_WIDTH + 4000.0, 660.0), Color("#252d55"))
 	_draw_ca_env_003_repeat(ca_env_003_sky, 0.08, -10.0, 5.0, -960.0, Color.WHITE)
 	_world_draw_transform(Vector2(-camera_x * 0.22, 0.0) + shake_offset * 0.3, 0.0, Vector2.ONE, 0.22)
-	draw_rect(Rect2(-2000.0, 266.0, Stage.WORLD_WIDTH + 4000.0, 70.0), Color("#5362a4"))
+	draw_rect(Rect2(-2000.0, 266.0, Stage.WORLD_WIDTH + 4000.0, 70.0), Color("#454c70"))
 	_draw_ca_env_003_repeat(ca_env_003_mountains, 0.22, 131.0, 5.0, -120.0, Color.WHITE)
 	# Reduced contrast separates cardboard facades from climbable props.
 	_world_draw_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE, 0.52)
-	_draw_ca_env_003_repeat(ca_env_003_facades, 0.52, 114.0, 4.0, -160.0, Color(0.80, 0.77, 0.83, 1.0))
+	_draw_ca_env_003_repeat(ca_env_003_facades, 0.52, 114.0, 4.0, -160.0, Color(0.71, 0.70, 0.80, 1.0))
 
 func _draw_ca_env_003_rig() -> void:
 	# Rig belongs to the set, at the same depth as the existing backstage props.
@@ -4015,26 +4017,7 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 		if ca_env_002_support != null and surface.end.y < 300.0:
 			for support_x in [leg_left, leg_right]:
 				draw_texture_rect(ca_env_002_support, Rect2(float(support_x) - 2.5, surface.end.y, 5.0, 300.0 - surface.end.y), false)
-	draw_rect(surface, Color("#5c413a") if is_floor else Color("#785845"))
-	draw_rect(Rect2(surface.position.x, surface.position.y, surface.size.x, 6.0), Color("#d9b68c"))
-	draw_rect(Rect2(surface.position.x, surface.position.y + 6.0, surface.size.x, 7.0), Color("#9e765b"))
-	var count := int(ceilf(surface.size.x / 30.0))
-	for i in range(count):
-		var plank_x := surface.position.x + float(i) * 30.0
-		if plank_x > surface.end.x:
-			break
-		draw_line(Vector2(plank_x, surface.position.y + 6.0), Vector2(plank_x, minf(surface.end.y, surface.position.y + 14.0)), Color("#5c403a"), 2.0)
-		if is_floor:
-			var x2 := minf(plank_x + 25.0, surface.end.x)
-			draw_line(Vector2(plank_x + 2.0, surface.position.y + 37.0), Vector2(x2, surface.position.y + 37.0), Color("#85624f"), 2.0)
-			draw_line(Vector2(plank_x + 4.0, surface.position.y + 19.0), Vector2(x2 - 3.0, surface.position.y + 49.0), Color("#4a3b3d"), 1.0)
-		else:
-			draw_circle(Vector2(plank_x + 7.0, surface.position.y + 9.0), 1.3, Color("#edc9a0"))
-	if not is_floor:
-		draw_rect(Rect2(surface.position.x + 5.0, surface.end.y - 5.0, surface.size.x - 10.0, 4.0), Color("#453636"))
-		_draw_art_platform_top(surface)
-	else:
-		_draw_art_floor(surface)
+	FinalEnvironment.draw_surface(self, surface, is_floor, camera_x, SCREEN_WIDTH)
 
 func _draw_pressure_plate(plate: Rect2) -> void:
 	var pressed := _is_plate_pressed()
@@ -4076,13 +4059,7 @@ func _draw_nano_pickup(pos: Vector2) -> void:
 	draw_line(pos + Vector2(-3.0, -2.0), pos + Vector2(3.0, -2.0), Color("#d7f2cc"), 2.0)
 
 func _draw_fragile_wall(wall: Rect2) -> void:
-	# Painel rachado, identificavel sem icones ou controles adicionais.
-	draw_rect(wall, Color("#493840"))
-	draw_rect(Rect2(wall.position + Vector2(2.0, 2.0), wall.size - Vector2(4.0, 4.0)), Color("#bd8d67"))
-	draw_line(wall.position + Vector2(5.0, 4.0), wall.position + Vector2(15.0, 18.0), Color("#694d4a"), 2.0)
-	draw_line(wall.position + Vector2(15.0, 18.0), wall.position + Vector2(8.0, 30.0), Color("#694d4a"), 2.0)
-	draw_line(wall.position + Vector2(8.0, 30.0), wall.position + Vector2(17.0, 40.0), Color("#694d4a"), 2.0)
-	# Sem rotulo do prototipo: a rachadura identifica o painel.
+	FinalEnvironment.draw_fragile(self, wall)
 
 func _draw_paper_debris(wall: Rect2, time_left: float) -> void:
 	var progress: float = 1.0 - time_left / BREAK_EFFECT_SECONDS
@@ -4484,20 +4461,7 @@ func _draw_finish_screen() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(519.0, 329.0), "REINICIAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
 
 func _draw_crate(block: Rect2) -> void:
-	if city_set_art != null:
-		# Caixa recortada da arte e dimensionada pela colisao real.
-		draw_texture_rect_region(city_set_art,
-			Rect2(block.position.x, block.position.y - 1.0, block.size.x, block.size.y + 2.0),
-			Rect2(216.0, 230.0, 84.0, 59.0))
-		return
-	# Caixa cenografica original (fallback).
-	draw_rect(block, Color("#5a3b31"))
-	draw_rect(Rect2(block.position.x + 2.0, block.position.y + 2.0, block.size.x - 4.0, block.size.y - 4.0), Color("#a97851"))
-	draw_rect(Rect2(block.position.x + 5.0, block.position.y + 5.0, block.size.x - 10.0, block.size.y - 10.0), Color("#c3976c"))
-	draw_line(block.position + Vector2(5.0, 5.0), block.end - Vector2(5.0, 5.0), Color("#705040"), 3.0)
-	draw_line(Vector2(block.end.x - 5.0, block.position.y + 5.0), Vector2(block.position.x + 5.0, block.end.y - 5.0), Color("#705040"), 3.0)
-	draw_circle(block.position + Vector2(4.0, 4.0), 1.5, Color("#ead1a2"))
-	draw_circle(block.end - Vector2(4.0, 4.0), 1.5, Color("#ead1a2"))
+	FinalEnvironment.draw_crate(self, block)
 
 func _draw_rope(rope: Vector3) -> void:
 	var top := Vector2(rope.x, rope.y)

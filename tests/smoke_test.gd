@@ -3,6 +3,7 @@ extends SceneTree
 const Stage = preload("res://scripts/stage_test.gd")
 const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
+const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const CombatProfiles = preload("res://scripts/combat_profiles.gd")
@@ -22,6 +23,7 @@ func _init() -> void:
 	_check_stage()
 	_check_tutorial_layout()
 	_check_studio_art()
+	_check_final_environment()
 	_check_combat()
 	_check_combat_geometry()
 	_check_official_rules()
@@ -1108,3 +1110,17 @@ func _check_checkpoint_love() -> void:
 	if ResourceLoader.exists(path):
 		var tex: Texture2D = load(path) as Texture2D
 		_expect(tex != null and tex.get_width() == 896 and tex.get_height() == 112, "Love: atlas 896x112")
+
+func _check_final_environment() -> void:
+	_expect(FinalEnvironment.FLOOR.get_size() == Vector2(384, 60), "Final ENV: atlas piso")
+	_expect(FinalEnvironment.DECK.get_size() == Vector2(384, 18), "Final ENV: atlas plataformas")
+	_expect(FinalEnvironment.PROPS.get_size() == Vector2(240, 64), "Final ENV: atlas aderecos")
+	_expect(FinalEnvironment.CRATE.get_size() == Vector2(36, 36), "Final ENV: caixa")
+	_expect(FinalEnvironment.FRAGILE.get_size() == Vector2(22, 44), "Final ENV: painel fragil")
+	for i in range(4):
+		_expect(FinalEnvironment.act_at(float(FinalEnvironment.ACT_STARTS[i])) == i, "Final ENV: paleta por ato")
+		var src: Rect2 = FinalEnvironment.tile_source(i, 13.0, true)
+		_expect(src.position.x == float(i) * 96.0 and src.size == Vector2(13, 60), "Final ENV: recorte final sem transbordar")
+	for prop in FinalEnvironment.DRESSING:
+		_expect(prop.x >= 0.0 and prop.x <= Stage.WORLD_WIDTH and prop.y >= 0.0 and prop.y < 5.0, "Final ENV: adereco dentro do set")
+	_expect(Stage.ground().size() == 4 and Stage.platforms().size() == 6 and Stage.checkpoints().size() == 1, "Final ENV: geometria original")

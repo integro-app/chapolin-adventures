@@ -100,3 +100,6 @@ A branch de teste CA16 foi incorporada à main junto com CA-ENV-001/002/003 e as
 
 ## CA-CP-SYSTEM-001 — checkpoint único
 A partir desta revisão, a Cidade de Papelão possui somente uma mocinha e um ponto de retorno, x=2100 (43,75% do mapa). Os quatro checkpoints anteriores foram removidos; a cena narrativa em x=2880 permanece independente. A saída, o chefe, os puzzles, itens, controles, animações e artes permanecem. Ver docs/ca-cp-system-001.md. A definição narrativa final de cada fase ainda será aprovada separadamente.
+
+## CA-FINAL-ENV-001 — primeira revisão de acabamento
+Atlas originais de piso/plataforma com paletas por ato, adereços de bastidor, caixa e painel frágil integrados ao renderizador. Geometria, elenco, checkpoint único, HUD, câmera e save preservados. Validação visual Android pendente; não declarar arte final aprovada antes do teste.

@@ -78,6 +78,12 @@ env_assets=(
   assets/stage/ca_env_003/facades.png
   assets/stage/ca_env_003/rig.png
   assets/stage/ca_env_003/curtain.png
+  assets/stage/ca_final_env_001/floor_atlas.svg
+  assets/stage/ca_final_env_001/deck_atlas.svg
+  assets/stage/ca_final_env_001/props_atlas.svg
+  assets/stage/ca_final_env_001/crate.svg
+  assets/stage/ca_final_env_001/fragile.svg
+  scripts/final_environment.gd
   scripts/env_002_structures.gd
   scripts/env_002_lab.gd
   scenes/env_002_lab.tscn

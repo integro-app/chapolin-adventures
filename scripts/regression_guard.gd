@@ -33,7 +33,7 @@ static func validate(stage, enemy_types: Array[String]) -> Array[String]:
 	if stage.fragile_walls().size() < 2 or stage.secret_rewards().size() < 2:
 		errors.append("FASE: segredos da Marreta incompletos")
 
-	if stage.lessons().size() != 16 or stage.checkpoints().size() != 5:
+	if stage.lessons().size() != 16 or stage.checkpoints().size() != 1:
 		errors.append("TUTORIAL: roteiro ou checkpoints incompletos")
 	var patrols: Array[Vector3] = stage.enemy_patrols()
 	if patrols.size() != enemy_types.size():
@@ -41,6 +41,11 @@ static func validate(stage, enemy_types: Array[String]) -> Array[String]:
 
 	var required_assets := [
 		"res://assets/chapolin_idle.png",
+		"res://assets/stage/ca_final_env_001/floor_atlas.svg",
+		"res://assets/stage/ca_final_env_001/deck_atlas.svg",
+		"res://assets/stage/ca_final_env_001/props_atlas.svg",
+		"res://assets/stage/ca_final_env_001/crate.svg",
+		"res://assets/stage/ca_final_env_001/fragile.svg",
 		"res://assets/chapolin/love.webp",
 		"res://assets/cast/checkpoint_kiss_red.webp",
 		"res://assets/cast/checkpoint_kiss_purple.webp",
