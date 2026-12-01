@@ -1066,7 +1066,30 @@ func _check_checkpoint_love() -> void:
 	_expect(CheckpointLove.hero_frame(0.29) == -1, "Beijo: heroi aguarda o contato")
 	_expect(CheckpointLove.girl_frame(CheckpointLove.KISS_AT) == 3 and CheckpointLove.hero_frame(CheckpointLove.KISS_AT) == 0, "Beijo: contato e reacao sincronizados")
 	_expect(CheckpointLove.hero_frame(1.05) == 7 and CheckpointLove.girl_frame(1.05) == 5, "Beijo: finaliza os dois atores")
-	_expect(is_equal_approx(CheckpointLove.approach_weight(0.30), 1.0) and is_zero_approx(CheckpointLove.approach_weight(0.73)), "Beijo: aproxima e retorna")
+	# A zona de reacao tem 22 px; nunca afastar a garota para uma distancia
+	# fixa maior do que a separacao original. Os pes ficam no mesmo ponto.
+	var mark := Vector2(450.0, 300.0)
+	var feet: Vector2 = CheckpointLove.girl_feet(mark)
+	_expect(feet == Vector2(450.0, 299.0), "Beijo: pes fixos no checkpoint")
+	for height in [105.04, 109.08]:
+		var dest: Rect2 = CheckpointLove.girl_rect(feet, height)
+		var anchor: Vector2 = dest.position + CheckpointLove.GIRL_ANCHOR * (height / CheckpointLove.GIRL_BODY_HEIGHT)
+		_expect(anchor.is_equal_approx(feet), "Beijo: ancora corporal preservada")
+		_expect(dest.size.x > 0.0 and dest.size.y > 0.0, "Beijo: destino positivo")
+	for time in [0.0, 0.15, 0.25, 0.35, 0.48, 0.60, 1.05]:
+		var right: Rect2 = CheckpointLove.girl_source(time, 1.0)
+		var left: Rect2 = CheckpointLove.girl_source(time, -1.0)
+		_expect(right.size == left.size and right.size.x > 0.0, "Beijo: recorte positivo nos dois lados")
+		_expect(is_equal_approx(right.position.x + left.position.x, 5.0 * CheckpointLove.GIRL_CELL.x), "Beijo: ordem do atlas espelhado")
+	for index in range(2):
+		var atlas: Image = TutorialCast.kiss_texture(index).get_image()
+		if atlas.is_compressed():
+			atlas.decompress()
+		atlas.convert(Image.FORMAT_RGBA8)
+		for frame in range(6):
+			var pose: Image = atlas.get_region(Rect2i(frame * 144, 0, 144, 128))
+			var feet_rect: Rect2i = pose.get_region(Rect2i(0, 115, 144, 8)).get_used_rect()
+			_expect(feet_rect.size.x > 0 and absf(feet_rect.get_center().x - 72.0) <= 3.0, "Beijo: pes alinhados quadro %d" % frame)
 	for index in range(2):
 		var kiss_tex: Texture2D = TutorialCast.kiss_texture(index)
 		_expect(kiss_tex != null and kiss_tex.get_width() == 864 and kiss_tex.get_height() == 128, "Beijo: atlas seis quadros")

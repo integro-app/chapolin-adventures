@@ -31,12 +31,20 @@ static func hero_frame(time: float) -> int:
 		return -1
 	return clampi(int(floor((time - KISS_AT) * 10.0)), 0, 7)
 
-static func approach_weight(time: float) -> float:
-	if time < KISS_AT:
-		return smoothstep(0.0, 0.20, time)
-	if time < 0.42:
-		return 1.0
-	return 1.0 - smoothstep(0.42, 0.72, time)
+# Os pes da mocinha permanecem no checkpoint. A inclinacao ja esta
+# desenhada nos seis quadros; nao deslocar o ator na direcao oposta ao heroi.
+static func girl_feet(mark: Vector2) -> Vector2:
+	return mark + Vector2(0.0, -1.0)
+
+static func girl_rect(feet: Vector2, height: float) -> Rect2:
+	var scale_factor: float = height / GIRL_BODY_HEIGHT
+	return Rect2(feet - GIRL_ANCHOR * scale_factor, GIRL_CELL * scale_factor)
+
+static func girl_source(time: float, direction: float) -> Rect2:
+	var frame: int = girl_frame(time)
+	if direction < 0.0:
+		frame = GIRL_FRAMES - 1 - frame
+	return Rect2(Vector2(float(frame) * GIRL_CELL.x, 0.0), GIRL_CELL)
 
 const RADIUS_X := 22.0
 const RADIUS_Y := 7.0

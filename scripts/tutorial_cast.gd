@@ -10,6 +10,7 @@ const ENEMY_LIGHT = preload("res://assets/cast/enemy_light.png")
 const ENEMY_MEDIUM = preload("res://assets/cast/enemy_medium.png")
 const WORKER = preload("res://assets/cast/npc_worker.png")
 const REACTION_DURATION := 1.05
+static var checkpoint_mirrors: Dictionary = {}
 
 static func extras() -> Array[Vector2]:
 	return [Vector2(300.0, 300.0), Vector2(1150.0, 300.0), Vector2(4115.0, 300.0)]
@@ -32,16 +33,39 @@ static func draw_actor(canvas: CanvasItem, tex: Texture2D, feet: Vector2, height
 static func kiss_texture(index: int) -> Texture2D:
 	return KISS_RED if index % 2 == 0 else KISS_PURPLE
 
+# Texturas espelhadas uma unica vez no carregamento; nenhum retangulo
+# negativo ou compensacao horizontal no renderer Android.
+static func prepare_checkpoint_textures() -> void:
+	for tex in [CHECKPOINT_RED, CHECKPOINT_PURPLE, KISS_RED, KISS_PURPLE]:
+		var source: Texture2D = tex
+		if checkpoint_mirrors.has(source):
+			continue
+		var pixels: Image = source.get_image()
+		if pixels == null or pixels.is_empty():
+			push_error("CHECKPOINT: textura sem pixels")
+			continue
+		if pixels.is_compressed() and pixels.decompress() != OK:
+			push_error("CHECKPOINT: falha ao descomprimir textura")
+			continue
+		pixels.flip_x()
+		checkpoint_mirrors[source] = ImageTexture.create_from_image(pixels)
+
+static func checkpoint_facing_texture(tex: Texture2D, direction: float) -> Texture2D:
+	if direction >= 0.0:
+		return tex
+	return checkpoint_mirrors.get(tex, tex) as Texture2D
+
+static func draw_checkpoint_idle(canvas: CanvasItem, index: int, feet: Vector2, height: float, direction: float) -> void:
+	var tex: Texture2D = checkpoint_facing_texture(checkpoint_texture(index), direction)
+	var width: float = float(tex.get_width()) * height / float(tex.get_height())
+	var dest := Rect2(feet.x - width * 0.5, feet.y - height, width, height)
+	canvas.draw_texture_rect(tex, dest, false, Color.WHITE)
+
 static func draw_kiss(canvas: CanvasItem, index: int, feet: Vector2, height: float, direction: float, time: float) -> void:
-	var scale_factor: float = height / Kiss.GIRL_BODY_HEIGHT
-	var cell: Vector2 = Kiss.GIRL_CELL
-	var source := Rect2(Vector2(float(Kiss.girl_frame(time)) * cell.x, 0.0), cell)
-	var dest := Rect2(feet - Kiss.GIRL_ANCHOR * scale_factor, cell * scale_factor)
-	# Espelhar o destino, mantendo a regiao do atlas positiva.
-	if direction < 0.0:
-		dest.position.x += dest.size.x
-		dest.size.x = -dest.size.x
-	canvas.draw_texture_rect_region(kiss_texture(index), dest, source, Color.WHITE, false, true)
+	var tex: Texture2D = checkpoint_facing_texture(kiss_texture(index), direction)
+	# O atlas espelhado tambem tem a ordem dos quadros invertida.
+	var atlas_direction: float = direction if checkpoint_mirrors.has(kiss_texture(index)) else 1.0
+	canvas.draw_texture_rect_region(tex, Kiss.girl_rect(feet, height), Kiss.girl_source(time, atlas_direction), Color.WHITE, false, true)
 
 # Coracao em pixels, sem depender de fonte/emoji do Android.
 static func draw_heart(canvas: CanvasItem, pos: Vector2, unit: float, tint: Color) -> void:
