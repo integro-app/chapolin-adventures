@@ -2,6 +2,7 @@ extends SceneTree
 
 const Stage = preload("res://scripts/stage_test.gd")
 const TutorialCast = preload("res://scripts/tutorial_cast.gd")
+const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const CombatProfiles = preload("res://scripts/combat_profiles.gd")
@@ -28,6 +29,7 @@ func _init() -> void:
 	_check_progression()
 	_check_assets()
 	_check_animation_catalog()
+	_check_checkpoint_love()
 	_check_tripa_locomotion()
 	_check_tripa_frame_rendering()
 	_check_tripa_projectiles()
@@ -1042,3 +1044,29 @@ func _check_tripa_projectiles() -> void:
 		for i in range(16):
 			var pattern: Array[bool] = TripaShots.pattern(phase)
 			_expect(pattern.size() >= (2 if phase == 2 else 1) and pattern.size() <= 3, "Tripa: quantidade de tiros")
+
+func _check_checkpoint_love() -> void:
+	var state: Dictionary = {}
+	for i in range(60):
+		state = CheckpointLove.advance(state, 0, false, 1.0 / 60.0)
+	_expect(float(state["remaining"]) == 0.0 and not bool(state["played"]), "Love: passagem sem animacao")
+	state = CheckpointLove.advance(state, 0, true, 0.20)
+	_expect(float(state["remaining"]) == 0.0, "Love: aguarda parada minima")
+	state = CheckpointLove.advance(state, 0, true, 0.09)
+	_expect(absf(float(state["remaining"]) - CheckpointLove.DURATION) < 0.001, "Love: inicia apos 0,28 s")
+	state = CheckpointLove.advance(state, 0, false, 0.01)
+	_expect(float(state["remaining"]) == 0.0, "Love: movimento cancela imediatamente")
+	state = CheckpointLove.advance(state, 0, true, 1.0)
+	_expect(float(state["remaining"]) == 0.0, "Love: nao repete na mesma visita")
+	state = CheckpointLove.advance(state, -1, false, 0.01)
+	state = CheckpointLove.advance(state, 0, true, 0.30)
+	_expect(float(state["remaining"]) > 0.0, "Love: nova visita permite reacao")
+	state = CheckpointLove.advance(state, 0, true, 0.81)
+	_expect(float(state["remaining"]) == 0.0, "Love: encerra automaticamente")
+	var spec: Dictionary = AnimCatalog.chapolin_spec("love")
+	_expect(int(spec["frames"]) == 8 and not bool(spec["loop"]), "Love: oito quadros sem loop")
+	var path: String = String(spec["path"])
+	_expect(ResourceLoader.exists(path), "Love: atlas ausente")
+	if ResourceLoader.exists(path):
+		var tex: Texture2D = load(path) as Texture2D
+		_expect(tex != null and tex.get_width() == 896 and tex.get_height() == 112, "Love: atlas 896x112")

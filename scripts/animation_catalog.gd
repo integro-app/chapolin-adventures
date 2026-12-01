@@ -105,6 +105,7 @@ const LADDER_EXIT_STEP_X := 16.0
 const LADDER_EXIT_DEPTHS := [62.0, 42.0, 40.0, 38.0, 0.0, 0.0, 0.0]
 
 const CHAPOLIN := {
+	"love": {"path": "res://assets/chapolin/love.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 10.0, "loop": false},
 	"idle": {"path": "res://assets/chapolin_idle.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 4.35, "loop": true},
 	"walk": {"path": "res://assets/chapolin/walk.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.3, "loop": true},
 	"run": {"path": "res://assets/chapolin/run.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 11.8, "loop": true},

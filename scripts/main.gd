@@ -3,6 +3,7 @@ extends Node2D
 # Cenário de testes horizontal. Toda a arte oficial do Chapolin segue intacta.
 const Stage = preload("res://scripts/stage_test.gd")
 const TutorialCast = preload("res://scripts/tutorial_cast.gd")
+const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const CombatProfiles = preload("res://scripts/combat_profiles.gd")
@@ -245,7 +246,8 @@ var golden_heart_collected: Array[bool] = []
 var golden_heart_bank := 0
 var respawn_point := Stage.RESPAWN
 var checkpoint_active := false
-var checkpoint_reaction_time := 0.0
+var checkpoint_love_state: Dictionary = {}
+var checkpoint_love_facing := 1
 var tutorial_checkpoint_index := -1
 var stage_complete := false
 var finish_medals := 0
@@ -602,7 +604,6 @@ func _physics_process(delta: float) -> void:
 		_update_get_up(delta)
 		return
 	feedback.tick(delta)
-	checkpoint_reaction_time = maxf(0.0, checkpoint_reaction_time - delta)
 	stage_elapsed += delta
 	scene_ambience_clock += delta
 	stage_banner_timer = maxf(0.0, stage_banner_timer - delta)
@@ -676,6 +677,7 @@ func _physics_process(delta: float) -> void:
 		if grounded or absf(hero_pos.x - ledge_blocked_edge.x) > LEDGE_GRAB_X_TOLERANCE + LEDGE_HANG_SIDE_OFFSET + 12.0 or hero_pos.y > ledge_blocked_edge.y + LEDGE_HANG_DEPTH + 35.0:
 			ledge_blocked_edge = Vector2(-1000.0, -1000.0)
 	if ledge_hanging or ledge_climbing:
+		checkpoint_love_state = CheckpointLove.advance(checkpoint_love_state, -1, false, delta)
 		_handle_ledge(delta)
 		if not _check_threat_collisions(previous_foot_y, delta):
 			_update_level_progress()
@@ -683,12 +685,14 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 	if hurt_animation_timer <= 0.0 and not _ability_pose_locked() and _handle_rope(delta):
+		checkpoint_love_state = CheckpointLove.advance(checkpoint_love_state, -1, false, delta)
 		if not _check_threat_collisions(previous_foot_y, delta):
 			_update_level_progress()
 		_update_camera(delta)
 		queue_redraw()
 		return
 	if hurt_animation_timer <= 0.0 and not _ability_pose_locked() and _handle_ladder(delta):
+		checkpoint_love_state = CheckpointLove.advance(checkpoint_love_state, -1, false, delta)
 		if not _check_threat_collisions(previous_foot_y, delta):
 			_update_level_progress()
 		_update_camera(delta)
@@ -823,6 +827,7 @@ func _physics_process(delta: float) -> void:
 
 	# Captura continua durante salto/queda; pousos normais tem prioridade.
 	if _try_grab_ledge(previous_ledge_position, direction):
+		checkpoint_love_state = CheckpointLove.advance(checkpoint_love_state, -1, false, delta)
 		feedback.burst(ledge_edge, "ledge")
 		if not _check_threat_collisions(previous_foot_y, delta):
 			_update_level_progress()
@@ -896,6 +901,7 @@ func _physics_process(delta: float) -> void:
 	elif absf(horizontal_velocity) > 12.0:
 		desired = "walk"
 
+	_update_checkpoint_love(delta, direction, desired)
 	if desired != current_animation:
 		current_animation = desired
 		animation_time = 0.0
@@ -2075,6 +2081,8 @@ func _take_damage(source_x: float, heavy: bool = false) -> void:
 		return
 	if hurt_grace > 0.0 or game_over or stage_complete:
 		return
+	checkpoint_love_state["remaining"] = 0.0
+	checkpoint_love_state["hold"] = 0.0
 	if _ability_pose_locked():
 		_cancel_pending_sandwich()
 		ability_animation_timer = 0.0
@@ -3084,6 +3092,33 @@ func _tutorial_boss_defeated() -> bool:
 func _tutorial_exit_ready() -> bool:
 	return puzzle_gate_open and _lever_gate_open() and lever_states.size() >= 2 and lever_states[1] and _tutorial_boss_defeated()
 
+func _checkpoint_love_nearby() -> int:
+	var checkpoints := Stage.checkpoints()
+	var nearest := -1
+	var best_distance := CheckpointLove.RADIUS_X + 1.0
+	for index in range(mini(tutorial_checkpoint_index + 1, checkpoints.size())):
+		var mark: Vector2 = checkpoints[index]
+		var distance: float = absf(hero_pos.x - mark.x)
+		if distance <= CheckpointLove.RADIUS_X and absf(hero_pos.y - mark.y) <= CheckpointLove.RADIUS_Y and distance < best_distance:
+			nearest = index
+			best_distance = distance
+	return nearest
+
+func _checkpoint_love_safe() -> bool:
+	return grounded and not running and not is_crouching and not crawling and not climbing and not swinging and not ledge_hanging and not ledge_climbing and not _nano_active() and not _ability_pose_locked() and not _hammer_special_active() and not _defeat_active() and not _get_up_active() and hurt_animation_timer <= 0.0 and hammer_swing_time <= 0.0 and not story_active and not game_over and not stage_complete and absf(horizontal_velocity) < CheckpointLove.STILL_SPEED
+
+func _update_checkpoint_love(delta: float, direction: int, desired: String) -> void:
+	var nearby: int = _checkpoint_love_nearby()
+	var eligible: bool = direction == 0 and desired == "idle" and _checkpoint_love_safe() and hero_animation_textures.has("love")
+	var was_playing: bool = float(checkpoint_love_state.get("remaining", 0.0)) > 0.0
+	checkpoint_love_state = CheckpointLove.advance(checkpoint_love_state, nearby, eligible, delta)
+	if not was_playing and float(checkpoint_love_state["remaining"]) > 0.0 and nearby >= 0:
+		var mark: Vector2 = Stage.checkpoints()[nearby]
+		checkpoint_love_facing = facing if absf(mark.x - hero_pos.x) < 1.0 else (1 if mark.x > hero_pos.x else -1)
+
+func _checkpoint_love_visible() -> bool:
+	return float(checkpoint_love_state.get("remaining", 0.0)) > 0.0 and current_animation == "idle" and _checkpoint_love_safe() and _checkpoint_love_nearby() == int(checkpoint_love_state.get("visit", -1)) and hero_animation_textures.has("love")
+
 func _update_level_progress() -> void:
 	_collect_golden_hearts()
 	_collect_combat_pickups()
@@ -3111,7 +3146,6 @@ func _update_level_progress() -> void:
 			tutorial_checkpoint_index = index
 			checkpoint_active = true
 			respawn_point = mark
-			checkpoint_reaction_time = TutorialCast.REACTION_DURATION
 			_mark_save_dirty()
 			feedback.burst(mark + Vector2(0.0, -52.0), "checkpoint", "CHECKPOINT!")
 			_play_sfx("checkpoint")
@@ -3148,7 +3182,7 @@ func _restart_stage() -> void:
 	story_active = false
 	intro_seen = false
 	checkpoint_story_seen = false
-	checkpoint_reaction_time = 0.0
+	checkpoint_love_state.clear()
 	rescue_complete = false
 	story_step = 0
 	story_scene_id = ""
@@ -3223,6 +3257,7 @@ func _restart_stage() -> void:
 	queue_redraw()
 
 func _respawn() -> void:
+	checkpoint_love_state.clear()
 	tripa_projectiles.clear()
 	for key in tripa_volleys.keys():
 		var index: int = int(key)
@@ -3443,20 +3478,15 @@ func _draw() -> void:
 		var grip := rope_anchor + Vector2(sin(rope_angle), cos(rope_angle)) * rope_grip_distance
 		_world_draw_transform(grip - Vector2(camera_x, 0.0) + shake_offset, -rope_angle, Vector2(float(facing) * hero_scale, hero_scale))
 	else:
-		var reaction_bob := 0.0
-		var reaction_tilt := 0.0
-		if checkpoint_reaction_time > 0.0 and grounded and not _nano_active() and current_animation == "idle" and hurt_animation_timer <= 0.0 and not _ability_pose_locked() and hammer_swing_time <= 0.0:
-			var reaction_phase: float = 1.0 - checkpoint_reaction_time / TutorialCast.REACTION_DURATION
-			reaction_bob = absf(sin(reaction_phase * TAU)) * 4.0
-			reaction_tilt = sin(reaction_phase * TAU * 2.0) * 0.04
-		_world_draw_transform(Vector2(hero_pos.x - camera_x, roundf(hero_pos.y) - reaction_bob) + shake_offset, reaction_tilt, Vector2(float(visual_facing) * hero_scale, hero_scale))
+		if _checkpoint_love_visible():
+			visual_facing = checkpoint_love_facing
+		_world_draw_transform(Vector2(hero_pos.x - camera_x, roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(visual_facing) * hero_scale, hero_scale))
 	# Pisca durante a invulnerabilidade sem alterar os sprites oficiais.
 	if _get_up_active() or _defeat_active() or _hammer_special_active() or hurt_animation_timer > 0.0 or hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
 		_draw_chapolin()
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	if _hammer_special_active():
 		_draw_hammer_special_flight()
-	_draw_checkpoint_reaction()
 	feedback.draw_on(self)
 	if ca_env_003_ready:
 		_draw_ca_env_003_foreground(shake_offset)
@@ -4401,16 +4431,6 @@ func _draw_studio_extras() -> void:
 		var tint := Color(0.83, 0.83, 0.9, 0.92) if i % 2 == 0 else Color(0.72, 0.82, 0.93, 0.92)
 		TutorialCast.draw_actor(self, TutorialCast.WORKER, pos, STAND_HEIGHT * 1.1, -1.0 if i % 2 == 0 else 1.0, absf(sin(scene_ambience_clock * 1.9 + float(i))), tint)
 
-func _draw_checkpoint_reaction() -> void:
-	if checkpoint_reaction_time <= 0.0 or _defeat_active() or game_over or stage_complete:
-		return
-	var elapsed: float = TutorialCast.REACTION_DURATION - checkpoint_reaction_time
-	for i in range(3):
-		var progress := clampf(elapsed / TutorialCast.REACTION_DURATION, 0.0, 1.0)
-		var offset := Vector2(float(i - 1) * (18.0 + progress * 11.0), -STAND_HEIGHT * nano_body_scale - 25.0 - progress * 27.0 - float(i % 2) * 8.0)
-		var tint := Color(1.0, 0.29 + float(i) * 0.12, 0.47, minf(1.0, checkpoint_reaction_time * 3.0))
-		TutorialCast.draw_heart(self, hero_pos + offset, 1.8, tint)
-
 func _draw_exit_door() -> void:
 	var door: Rect2 = Stage.exit_door()
 	draw_rect(Rect2(door.position.x - 6.0, door.position.y - 9.0, door.size.x + 12.0, door.size.y + 9.0), Color("#624642"))
@@ -4621,6 +4641,14 @@ func _draw_chapolin() -> void:
 			var source := Rect2(Vector2(float(special_frame) * cell.x, 0.0), cell)
 			draw_texture_rect_region(special_tex, Rect2(-AnimCatalog.HAMMER_SPECIAL_ANCHOR, cell), source, Color.WHITE, false, true)
 			return
+	if _checkpoint_love_visible():
+		var love_texture: Texture2D = hero_animation_textures["love"] as Texture2D
+		var elapsed: float = CheckpointLove.DURATION - float(checkpoint_love_state["remaining"])
+		var love_frame: int = clampi(int(floor(elapsed * 10.0)), 0, 7)
+		var cell := Vector2(112.0, 112.0)
+		var scale_factor: float = STAND_HEIGHT / cell.y
+		draw_texture_rect_region(love_texture, Rect2(-Vector2(56.0, 108.0) * scale_factor, cell * scale_factor), Rect2(Vector2(float(love_frame) * cell.x, 0.0), cell), Color.WHITE, false, true)
+		return
 	var state_key: String = current_animation
 	if state_key == "climb":
 		state_key = "ladder"

@@ -120,7 +120,7 @@ for tripa_anim in walk run draw attack; do
     exit 1
   fi
 done
-for rel in assets/enemies/tripa_seca/idle.webp assets/enemies/tripa_seca/walk.webp assets/enemies/tripa_seca/run.webp assets/enemies/tripa_seca/draw.webp assets/enemies/tripa_seca/attack.webp scripts/tripa_seca_shots.gd scripts/tripa_seca_ai.gd scripts/tripa_seca_frames.gd scripts/tutorial_cast.gd assets/cast/checkpoint_red.png assets/cast/checkpoint_purple.png assets/cast/enemy_light.png assets/cast/enemy_medium.png assets/cast/npc_worker.png; do
+for rel in assets/chapolin/love.webp scripts/checkpoint_love.gd assets/enemies/tripa_seca/idle.webp assets/enemies/tripa_seca/walk.webp assets/enemies/tripa_seca/run.webp assets/enemies/tripa_seca/draw.webp assets/enemies/tripa_seca/attack.webp scripts/tripa_seca_shots.gd scripts/tripa_seca_ai.gd scripts/tripa_seca_frames.gd scripts/tutorial_cast.gd assets/cast/checkpoint_red.png assets/cast/checkpoint_purple.png assets/cast/enemy_light.png assets/cast/enemy_medium.png assets/cast/npc_worker.png; do
   if [[ ! -s "$DEST_DIR/$rel" ]] || ! cmp -s "$TEMP_DIR/$rel" "$DEST_DIR/$rel"; then
     echo "ERRO: arquivo CA-CHAR/CA16 ausente ou diferente: $rel" >&2
     exit 1
