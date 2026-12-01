@@ -342,6 +342,10 @@ var city_mid_art: Texture2D
 var city_set_art: Texture2D
 var ca_env_floor: Texture2D
 var ca_env_platform: Texture2D
+var ca_env_002_ladder: Texture2D
+var ca_env_002_rope_knot: Texture2D
+var ca_env_002_support: Texture2D
+var ca_env_002_moving_deck: Texture2D
 var city_lights_art: Texture2D
 # Quatro alas de cenografia independentes, carregadas uma unica vez.
 const STUDIO_SET_FILES := [
@@ -433,6 +437,14 @@ func _ready() -> void:
 		city_bg_art = load("res://assets/stage/cidade_bg.png")
 	if ResourceLoader.exists("res://assets/stage/cidade_mid.png"):
 		city_mid_art = load("res://assets/stage/cidade_mid.png")
+	if ResourceLoader.exists("res://assets/stage/ca_env_002/ladder.png"):
+		ca_env_002_ladder = load("res://assets/stage/ca_env_002/ladder.png") as Texture2D
+	if ResourceLoader.exists("res://assets/stage/ca_env_002/rope_knot.png"):
+		ca_env_002_rope_knot = load("res://assets/stage/ca_env_002/rope_knot.png") as Texture2D
+	if ResourceLoader.exists("res://assets/stage/ca_env_002/support.png"):
+		ca_env_002_support = load("res://assets/stage/ca_env_002/support.png") as Texture2D
+	if ResourceLoader.exists("res://assets/stage/ca_env_002/moving_deck.png"):
+		ca_env_002_moving_deck = load("res://assets/stage/ca_env_002/moving_deck.png") as Texture2D
 	if ResourceLoader.exists("res://assets/stage/ca_env_001/floor.png"):
 		ca_env_floor = load("res://assets/stage/ca_env_001/floor.png") as Texture2D
 	if ResourceLoader.exists("res://assets/stage/ca_env_001/platform.png"):
@@ -3718,6 +3730,9 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 		draw_line(Vector2(leg_left, surface.end.y), Vector2(leg_left, 300.0), Color("#6d4c38"), 5.0)
 		draw_line(Vector2(leg_right, surface.end.y), Vector2(leg_right, 300.0), Color("#6d4c38"), 5.0)
 		draw_line(Vector2(leg_left, surface.end.y), Vector2(leg_right, 296.0), Color("#98714e"), 2.0)
+		if ca_env_002_support != null and surface.end.y < 300.0:
+			for support_x in [leg_left, leg_right]:
+				draw_texture_rect(ca_env_002_support, Rect2(float(support_x) - 2.5, surface.end.y, 5.0, 300.0 - surface.end.y), false)
 	draw_rect(surface, Color("#5c413a") if is_floor else Color("#785845"))
 	draw_rect(Rect2(surface.position.x, surface.position.y, surface.size.x, 6.0), Color("#d9b68c"))
 	draw_rect(Rect2(surface.position.x, surface.position.y + 6.0, surface.size.x, 7.0), Color("#9e765b"))
@@ -4137,12 +4152,27 @@ func _draw_rope(rope: Vector3) -> void:
 		var t := float(i) / float(stripes)
 		var p := top.lerp(end_point, t)
 		draw_circle(p, 2.4, Color("#e6c79f"))
-	draw_circle(end_point, 5.0, Color("#8f6143"))
+	if ca_env_002_rope_knot != null:
+		draw_texture_rect(ca_env_002_rope_knot, Rect2(end_point - Vector2(6.0, 7.0), Vector2(12.0, 14.0)), false)
+	else:
+		draw_circle(end_point, 5.0, Color("#8f6143"))
 	if swinging and absf(rope_anchor.x - rope.x) < 1.0:
 		var grip_point := rope_anchor + Vector2(sin(rope_angle), cos(rope_angle)) * rope_grip_distance
 		draw_circle(grip_point, 4.0, Color("#f0cf9e"))
 
 func _draw_ladder(ladder: Rect2) -> void:
+	if ca_env_002_ladder != null:
+		# Repeticao vertical com passo original; recorte final sem alterar a area escalavel.
+		var spacing: float = AnimCatalog.LADDER_RUNG_SPACING
+		var offset: float = 0.0
+		var source_size: Vector2 = ca_env_002_ladder.get_size()
+		while offset < ladder.size.y:
+			var step: float = minf(spacing, ladder.size.y - offset)
+			var dest := Rect2(ladder.position.x, ladder.position.y + offset, ladder.size.x, step)
+			var src := Rect2(0.0, 0.0, source_size.x, source_size.y * step / spacing)
+			draw_texture_rect_region(ca_env_002_ladder, dest, src)
+			offset += step
+		return
 	# Degraus com passo constante: a textura nunca e esticada em Y.
 	var left_x := ladder.position.x + 3.0
 	var right_x := ladder.end.x - 3.0
@@ -4584,6 +4614,8 @@ func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> 
 	for i in range(3):
 		var bolt_x: float = platform.position.x + 10.0 + float(i) * (platform.size.x - 20.0) / 2.0
 		draw_circle(Vector2(bolt_x, platform.position.y + 8.0), 1.5, Color("#564449"))
+	if ca_env_002_moving_deck != null:
+		draw_texture_rect(ca_env_002_moving_deck, platform, false)
 	# Luz informa de imediato se a plataforma esta ligada ou aguardando alavanca.
 	draw_circle(Vector2(center_x, rail_y), 5.0, Color("#7ac88f") if powered else Color("#c77b68"))
 
