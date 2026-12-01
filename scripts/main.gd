@@ -2,6 +2,7 @@ extends Node2D
 
 # Cenário de testes horizontal. Toda a arte oficial do Chapolin segue intacta.
 const Stage = preload("res://scripts/stage_test.gd")
+const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const CombatProfiles = preload("res://scripts/combat_profiles.gd")
@@ -241,6 +242,7 @@ var golden_heart_collected: Array[bool] = []
 var golden_heart_bank := 0
 var respawn_point := Stage.RESPAWN
 var checkpoint_active := false
+var checkpoint_reaction_time := 0.0
 var tutorial_checkpoint_index := -1
 var stage_complete := false
 var finish_medals := 0
@@ -550,6 +552,7 @@ func _physics_process(delta: float) -> void:
 		_update_get_up(delta)
 		return
 	feedback.tick(delta)
+	checkpoint_reaction_time = maxf(0.0, checkpoint_reaction_time - delta)
 	stage_elapsed += delta
 	scene_ambience_clock += delta
 	stage_banner_timer = maxf(0.0, stage_banner_timer - delta)
@@ -2915,6 +2918,7 @@ func _update_level_progress() -> void:
 			tutorial_checkpoint_index = index
 			checkpoint_active = true
 			respawn_point = mark
+			checkpoint_reaction_time = TutorialCast.REACTION_DURATION
 			_mark_save_dirty()
 			feedback.burst(mark + Vector2(0.0, -52.0), "checkpoint", "CHECKPOINT!")
 			_play_sfx("checkpoint")
@@ -2951,6 +2955,7 @@ func _restart_stage() -> void:
 	story_active = false
 	intro_seen = false
 	checkpoint_story_seen = false
+	checkpoint_reaction_time = 0.0
 	rescue_complete = false
 	story_step = 0
 	story_scene_id = ""
@@ -3171,6 +3176,7 @@ func _draw() -> void:
 		_draw_nano_tunnel(tunnel)
 	for rope in ropes:
 		_draw_rope(rope)
+	_draw_studio_extras()
 	_draw_checkpoint()
 	_draw_rescue_npc()
 	_draw_exit_door()
@@ -3231,13 +3237,20 @@ func _draw() -> void:
 		var grip := rope_anchor + Vector2(sin(rope_angle), cos(rope_angle)) * rope_grip_distance
 		_world_draw_transform(grip - Vector2(camera_x, 0.0) + shake_offset, -rope_angle, Vector2(float(facing) * hero_scale, hero_scale))
 	else:
-		_world_draw_transform(Vector2(hero_pos.x - camera_x, roundf(hero_pos.y)) + shake_offset, 0.0, Vector2(float(visual_facing) * hero_scale, hero_scale))
+		var reaction_bob := 0.0
+		var reaction_tilt := 0.0
+		if checkpoint_reaction_time > 0.0 and grounded and not _nano_active() and current_animation == "idle" and hurt_animation_timer <= 0.0 and not _ability_pose_locked() and hammer_swing_time <= 0.0:
+			var reaction_phase: float = 1.0 - checkpoint_reaction_time / TutorialCast.REACTION_DURATION
+			reaction_bob = absf(sin(reaction_phase * TAU)) * 4.0
+			reaction_tilt = sin(reaction_phase * TAU * 2.0) * 0.04
+		_world_draw_transform(Vector2(hero_pos.x - camera_x, roundf(hero_pos.y) - reaction_bob) + shake_offset, reaction_tilt, Vector2(float(visual_facing) * hero_scale, hero_scale))
 	# Pisca durante a invulnerabilidade sem alterar os sprites oficiais.
 	if _get_up_active() or _defeat_active() or _hammer_special_active() or hurt_animation_timer > 0.0 or hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
 		_draw_chapolin()
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	if _hammer_special_active():
 		_draw_hammer_special_flight()
+	_draw_checkpoint_reaction()
 	feedback.draw_on(self)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if city_lights_art != null:
@@ -3940,6 +3953,9 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 	var flash: float = enemy_hit_flash[enemy_index]
 	if _draw_enemy_state_sprite(pos, direction, kind, state, enemy_index, flash):
 		return
+	if kind in ["capanga", "capanga_leve"]:
+		_draw_ca16_capanga(pos, direction, stunned, enemy_index, kind, state, age, flash, alerting)
+		return
 	var look := 1.0 if direction >= 0.0 else -1.0
 	var stride := sin(age * 12.0) * 9.0 if state == "walk" else 0.0
 	var bob := absf(sin(age * 12.0)) * 2.0 if state == "walk" else 0.0
@@ -4027,24 +4043,64 @@ func _draw_medal(world_pos: Vector2) -> void:
 	draw_circle(world_pos, 4.2, Color("#d89d3d"))
 	draw_string(ThemeDB.fallback_font, world_pos + Vector2(-5.5, 3.0), "CH", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#463332"))
 
+func _draw_ca16_capanga(pos: Vector2, direction: float, stunned: bool, index: int, kind: String, state: String, age: float, flash: float, alerting: bool) -> void:
+	var height := _enemy_collision_height(index)
+	var bob := absf(sin(age * 12.0)) * 2.0 if state == "walk" else 0.0
+	var shift := 5.0 * direction if state == "attack" else (-4.0 * direction if state == "hurt" else 0.0)
+	var tint := Color(1.0, 0.62, 0.62) if flash > 0.0 else Color.WHITE
+	if index == 2 and flash <= 0.0:
+		tint = Color(0.78, 0.88, 1.0)
+	if state == "death":
+		var duration: float = float(CombatProfiles.enemy(kind).get("death_duration", 0.55))
+		var ratio := clampf(enemy_death_timer[index] / maxf(0.01, duration), 0.0, 1.0)
+		height *= maxf(0.15, ratio)
+		tint.a = ratio
+	draw_ellipse_shadow(pos, 23.0, 4.0, Color(0.02, 0.02, 0.04, 0.4))
+	TutorialCast.draw_actor(self, TutorialCast.enemy_texture(kind), pos + Vector2(shift, 0.0), height, direction, bob, tint)
+	if state == "death":
+		return
+	if stunned:
+		_draw_retro_text(pos + Vector2(-8.0, -height - 8.0), "ZZ", 10, Color("#d1f7ff"))
+	if enemy_attack_windup[index] > 0.0:
+		var ratio := 1.0 - enemy_attack_windup[index] / maxf(0.01, float(CombatProfiles.enemy(kind)["attack_windup"]))
+		draw_arc(pos + Vector2(direction * 28.0, -height * 0.62), 13.0, -PI * 0.5, -PI * 0.5 + TAU * ratio, 18, Color("#ffca72"), 3.0)
+	if alerting:
+		var hp := float(enemy_health[index]) / maxf(1.0, float(enemy_max_health[index]))
+		draw_rect(Rect2(pos.x - 18.0, pos.y - height - 30.0, 36.0, 5.0), Color("#262637"))
+		draw_rect(Rect2(pos.x - 17.0, pos.y - height - 29.0, 34.0 * hp, 3.0), Color("#d75b4f"))
+
 func _draw_checkpoint() -> void:
 	var checkpoints := Stage.checkpoints()
 	for i in range(checkpoints.size()):
-		_draw_checkpoint_marker(checkpoints[i], i <= tutorial_checkpoint_index)
+		_draw_checkpoint_marker(checkpoints[i], i <= tutorial_checkpoint_index, i)
 
-func _draw_checkpoint_marker(mark: Vector2, active: bool) -> void:
-	var pole_top := mark + Vector2(0.0, -78.0)
-	draw_line(mark, pole_top, Color("#493d3c"), 5.0)
-	draw_line(mark + Vector2(-7.0, 0.0), mark + Vector2(7.0, 0.0), Color("#c5a279"), 4.0)
-	var flag_color := Color("#77bd85") if active else Color("#b47b60")
-	draw_colored_polygon(PackedVector2Array([
-		pole_top, pole_top + Vector2(45.0, 9.0),
-		pole_top + Vector2(0.0, 26.0)
-	]), flag_color)
-	if hud_v4_status_icons != null:
-		var region := Rect2(0.0, 0.0, 96.0, 96.0)
-		var dest := Rect2(pole_top + Vector2(11.0, 6.0), Vector2(15.0, 15.0))
-		draw_texture_rect_region(hud_v4_status_icons, dest, region, Color(1.0, 0.91, 0.63, 0.95))
+func _draw_checkpoint_marker(mark: Vector2, active: bool, index: int = 0) -> void:
+	var height: float = STAND_HEIGHT * (1.04 if index % 2 == 0 else 1.08)
+	var actor_pos := mark + Vector2(0.0, -1.0)
+	var look: float = -1.0 if hero_pos.x < mark.x else 1.0
+	var bob: float = absf(sin(scene_ambience_clock * 2.6 + float(index))) * 1.0
+	TutorialCast.draw_actor(self, TutorialCast.checkpoint_texture(index), actor_pos, height, look, bob)
+	var color := Color("#ffd56f") if active else Color("#f496b5")
+	TutorialCast.draw_heart(self, mark + Vector2(0.0, -height - 15.0 - bob), 2.0, color)
+	if index == tutorial_checkpoint_index:
+		_draw_retro_text(mark + Vector2(-19.0, -height - 26.0), "SALVO", 9, Color("#ffe4a8"))
+
+func _draw_studio_extras() -> void:
+	var extras := TutorialCast.extras()
+	for i in range(extras.size()):
+		var pos: Vector2 = extras[i]
+		var tint := Color(0.83, 0.83, 0.9, 0.92) if i % 2 == 0 else Color(0.72, 0.82, 0.93, 0.92)
+		TutorialCast.draw_actor(self, TutorialCast.WORKER, pos, STAND_HEIGHT * 1.1, -1.0 if i % 2 == 0 else 1.0, absf(sin(scene_ambience_clock * 1.9 + float(i))), tint)
+
+func _draw_checkpoint_reaction() -> void:
+	if checkpoint_reaction_time <= 0.0 or _defeat_active() or game_over or stage_complete:
+		return
+	var elapsed: float = TutorialCast.REACTION_DURATION - checkpoint_reaction_time
+	for i in range(3):
+		var progress := clampf(elapsed / TutorialCast.REACTION_DURATION, 0.0, 1.0)
+		var offset := Vector2(float(i - 1) * (18.0 + progress * 11.0), -STAND_HEIGHT * nano_body_scale - 25.0 - progress * 27.0 - float(i % 2) * 8.0)
+		var tint := Color(1.0, 0.29 + float(i) * 0.12, 0.47, minf(1.0, checkpoint_reaction_time * 3.0))
+		TutorialCast.draw_heart(self, hero_pos + offset, 1.8, tint)
 
 func _draw_exit_door() -> void:
 	var door: Rect2 = Stage.exit_door()
@@ -4147,21 +4203,9 @@ func _draw_low_beam(beam: Rect2) -> void:
 	# Sem etiqueta do prototipo sobre a viga.
 
 func _draw_rescue_npc() -> void:
-	# Figurante presa perto da saida, com visual de cenario televisivo.
 	var npc: Vector2 = Stage.rescue_npc()
-	draw_circle(npc + Vector2(0.0, -76.0), 13.0, Color("#413443"))
-	draw_circle(npc + Vector2(0.0, -75.0), 10.0, Color("#d6b18f"))
-	draw_rect(Rect2(npc.x - 15.0, npc.y - 63.0, 30.0, 42.0), Color("#617988"))
-	draw_rect(Rect2(npc.x - 11.0, npc.y - 59.0, 22.0, 38.0), Color("#86a0a0"))
-	draw_line(npc + Vector2(-7.0, -24.0), npc + Vector2(-7.0, 0.0), Color("#342e42"), 6.0)
-	draw_line(npc + Vector2(7.0, -24.0), npc + Vector2(7.0, 0.0), Color("#342e42"), 6.0)
-	if rescue_complete:
-		draw_line(npc + Vector2(13.0, -55.0), npc + Vector2(25.0, -81.0), Color("#d6b18f"), 5.0)
-		draw_circle(npc + Vector2(25.0, -83.0), 4.0, Color("#d6b18f"))
-	else:
-		draw_line(npc + Vector2(-13.0, -55.0), npc + Vector2(-25.0, -37.0), Color("#d6b18f"), 5.0)
-		draw_line(npc + Vector2(13.0, -55.0), npc + Vector2(23.0, -37.0), Color("#d6b18f"), 5.0)
-	draw_string(ThemeDB.fallback_font, npc + Vector2(-30.0, -98.0), "SOCORRO!" if not rescue_complete else "OBRIGADA!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f4d7b3"))
+	TutorialCast.draw_actor(self, TutorialCast.CHECKPOINT_PURPLE, npc, STAND_HEIGHT * 1.08, -1.0, absf(sin(scene_ambience_clock * 3.0)) * 1.5, Color(0.91, 1.0, 0.92))
+	draw_string(ThemeDB.fallback_font, npc + Vector2(-30.0, -STAND_HEIGHT * 1.08 - 14.0), "SOCORRO!" if not rescue_complete else "OBRIGADA!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f4d7b3"))
 
 func _draw_story_portrait(speaker: String) -> void:
 	var box_area := Rect2(72.0, 78.0, 122.0, 144.0)

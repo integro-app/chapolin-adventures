@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Stage = preload("res://scripts/stage_test.gd")
+const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const CombatProfiles = preload("res://scripts/combat_profiles.gd")
@@ -811,6 +812,16 @@ func _check_tutorial_layout() -> void:
 	_expect(Stage.WORLD_WIDTH == 4800.0, "mapa tutorial ampliado")
 	_expect(Stage.lessons().size() == 16, "sequencia de 16 instrucoes")
 	_expect(Stage.checkpoints().size() == 5, "cinco checkpoints")
+	_expect(TutorialCast.checkpoint_texture(0) != TutorialCast.checkpoint_texture(1), "duas figurantes distintas")
+	_expect(TutorialCast.REACTION_DURATION > 0.0 and TutorialCast.REACTION_DURATION <= 1.5, "reacao curta")
+	_expect(int(CombatProfiles.enemy("capanga_leve")["max_health"]) == 1, "inimigo tutorial de um golpe")
+	_expect(Stage.enemy_types().front() == "capanga_leve", "primeiro capanga facil")
+	for pos in TutorialCast.extras():
+		var safe_extra := false
+		for floor in Stage.ground():
+			if floor.has_point(pos + Vector2(0.0, 1.0)):
+				safe_extra = true
+		_expect(safe_extra, "figurante em piso seguro")
 	_expect(Stage.lesson_at(0.0)["number"] == 1, "primeira licao")
 	_expect(Stage.lesson_at(4799.0)["number"] == 16, "ultima licao")
 	var last_x := -1.0
