@@ -4,6 +4,10 @@ extends RefCounted
 const WORLD_WIDTH := 4800.0
 const FLOOR_Y := 300.0
 const RESPAWN := Vector2(120.0, 300.0)
+# CA-CP-SYSTEM-001: unico checkpoint, em piso seguro, apos a primeira corda.
+const MAIN_CHECKPOINT := Vector2(2100.0, 300.0)
+const CHECKPOINT_LAYOUT_VERSION := 2
+const STORY_EVENT := Vector2(2880.0, 300.0)
 
 static func metadata() -> Dictionary:
 	return {
@@ -11,7 +15,9 @@ static func metadata() -> Dictionary:
 		"world_id": "prologo",
 		"world_title": "PROLOGO",
 		"stage_number": 1,
-		"stage_title": "CIDADE DE PAPELAO"
+		"stage_title": "CIDADE DE PAPELAO",
+		"checkpoint_girl_id": "CA-CP-GIRL-BASE-001",
+		"checkpoint_variant": "red"
 	}
 
 # Atos narrativos nao bloqueantes. Servem apenas para ritmo, HUD e direcao
@@ -134,7 +140,7 @@ static func golden_hearts() -> Array[Vector2]:
 	]
 
 static func checkpoint() -> Vector2:
-	return Vector2(2880.0, 300.0)
+	return MAIN_CHECKPOINT
 
 static func exit_door() -> Rect2:
 	return Rect2(4695.0, 200.0, 65.0, 100.0)
@@ -247,7 +253,16 @@ static func rescue_npc() -> Vector2:
 
 
 static func checkpoints() -> Array[Vector2]:
-	return [Vector2(675.0, 300.0), Vector2(1720.0, 300.0), Vector2(2100.0, 300.0), Vector2(2880.0, 300.0), Vector2(3970.0, 300.0)]
+	return [MAIN_CHECKPOINT]
+
+static func checkpoint_index_from_save(data: Dictionary) -> int:
+	var previous: int = int(data.get("tutorial_checkpoint_index", -1))
+	var layout: int = int(data.get("checkpoint_layout_version", 1))
+	# Saves CA16 anteriores: indices 0/1 ainda nao chegaram ao meio.
+	# Indices 2/3/4 ja alcancaram o ponto que permanece.
+	if layout < CHECKPOINT_LAYOUT_VERSION:
+		return 0 if previous >= 2 else -1
+	return 0 if previous >= 0 else -1
 
 static func lessons() -> Array[Dictionary]:
 	return [

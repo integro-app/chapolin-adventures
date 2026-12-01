@@ -97,3 +97,6 @@ O teste visual no Godot Android continua obrigatório para escala, ergonomia tou
 ## Unificação CA16 e CA-CHAR-001
 
 A branch de teste CA16 foi incorporada à main junto com CA-ENV-001/002/003 e as três animações do Tripa Seca. Preservados os cinco checkpoints românticos, figurantes e capangas. A main é a fonte única para sincronização Android. O projeto instalado em Documents/ChapolinAdventures-CA16 pode ser atualizado explicitamente com CHAPOLIN_GODOT_DIR. O sincronizador verifica os assets e módulos byte a byte. Validação em execução no Godot Android ainda pendente.
+
+## CA-CP-SYSTEM-001 — checkpoint único
+A partir desta revisão, a Cidade de Papelão possui somente uma mocinha e um ponto de retorno, x=2100 (43,75% do mapa). Os quatro checkpoints anteriores foram removidos; a cena narrativa em x=2880 permanece independente. A saída, o chefe, os puzzles, itens, controles, animações e artes permanecem. Ver docs/ca-cp-system-001.md. A definição narrativa final de cada fase ainda será aprovada separadamente.

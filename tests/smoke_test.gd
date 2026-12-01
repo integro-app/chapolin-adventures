@@ -824,7 +824,14 @@ func _check_crawl_animation() -> void:
 func _check_tutorial_layout() -> void:
 	_expect(Stage.WORLD_WIDTH == 4800.0, "mapa tutorial ampliado")
 	_expect(Stage.lessons().size() == 16, "sequencia de 16 instrucoes")
-	_expect(Stage.checkpoints().size() == 5, "cinco checkpoints")
+	_expect(Stage.checkpoints().size() == 1, "CA-CP-SYSTEM-001: checkpoint unico")
+	_expect(Stage.checkpoint() == Stage.checkpoints()[0], "checkpoint principal coerente")
+	_expect(Stage.checkpoint().x / Stage.WORLD_WIDTH >= 0.40 and Stage.checkpoint().x / Stage.WORLD_WIDTH <= 0.60, "checkpoint na faixa central")
+	_expect(Stage.STORY_EVENT.x > Stage.checkpoint().x and Stage.STORY_EVENT != Stage.checkpoint(), "evento narrativo independente")
+	for previous in [-1, 0, 1, 2, 3, 4]:
+		_expect(Stage.checkpoint_index_from_save({"tutorial_checkpoint_index": previous}) == (0 if previous >= 2 else -1), "migracao de checkpoint antigo")
+	for previous in [-1, 0]:
+		_expect(Stage.checkpoint_index_from_save({"checkpoint_layout_version": 2, "tutorial_checkpoint_index": previous}) == previous, "save novo preserva checkpoint")
 	_expect(TutorialCast.checkpoint_texture(0) != TutorialCast.checkpoint_texture(1), "duas figurantes distintas")
 	_expect(TutorialCast.REACTION_DURATION > 0.0 and TutorialCast.REACTION_DURATION <= 1.5, "reacao curta")
 	_expect(int(CombatProfiles.enemy("capanga_leve")["max_health"]) == 1, "inimigo tutorial de um golpe")

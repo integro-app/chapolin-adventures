@@ -2913,6 +2913,7 @@ func _save_game() -> void:
 		"version": SAVE_VERSION,
 		"checkpoint_active": checkpoint_active,
 		"tutorial_checkpoint_index": tutorial_checkpoint_index,
+		"checkpoint_layout_version": Stage.CHECKPOINT_LAYOUT_VERSION,
 		"puzzle_gate_open": puzzle_gate_open,
 		"crates": _pack_crates(),
 		"medals": _pack_flags(medal_collected),
@@ -2976,7 +2977,7 @@ func _load_game() -> void:
 	if int(data.get("version", -1)) != SAVE_VERSION:
 		return
 
-	tutorial_checkpoint_index = clampi(int(data.get("tutorial_checkpoint_index", -1)), -1, Stage.checkpoints().size() - 1)
+	tutorial_checkpoint_index = Stage.checkpoint_index_from_save(data)
 	checkpoint_active = tutorial_checkpoint_index >= 0
 	respawn_point = Stage.checkpoints()[tutorial_checkpoint_index] if checkpoint_active else Stage.RESPAWN
 	puzzle_gate_open = bool(data.get("puzzle_gate_open", false))
@@ -3023,7 +3024,7 @@ func _load_game() -> void:
 	# Saves antigos nao devem interromper o jogador com cenas inesperadas.
 	sound_enabled = bool(data.get("sound_enabled", true))
 	intro_seen = bool(data.get("intro_seen", true))
-	checkpoint_story_seen = bool(data.get("checkpoint_story_seen", checkpoint_active))
+	checkpoint_story_seen = bool(data.get("checkpoint_story_seen", int(data.get("tutorial_checkpoint_index", -1)) >= 3 and int(data.get("checkpoint_layout_version", 1)) < Stage.CHECKPOINT_LAYOUT_VERSION))
 	rescue_complete = bool(data.get("rescue_complete", stage_complete))
 	stage_elapsed = maxf(0.0, float(data.get("stage_elapsed", 0.0)))
 	damage_taken_count = maxi(0, int(data.get("damage_taken_count", 0)))
@@ -3150,10 +3151,15 @@ func _update_level_progress() -> void:
 			_mark_save_dirty()
 			feedback.burst(mark + Vector2(0.0, -52.0), "checkpoint", "CHECKPOINT!")
 			_play_sfx("checkpoint")
-			if index == 3 and not checkpoint_story_seen:
-				checkpoint_story_seen = true
-				_start_story("checkpoint")
 			break
+
+	# Evento narrativo independente: nao salva nem altera o respawn.
+	# Mantido no trecho das alavancas, onde acontecia no layout anterior.
+	if not checkpoint_story_seen and grounded and not _ability_pose_locked() and not story_active:
+		if absf(hero_pos.x - Stage.STORY_EVENT.x) <= 31.0 and absf(hero_pos.y - Stage.STORY_EVENT.y) <= 7.0:
+			checkpoint_story_seen = true
+			_mark_save_dirty()
+			_start_story("checkpoint")
 
 	var door: Rect2 = Stage.exit_door()
 	if not stage_complete and _tutorial_exit_ready() and grounded and not _ability_pose_locked():

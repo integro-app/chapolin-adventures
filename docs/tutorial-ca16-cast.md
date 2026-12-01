@@ -16,3 +16,6 @@ Validação: recorte e transparência conferidos; testes de passagem, espera, ca
 
 ### Correção de alinhamento CA-CP-LOVE-002
 Retirado o deslocamento visual de 37 px que afastava a mocinha do jogador quando a distância já era menor (zona de reação de 22 px). Os pés permanecem ancorados no checkpoint no idle e nos seis quadros; apenas a inclinação desenhada no atlas produz o movimento. Texturas de checkpoint e beijo espelhadas em memória com recortes/destinos positivos para evitar deslocamentos dependentes da direção no Android. Preservados timing, salvamento, controles, arte e reação do herói. Testes de âncora, espelhamento e alinhamento dos pés adicionados; teste em execução no celular pendente.
+
+## Revisão CA-CP-SYSTEM-001 (substitui a distribuição anterior)
+O tutorial passa de cinco checkpoints para um, em x=2100, y=300. A mocinha vermelha permanece, com beijo e reação do herói já aprovados. A variante roxa permanece no catálogo para uso futuro. O antigo diálogo de x=2880 passa a ser um evento narrativo independente. Saves anteriores com índice 2, 3 ou 4 retornam ao checkpoint único; índices -1, 0 ou 1 retornam ao início, mantendo demais campos de progresso. O novo layout é identificado por checkpoint_layout_version=2.
