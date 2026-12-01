@@ -34,3 +34,6 @@ As variantes por fase serão registradas conforme a grade definitiva de mundos e
 
 ## Compatibilidade
 Saves antigos: índices 2–4 retornam ao ponto único; índices anteriores retornam ao início, mantendo inventário, medalhas, vidas, puzzles e demais campos já salvos. Saves novos registram versão do layout. Testes de quantidade, localização, segurança, migração e evento narrativo acrescentados. Execução Godot Android ainda precisa ser validada.
+
+## Evolução aprovada — elenco CA-CP-CAST-001
+A matriz visual passa a ser individual por atriz: rosto, anatomia e altura próprios. A base vermelha existente permanece intacta. As caracterizações variam cabelo, perucas, maquiagem, roupa e acessórios, preservando a escala. A reação do herói depende da personagem interpretada, não da atriz. Ver `ca-cp-cast-001.md`. A produção de novos sprites ocorrerá conforme a necessidade de cada fase.
