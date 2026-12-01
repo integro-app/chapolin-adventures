@@ -63,6 +63,33 @@ for panel in studio_ensaio.svg studio_armadilhas.svg studio_figurantes.svg studi
   fi
 done
 echo "Cenografia V7.1: quatro alas do estudio copiadas."
+
+# CA-ENV-001/002/003: verifica cada arquivo novo contra o commit oficial.
+env_assets=(
+  assets/stage/ca_env_001/floor.png
+  assets/stage/ca_env_001/platform.png
+  assets/stage/ca_env_002/ladder.png
+  assets/stage/ca_env_002/rope_knot.png
+  assets/stage/ca_env_002/support.png
+  assets/stage/ca_env_002/moving_deck.png
+  assets/stage/ca_env_002/structures_atlas.png
+  assets/stage/ca_env_003/sky.png
+  assets/stage/ca_env_003/mountains.png
+  assets/stage/ca_env_003/facades.png
+  assets/stage/ca_env_003/rig.png
+  assets/stage/ca_env_003/curtain.png
+  scripts/env_002_structures.gd
+  scripts/env_002_lab.gd
+  scenes/env_002_lab.tscn
+)
+for rel in "${env_assets[@]}"; do
+  if [[ ! -s "$DEST_DIR/$rel" ]] || ! cmp -s "$TEMP_DIR/$rel" "$DEST_DIR/$rel"; then
+    echo "ERRO: pacote CA-ENV ausente ou divergente: $rel" >&2
+    exit 1
+  fi
+done
+echo "CA-ENV-001/002/003: 12 texturas e laboratorio de estruturas conferidos."
+
 for asset in hud_controls.webp hud_icons.webp; do
   if [[ ! -s "$DEST_DIR/assets/hud/v3/$asset" ]]; then
     echo "ERRO: controle legado de habilidade nao copiado: $asset" >&2
