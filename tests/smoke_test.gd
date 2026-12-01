@@ -51,6 +51,7 @@ func _init() -> void:
 	_check_rope_animation()
 	_check_feedback_limits()
 	_check_centered_camera_and_combat_notice()
+	_check_vertical_camera()
 
 	if failures.is_empty():
 		print("CHAPOLIN_SMOKE_OK")
@@ -924,3 +925,23 @@ func _check_centered_camera_and_combat_notice() -> void:
 	fx.show_combat_caption("TUM!")
 	fx.reset()
 	_expect(fx.combat_caption.is_empty(), "aviso limpa no reset")
+
+func _check_vertical_camera() -> void:
+	var screen_height := 360.0
+	var previous := AnimCatalog.vertical_camera_y(300.0, screen_height)
+	_expect(is_zero_approx(previous), "camera normal no chao")
+	_expect(is_zero_approx(AnimCatalog.vertical_camera_y(435.0, screen_height)), "camera nao segue a queda no abismo")
+	for feet in range(299, 69, -1):
+		var offset := AnimCatalog.vertical_camera_y(float(feet), screen_height)
+		_expect(offset <= previous and previous - offset <= 1.001, "subida de camera continua sem saltos")
+		_expect(float(feet) - offset - 101.0 >= 133.9, "cabeca fora da HUD")
+		previous = offset
+	for platform in Stage.platforms():
+		var feet: float = platform.position.y
+		var offset := AnimCatalog.vertical_camera_y(feet, screen_height)
+		_expect(feet - offset >= 235.0 and feet - offset <= 300.0, "plataforma na area visivel")
+		_expect(Stage.FLOOR_Y - offset <= 355.01, "piso visivel no topo das plataformas do tutorial")
+		var pivot := Vector2(320.0, feet - offset - 101.0 * 0.34 * 0.5)
+		var zoom_offset := AnimCatalog.nano_camera_offset(2.5, pivot, 0.0, Stage.WORLD_WIDTH, Vector2(640.0, screen_height))
+		_expect(is_equal_approx(pivot.x * 2.5 + zoom_offset.x, 320.0), "zoom preserva centro horizontal")
+	_expect(absf(AnimCatalog.vertical_camera_y(234.0, screen_height)) < 8.0, "pulo do chao desloca pouco a camera")

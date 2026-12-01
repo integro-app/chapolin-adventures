@@ -213,6 +213,7 @@ var was_running_last_frame := false
 var coyote_timer := 0.0
 var jump_buffer_timer := 0.0
 var camera_x := Stage.RESPAWN.x - SCREEN_WIDTH * 0.5
+var camera_y: float = 0.0
 
 var ground_segments: Array[Rect2] = []
 var raised_platforms: Array[Rect2] = []
@@ -963,9 +964,14 @@ func _active_duel_enemy_index() -> int:
 	return -1
 
 func _update_camera(_delta: float) -> void:
-	# Segue cada deslocamento, inclusive antes do primeiro obstaculo.
-	# As coxias completam a vista fora do mapa; a fisica nao muda.
+	# X acompanha cada passo; Y tem uma transicao suave para revelar as
+	# plataformas altas sem tirar o piso da vista durante saltos pequenos.
 	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, Stage.WORLD_WIDTH)
+	var framing_y: float = hero_pos.y
+	# As transicoes da escada desenham a arte ancorada na borda, nao nos pes.
+	if climbing and (ladder_enter_elapsed >= 0.0 or ladder_exit_elapsed >= 0.0):
+		framing_y = minf(framing_y, climb_ladder.position.y)
+	camera_y = AnimCatalog.vertical_camera_y(framing_y, 360.0)
 
 func _rope_near(x: float, y: float) -> Vector3:
 	# Colisao real com o corpo: pode agarrar no meio da corda ou na ponta.
@@ -2827,6 +2833,7 @@ func _load_game() -> void:
 		finish_medals = medal_count
 	hero_pos = respawn_point
 	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, Stage.WORLD_WIDTH)
+	camera_y = AnimCatalog.vertical_camera_y(hero_pos.y, 360.0)
 	hurt_grace = DAMAGE_GRACE
 
 func _exit_tree() -> void:
@@ -3028,6 +3035,7 @@ func _respawn() -> void:
 	gamepad_run_held = false
 	hero_pos = respawn_point
 	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, Stage.WORLD_WIDTH)
+	camera_y = AnimCatalog.vertical_camera_y(hero_pos.y, 360.0)
 	feedback.clear_combat_caption()
 	nano_remaining = 0.0
 	nano_body_scale = 1.0
@@ -3097,31 +3105,31 @@ func _respawn() -> void:
 	jump_buffer_timer = 0.0
 
 # Aplica zoom ao mundo, incluindo os sprites e os efeitos, sem tocar na HUD.
-func _world_draw_transform(position: Vector2, angle: float, scale: Vector2) -> void:
+func _world_draw_transform(position: Vector2, angle: float, scale: Vector2, vertical_parallax: float = 1.0) -> void:
 	var zoom := AnimCatalog.nano_zoom(nano_body_scale, nano_scale)
-	var pivot := Vector2(hero_pos.x - camera_x, hero_pos.y - STAND_HEIGHT * nano_body_scale * 0.5)
+	var pivot := Vector2(hero_pos.x - camera_x, hero_pos.y - camera_y - STAND_HEIGHT * nano_body_scale * 0.5)
 	var offset := AnimCatalog.nano_camera_offset(zoom, pivot, camera_x, Stage.WORLD_WIDTH, Vector2(SCREEN_WIDTH, 360.0))
-	draw_set_transform(position * zoom + offset, angle, scale * zoom)
+	draw_set_transform((position - Vector2(0.0, camera_y * vertical_parallax)) * zoom + offset, angle, scale * zoom)
 
 func _draw() -> void:
-	# Sincroniza a camera com a pose desenhada, inclusive nos retornos
+	# Sincroniza ambos os eixos com a pose desenhada, inclusive nos retornos
 	# antecipados da fisica, sem alterar a posicao real do heroi.
-	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, Stage.WORLD_WIDTH)
+	_update_camera(0.0)
 	# Noite azul-violeta como na arte aprovada. Nenhuma arte do heroi e alterada.
 	draw_rect(Rect2(0.0, 0.0, 640.0, 360.0), Color("#11172d"))
 	if sky_panorama == null and city_bg_art == null:
 		draw_rect(Rect2(0.0, 25.0, 640.0, 274.0), Color("#35406a"))
 		draw_rect(Rect2(0.0, 156.0, 640.0, 144.0), Color("#5d547b"))
-	draw_rect(Rect2(0.0, 300.0, 640.0, 60.0), Color("#292235"))
 
 	var shake_offset := _camera_shake_offset()
-	_world_draw_transform(Vector2(-camera_x * 0.15, 0.0) + shake_offset * 0.4, 0.0, Vector2.ONE)
+	_world_draw_transform(Vector2(-camera_x * 0.15, 0.0) + shake_offset * 0.4, 0.0, Vector2.ONE, 0.15)
 	_draw_far_buildings()
-	_world_draw_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE)
+	_world_draw_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE, 0.52)
 	_draw_near_buildings()
 
 	# Decoracao em coordenadas do mundo: respeita a camera e o zoom nano.
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
+	_draw_studio_ceiling()
 	_draw_studio_sets()
 	_draw_studio_wings()
 	_draw_studio_pit_depth()
@@ -3441,6 +3449,24 @@ func _draw_studio_sets() -> void:
 func _studio_sign(pos: Vector2, value: String, tint: Color, size: int) -> void:
 	if _studio_visible(pos.x, 160.0):
 		_draw_retro_text(pos, value, size, tint)
+
+func _draw_studio_ceiling() -> void:
+	# Completa a cenografia que aparece acima do palco durante a subida.
+	# Estruturas de teto puramente visuais, sem novas colisoes.
+	if camera_y >= -0.01:
+		return
+	var left: float = floorf((camera_x - 360.0) / 64.0) * 64.0
+	var right: float = camera_x + SCREEN_WIDTH + 360.0
+	var height: float = maxf(220.0, -camera_y + 120.0)
+	draw_rect(Rect2(left, -height, right - left, height), Color("#20212e"))
+	draw_rect(Rect2(left, -height, right - left, 12.0), Color("#30303e"))
+	for i in range(int(ceilf((right - left) / 64.0))):
+		var x := left + float(i) * 64.0
+		draw_line(Vector2(x, -height), Vector2(x, -12.0), Color("#302e3b"), 3.0)
+		draw_line(Vector2(x, -29.0), Vector2(x + 32.0, -8.0), Color("#4b4351"), 2.0)
+		draw_line(Vector2(x + 32.0, -8.0), Vector2(x + 64.0, -29.0), Color("#4b4351"), 2.0)
+	draw_rect(Rect2(left, -31.0, right - left, 3.0), Color("#64515b"))
+	draw_rect(Rect2(left, -8.0, right - left, 8.0), Color("#2b2735"))
 
 func _draw_studio_wings() -> void:
 	# Extensao puramente visual da coxia: nao acrescenta piso ou objetos
@@ -4789,7 +4815,7 @@ func _draw_combat_notice() -> void:
 	if not has_combo and not has_caption:
 		return
 	var zoom := AnimCatalog.nano_zoom(nano_body_scale, nano_scale)
-	var pivot := Vector2(hero_pos.x - camera_x, hero_pos.y - STAND_HEIGHT * nano_body_scale * 0.5)
+	var pivot := Vector2(hero_pos.x - camera_x, hero_pos.y - camera_y - STAND_HEIGHT * nano_body_scale * 0.5)
 	var offset := AnimCatalog.nano_camera_offset(zoom, pivot, camera_x, Stage.WORLD_WIDTH, Vector2(SCREEN_WIDTH, 360.0))
 	var hero_screen_x := (hero_pos.x - camera_x) * zoom + offset.x
 	var anchor := AnimCatalog.combat_notice_anchor(hero_screen_x, SCREEN_WIDTH)

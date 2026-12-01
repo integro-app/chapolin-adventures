@@ -559,3 +559,14 @@ static func centered_camera_x(hero_x: float, screen_width: float, _world_width: 
 static func combat_notice_anchor(hero_screen_x: float, screen_width: float) -> Vector2:
 	var left := 14.0 if hero_screen_x >= screen_width * 0.28 else screen_width - 122.0
 	return Vector2(left, 88.0)
+
+# A camera sobe gradualmente antes de o heroi tocar na faixa da HUD.
+# Curva com derivada continua: saltos baixos deslocam pouco a tela;
+# acima da transicao, os pes ficam na linha de 235px (viewport 360).
+static func vertical_camera_y(hero_feet_y: float, screen_height: float) -> float:
+	var follow_start := screen_height * (260.0 / 360.0)
+	var blend_height := screen_height * (50.0 / 360.0)
+	var rise := maxf(0.0, follow_start - hero_feet_y)
+	if rise < blend_height:
+		return -rise * rise / (2.0 * blend_height)
+	return -rise + blend_height * 0.5
