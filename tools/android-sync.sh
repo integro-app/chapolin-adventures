@@ -45,7 +45,7 @@ if [[ "${CHAPOLIN_REIMPORT:-0}" == "1" ]]; then
 fi
 
 # Checa o conteudo que foi de fato copiado para o Android.
-if ! cmp -s "$TEMP_DIR/scripts/main.gd" "$DEST_DIR/scripts/main.gd"; then
+if ! cmp -s "$TEMP_DIR/scripts/main.gd" "$DEST_DIR/scripts/main.gd" || ! cmp -s "$TEMP_DIR/scripts/premium_hazards.gd" "$DEST_DIR/scripts/premium_hazards.gd"; then
   echo "ERRO: scripts/main.gd divergiu na pasta do Godot." >&2
   exit 1
 fi
@@ -166,7 +166,7 @@ echo "Tripa Seca oficial validado: idle (6), walk (8), run (8), draw (6), attack
 echo "Elenco CA16 e rotinas Tripa Seca validados byte a byte."
 
 # Atlas legado combat.webp estava truncado; a Marreta e os combos dedicados sao oficiais.
-echo "CA-FIX-FREEZE-002: atlas legado retirado; combate dedicado preservado."
+echo "CA-FIX-FREEZE-003: atlas legado retirado; grades em renderizador seguro."
 for combo_asset in attack_1 attack_2 attack_3; do
   asset="$DEST_DIR/assets/chapolin/$combo_asset.webp"
   if [[ ! -s "$asset" ]] || [[ "$(dd if="$asset" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$asset" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
@@ -420,7 +420,7 @@ fi
 
 echo
 echo "SINCRONIZACAO CONFIRMADA: commit $SHORT_REV"
-echo "Confira FIX 002 na tela inicial e CA-FIX-FREEZE-002 ATIVO na Saida do Godot."
+echo "Confira FIX 003 na tela inicial e CA-FIX-FREEZE-003 ATIVO na Saida do Godot."
 echo "Versao registrada em: $DEST_DIR/CHAPOLIN_VERSAO.txt"
 echo "IMPORTANTE: feche e reabra o editor Godot Android."
 echo "Abra ESTE projeto: $DEST_DIR/project.godot"

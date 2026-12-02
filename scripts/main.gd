@@ -528,7 +528,7 @@ func _ready() -> void:
 	# CA-FIX-FREEZE-002: atlas legado truncado foi retirado de circulacao.
 	# Combos e Marreta usam os atlas dedicados aprovados; fallback vetorial permanece.
 	combat_texture = null
-	print("CA-FIX-FREEZE-002 ATIVO | BUILD ", installed_build)
+	print("CA-FIX-FREEZE-003 ATIVO | BUILD ", installed_build)
 	hammer_flight_texture = load("res://assets/chapolin/hammer_flight.webp") as Texture2D if ResourceLoader.exists("res://assets/chapolin/hammer_flight.webp") else null
 	hero_animation_textures.clear()
 	for state in AnimCatalog.chapolin_states():
@@ -652,7 +652,7 @@ func _physics_process(delta: float) -> void:
 	var previous_foot_y: float = hero_pos.y
 	var previous_ledge_position: Vector2 = hero_pos
 	# Marcos unicos para localizar eventual congelamento sem spam por frame.
-	for marker in [1000, 1080, 1100, 1150, 1200, 1300, 1400, 1650]:
+	for marker in [1000, 1080, 1086, 1090, 1100, 1150, 1200, 1300, 1400, 1650]:
 		if hero_pos.x >= float(marker) and not freeze_trace_seen.has(marker):
 			freeze_trace_seen[marker] = true
 			print("FREEZE_TRACE PHYSICS x=", hero_pos.x, " marker=", marker)
@@ -3636,10 +3636,12 @@ func _draw() -> void:
 	if title_active:
 		_draw_title_screen()
 		# Marcador de codigo (independente do arquivo de versao do instalador).
-		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), "FIX 002", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
-	if hero_pos.x >= 1080.0 and not freeze_trace_seen.has("frame_1080"):
-		freeze_trace_seen["frame_1080"] = true
-		print("FREEZE_TRACE DRAW_END x=", hero_pos.x)
+		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), "FIX 003", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
+	for marker in [1080, 1086, 1090, 1150, 1200, 1300, 1400]:
+		var draw_marker := "frame_%d" % marker
+		if hero_pos.x >= float(marker) and not freeze_trace_seen.has(draw_marker):
+			freeze_trace_seen[draw_marker] = true
+			print("FREEZE_TRACE DRAW_END x=", hero_pos.x, " marker=", marker)
 
 func _tutorial_objective() -> String:
 	if stage_complete:
@@ -4118,8 +4120,12 @@ func _draw_pressure_plate(plate: Rect2) -> void:
 	PremiumLighting.draw_glow(self, plate.get_center(), 36.0, plate_color, 0.30)
 	PremiumHazards.draw_plate(self, plate, pressed)
 
+func _gate_on_screen(gate: Rect2) -> bool:
+	# A grade nao precisa ser desenhada 240px antes de aparecer.
+	return gate.end.x + 12.0 >= camera_x and gate.position.x - 12.0 <= camera_x + SCREEN_WIDTH
+
 func _draw_puzzle_gate(gate: Rect2) -> void:
-	if _studio_visible(gate.position.x - 4.0, gate.size.x + 8.0):
+	if _gate_on_screen(gate):
 		var first_draw := not freeze_trace_seen.has("gate_draw")
 		if first_draw:
 			print("FREEZE_TRACE GATE_BEGIN x=", hero_pos.x, " camera=", camera_x)
@@ -5002,7 +5008,7 @@ func _draw_pause_inventory() -> void:
 	draw_rect(Rect2(336.0, 255.0, 158.0, 35.0), Color("#945e50"))
 	draw_string(ThemeDB.fallback_font, Vector2(178.0, 279.0), "CONTINUAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f8eedf"))
 	draw_string(ThemeDB.fallback_font, Vector2(355.0, 279.0), "REINICIAR FASE", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#f8eedf"))
-	draw_string(ThemeDB.fallback_font, Vector2(385.0, 302.0), "BUILD " + installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ab9ca4"))
+	draw_string(ThemeDB.fallback_font, Vector2(385.0, 302.0), "FIX 003 | " + installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ab9ca4"))
 
 func _draw_lever(index: int) -> void:
 	var lever: Vector3 = lever_points[index]
@@ -5015,7 +5021,7 @@ func _draw_lever(index: int) -> void:
 
 func _draw_lever_gate() -> void:
 	var gate: Rect2 = lever_gate
-	if _studio_visible(gate.position.x - 4.0, gate.size.x + 8.0):
+	if _gate_on_screen(gate):
 		PremiumHazards.draw_gate(self, gate, _lever_gate_open())
 
 func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> void:

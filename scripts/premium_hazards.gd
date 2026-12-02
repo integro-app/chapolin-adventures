@@ -76,18 +76,20 @@ static func draw_ladder(canvas: CanvasItem, ladder: Rect2, spacing: float) -> vo
 		canvas.draw_texture_rect_region(ATLAS, Rect2(ladder.position.x + 3.0, ladder.position.y + offset, ladder.size.x - 6.0, h), rung_src, Color.WHITE, false, true)
 
 static func draw_gate(canvas: CanvasItem, gate: Rect2, opened: bool) -> void:
-	# A arte da grade cobre somente a barreira fechada; aberta, deixa vao real.
-	draw_piece(canvas, "gate_header", Rect2(gate.position.x - 3.0, gate.position.y - 8.0, gate.size.x + 6.0, 8.0))
+	# CA-FIX-FREEZE-003: usa primitivas de CanvasItem, sem atlas, sem
+	# repeticao dependente da altura, sem carregamento e sem alocacao de imagem.
+	# A geometria da grade continua sendo exatamente Stage.puzzle_gates().
+	var header := Rect2(gate.position.x - 4.0, gate.position.y - 5.0, gate.size.x + 8.0, 8.0)
+	canvas.draw_rect(header, Color("#4c3433"))
+	canvas.draw_rect(Rect2(header.position.x, header.position.y, 5.0, gate.size.y + 5.0), Color("#856650"))
+	canvas.draw_rect(Rect2(gate.end.x - 1.0, header.position.y, 5.0, gate.size.y + 5.0), Color("#856650"))
 	if not opened:
-		var source: Rect2 = region("gate_bars")
-		# Antes o while nunca incrementava offset e congelava toda a cena.
-		for i in range(segment_count(gate.size.y, 30.0)):
-			var offset := float(i) * 30.0
-			var height: float = minf(30.0, gate.size.y - offset)
-			var src := Rect2(source.position, Vector2(source.size.x, source.size.y * height / 30.0))
-			canvas.draw_texture_rect_region(ATLAS, Rect2(gate.position.x, gate.position.y + offset, gate.size.x, height), src, Color.WHITE, false, true)
-	var color: Color = READY if opened else WAITING
-	canvas.draw_circle(Vector2(gate.get_center().x, gate.position.y - 10.0), 4.0, color)
+		canvas.draw_rect(gate, Color("#513a39"))
+		for i in range(3):
+			var bar_x := gate.position.x + gate.size.x * (float(i) + 0.5) / 3.0
+			canvas.draw_line(Vector2(bar_x, gate.position.y + 2.0), Vector2(bar_x, gate.end.y), Color("#baa27e"), 3.0)
+		canvas.draw_line(Vector2(gate.position.x, gate.position.y + 40.0), Vector2(gate.end.x, gate.position.y + 40.0), Color("#76564c"), 5.0)
+	canvas.draw_circle(Vector2(gate.get_center().x, gate.position.y - 10.0), 4.0, READY if opened else WAITING)
 
 static func draw_lever(canvas: CanvasItem, base: Vector2, activated: bool) -> void:
 	# Mesmo ponto de apoio, sem deslocamento do objeto interativo.
