@@ -8,6 +8,7 @@ const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const PremiumTiles = preload("res://scripts/premium_tiles.gd")
 const World01Environment = preload("res://scripts/world01_environment.gd")
 const PremiumRebuild = preload("res://scripts/f01_premium_rebuild.gd")
+const PlatformImpulse = preload("res://scripts/platform_impulse.gd")
 var premium_rebuild = PremiumRebuild.new()
 const PremiumHud = preload("res://scripts/premium_hud.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
@@ -228,6 +229,11 @@ var camera_y: float = 0.0
 
 var ground_segments: Array[Rect2] = []
 var raised_platforms: Array[Rect2] = []
+var impulse_pads: Array[Dictionary] = []
+var impulse_visual_index := -1
+var impulse_visual_time := 0.0
+var impulse_protect_time := 0.0
+var impulse_contact_side := 1.0
 var moving_platform_specs: Array[Dictionary] = []
 var moving_platform_rects: Array[Rect2] = []
 var moving_platform_directions: Array[float] = []
@@ -417,6 +423,7 @@ func _ready() -> void:
 	stage_sections = Stage.sections()
 	ground_segments = Stage.ground()
 	raised_platforms = Stage.platforms()
+	impulse_pads = Stage.impulse_pads()
 	moving_platform_specs = Stage.moving_platforms()
 	_setup_moving_platforms()
 	ledge_grab_points = Stage.ledge_grab_points()
@@ -613,6 +620,8 @@ func _physics_process(delta: float) -> void:
 		_update_get_up(delta)
 		return
 	feedback.tick(delta)
+	impulse_visual_time = maxf(0.0, impulse_visual_time - delta)
+	impulse_protect_time = maxf(0.0, impulse_protect_time - delta)
 	stage_elapsed += delta
 	scene_ambience_clock += delta
 	stage_banner_timer = maxf(0.0, stage_banner_timer - delta)
@@ -816,9 +825,10 @@ func _physics_process(delta: float) -> void:
 		jump_cut_requested = false
 		if jump_buffer_timer > 0.0:
 			buffered_short_jump = true
-		if hurt_animation_timer <= 0.0 and not grounded and vertical_speed < -JUMP_CUT_MIN_SPEED:
+		if impulse_protect_time <= 0.0 and hurt_animation_timer <= 0.0 and not grounded and vertical_speed < -JUMP_CUT_MIN_SPEED:
 			vertical_speed *= JUMP_CUT_FACTOR
 
+	var launched_from_pad := false
 	if not grounded:
 		var last_y := hero_pos.y
 		vertical_speed += GRAVITY * delta
@@ -829,13 +839,18 @@ func _physics_process(delta: float) -> void:
 				hero_pos.y = top_y
 				vertical_speed = 0.0
 				grounded = true
+				impulse_protect_time = 0.0
+				var pad_index := PlatformImpulse.landing_index(impulse_pads, hero_pos.x, last_y, next_y, top_y)
+				if pad_index >= 0 and hurt_animation_timer <= 0.0 and not _ability_pose_locked():
+					_launch_from_pad(pad_index)
+					launched_from_pad = true
 			else:
 				hero_pos.y = next_y
 		else:
 			hero_pos.y = next_y
 
 	# Captura continua durante salto/queda; pousos normais tem prioridade.
-	if _try_grab_ledge(previous_ledge_position, direction):
+	if not launched_from_pad and _try_grab_ledge(previous_ledge_position, direction):
 		checkpoint_love_state = CheckpointLove.advance(checkpoint_love_state, -1, false, delta)
 		feedback.burst(ledge_edge, "ledge")
 		if not _check_threat_collisions(previous_foot_y, delta):
@@ -1530,6 +1545,26 @@ func _update_climb_visuals(delta: float, desired: String) -> void:
 	_update_camera(delta)
 	queue_redraw()
 
+func _launch_from_pad(index: int) -> void:
+	var pad: Dictionary = impulse_pads[index]
+	var surface: Rect2 = pad["rect"]
+	impulse_contact_side = -1.0 if hero_pos.x < surface.get_center().x else 1.0
+	impulse_visual_index = index
+	impulse_visual_time = 0.24
+	impulse_protect_time = 0.70
+	grounded = false
+	vertical_speed = PlatformImpulse.launch_speed(pad)
+	air_time = 0.0
+	landing_timer = 0.0
+	coyote_timer = 0.0
+	jump_buffer_timer = 0.0
+	buffered_short_jump = false
+	jump_cut_requested = false
+	air_attack_used = false
+	rope_release_vx = 0.0
+	feedback.burst(hero_pos + Vector2(0.0, -3.0), "jump")
+	_play_sfx("jump")
+
 func _has_support(x: float, y: float) -> bool:
 	for surface in ground_segments:
 		if _on_surface(x, y, surface):
@@ -1542,6 +1577,9 @@ func _has_support(x: float, y: float) -> bool:
 			return true
 	for surface in moving_platform_rects:
 		if _on_surface(x, y, surface):
+			return true
+	for pad in impulse_pads:
+		if _on_surface(x, y, pad["rect"]):
 			return true
 	return false
 
@@ -1564,6 +1602,10 @@ func _find_landing_surface(from_y: float, to_y: float, x: float) -> float:
 		if _crosses_top(from_y, to_y, x, surface):
 			landing = minf(landing, surface.position.y)
 	for surface in moving_platform_rects:
+		if _crosses_top(from_y, to_y, x, surface):
+			landing = minf(landing, surface.position.y)
+	for pad in impulse_pads:
+		var surface: Rect2 = pad["rect"]
 		if _crosses_top(from_y, to_y, x, surface):
 			landing = minf(landing, surface.position.y)
 	return landing
@@ -3266,6 +3308,9 @@ func _restart_stage() -> void:
 	queue_redraw()
 
 func _respawn() -> void:
+	impulse_protect_time = 0.0
+	impulse_visual_time = 0.0
+	impulse_visual_index = -1
 	checkpoint_love_state.clear()
 	tripa_projectiles.clear()
 	for key in tripa_volleys.keys():
@@ -3409,6 +3454,8 @@ func _draw() -> void:
 		_draw_stone(surface, true)
 	for surface in raised_platforms:
 		_draw_stone(surface, false)
+	for i in range(impulse_pads.size()):
+		_draw_impulse_pad(i)
 	# Edge markings belong to solid floor, not the chasm.
 	for i in range(ground_segments.size() - 1):
 		var left_edge: float = ground_segments[i].end.x
@@ -3544,7 +3591,7 @@ func _draw() -> void:
 		_draw_story_scene()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), ("F01 PREMIUM HD" if premium_rebuild.ready else "F01: ARTE BASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), ("F01 HD | LAYOUT 004" if premium_rebuild.ready else "F01: ARTE BASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
 
 func _tutorial_objective() -> String:
 	if stage_complete:
@@ -3574,6 +3621,10 @@ func _tutorial_hint() -> String:
 		return "CIMA ou BAIXO; PULO para soltar."
 	if _nearby_lever_index() >= 0:
 		return "ATAQUE / USAR ativa a alavanca."
+	for pad in impulse_pads:
+		var spring: Rect2 = pad["rect"]
+		if absf(hero_pos.x - spring.get_center().x) < 65.0 and absf(hero_pos.y - spring.position.y) < 90.0:
+			return "Pule sobre a gangorra para ganhar impulso!" if pad["kind"] == "seesaw" else "Segure PULO e caia no toldo para quicar!"
 	for i in range(enemy_positions.size()):
 		if not enemy_active[i] or absf(hero_pos.x - enemy_positions[i].x) > 135.0 or absf(hero_pos.y - enemy_positions[i].y) > 55.0:
 			continue
@@ -4058,12 +4109,29 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 		return
 	if premium_rebuild.ready:
 		if not is_floor:
-			premium_rebuild.draw_support(self, surface)
-		premium_rebuild.draw_surface(self, surface, is_floor, camera_x, SCREEN_WIDTH)
+			premium_rebuild.draw_attached_platform(self, surface, Stage.platform_kind(surface), camera_x, SCREEN_WIDTH)
+		else:
+			premium_rebuild.draw_surface(self, surface, true, camera_x, SCREEN_WIDTH)
 	else:
 		if not is_floor:
 			PremiumTiles.draw_support(self, surface)
 		PremiumTiles.draw_surface(self, surface, is_floor, camera_x, SCREEN_WIDTH)
+
+func _draw_impulse_pad(index: int) -> void:
+	var pad: Dictionary = impulse_pads[index]
+	var surface: Rect2 = pad["rect"]
+	if not _studio_visible(surface.position.x, surface.size.x):
+		return
+	var pulse: float = sin(clampf(impulse_visual_time / 0.24, 0.0, 1.0) * PI) if index == impulse_visual_index else 0.0
+	if premium_rebuild.ready:
+		premium_rebuild.draw_impulse(self, surface, String(pad["kind"]), pulse, impulse_contact_side)
+	else:
+		draw_rect(Rect2(surface.get_center().x - 4.0, surface.end.y, 8.0, Stage.FLOOR_Y - surface.end.y), Color("#79503d"))
+		draw_rect(surface, Color("#c85243"))
+		draw_line(surface.position, Vector2(surface.end.x, surface.position.y), Color("#ffe0a2"), 2.0)
+	var c := Vector2(surface.get_center().x, surface.position.y - 12.0)
+	draw_line(c + Vector2(-5,3), c + Vector2(0,-3), Color("#ffdf91"), 2.0)
+	draw_line(c + Vector2(0,-3), c + Vector2(5,3), Color("#ffdf91"), 2.0)
 
 func _draw_pressure_plate(plate: Rect2) -> void:
 	var pressed := _is_plate_pressed()

@@ -1,0 +1,2 @@
+# CA-F01-LAYOUT-004
+Six fixed platforms: scaffold, balconies, loading decks and flat terrace. Five bounds adjusted; ladders, fragile walls, collectibles, ropes, gate and checkpoint kept. Two optional striped canvas launchers and one seesaw springboard above safe floor. Automatic bounce on descending contact, air steering, no jump-release cut during impulse. Visual deflection and existing jump VFX/SFX. Seesaw has animated tilt, not a weight simulation. Reuses installed HD textures. Android runtime validation pending.
