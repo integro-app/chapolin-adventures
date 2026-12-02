@@ -88,6 +88,8 @@ env_assets=(
   scripts/premium_parallax.gd
   scripts/premium_lighting.gd
   scripts/premium_vfx.gd
+  scripts/premium_enemies.gd
+  assets/enemies/ca_art_enemy_001/capangas.webp
   assets/stage/ca_art_vfx_001/effects.webp
   assets/stage/ca_art_light_001/lighting.webp
   assets/stage/ca_art_parallax_001/layers.webp

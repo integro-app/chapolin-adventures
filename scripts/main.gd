@@ -9,6 +9,8 @@ const PremiumTiles = preload("res://scripts/premium_tiles.gd")
 const PremiumParallax = preload("res://scripts/premium_parallax.gd")
 const PremiumLighting = preload("res://scripts/premium_lighting.gd")
 const PremiumVfx = preload("res://scripts/premium_vfx.gd")
+const PremiumEnemies = preload("res://scripts/premium_enemies.gd")
+var premium_enemy_mirror: Texture2D
 const PremiumHud = preload("res://scripts/premium_hud.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
@@ -4303,6 +4305,9 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 	var state := _enemy_state(enemy_index)
 	var age: float = enemy_state_time[enemy_index]
 	var flash: float = enemy_hit_flash[enemy_index]
+	if kind in ["capanga", "capanga_leve"]:
+		_draw_premium_capanga(pos, direction, enemy_index, kind, state, age, flash, alerting)
+		return
 	if _draw_enemy_state_sprite(pos, direction, kind, state, enemy_index, flash):
 		return
 	if kind in ["capanga", "capanga_leve"]:
@@ -4402,6 +4407,35 @@ func _draw_medal(world_pos: Vector2) -> void:
 	draw_circle(world_pos, 6.5, Color("#f6d47b"))
 	draw_circle(world_pos, 4.2, Color("#d89d3d"))
 	draw_string(ThemeDB.fallback_font, world_pos + Vector2(-5.5, 3.0), "CH", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#463332"))
+
+func _draw_premium_capanga(pos: Vector2, direction: float, index: int, kind: String, state: String, age: float, flash: float, alerting: bool) -> void:
+	if not PremiumLighting.visible(pos.x, 100.0, camera_x, SCREEN_WIDTH):
+		return
+	var height: float = _enemy_collision_height(index)
+	var profile: Dictionary = CombatProfiles.enemy(kind)
+	var duration: float = float(profile.get("death_duration", 0.55))
+	var windup_total: float = float(profile.get("attack_windup", 0.58))
+	var frame: int = PremiumEnemies.frame_at(state, age, enemy_attack_windup[index], windup_total, enemy_death_timer[index], duration)
+	var tint := Color(1.0, 0.67, 0.67) if flash > 0.0 else Color.WHITE
+	if state == "death":
+		tint.a = clampf(enemy_death_timer[index] / 0.13, 0.0, 1.0)
+	draw_ellipse_shadow(pos, 23.0, 4.0, Color(0.02, 0.02, 0.04, 0.40 * tint.a))
+	var mirror: Texture2D = null
+	if direction < 0.0:
+		if premium_enemy_mirror == null:
+			premium_enemy_mirror = PremiumEnemies.make_mirror()
+		mirror = premium_enemy_mirror
+	PremiumEnemies.draw_actor(self, pos, height, PremiumEnemies.costume(index, kind), frame, mirror, tint)
+	if state == "death":
+		return
+	if enemy_attack_windup[index] > 0.0:
+		var ratio: float = 1.0 - enemy_attack_windup[index] / maxf(0.01, windup_total)
+		draw_arc(pos + Vector2(direction * 28.0, -height * 0.62), 13.0, -PI * 0.5, -PI * 0.5 + TAU * ratio, 18, Color("#ffca72"), 3.0)
+	if alerting:
+		var hp: float = float(enemy_health[index]) / maxf(1.0, float(enemy_max_health[index]))
+		draw_rect(Rect2(pos.x - 18.0, pos.y - height - 30.0, 36.0, 5.0), Color("#262637"))
+		draw_rect(Rect2(pos.x - 17.0, pos.y - height - 29.0, 34.0 * hp, 3.0), Color("#d75b4f"))
+
 
 func _draw_ca16_capanga(pos: Vector2, direction: float, stunned: bool, index: int, kind: String, state: String, age: float, flash: float, alerting: bool) -> void:
 	var height := _enemy_collision_height(index)

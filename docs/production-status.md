@@ -127,3 +127,6 @@ Atlas raster de refletor/feixe/halo/sombra/cintilação, 16 refletores e quatro 
 
 ## CA-ART-VFX-001 — efeitos cinematográficos
 48 recortes raster das duas pranchas, efeitos conectados a eventos reais, limite e expiração de instâncias, integração com feedback existente. Validação Godot Android pendente. Ver docs/ca-art-vfx-001.md.
+
+## CA-ART-ENEMY-001 — capangas premium
+Dois figurinos raster, 30 poses em atlas, animação por estados existentes dos três capangas do tutorial. Tripa Seca, mapa e regras preservados. Validação Android pendente. Ver docs/ca-art-enemy-001.md.

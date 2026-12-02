@@ -8,6 +8,7 @@ const PremiumTiles = preload("res://scripts/premium_tiles.gd")
 const PremiumParallax = preload("res://scripts/premium_parallax.gd")
 const PremiumLighting = preload("res://scripts/premium_lighting.gd")
 const PremiumVfx = preload("res://scripts/premium_vfx.gd")
+const PremiumEnemies = preload("res://scripts/premium_enemies.gd")
 const PremiumHud = preload("res://scripts/premium_hud.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
@@ -34,6 +35,7 @@ func _init() -> void:
 	_check_premium_parallax()
 	_check_premium_lighting()
 	_check_premium_vfx()
+	_check_premium_enemies()
 	_check_premium_hud()
 	_check_combat()
 	_check_combat_geometry()
@@ -1251,3 +1253,17 @@ func _check_premium_vfx() -> void:
 	fx.visual("horn", Vector2.ZERO)
 	fx.reset()
 	_expect(fx.visuals.is_empty(), "VFX: reset")
+
+func _check_premium_enemies() -> void:
+	_expect(PremiumEnemies.ATLAS.get_size() == Vector2(2880, 320), "ENEMY: atlas de 30 poses")
+	var bounds := Rect2(Vector2.ZERO, PremiumEnemies.ATLAS.get_size())
+	for row in range(2):
+		for frame in range(15):
+			_expect(bounds.encloses(PremiumEnemies.region(row, frame)) and bounds.encloses(PremiumEnemies.region(row, frame, true)), "ENEMY: recortes positivos")
+	var feet := Vector2(100.0, 300.0)
+	var dest: Rect2 = PremiumEnemies.destination(feet, 103.95)
+	_expect((dest.position + PremiumEnemies.ANCHOR * (103.95 / PremiumEnemies.BODY_HEIGHT)).is_equal_approx(feet), "ENEMY: apoio constante")
+	_expect(PremiumEnemies.frame_at("attack", 0.0, 0.0, 0.58, 0.0, 0.55) == 8, "ENEMY: golpe no impacto")
+	_expect(PremiumEnemies.frame_at("death", 0.0, 0.0, 0.58, 0.55, 0.55) == 11, "ENEMY: inicio de queda")
+	_expect(PremiumEnemies.frame_at("death", 0.5, 0.0, 0.58, 0.01, 0.55) == 14, "ENEMY: fim de queda")
+	_expect(Stage.enemy_types() == ["capanga_leve", "capanga", "capanga", "tripa_seca"], "ENEMY: elenco original")
