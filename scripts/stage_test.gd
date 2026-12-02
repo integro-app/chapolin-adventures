@@ -268,19 +268,24 @@ static func story_dialogue(scene_id: String) -> Array[Dictionary]:
 	match scene_id:
 		"intro":
 			return [
-				{"speaker": "MORADORA", "line1": "Socorro! O ensaio de super-heroi", "line2": "virou uma confusao no estudio!"},
-				{"speaker": "MORADORA", "line1": "E agora, quem podera", "line2": "nos defender?"},
-				{"speaker": "CHAPOLIN", "line1": "Eu! O Chapolin Colorado!", "line2": "Vamos por partes. Sigam-me os bons!"}
+				{"speaker":"NARRADOR","line1":"Um ensaio de televisão parecia tranquilo...","line2":"Até que os cenários saíram do controle!","shot":"wide"},
+				{"speaker":"MORADORA","line1":"Socorro! Os capangas fecharam a saída!","line2":"Oh! E agora, quem poderá me defender?","shot":"woman"},
+				{"speaker":"CHAPOLIN","line1":"Eu! O Chapolin Colorado!","line2":"Não se afobe! Sigam-me os bons!","shot":"entrance"},
+				{"speaker":"MORADORA","line1":"Cuidado com as armadilhas do estúdio!","line2":"Vou procurar uma saída do outro lado.","shot":"two"},
+				{"speaker":"CHAPOLIN","line1":"Deixe comigo! Primeiro, vamos por partes.","line2":"Até o cenário precisa de um ensaio!","shot":"two"}
 			]
 		"checkpoint":
 			return [
-				{"speaker": "MORADORA", "line1": "Chapolin! Estou perto da saida!", "line2": "Os capangas montaram uma armadilha!"},
-				{"speaker": "CHAPOLIN", "line1": "Entendido! E que ninguem", "line2": "se afobe com estes cenarios!"}
+				{"speaker":"MORADORA","line1":"Chapolin! Encontrei a saída do estúdio!","line2":"Mas os capangas trancaram os mecanismos.","shot":"woman"},
+				{"speaker":"CHAPOLIN","line1":"Uma grade e uma plataforma móvel?","line2":"Ah, claro! Era justamente o que eu temia.","shot":"two"},
+				{"speaker":"CHAPOLIN","line1":"Vou acionar as alavancas e abrir o caminho.","line2":"Não se afobe!","shot":"two"}
 			]
 		"rescue":
 			return [
-				{"speaker": "MORADORA", "line1": "Voce conseguiu! Os mecanismos", "line2": "pararam. Estou a salvo!"},
-				{"speaker": "CHAPOLIN", "line1": "Nao contavam com minha astucia!", "line2": "Agora, vamos embora!"}
+				{"speaker":"MORADORA","line1":"Você conseguiu! A saída está aberta.","line2":"Muito obrigada, Chapolin!","shot":"two"},
+				{"speaker":"CHAPOLIN","line1":"Não contavam com a minha astúcia!","line2":"Mais uma aventura resolvida!","shot":"celebrate"},
+				{"speaker":"MORADORA","line1":"Ouvi dizer que o show continua no estúdio.","line2":"Talvez precisem de você por lá!","shot":"two"},
+				{"speaker":"NARRADOR","line1":"Fim do episódio.","line2":"A próxima aventura está apenas começando...","shot":"teaser"}
 			]
 	return []
 
