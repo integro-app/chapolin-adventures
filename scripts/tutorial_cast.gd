@@ -13,7 +13,7 @@ const REACTION_DURATION := 1.05
 static var checkpoint_mirrors: Dictionary = {}
 
 static func extras() -> Array[Vector2]:
-	return [Vector2(300.0, 300.0), Vector2(1150.0, 300.0), Vector2(4115.0, 300.0)]
+	return [Vector2(365.0, 300.0), Vector2(1225.0, 300.0), Vector2(4075.0, 300.0)]
 
 static func checkpoint_texture(index: int) -> Texture2D:
 	return CHECKPOINT_RED if index % 2 == 0 else CHECKPOINT_PURPLE
@@ -36,7 +36,7 @@ static func kiss_texture(index: int) -> Texture2D:
 # Texturas espelhadas uma unica vez no carregamento; nenhum retangulo
 # negativo ou compensacao horizontal no renderer Android.
 static func prepare_checkpoint_textures() -> void:
-	for tex in [CHECKPOINT_RED, CHECKPOINT_PURPLE, KISS_RED, KISS_PURPLE]:
+	for tex in [CHECKPOINT_RED, CHECKPOINT_PURPLE, KISS_RED, KISS_PURPLE, WORKER]:
 		var source: Texture2D = tex
 		if checkpoint_mirrors.has(source):
 			continue
@@ -54,6 +54,13 @@ static func checkpoint_facing_texture(tex: Texture2D, direction: float) -> Textu
 	if direction >= 0.0:
 		return tex
 	return checkpoint_mirrors.get(tex, tex) as Texture2D
+
+# Ambient worker faces the hero using the once-cached mirrored texture.
+# Feet stay fixed; no negative source rectangle or additional gameplay actor.
+static func draw_ambient_worker(canvas: CanvasItem, feet: Vector2, height: float, direction: float, tint: Color) -> void:
+	var tex: Texture2D = checkpoint_facing_texture(WORKER, direction)
+	var width: float = float(tex.get_width()) * height / float(tex.get_height())
+	canvas.draw_texture_rect(tex, Rect2(roundf(feet.x-width*0.5), roundf(feet.y-height), width, height), false, tint)
 
 static func draw_checkpoint_idle(canvas: CanvasItem, index: int, feet: Vector2, height: float, direction: float) -> void:
 	var tex: Texture2D = checkpoint_facing_texture(checkpoint_texture(index), direction)

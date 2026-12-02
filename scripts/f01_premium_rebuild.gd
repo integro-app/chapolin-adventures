@@ -1,4 +1,5 @@
 extends RefCounted
+const Living = preload("res://scripts/f01_living.gd")
 # CA-F01-REBUILD-001. All artwork is loaded once; no per-frame image decoding.
 # The art pack is distributed independently of code to preserve native resolution.
 # Existing Stage geometry is the only authority for all collisions.
@@ -51,16 +52,16 @@ const BUILDINGS := [
 const DRESSING := [
 	[37,300,53,"plant_tin"],[180,300,80,"lamp"],[353,300,82,"market"],
 	[418,300,34,"fruit_orange"],[460,300,40,"barrel"],[110,138,31,"bunting_large"],
-	[680,300,49,"plant_ivy"],[800,300,63,"camera"],[860,300,36,"case_medium"],
+	[680,300,49,"plant_ivy"],[715,133,41,"plant_hanging"],[800,300,63,"camera"],[860,300,36,"case_medium"],
 	[1020,180,27,"plant_small"],[1120,300,65,"spotlight"],[1210,300,39,"barrel_small"],
 	[1290,152,28,"laundry_small"],[1370,300,45,"cardboard_stack"],[1580,300,34,"case_medium"],
 	[1710,300,75,"lamp_double"],[2108,300,42,"plant_red"],[2208,300,34,"barrel"],
 	[2280,300,75,"lamp"],[2400,245,27,"plant_small"],[2540,300,70,"camera_small"],
-	[2600,300,34,"cable"],[2700,300,38,"cardboard_box"],[2850,300,53,"plant_tin"],
+	[2600,300,34,"cable"],[2700,300,38,"cardboard_box"],[2850,300,53,"plant_tin"],[2865,140,40,"plant_hanging"],
 	[2940,300,60,"spotlight_front"],[3015,300,37,"case"],[3346,300,72,"lamp_double"],
 	[3510,300,40,"barrel"],[3725,200,32,"plant_red"],[3800,300,41,"fruit_apple"],
 	[3885,300,64,"market_empty"],[4105,300,45,"handcart"],[4215,300,47,"bench"],
-	[4385,300,70,"lamp"],[4490,300,52,"plant_ivy"],[4590,300,38,"plant_red"],
+	[4385,300,70,"lamp"],[4490,300,52,"plant_ivy"],[4480,125,39,"plant_hanging"],[4590,300,38,"plant_red"],
 	[4778,300,32,"plant_small"],[395,130,37,"bunting_large"],[1180,103,30,"bunting_large"],
 	[2258,125,34,"laundry_small"],[3685,102,36,"bunting_large"],[4318,133,34,"laundry_small"]
 ]
@@ -116,7 +117,54 @@ func band(canvas: CanvasItem, key: String, camera: float, view: float, y: float,
 	for i in range(first, last + 1):
 		canvas.draw_texture_rect(tex, Rect2(float(i) * w, y, w + 0.5, h), false, tint)
 
-func draw_set(canvas: CanvasItem, camera: float, view: float, elapsed: float) -> void:
+# Draw flexible cloth in a fixed number of bands. Top remains anchored;
+# no transforms are changed on the shared canvas, and source rectangles stay positive.
+func draw_flexible(canvas: CanvasItem, key: String, dest: Rect2, elapsed: float, seed: float, amplitude: float, tint: Color) -> void:
+	var tex: Texture2D = textures.get(key) as Texture2D
+	if tex == null:
+		return
+	var parts: int = 5
+	var src_h: float = float(tex.get_height())
+	var src_w: float = float(tex.get_width())
+	for i in range(parts):
+		var t: float = float(i) / float(parts)
+		var next: float = float(i + 1) / float(parts)
+		var weight: float = t * t
+		var offset: float = Living.sway(elapsed, seed + t * 1.7, amplitude * weight, 1.8)
+		var src := Rect2(0.0, t * src_h, src_w, (next - t) * src_h)
+		var target := Rect2(dest.position + Vector2(offset, t * dest.size.y), Vector2(dest.size.x, (next - t) * dest.size.y))
+		canvas.draw_texture_rect_region(tex, target, src, tint, false, true)
+
+func flexible_at_feet(canvas: CanvasItem, key: String, x: float, feet: float, h: float, elapsed: float, amplitude: float, tint: Color) -> void:
+	var tex: Texture2D = textures.get(key) as Texture2D
+	if tex == null:
+		return
+	var w: float = h * float(tex.get_width()) / float(tex.get_height())
+	draw_flexible(canvas, key, Rect2(x - w * 0.5, feet - h, w, h), elapsed, x * 0.017, amplitude, tint)
+
+func draw_living_window(canvas: CanvasItem, key: String, x: float, feet: float, h: float, elapsed: float, hero_x: float, tint: Color) -> void:
+	at_feet(canvas, key, x, feet, h, tint)
+	# On selected ordinary windows, two small wooden leaves slide aside.
+	# This overlays only the central glazing, never the flowers or stone sill.
+	var tex: Texture2D = textures.get(key) as Texture2D
+	if tex == null:
+		return
+	var w: float = h * float(tex.get_width()) / float(tex.get_height())
+	var inner_w: float = w * 0.35
+	var inner_h: float = h * 0.35
+	var open: float = Living.shutter_open(elapsed, x * 0.021, absf(hero_x - x) < 110.0)
+	var leaf: float = maxf(1.0, roundf(inner_w * 0.5 * (1.0 - open)))
+	var y: float = feet - h * 0.74
+	for left in [x - inner_w * 0.5, x + inner_w * 0.5 - leaf]:
+		var panel := Rect2(float(left), y, leaf, inner_h)
+		canvas.draw_rect(panel, Color("#6c5144") * tint)
+		canvas.draw_rect(Rect2(panel.position, Vector2(panel.size.x, 1.0)), Color("#c59b6e") * tint)
+		if leaf >= 3.0:
+			for j in range(1, 4):
+				var yy: float = y + inner_h * float(j) / 4.0
+				canvas.draw_line(Vector2(panel.position.x + 1.0, yy), Vector2(panel.end.x - 1.0, yy), Color("#a47b55") * tint, 1.0)
+
+func draw_set(canvas: CanvasItem, camera: float, view: float, elapsed: float, hero_x: float) -> void:
 	# A darker midground distinguishes decorative elements from physical surfaces.
 	var wall_tint := Color(0.86, 0.80, 0.82)
 	var detail_tint := Color(0.88, 0.84, 0.86)
@@ -138,9 +186,16 @@ func draw_set(canvas: CanvasItem, camera: float, view: float, elapsed: float) ->
 			for n in range(count):
 				piece(canvas, roof_key, Rect2(x - 4.0 + float(n) * (w + 8.0) / float(count), top - rh * 0.82, (w + 8.0) / float(count), rh), wall_tint)
 		at_feet(canvas, String(entry[4]), x + w * 0.31, 300.0, minf(128.0, h - 6.0), detail_tint)
-		at_feet(canvas, String(entry[5]), x + w * 0.69, top + minf(104.0, h * 0.55), minf(81.0, h * 0.45), detail_tint)
+		var window_key: String = String(entry[5])
+		var window_x: float = x + w * 0.69
+		var window_feet: float = top + minf(104.0, h * 0.55)
+		var window_h: float = minf(81.0, h * 0.45)
+		if window_key in ["window_red", "window_yellow"]:
+			draw_living_window(canvas, window_key, window_x, window_feet, window_h, elapsed, hero_x, detail_tint)
+		else:
+			at_feet(canvas, window_key, window_x, window_feet, window_h, detail_tint)
 		if w > 190.0:
-			at_feet(canvas, "vine_b", x + w - 13.0, top + 103.0, 82.0, detail_tint)
+			flexible_at_feet(canvas, "vine_b", x + w - 13.0, top + 103.0, 82.0, elapsed, 2.0, detail_tint)
 	for entry in DRESSING:
 		var x: float = float(entry[0])
 		if not visible(x - 130.0, 260.0, camera, view):
@@ -150,9 +205,19 @@ func draw_set(canvas: CanvasItem, camera: float, view: float, elapsed: float) ->
 		var feet: float = float(entry[1])
 		if key.begins_with("lamp"):
 			var light_center := Vector2(x, feet - h + 12.0)
-			var flicker: float = 0.65 + 0.05 * sin(elapsed * 1.8 + x)
+			var flicker: float = Living.lamp_pulse(elapsed, x * 0.017)
 			piece(canvas, "glow", Rect2(light_center - Vector2(56,56), Vector2(112,112)), Color(1,1,1,flicker))
-		at_feet(canvas, key, x, feet, h, detail_tint)
+		if key in ["bunting_large", "laundry_small", "plant_hanging"]:
+			flexible_at_feet(canvas, key, x, feet, h, elapsed, 3.0, detail_tint)
+		else:
+			at_feet(canvas, key, x, feet, h, detail_tint)
+		if key in ["spotlight", "spotlight_front"]:
+			var light_center := Vector2(x, feet - h + 12.0)
+			piece(canvas, "glow", Rect2(light_center - Vector2(27,27), Vector2(54,54)), Color(1,1,1,Living.lamp_pulse(elapsed,x*0.021)*0.65))
+		elif key in ["camera", "camera_small"]:
+			# Small studio tally light, not a gameplay marker.
+			var on_air: float = 0.52 + 0.35 * sin(elapsed * 1.3 + x * 0.01)
+			canvas.draw_rect(Rect2(x - 1.0, feet - h + 8.0, 2.0, 2.0), Color(0.94,0.27,0.17,on_air))
 
 func draw_support(canvas: CanvasItem, surface: Rect2) -> void:
 	var height: float = 300.0 - surface.end.y
@@ -182,12 +247,12 @@ func draw_surface(canvas: CanvasItem, surface: Rect2, floor_tile: bool, camera: 
 		canvas.draw_texture_rect_region(tex, Rect2(x, surface.position.y, w, surface.size.y), src, Color.WHITE, false, true)
 	canvas.draw_line(Vector2(left, surface.position.y), Vector2(right, surface.position.y), Color("#f4d5a2"), 1.0)
 
-func draw_curtains(canvas: CanvasItem, camera: float, view: float, world_width: float) -> void:
+func draw_curtains(canvas: CanvasItem, camera: float, view: float, world_width: float, elapsed: float) -> void:
 	# Only at the exterior ends; never overlays the playable corridor or HUD.
 	if visible(-88.0, 106.0, camera, view):
-		piece(canvas, "curtain_l", Rect2(-88.0,-20.0,106.0,216.0))
+		draw_flexible(canvas, "curtain_l", Rect2(-88.0,-20.0,106.0,216.0), elapsed, 1.0, 3.0, Color.WHITE)
 	if visible(world_width - 18.0, 106.0, camera, view):
-		piece(canvas, "curtain_r", Rect2(world_width - 18.0,-20.0,106.0,216.0))
+		draw_flexible(canvas, "curtain_r", Rect2(world_width - 18.0,-20.0,106.0,216.0), elapsed, 4.0, 3.0, Color.WHITE)
 
 func draw_exit(canvas: CanvasItem, door: Rect2, opened: bool) -> void:
 	if opened:
