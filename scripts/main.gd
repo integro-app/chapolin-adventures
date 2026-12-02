@@ -10,6 +10,7 @@ const World01Environment = preload("res://scripts/world01_environment.gd")
 const PremiumRebuild = preload("res://scripts/f01_premium_rebuild.gd")
 const Living = preload("res://scripts/f01_living.gd")
 const Cinematic = preload("res://scripts/f01_cinematic.gd")
+const AudioDirector = preload("res://scripts/f01_audio.gd")
 const PlatformImpulse = preload("res://scripts/platform_impulse.gd")
 var premium_rebuild = PremiumRebuild.new()
 const PremiumHud = preload("res://scripts/premium_hud.gd")
@@ -356,6 +357,10 @@ var save_notice_time := 0.0
 var installed_build := "SEM MARCADOR"
 var sound_enabled := true
 var sfx_players: Dictionary = {}
+var audio_director = AudioDirector.new()
+var audio_settings_open := false
+var audio_step_clock := 0.0
+var audio_was_swinging := false
 var low_beams: Array[Rect2] = []
 var ladders: Array[Rect2] = []
 var ropes: Array[Vector3] = []
@@ -589,11 +594,39 @@ func _ready() -> void:
 	for regression_error in regression_errors:
 		push_error("REGRESSION_GUARD: %s" % regression_error)
 	_setup_sfx()
+	add_child(audio_director)
 	# A tela inicial deixa o jogador escolher continuar ou iniciar a aventura.
 	title_has_save = FileAccess.file_exists(SAVE_PATH)
 	_load_game()
 	title_active = true
 	queue_redraw()
+
+# Presentation-only audio updates, even while the manual pause menu is open.
+func _process(delta: float) -> void:
+	var cue: String = "street"
+	if title_active or game_over:
+		cue = "menu"
+	elif stage_complete:
+		cue = "victory"
+	elif not story_active and (hero_pos.x >= 2040.0 and hero_pos.x < 2650.0 or hero_pos.x >= 3320.0 and hero_pos.x < 4530.0):
+		cue = "mischief"
+	var in_stage: bool = not title_active and not stage_complete and not game_over
+	audio_director.mix(delta,cue,in_stage,pause_menu_open or story_active,sound_enabled)
+	for key in sfx_players:
+		var player: AudioStreamPlayer = sfx_players[key] as AudioStreamPlayer
+		if player != null:
+			player.volume_db = AudioDirector.db(float(audio_director.levels["sfx"])*0.28 if sound_enabled else 0.0)
+	if not in_stage or pause_menu_open or story_active or _defeat_active() or _get_up_active() or _hammer_special_active():
+		audio_step_clock = 0.0
+		audio_was_swinging = swinging
+		return
+	if swinging and not audio_was_swinging:
+		_play_sfx("rope")
+	audio_was_swinging = swinging
+	audio_step_clock = maxf(0.0,audio_step_clock-delta)
+	if grounded and not climbing and not swinging and absf(horizontal_velocity)>75.0 and audio_step_clock<=0.0:
+		_play_sfx("step_wood" if hero_pos.y < Stage.FLOOR_Y-8.0 else "step_street")
+		audio_step_clock = 0.17 if running else (0.34 if crawling else 0.25)
 
 func _physics_process(delta: float) -> void:
 	if title_active:
@@ -1033,9 +1066,18 @@ func _setup_sfx() -> void:
 	whistle_player.volume_db = -12.0
 	add_child(whistle_player)
 	sfx_players["hammer_whistle"] = whistle_player
+	for name in ["spring","step_wood","step_street","rope"]:
+		var stream := AudioDirector.read_stream(AudioDirector.ROOT+String(name)+".wav",false)
+		if stream == null:
+			continue
+		var player := AudioStreamPlayer.new()
+		player.stream = stream
+		player.volume_db = -11.0
+		add_child(player)
+		sfx_players[name] = player
 
 func _play_sfx(name: String) -> void:
-	if not sound_enabled or not sfx_players.has(name):
+	if not sound_enabled or float(audio_director.levels["sfx"])<=0.0 or not sfx_players.has(name):
 		return
 	var player: AudioStreamPlayer = sfx_players[name] as AudioStreamPlayer
 	if player != null:
@@ -1572,7 +1614,7 @@ func _launch_from_pad(index: int) -> void:
 	air_attack_used = false
 	rope_release_vx = 0.0
 	feedback.burst(hero_pos + Vector2(0.0, -3.0), "spring")
-	_play_sfx("jump")
+	_play_sfx("spring" if sfx_players.has("spring") else "jump")
 
 func _has_support(x: float, y: float) -> bool:
 	for surface in ground_segments:
@@ -3628,7 +3670,7 @@ func _draw() -> void:
 		_draw_story_scene()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), ("F01 HD | CINEMA 001" if premium_rebuild.ready else "F01: ARTE BASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), ("F01 HD | AUDIO 001" if premium_rebuild.ready else "F01: ARTE BASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
 
 func _tutorial_objective() -> String:
 	if stage_complete:
@@ -5036,7 +5078,32 @@ func _draw_chapolin() -> void:
 		dest.position.y += 4.0
 	draw_texture_rect_region(sprite, dest, region, Color.WHITE, false, true)
 
+func _draw_audio_settings() -> void:
+	draw_rect(Rect2(0,0,640,360),Color(0.025,0.035,0.07,0.91))
+	draw_rect(Rect2(88,44,464,266),Color("#3a303e"))
+	draw_rect(Rect2(94,50,452,254),Color("#1c2234"))
+	draw_rect(Rect2(94,50,452,3),Color("#c99b65"))
+	var font := ThemeDB.fallback_font
+	draw_string(font,Vector2(120,83),"AUDIO",HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color("#f5d5a7"))
+	draw_rect(SOUND_TOGGLE_RECT,Color("#3c645b") if sound_enabled else Color("#514453"))
+	draw_string(font,Vector2(431,87),"SOM LIGADO" if sound_enabled else "SOM MUDO",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#f1e4d2"))
+	for i in range(AudioDirector.LEVEL_KEYS.size()):
+		var key: String = AudioDirector.LEVEL_KEYS[i]
+		var y: float = 121.0+float(i)*43.0
+		var level: float = float(audio_director.levels[key])
+		draw_string(font,Vector2(120,y+16),["MUSICA","AMBIENTE","EFEITOS"][i],HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#f1e4d2"))
+		draw_rect(Rect2(245,y+5,240,12),Color("#554c58"))
+		draw_rect(Rect2(245,y+5,240*level,12),Color("#c99b65"))
+		draw_rect(Rect2(245+240*level-4,y,8,22),Color("#f5d5a7"))
+		draw_string(font,Vector2(493,y+16),"%d%%" % roundi(level*100.0),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#f5d5a7"))
+	draw_rect(Rect2(140,251,166,43),Color("#427a65"))
+	draw_string(font,Vector2(196,278),"VOLTAR",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("#f8eedf"))
+	draw_string(font,Vector2(332,275),"TOQUE NAS BARRAS",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#bfb0ac"))
+
 func _draw_pause_inventory() -> void:
+	if audio_settings_open:
+		_draw_audio_settings()
+		return
 	# Inventario na mesma linguagem do HUD: painel editorial limpo e legivel.
 	# Hitboxes dos botoes continuar e reiniciar permanecem inalteradas.
 	draw_rect(Rect2(0.0, 0.0, 640.0, 360.0), Color(0.025, 0.035, 0.07, 0.87))
@@ -5045,9 +5112,9 @@ func _draw_pause_inventory() -> void:
 	draw_rect(Rect2(94.0, 50.0, 452.0, 3.0), Color("#c99b65"))
 	draw_string(ThemeDB.fallback_font, Vector2(119.0, 85.0), "JOGO PAUSADO", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("#f5d5a7"))
 	draw_string(ThemeDB.fallback_font, Vector2(120.0, 105.0), "INVENTARIO E PROGRESSO", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#bfb0ac"))
-	draw_rect(SOUND_TOGGLE_RECT, Color("#3c645b") if sound_enabled else Color("#514453"))
-	draw_rect(Rect2(424.0, 69.0, 105.0, 28.0), Color("#293a41") if sound_enabled else Color("#342b3d"))
-	draw_string(ThemeDB.fallback_font, Vector2(433.0, 89.0), "SOM: LIGADO" if sound_enabled else "SOM: MUDO", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#c9ebd4") if sound_enabled else Color("#d7c0c5"))
+	draw_rect(SOUND_TOGGLE_RECT, Color("#3c645b"))
+	draw_rect(Rect2(424.0, 69.0, 105.0, 28.0), Color("#293a41"))
+	draw_string(ThemeDB.fallback_font, Vector2(445.0, 89.0), "AUDIO", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c9ebd4"))
 	draw_line(Vector2(118.0, 113.0), Vector2(522.0, 113.0), Color("#564654"), 1.5)
 	draw_line(Vector2(319.0, 127.0), Vector2(319.0, 234.0), Color("#564654"), 1.0)
 	draw_string(ThemeDB.fallback_font, Vector2(121.0, 138.0), "EQUIPAMENTOS", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#e1af79"))
@@ -5550,6 +5617,10 @@ func _input(event: InputEvent) -> void:
 				KEY_N:
 					_use_nano()
 				KEY_ESCAPE:
+					if audio_settings_open:
+						audio_settings_open = false
+						queue_redraw()
+						return
 					if not title_active and not story_active and not stage_complete and not game_over:
 						pause_menu_open = not pause_menu_open
 						if pause_menu_open:
@@ -5598,6 +5669,10 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_LEFT_SHOULDER:
 				gamepad_run_held = joy_button.pressed
 			JOY_BUTTON_START:
+				if joy_button.pressed and audio_settings_open:
+					audio_settings_open = false
+					queue_redraw()
+					return
 				if joy_button.pressed and not title_active and not story_active and not stage_complete and not game_over:
 					pause_menu_open = not pause_menu_open
 					if pause_menu_open:
@@ -5646,9 +5721,20 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 		jump_requested = true
 		return
 	if pause_menu_open:
+		if audio_settings_open:
+			if SOUND_TOGGLE_RECT.has_point(pos):
+				sound_enabled = not sound_enabled
+				_save_game()
+			elif Rect2(140,251,166,43).has_point(pos):
+				audio_settings_open = false
+			else:
+				for i in range(AudioDirector.LEVEL_KEYS.size()):
+					if Rect2(235,115+float(i)*43,260,36).has_point(pos):
+						audio_director.set_level(AudioDirector.LEVEL_KEYS[i],clampf((pos.x-245.0)/240.0,0.0,1.0))
+			queue_redraw()
+			return
 		if SOUND_TOGGLE_RECT.has_point(pos):
-			sound_enabled = not sound_enabled
-			_save_game()
+			audio_settings_open = true
 		elif Rect2(140.0, 251.0, 166.0, 43.0).has_point(pos):
 			pause_menu_open = false
 		elif Rect2(332.0, 251.0, 166.0, 43.0).has_point(pos):
