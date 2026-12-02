@@ -3624,7 +3624,7 @@ func _tutorial_hint() -> String:
 	for pad in impulse_pads:
 		var spring: Rect2 = pad["rect"]
 		if absf(hero_pos.x - spring.get_center().x) < 65.0 and absf(hero_pos.y - spring.position.y) < 90.0:
-			return "Pule sobre a gangorra para ganhar impulso!" if pad["kind"] == "seesaw" else "Pule sobre o toldo para quicar mais alto!"
+			return "Pule sobre a gangorra para ganhar impulso!" if pad["kind"] == "seesaw" else "Segure PULO e caia no toldo para quicar!"
 	for i in range(enemy_positions.size()):
 		if not enemy_active[i] or absf(hero_pos.x - enemy_positions[i].x) > 135.0 or absf(hero_pos.y - enemy_positions[i].y) > 55.0:
 			continue

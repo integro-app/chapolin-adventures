@@ -60,7 +60,7 @@ static func platform_kind(surface: Rect2) -> String:
 # Optional bounce surfaces above safe ground. No change to mandatory traversal.
 static func impulse_pads() -> Array[Dictionary]:
 	return [
-		{"rect": Rect2(300, 250, 66, 16), "kind": "awning_red", "speed": 490.0},
+		{"rect": Rect2(200, 250, 66, 16), "kind": "awning_red", "speed": 490.0},
 		{"rect": Rect2(1136, 250, 48, 16), "kind": "awning_yellow", "speed": 510.0},
 		{"rect": Rect2(3934, 264, 108, 12), "kind": "seesaw", "speed": 530.0}
 	]

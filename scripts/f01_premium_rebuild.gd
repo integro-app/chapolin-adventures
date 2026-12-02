@@ -49,8 +49,8 @@ const BUILDINGS := [
 ]
 # x center, feet y, height, asset. Hand placed, not randomized each frame.
 const DRESSING := [
-	[37,300,53,"plant_tin"],[180,300,80,"lamp"],[227,300,82,"market"],
-	[393,300,34,"fruit_orange"],[460,300,40,"barrel"],[110,138,31,"bunting_large"],
+	[37,300,53,"plant_tin"],[180,300,80,"lamp"],[353,300,82,"market"],
+	[418,300,34,"fruit_orange"],[460,300,40,"barrel"],[110,138,31,"bunting_large"],
 	[680,300,49,"plant_ivy"],[800,300,63,"camera"],[860,300,36,"case_medium"],
 	[1020,180,27,"plant_small"],[1120,300,65,"spotlight"],[1210,300,39,"barrel_small"],
 	[1290,152,28,"laundry_small"],[1370,300,45,"cardboard_stack"],[1580,300,34,"case_medium"],
