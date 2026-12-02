@@ -85,10 +85,6 @@ env_assets=(
   assets/stage/ca_final_env_001/fragile.svg
   scripts/final_environment.gd
   scripts/premium_tiles.gd
-  scripts/premium_parallax.gd
-  scripts/premium_lighting.gd
-  assets/stage/ca_art_light_001/lighting.webp
-  assets/stage/ca_art_parallax_001/layers.webp
   assets/stage/ca_art_tile_001/atlas.webp
   assets/stage/ca_art_tile_001/panorama.webp
   assets/stage/ca_final_env_001a/floor_variants.svg
@@ -157,7 +153,7 @@ done
 echo "Tripa Seca oficial validado: idle (6), walk (8), run (8), draw (6), attack (6); WebP lossless."
 echo "Elenco CA16 e rotinas Tripa Seca validados byte a byte."
 
-echo "REGRESSAO R1: atlas legado corrompido permanece removido."
+echo "REGRESSAO R2: atlas legado corrompido permanece removido."
 for combo_asset in attack_1 attack_2 attack_3; do
   asset="$DEST_DIR/assets/chapolin/$combo_asset.webp"
   if [[ ! -s "$asset" ]] || [[ "$(dd if="$asset" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$asset" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
@@ -411,7 +407,7 @@ fi
 
 echo
 echo "SINCRONIZACAO CONFIRMADA: commit $SHORT_REV"
-echo "Confirme REGRESSAO R1 na tela inicial do jogo."
+echo "Confirme REGRESSAO R2 na tela inicial do jogo."
 echo "Versao registrada em: $DEST_DIR/CHAPOLIN_VERSAO.txt"
 echo "IMPORTANTE: feche e reabra o editor Godot Android."
 echo "Abra ESTE projeto: $DEST_DIR/project.godot"

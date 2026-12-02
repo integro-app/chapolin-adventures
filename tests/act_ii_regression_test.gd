@@ -25,10 +25,10 @@ func _run() -> void:
 		game._physics_process(1.0 / 60.0)
 		await process_frame
 		if i % 30 == 0:
-			print("R1 WALK tick=", i, " x=", game.hero_pos.x)
+			print("R2 WALK tick=", i, " x=", game.hero_pos.x)
 		if game.hero_pos.x >= 1300.0:
-			print("R1 PASS: atravessou x=1086, chegou a ", game.hero_pos.x)
+			print("R2 PASS: atravessou x=1086, chegou a ", game.hero_pos.x)
 			quit(0)
 			return
-	push_error("R1 FAIL: nao chegou a x=1300; posicao " + str(game.hero_pos))
+	push_error("R2 FAIL: nao chegou a x=1300; posicao " + str(game.hero_pos))
 	quit(1)

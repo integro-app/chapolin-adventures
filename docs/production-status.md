@@ -118,9 +118,3 @@ Recortes da prancha aprovada substituem o visual vetorial de pisos, plataformas,
 
 ## CA-HUD-VISUAL-001B — HUD raster premium
 Recortes reais do mockup refinado, três corações e vidas reais à esquerda, barra CH ligada à recarga da Marreta, atalhos de ferramentas, centro livre, coletáveis/menu/pausa à direita. Controles inferiores e gameplay preservados. Teste no Android pendente. Ver docs/ca-hud-visual-001b.md.
-
-## CA-ART-PARALLAX-001 — Premium Cinematic Depth
-Seis planos de fundo independentes extraídos do panorama aprovado; nuvens em deriva, repetição espelhada e primeiro plano com equipamentos em 13 posições abaixo da área jogável. Câmera, física, sprites e HUD preservados. Validação em Godot Android pendente. Ver docs/ca-art-parallax-001.md.
-
-## CA-ART-LIGHT-001 — iluminação cinematográfica
-Atlas raster de refletor/feixe/halo/sombra/cintilação, 16 refletores e quatro atmosferas, luz de superfície recortada, sombras de atores e caixas, brilho funcional de itens e mecanismos. Composição CanvasItem sem render targets extras. Validação em Godot Android pendente. Ver docs/ca-art-light-001.md.

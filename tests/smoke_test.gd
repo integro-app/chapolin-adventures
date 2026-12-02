@@ -5,8 +5,6 @@ const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const PremiumTiles = preload("res://scripts/premium_tiles.gd")
-const PremiumParallax = preload("res://scripts/premium_parallax.gd")
-const PremiumLighting = preload("res://scripts/premium_lighting.gd")
 const PremiumHud = preload("res://scripts/premium_hud.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
@@ -30,8 +28,6 @@ func _init() -> void:
 	_check_final_environment()
 	_check_modern_retro_environment()
 	_check_premium_tiles()
-	_check_premium_parallax()
-	_check_premium_lighting()
 	_check_premium_hud()
 	_check_combat()
 	_check_combat_geometry()
@@ -1181,49 +1177,3 @@ func _check_premium_hud() -> void:
 	_expect(PremiumHud.recharge(false, 0.0, 3.0) == 0.0, "HUD premium: ferramenta bloqueada")
 	_expect(is_equal_approx(PremiumHud.recharge(true, 1.5, 3.0), 0.5), "HUD premium: recarga")
 	_expect(PremiumHud.recharge(true, 0.0, 3.0) == 1.0, "HUD premium: pronta")
-
-func _check_premium_parallax() -> void:
-	_expect(PremiumParallax.ATLAS.get_size() == Vector2(528, 984), "PARALLAX: atlas 6 camadas")
-	var bounds := Rect2(Vector2.ZERO, PremiumParallax.ATLAS.get_size())
-	for i in range(PremiumParallax.NAMES.size()):
-		_expect(bounds.encloses(PremiumParallax.region(i)), "PARALLAX: recorte valido")
-		if i > 0:
-			_expect(PremiumParallax.factor(i) > PremiumParallax.factor(i - 1), "PARALLAX: profundidade ordenada")
-		for cam in [0.0, 630.0, 2040.0, 3320.0, 4160.0]:
-			var v: float = PremiumParallax.view_offset(i, cam, 100.0)
-			var panels: Vector2i = PremiumParallax.panel_range(v, 640.0)
-			_expect(float(panels.x) * PremiumParallax.PANEL_WIDTH - v <= 0.0 and float(panels.y + 1) * PremiumParallax.PANEL_WIDTH - v >= 640.0, "PARALLAX: cobertura horizontal")
-			for panel in range(panels.x, panels.y):
-				var start: float = PremiumParallax.panel_origin(panel, v)
-				var next: float = PremiumParallax.panel_origin(panel + 1, v)
-				var right: float = start if PremiumParallax.panel_mirrored(panel) else start + PremiumParallax.PANEL_WIDTH
-				var left: float = next - PremiumParallax.PANEL_WIDTH if PremiumParallax.panel_mirrored(panel + 1) else next
-				_expect(is_equal_approx(right, left), "PARALLAX: paineis sem vao")
-	_expect(is_equal_approx(PremiumParallax.cloud_drift(10.0), 12.5), "PARALLAX: nuvem animada")
-	_expect(PremiumParallax.FOREGROUND_TOP > Stage.FLOOR_Y, "PARALLAX: primeiro plano abaixo do piso")
-	for item in PremiumParallax.FOREGROUND:
-		var x: float = float(item[0])
-		var in_ground := false
-		for ground in Stage.ground():
-			if x - 40.0 >= ground.position.x and x + 40.0 <= ground.end.x:
-				in_ground = true
-		_expect(in_ground, "PARALLAX: adereco fora de vao")
-
-func _check_premium_lighting() -> void:
-	_expect(PremiumLighting.ATLAS.get_size() == Vector2(512, 256), "LIGHT: atlas")
-	var bounds := Rect2(Vector2.ZERO, PremiumLighting.ATLAS.get_size())
-	for key in PremiumLighting.REGIONS:
-		_expect(bounds.encloses(PremiumLighting.region(String(key))), "LIGHT: recorte valido")
-	for i in range(4):
-		_expect(PremiumLighting.act_at(float(PremiumLighting.ACT_STARTS[i])) == i, "LIGHT: atmosfera por ato")
-	for lamp in PremiumLighting.LAMPS:
-		_expect(lamp.x >= 0.0 and lamp.x <= Stage.WORLD_WIDTH and lamp.y + lamp.w <= Stage.FLOOR_Y, "LIGHT: feixe dentro da fase")
-		for elapsed in [0.0, 1.0, 15.0, 120.0]:
-			var pulse: float = PremiumLighting.intensity(elapsed, lamp.x)
-			_expect(pulse >= 0.87 and pulse <= 1.01, "LIGHT: intensidade sem estrobo")
-	var src := Rect2(0, 0, 128, 128)
-	var dest := Rect2(0, 0, 100, 20)
-	var partial := PremiumLighting.clipped_region(src, dest, Rect2(50, 10, 100, 20))
-	_expect(partial.is_equal_approx(Rect2(64, 64, 64, 64)), "LIGHT: recorte no piso")
-	_expect(PremiumLighting.clipped_region(src, dest, Rect2(110, 0, 20, 20)).size == Vector2.ZERO, "LIGHT: nao iluminar vao")
-	_expect(PremiumLighting.visible(100.0, 50.0, 0.0, 640.0) and not PremiumLighting.visible(4000.0, 50.0, 0.0, 640.0), "LIGHT: culling")
