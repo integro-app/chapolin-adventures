@@ -2,6 +2,7 @@ extends RefCounted
 # CA-ART-ENEMY-001: arte raster dos dois capangas corpo-a-corpo.
 # A selecao de quadros somente le estado do combate; nao altera IA ou dano.
 const ATLAS = preload("res://assets/enemies/ca_art_enemy_001/capangas.webp")
+const SafeTexture = preload("res://scripts/safe_texture.gd")
 const CELL := Vector2(192.0, 160.0)
 const ANCHOR := Vector2(96.0, 146.0)
 const COLS := 15
@@ -41,11 +42,7 @@ static func frame_at(state: String, age: float, windup: float, windup_total: flo
 	return 0
 
 static func make_mirror() -> Texture2D:
-	var img: Image = ATLAS.get_image()
-	if img == null or img.is_empty():
-		return null
-	img.flip_x()
-	return ImageTexture.create_from_image(img)
+	return SafeTexture.mirrored("res://assets/enemies/ca_art_enemy_001/capangas.webp")
 
 static func destination(feet: Vector2, body_height: float) -> Rect2:
 	var scale_factor: float = body_height / BODY_HEIGHT

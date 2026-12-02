@@ -10,6 +10,7 @@ if ! command -v "$GODOT_BIN" >/dev/null 2>&1; then
 fi
 
 if command -v timeout >/dev/null 2>&1; then
+  timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/asset_decode_test.gd"
   timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/smoke_test.gd"
   timeout 30s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/hazard_render_test.gd"
   timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/act_ii_render_test.gd"

@@ -417,6 +417,8 @@ func _ready() -> void:
 	# Pixel-art filtering prevents neighboring atlas pixels bleeding into frames.
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	TutorialCast.prepare_checkpoint_textures()
+	feedback.prepare_textures()
+	premium_enemy_mirror = PremiumEnemies.make_mirror()
 	stage_metadata = Stage.metadata()
 	stage_sections = Stage.sections()
 	ground_segments = Stage.ground()
@@ -528,7 +530,7 @@ func _ready() -> void:
 	# CA-FIX-FREEZE-002: atlas legado truncado foi retirado de circulacao.
 	# Combos e Marreta usam os atlas dedicados aprovados; fallback vetorial permanece.
 	combat_texture = null
-	print("CA-FIX-FREEZE-003 ATIVO | BUILD ", installed_build)
+	print("CA-FIX-FREEZE-004 ATIVO | BUILD ", installed_build)
 	hammer_flight_texture = load("res://assets/chapolin/hammer_flight.webp") as Texture2D if ResourceLoader.exists("res://assets/chapolin/hammer_flight.webp") else null
 	hero_animation_textures.clear()
 	for state in AnimCatalog.chapolin_states():
@@ -991,8 +993,8 @@ func _camera_shake_offset() -> Vector2:
 
 func _setup_sfx() -> void:
 	# Dez efeitos 16-bit originais; players independentes permitem sons simultaneos.
-	for name in ["jump", "land", "hurt", "hammer", "horn", "pickup", "checkpoint", "lever", "nano", "enemy"]:
-		var path: String = "res://assets/sfx/%s.wav" % name
+	for sound_key in ["jump", "land", "hurt", "hammer", "horn", "pickup", "checkpoint", "lever", "nano", "enemy"]:
+		var path: String = "res://assets/sfx/%s.wav" % sound_key
 		if not ResourceLoader.exists(path):
 			continue
 		var audio: AudioStream = load(path) as AudioStream
@@ -1002,7 +1004,7 @@ func _setup_sfx() -> void:
 		player.stream = audio
 		player.volume_db = -11.0
 		add_child(player)
-		sfx_players[name] = player
+		sfx_players[sound_key] = player
 	# Assovio original sintetizado, sem depender de arquivo externo.
 	var whistle := AudioStreamWAV.new()
 	whistle.format = AudioStreamWAV.FORMAT_16_BITS
@@ -1025,10 +1027,10 @@ func _setup_sfx() -> void:
 	add_child(whistle_player)
 	sfx_players["hammer_whistle"] = whistle_player
 
-func _play_sfx(name: String) -> void:
-	if not sound_enabled or not sfx_players.has(name):
+func _play_sfx(sound_key: String) -> void:
+	if not sound_enabled or not sfx_players.has(sound_key):
 		return
-	var player: AudioStreamPlayer = sfx_players[name] as AudioStreamPlayer
+	var player: AudioStreamPlayer = sfx_players[sound_key] as AudioStreamPlayer
 	if player != null:
 		player.play()
 
@@ -1228,9 +1230,9 @@ func _ledge_climb_landing(edge: Vector2, side: int) -> Vector2:
 	var distance := AnimCatalog.LEDGE_CLIMB_LANDING_X if hero_animation_textures.has("ledge_climb") else HERO_HALF_WIDTH + 6.0
 	return edge + Vector2(float(side) * distance, 0.0)
 
-func _ledge_hang_space_clear(position: Vector2) -> bool:
+func _ledge_hang_space_clear(feet_position: Vector2) -> bool:
 	# Usa o corpo na pose suspensa, sem atravessar caixas, vigas e grades.
-	var bounds := Rect2(position.x - HERO_HALF_WIDTH, position.y - LEDGE_HANG_DEPTH, HERO_HALF_WIDTH * 2.0, LEDGE_HANG_DEPTH - 1.0)
+	var bounds := Rect2(feet_position.x - HERO_HALF_WIDTH, feet_position.y - LEDGE_HANG_DEPTH, HERO_HALF_WIDTH * 2.0, LEDGE_HANG_DEPTH - 1.0)
 	for obstacle in low_beams + nano_tunnels + crates:
 		if bounds.intersects(obstacle):
 			return false
@@ -1277,8 +1279,8 @@ func _try_grab_ledge(previous: Vector2, direction: int) -> bool:
 			candidate_side = side
 	if candidate_side == 0:
 		return false
-	var side := candidate_side
-	facing = side
+	var grab_side := candidate_side
+	facing = grab_side
 	ledge_hanging = true
 	ledge_climbing = false
 	# A captura interrompe o golpe: nao ha impacto invisivel pendurado.
@@ -1293,8 +1295,8 @@ func _try_grab_ledge(previous: Vector2, direction: int) -> bool:
 	combat_attack_state = ""
 	horizontal_velocity = 0.0
 	ledge_edge = candidate_edge
-	ledge_side = side
-	hero_pos = candidate_edge + Vector2(-float(side) * LEDGE_HANG_SIDE_OFFSET, LEDGE_HANG_DEPTH)
+	ledge_side = grab_side
+	hero_pos = candidate_edge + Vector2(-float(grab_side) * LEDGE_HANG_SIDE_OFFSET, LEDGE_HANG_DEPTH)
 	grounded = false
 	vertical_speed = 0.0
 	rope_release_vx = 0.0
@@ -2996,7 +2998,7 @@ func _record_stage_result() -> void:
 
 func _format_stage_time(seconds: float) -> String:
 	var total := maxi(0, int(round(seconds)))
-	var minutes: int = total / 60
+	var minutes: int = floori(float(total) / 60.0)
 	var secs := total % 60
 	return "%02d:%02d" % [minutes, secs]
 
@@ -3448,11 +3450,11 @@ func _respawn() -> void:
 	jump_buffer_timer = 0.0
 
 # Aplica zoom ao mundo, incluindo os sprites e os efeitos, sem tocar na HUD.
-func _world_draw_transform(position: Vector2, angle: float, scale: Vector2, vertical_parallax: float = 1.0) -> void:
+func _world_draw_transform(draw_position: Vector2, angle: float, draw_scale: Vector2, vertical_parallax: float = 1.0) -> void:
 	var zoom := AnimCatalog.nano_zoom(nano_body_scale, nano_scale)
 	var pivot := Vector2(hero_pos.x - camera_x, hero_pos.y - camera_y - STAND_HEIGHT * nano_body_scale * 0.5)
 	var offset := AnimCatalog.nano_camera_offset(zoom, pivot, camera_x, Stage.WORLD_WIDTH, Vector2(SCREEN_WIDTH, 360.0))
-	draw_set_transform((position - Vector2(0.0, camera_y * vertical_parallax)) * zoom + offset, angle, scale * zoom)
+	draw_set_transform((draw_position - Vector2(0.0, camera_y * vertical_parallax)) * zoom + offset, angle, draw_scale * zoom)
 
 func _draw() -> void:
 	# Sincroniza ambos os eixos com a pose desenhada, inclusive nos retornos
@@ -3636,7 +3638,7 @@ func _draw() -> void:
 	if title_active:
 		_draw_title_screen()
 		# Marcador de codigo (independente do arquivo de versao do instalador).
-		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), "FIX 003", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), "FIX 004", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
 	for marker in [1080, 1086, 1090, 1150, 1200, 1300, 1400]:
 		var draw_marker := "frame_%d" % marker
 		if hero_pos.x >= float(marker) and not freeze_trace_seen.has(draw_marker):
@@ -4486,8 +4488,6 @@ func _draw_premium_capanga(pos: Vector2, direction: float, index: int, kind: Str
 	draw_ellipse_shadow(pos, 23.0, 4.0, Color(0.02, 0.02, 0.04, 0.40 * tint.a))
 	var mirror: Texture2D = null
 	if direction < 0.0:
-		if premium_enemy_mirror == null:
-			premium_enemy_mirror = PremiumEnemies.make_mirror()
 		mirror = premium_enemy_mirror
 	PremiumEnemies.draw_actor(self, pos, height, PremiumEnemies.costume(index, kind), frame, mirror, tint)
 	if state == "death":
@@ -4569,13 +4569,13 @@ func _draw_exit_door() -> void:
 	var door: Rect2 = Stage.exit_door()
 	if not _studio_visible(door.position.x, door.size.x):
 		return
-	var ready: bool = _tutorial_exit_ready()
-	if ready:
+	var exit_ready: bool = _tutorial_exit_ready()
+	if exit_ready:
 		PremiumLighting.draw_glow(self, door.position + Vector2(door.size.x * 0.5, -10.0), 78.0, PremiumLighting.READY, 0.55)
-	PremiumHazards.draw_piece(self, "wood_door_open" if ready else "wood_door_closed", door)
+	PremiumHazards.draw_piece(self, "wood_door_open" if exit_ready else "wood_door_closed", door)
 	draw_rect(Rect2(door.position.x - 4.0, door.position.y - 18.0, door.size.x + 8.0, 15.0), Color("#352e39"))
-	draw_rect(Rect2(door.position.x - 2.0, door.position.y - 16.0, door.size.x + 4.0, 11.0), Color("#91af89") if ready else Color("#bd8b6c"))
-	draw_string(ThemeDB.fallback_font, door.position + Vector2(6.0, -7.0), "SAIDA" if ready else "FECHADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#292a33"))
+	draw_rect(Rect2(door.position.x - 2.0, door.position.y - 16.0, door.size.x + 4.0, 11.0), Color("#91af89") if exit_ready else Color("#bd8b6c"))
+	draw_string(ThemeDB.fallback_font, door.position + Vector2(6.0, -7.0), "SAIDA" if exit_ready else "FECHADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#292a33"))
 
 func _draw_finish_screen() -> void:
 	# Fechamento de episodio com avaliacao real da partida.
@@ -5008,7 +5008,7 @@ func _draw_pause_inventory() -> void:
 	draw_rect(Rect2(336.0, 255.0, 158.0, 35.0), Color("#945e50"))
 	draw_string(ThemeDB.fallback_font, Vector2(178.0, 279.0), "CONTINUAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f8eedf"))
 	draw_string(ThemeDB.fallback_font, Vector2(355.0, 279.0), "REINICIAR FASE", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#f8eedf"))
-	draw_string(ThemeDB.fallback_font, Vector2(385.0, 302.0), "FIX 003 | " + installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ab9ca4"))
+	draw_string(ThemeDB.fallback_font, Vector2(385.0, 302.0), "FIX 004 | " + installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ab9ca4"))
 
 func _draw_lever(index: int) -> void:
 	var lever: Vector3 = lever_points[index]

@@ -91,6 +91,7 @@ env_assets=(
   scripts/premium_enemies.gd
   scripts/premium_hazards.gd
   scripts/rope_physics.gd
+  scripts/safe_texture.gd
   scripts/animation_catalog.gd
   assets/stage/ca_art_hazard_001/mechanisms.webp
   assets/enemies/ca_art_enemy_001/capangas.webp
@@ -166,7 +167,7 @@ echo "Tripa Seca oficial validado: idle (6), walk (8), run (8), draw (6), attack
 echo "Elenco CA16 e rotinas Tripa Seca validados byte a byte."
 
 # Atlas legado combat.webp estava truncado; a Marreta e os combos dedicados sao oficiais.
-echo "CA-FIX-FREEZE-003: atlas legado retirado; grades em renderizador seguro."
+echo "CA-FIX-FREEZE-004: atlas legado retirado; grades em renderizador seguro."
 for combo_asset in attack_1 attack_2 attack_3; do
   asset="$DEST_DIR/assets/chapolin/$combo_asset.webp"
   if [[ ! -s "$asset" ]] || [[ "$(dd if="$asset" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$asset" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
@@ -420,7 +421,7 @@ fi
 
 echo
 echo "SINCRONIZACAO CONFIRMADA: commit $SHORT_REV"
-echo "Confira FIX 003 na tela inicial e CA-FIX-FREEZE-003 ATIVO na Saida do Godot."
+echo "Confira FIX 004 na tela inicial e CA-FIX-FREEZE-004 ATIVO na Saida do Godot."
 echo "Versao registrada em: $DEST_DIR/CHAPOLIN_VERSAO.txt"
 echo "IMPORTANTE: feche e reabra o editor Godot Android."
 echo "Abra ESTE projeto: $DEST_DIR/project.godot"

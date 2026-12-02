@@ -2,6 +2,7 @@ extends RefCounted
 # CA-ART-VFX-001: raster recortado das duas pranchas aprovadas.
 # Efeitos decorativos; nenhum colisor, dano, input ou regra.
 const ATLAS = preload("res://assets/stage/ca_art_vfx_001/effects.webp")
+const SafeTexture = preload("res://scripts/safe_texture.gd")
 const CELL := 96
 const COLUMNS := 8
 const ROWS := 6
@@ -51,11 +52,7 @@ static func frame_at(kind: String, progress: float) -> int:
 	return int(frames[clampi(floori(clampf(progress, 0.0, 1.0) * float(frames.size())), 0, frames.size() - 1)])
 
 static func make_mirror() -> Texture2D:
-	var raster: Image = ATLAS.get_image()
-	if raster == null or raster.is_empty():
-		return null
-	raster.flip_x()
-	return ImageTexture.create_from_image(raster)
+	return SafeTexture.mirrored("res://assets/stage/ca_art_vfx_001/effects.webp")
 
 static func draw_frame(canvas: CanvasItem, index: int, center: Vector2, size: float, opacity: float = 1.0, mirror: Texture2D = null) -> void:
 	if index < 0 or index >= FRAME_NAMES.size() or size <= 0.0 or opacity <= 0.0:

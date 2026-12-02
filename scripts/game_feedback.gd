@@ -11,6 +11,9 @@ const VISUAL_LIMIT := 18
 var visuals: Array[Dictionary] = []
 var mirror_atlas: Texture2D
 
+func prepare_textures() -> void:
+	mirror_atlas = Vfx.make_mirror()
+
 var sparks: Array[Dictionary] = []
 var labels: Array[Dictionary] = []
 var clock := 0.0
@@ -155,8 +158,6 @@ func draw_on(canvas: CanvasItem, camera_x: float = 0.0, view_width: float = 640.
 		var progress: float = 1.0 - float(fx["life"]) / maxf(0.001, float(fx["duration"]))
 		var mirror: Texture2D = null
 		if float(fx["direction"]) < 0.0:
-			if mirror_atlas == null:
-				mirror_atlas = Vfx.make_mirror()
 			mirror = mirror_atlas
 		Vfx.draw_effect(canvas, String(fx["kind"]), center, progress, float(fx["scale"]), mirror)
 	for spark in sparks:
