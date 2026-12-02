@@ -8,6 +8,7 @@ const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const PremiumTiles = preload("res://scripts/premium_tiles.gd")
 const World01Environment = preload("res://scripts/world01_environment.gd")
 const PremiumRebuild = preload("res://scripts/f01_premium_rebuild.gd")
+const Living = preload("res://scripts/f01_living.gd")
 const PlatformImpulse = preload("res://scripts/platform_impulse.gd")
 var premium_rebuild = PremiumRebuild.new()
 const PremiumHud = preload("res://scripts/premium_hud.gd")
@@ -3457,7 +3458,8 @@ func _draw() -> void:
 	_draw_studio_wings()
 	_draw_studio_pit_depth()
 	if premium_rebuild.ready:
-		premium_rebuild.draw_set(self, camera_x, SCREEN_WIDTH, scene_ambience_clock)
+		premium_rebuild.draw_set(self, camera_x, SCREEN_WIDTH, scene_ambience_clock, hero_pos.x)
+		_draw_studio_extras()
 	else:
 		_draw_studio_sets()
 		PremiumTiles.draw_set(self, camera_x, SCREEN_WIDTH)
@@ -3514,7 +3516,8 @@ func _draw() -> void:
 		_draw_nano_tunnel(tunnel)
 	for rope in ropes:
 		_draw_rope(rope)
-	_draw_studio_extras()
+	if not premium_rebuild.ready:
+		_draw_studio_extras()
 	_draw_checkpoint()
 	_draw_rescue_npc()
 	_draw_exit_door()
@@ -3591,7 +3594,7 @@ func _draw() -> void:
 			_draw_ca_env_003_foreground(shake_offset)
 	if premium_rebuild.ready:
 		_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
-		premium_rebuild.draw_curtains(self, camera_x, SCREEN_WIDTH, Stage.WORLD_WIDTH)
+		premium_rebuild.draw_curtains(self, camera_x, SCREEN_WIDTH, Stage.WORLD_WIDTH, scene_ambience_clock)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if city_lights_art != null and not ca_env_003_ready:
 		# O pano dos refletores vem depois dos personagens mas antes do HUD:
@@ -3614,7 +3617,7 @@ func _draw() -> void:
 		_draw_story_scene()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), ("F01 HD | GAMEPLAY 001" if premium_rebuild.ready else "F01: ARTE BASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), ("F01 HD | LIVING 001" if premium_rebuild.ready else "F01: ARTE BASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
 
 func _tutorial_objective() -> String:
 	if stage_complete:
@@ -4592,8 +4595,12 @@ func _draw_studio_extras() -> void:
 	var extras := TutorialCast.extras()
 	for i in range(extras.size()):
 		var pos: Vector2 = extras[i]
-		var tint := Color(0.83, 0.83, 0.9, 0.92) if i % 2 == 0 else Color(0.72, 0.82, 0.93, 0.92)
-		TutorialCast.draw_actor(self, TutorialCast.WORKER, pos, STAND_HEIGHT * 1.1, -1.0 if i % 2 == 0 else 1.0, absf(sin(scene_ambience_clock * 1.9 + float(i))), tint)
+		if not _studio_visible(pos.x - 100.0, 200.0):
+			continue
+		var tint := Color(0.76, 0.73, 0.78, 0.95) if i % 2 == 0 else Color(0.72, 0.78, 0.82, 0.95)
+		var look: float = Living.worker_look(hero_pos.x, pos.x, scene_ambience_clock, i)
+		var breathing: float = roundf(sin(scene_ambience_clock * 1.7 + float(i)))
+		TutorialCast.draw_ambient_worker(self, pos, STAND_HEIGHT * 1.1 + breathing, look, tint)
 
 func _draw_exit_door() -> void:
 	var door: Rect2 = Stage.exit_door()
