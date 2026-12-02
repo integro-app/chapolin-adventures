@@ -38,8 +38,13 @@ static func validate(stage, enemy_types: Array[String]) -> Array[String]:
 	var patrols: Array[Vector3] = stage.enemy_patrols()
 	if patrols.size() != enemy_types.size():
 		errors.append("INIMIGOS: enemy_types nao corresponde a enemy_patrols")
+	if stage.metadata().get("environment", "") == "CA-W01-ENV-001":
+		if enemy_types.has("tripa_seca") or bool(stage.metadata().get("boss_required", true)):
+			errors.append("TUTORIAL: chefe classe A deve ficar reservado para fase 08")
 
 	var required_assets := [
+		"res://assets/stage/ca_w01_env_001/atlas.webp",
+		"res://assets/stage/ca_w01_env_001/parallax.webp",
 		"res://assets/chapolin_idle.png",
 		"res://assets/stage/ca_final_env_001/floor_atlas.svg",
 		"res://assets/stage/ca_final_env_001/deck_atlas.svg",
