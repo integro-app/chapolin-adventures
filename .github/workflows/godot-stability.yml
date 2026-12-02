@@ -1,0 +1,25 @@
+name: Godot stability checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.3
+        run: |
+          curl --fail --location --retry 2 -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.3-stable_linux.x86_64
+          echo "GODOT_BIN=/tmp/godot/Godot_v4.3-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Decode every source image
+        run: timeout 60s "$GODOT_BIN" --headless --path . --script tests/asset_decode_test.gd
+      - name: Import project
+        run: timeout 120s "$GODOT_BIN" --headless --editor --path . --import
+      - name: Validate gameplay and hazard rendering
+        run: bash tools/run-smoke.sh
