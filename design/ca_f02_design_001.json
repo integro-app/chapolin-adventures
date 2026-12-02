@@ -1,6 +1,6 @@
 {
   "id": "CA-F02-DESIGN-001",
-  "status": "design_proposto",
+  "status": "alpha_jogavel_para_testes",
   "world": 1,
   "stage": 2,
   "title": "O show deve continuar",
@@ -219,5 +219,18 @@
     ]
   },
   "guest_cast_pack": "CA-F02-CAST-001",
-  "guest_cast_manifest": "design/ca_f02_cast_001.json"
+  "guest_cast_manifest": "design/ca_f02_cast_001.json",
+  "implementation": {
+    "id": "CA-F02-PLAYABLE-001",
+    "runtime": "isolated test via stage selector",
+    "art": "procedural interior with reused F01 HD props; dedicated HD art pending",
+    "enemy_count": 0,
+    "employee": "temporary approved studio worker art",
+    "progression": "no campaign transition yet",
+    "piano_sequence": [
+      1,
+      2,
+      3
+    ]
+  }
 }

@@ -2,6 +2,12 @@ extends Node2D
 
 # Cenário de testes horizontal. Toda a arte oficial do Chapolin segue intacta.
 const Stage = preload("res://scripts/stage_test.gd")
+const StageRuntime = preload("res://scripts/stage_runtime.gd")
+const F02 = preload("res://scripts/stage_f02.gd")
+const F02Env = preload("res://scripts/f02_environment.gd")
+var stage_data: StageRuntime = StageRuntime.new()
+var f02_env = F02Env.new()
+var film_reels: Array[bool] = [false,false]
 const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const FinalEnvironment = preload("res://scripts/final_environment.gd")
@@ -426,6 +432,14 @@ var tripa_projectiles: Array[Dictionary] = []
 var missing_animation_assets: Array[String] = []
 
 func _ready() -> void:
+	var start_stage: int = int(get_tree().get_meta("ca_start_test_stage",1))
+	if get_tree().has_meta("ca_start_test_stage"):
+		get_tree().remove_meta("ca_start_test_stage")
+	stage_data.select_stage(start_stage)
+	if stage_data.number==2:
+		test_run=true
+		cast_preview.prepare()
+		respawn_point=stage_data.RESPAWN
 	var horn_rules: Dictionary = ItemProfiles.profile("horn")
 	var nano_rules: Dictionary = ItemProfiles.profile("nanicolina")
 	horn_max_charges = int(horn_rules.get("max_charges", horn_max_charges))
@@ -446,49 +460,49 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	TutorialCast.prepare_checkpoint_textures()
 	premium_rebuild.load_pack()
-	stage_metadata = Stage.metadata()
-	stage_sections = Stage.sections()
-	ground_segments = Stage.ground()
-	raised_platforms = Stage.platforms()
-	impulse_pads = Stage.impulse_pads()
-	bonus_routes = Stage.bonus_routes()
-	comic_cues = Stage.comic_cues()
+	stage_metadata = stage_data.metadata()
+	stage_sections = stage_data.sections()
+	ground_segments = stage_data.ground()
+	raised_platforms = stage_data.platforms()
+	impulse_pads = stage_data.impulse_pads()
+	bonus_routes = stage_data.bonus_routes()
+	comic_cues = stage_data.comic_cues()
 	comic_seen.resize(comic_cues.size())
 	comic_seen.fill(false)
-	moving_platform_specs = Stage.moving_platforms()
+	moving_platform_specs = stage_data.moving_platforms()
 	_setup_moving_platforms()
-	ledge_grab_points = Stage.ledge_grab_points()
-	crates = Stage.crates()
-	pressure_plates = Stage.pressure_plates()
-	puzzle_gates = Stage.puzzle_gates()
-	lever_points = Stage.levers()
-	lever_gate = Stage.lever_gate()
+	ledge_grab_points = stage_data.ledge_grab_points()
+	crates = stage_data.crates()
+	pressure_plates = stage_data.pressure_plates()
+	puzzle_gates = stage_data.puzzle_gates()
+	lever_points = stage_data.levers()
+	lever_gate = stage_data.lever_gate()
 	for _lever in lever_points:
 		lever_states.append(false)
-	fragile_walls = Stage.fragile_walls()
-	secret_rewards = Stage.secret_rewards()
+	fragile_walls = stage_data.fragile_walls()
+	secret_rewards = stage_data.secret_rewards()
 	for _panel in fragile_walls:
 		fragile_broken.append(false)
 		break_effects.append(0.0)
 	for _reward in secret_rewards:
 		secret_collected.append(false)
-	medals = Stage.medals()
+	medals = stage_data.medals()
 	for _medal in medals:
 		medal_collected.append(false)
-	golden_hearts = Stage.golden_hearts()
+	golden_hearts = stage_data.golden_hearts()
 	for _heart in golden_hearts:
 		golden_heart_collected.append(false)
-	low_beams = Stage.low_beams()
-	ladders = Stage.ladders()
-	ropes = Stage.ropes()
-	enemy_patrols = Stage.enemy_patrols()
-	enemy_types = Stage.enemy_types()
-	moving_obstacles = Stage.moving_obstacles()
-	combat_pickups = Stage.combat_pickups()
+	low_beams = stage_data.low_beams()
+	ladders = stage_data.ladders()
+	ropes = stage_data.ropes()
+	enemy_patrols = stage_data.enemy_patrols()
+	enemy_types = stage_data.enemy_types()
+	moving_obstacles = stage_data.moving_obstacles()
+	combat_pickups = stage_data.combat_pickups()
 	for _pickup in combat_pickups:
 		pickup_collected.append(false)
-	nano_pickups = Stage.nano_pickups()
-	nano_tunnels = Stage.nano_tunnels()
+	nano_pickups = stage_data.nano_pickups()
+	nano_tunnels = stage_data.nano_tunnels()
 	for _nano_pickup in nano_pickups:
 		nano_pickup_collected.append(false)
 	_reset_enemies()
@@ -607,12 +621,15 @@ func _ready() -> void:
 	missing_animation_assets = AnimCatalog.missing_planned_assets()
 	if not missing_animation_assets.is_empty():
 		print("Chapolin Adventures: %d animacoes planejadas ainda aguardam arte definitiva." % missing_animation_assets.size())
-	var regression_errors: Array[String] = RegressionGuard.validate(Stage, enemy_types)
+	var regression_errors: Array[String] = RegressionGuard.validate(Stage, enemy_types) if stage_data.number==1 else []
 	for regression_error in regression_errors:
 		push_error("REGRESSION_GUARD: %s" % regression_error)
 	_setup_sfx()
 	add_child(audio_director)
 	# A tela inicial deixa o jogador escolher continuar ou iniciar a aventura.
+	if stage_data.number==2:
+		_restart_stage()
+		return
 	_load_game()
 	title_active = true
 	if get_tree().has_meta("ca_return_to_selector"):
@@ -644,7 +661,7 @@ func _process(delta: float) -> void:
 	audio_was_swinging = swinging
 	audio_step_clock = maxf(0.0,audio_step_clock-delta)
 	if grounded and not climbing and not swinging and absf(horizontal_velocity)>75.0 and audio_step_clock<=0.0:
-		_play_sfx("step_wood" if hero_pos.y < Stage.FLOOR_Y-8.0 else "step_street")
+		_play_sfx("step_wood" if hero_pos.y < stage_data.FLOOR_Y-8.0 else "step_street")
 		audio_step_clock = 0.17 if running else (0.34 if crawling else 0.25)
 
 func _physics_process(delta: float) -> void:
@@ -1121,7 +1138,7 @@ func _active_duel_enemy_index() -> int:
 func _update_camera(_delta: float) -> void:
 	# X acompanha cada passo; Y tem uma transicao suave para revelar as
 	# plataformas altas sem tirar o piso da vista durante saltos pequenos.
-	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, Stage.WORLD_WIDTH)
+	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, stage_data.WORLD_WIDTH)
 	var framing_y: float = hero_pos.y
 	# As transicoes da escada desenham a arte ancorada na borda, nao nos pes.
 	if climbing and (ladder_enter_elapsed >= 0.0 or ladder_exit_elapsed >= 0.0):
@@ -1217,7 +1234,7 @@ func _handle_rope(delta: float) -> bool:
 
 	var rope_direction := Vector2(sin(rope_angle), cos(rope_angle))
 	hero_pos = rope_anchor + rope_direction * rope_grip_distance + Vector2(0.0, ROPE_FOOT_OFFSET)
-	hero_pos.x = clampf(hero_pos.x, HERO_HALF_WIDTH, Stage.WORLD_WIDTH - HERO_HALF_WIDTH)
+	hero_pos.x = clampf(hero_pos.x, HERO_HALF_WIDTH, stage_data.WORLD_WIDTH - HERO_HALF_WIDTH)
 	vertical_speed = 0.0
 	air_time = 0.0
 	if absf(axis) > 0.1:
@@ -1411,6 +1428,16 @@ func _activate_nearby_lever() -> void:
 	var index: int = _nearby_lever_index()
 	if index < 0:
 		return
+	if stage_data.number==2:
+		if index==1 and not (lever_states[2] and lever_states[3] and lever_states[4]):
+			feedback.burst(hero_pos-Vector2(0,105),"land","TOQUE AS TECLAS 1-2-3")
+			return
+		if index>=2 and index!=2:
+			if not lever_states[index-1]:
+				for k in range(2,5):
+					lever_states[k]=false
+				feedback.burst(hero_pos-Vector2(0,105),"land","TENTE 1-2-3")
+				return
 	# Disparos unicos: a grade nunca fecha sobre o Chapolin e a plataforma
 	# nao desliga quando ele estiver em cima. Mantem estado no autosave.
 	lever_states[index] = true
@@ -1708,7 +1735,7 @@ func _try_push_crate(crate_index: int, delta_x: float) -> bool:
 		return false
 	var block: Rect2 = crates[crate_index]
 	var next_block: Rect2 = Rect2(block.position + Vector2(delta_x, 0.0), block.size)
-	if next_block.position.x < 0.0 or next_block.end.x > Stage.WORLD_WIDTH:
+	if next_block.position.x < 0.0 or next_block.end.x > stage_data.WORLD_WIDTH:
 		return false
 	# Nao deixa a caixa flutuar nem cair em um vao irreversivel.
 	var supported := false
@@ -1745,7 +1772,7 @@ func _try_push_crate(crate_index: int, delta_x: float) -> bool:
 
 func _move_x_with_crates(distance: float, push_direction: int = 0) -> float:
 	var half_width: float = _hero_collision_half_width()
-	var next_x: float = clampf(hero_pos.x + distance, half_width, Stage.WORLD_WIDTH - half_width)
+	var next_x: float = clampf(hero_pos.x + distance, half_width, stage_data.WORLD_WIDTH - half_width)
 	for i in range(crates.size()):
 		var block: Rect2 = crates[i]
 		# Continua permitindo subir e aterrissar no topo das caixas.
@@ -2137,7 +2164,7 @@ func _tick_tripa_projectiles(delta: float) -> bool:
 			continue
 		shot["pos"] = finish
 		shot["life"] = float(shot["life"]) - delta
-		if float(shot["life"]) <= 0.0 or finish.x < 0.0 or finish.x > Stage.WORLD_WIDTH or finish.y > 360.0:
+		if float(shot["life"]) <= 0.0 or finish.x < 0.0 or finish.x > stage_data.WORLD_WIDTH or finish.y > 360.0:
 			tripa_projectiles.remove_at(i)
 	return hit_hero
 
@@ -2441,7 +2468,7 @@ func _inside_nano_passage() -> bool:
 func _nano_growth_clear() -> bool:
 	if swinging or climbing or ledge_hanging or ledge_climbing or _inside_nano_passage() or _under_low_beam(hero_pos.x, hero_pos.y):
 		return false
-	if hero_pos.x < HERO_HALF_WIDTH or hero_pos.x > Stage.WORLD_WIDTH - HERO_HALF_WIDTH:
+	if hero_pos.x < HERO_HALF_WIDTH or hero_pos.x > stage_data.WORLD_WIDTH - HERO_HALF_WIDTH:
 		return false
 	if not _ledge_destination_is_clear(hero_pos):
 		return false
@@ -3042,7 +3069,7 @@ func _save_game() -> void:
 		"version": SAVE_VERSION,
 		"checkpoint_active": checkpoint_active,
 		"tutorial_checkpoint_index": tutorial_checkpoint_index,
-		"checkpoint_layout_version": Stage.CHECKPOINT_LAYOUT_VERSION,
+		"checkpoint_layout_version": stage_data.CHECKPOINT_LAYOUT_VERSION,
 		"puzzle_gate_open": puzzle_gate_open,
 		"crates": _pack_crates(),
 		"medals": _pack_flags(medal_collected),
@@ -3099,9 +3126,9 @@ func _load_game() -> void:
 	if not title_has_save:
 		return
 
-	tutorial_checkpoint_index = Stage.checkpoint_index_from_save(data)
+	tutorial_checkpoint_index = stage_data.checkpoint_index_from_save(data)
 	checkpoint_active = tutorial_checkpoint_index >= 0
-	respawn_point = Stage.checkpoints()[tutorial_checkpoint_index] if checkpoint_active else Stage.RESPAWN
+	respawn_point = stage_data.checkpoints()[tutorial_checkpoint_index] if checkpoint_active else stage_data.RESPAWN
 	puzzle_gate_open = bool(data.get("puzzle_gate_open", false))
 
 	var saved_crates: Variant = data.get("crates", [])
@@ -3119,7 +3146,7 @@ func _load_game() -> void:
 				var next_x: float = float(xy[0])
 				var next_y: float = float(xy[1])
 				# Ignora coordenadas invalidas em um arquivo danificado.
-				if next_x >= 0.0 and next_x + block.size.x <= Stage.WORLD_WIDTH and absf(next_y - block.position.y) <= 1.0:
+				if next_x >= 0.0 and next_x + block.size.x <= stage_data.WORLD_WIDTH and absf(next_y - block.position.y) <= 1.0:
 					crates[i] = Rect2(next_x, next_y, block.size.x, block.size.y)
 
 	_load_flags(data, "medals", medal_collected)
@@ -3146,7 +3173,7 @@ func _load_game() -> void:
 	# Saves antigos nao devem interromper o jogador com cenas inesperadas.
 	sound_enabled = bool(data.get("sound_enabled", true))
 	intro_seen = bool(data.get("intro_seen", true))
-	checkpoint_story_seen = bool(data.get("checkpoint_story_seen", int(data.get("tutorial_checkpoint_index", -1)) >= 3 and int(data.get("checkpoint_layout_version", 1)) < Stage.CHECKPOINT_LAYOUT_VERSION))
+	checkpoint_story_seen = bool(data.get("checkpoint_story_seen", int(data.get("tutorial_checkpoint_index", -1)) >= 3 and int(data.get("checkpoint_layout_version", 1)) < stage_data.CHECKPOINT_LAYOUT_VERSION))
 	rescue_complete = bool(data.get("rescue_complete", stage_complete))
 	stage_elapsed = maxf(0.0, float(data.get("stage_elapsed", 0.0)))
 	damage_taken_count = maxi(0, int(data.get("damage_taken_count", 0)))
@@ -3160,7 +3187,7 @@ func _load_game() -> void:
 		game_over = false
 		finish_medals = medal_count
 	hero_pos = respawn_point
-	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, Stage.WORLD_WIDTH)
+	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, stage_data.WORLD_WIDTH)
 	camera_y = AnimCatalog.vertical_camera_y(hero_pos.y, 360.0)
 	hurt_grace = DAMAGE_GRACE
 
@@ -3170,7 +3197,7 @@ func _exit_tree() -> void:
 		_save_game()
 
 func _start_story(scene_id: String) -> void:
-	var pages: Array[Dictionary] = Stage.story_dialogue(scene_id)
+	var pages: Array[Dictionary] = stage_data.story_dialogue(scene_id)
 	if pages.is_empty():
 		return
 	story_scene_id = scene_id
@@ -3222,10 +3249,12 @@ func _finish_story() -> void:
 	queue_redraw()
 
 func _tutorial_exit_ready() -> bool:
+	if stage_data.number==2:
+		return film_reels[0] and film_reels[1] and lever_states.size()==5 and lever_states[0] and lever_states[1]
 	return puzzle_gate_open and _lever_gate_open() and lever_states.size() >= 2 and lever_states[1]
 
 func _checkpoint_love_nearby() -> int:
-	var checkpoints := Stage.checkpoints()
+	var checkpoints := stage_data.checkpoints()
 	var nearest := -1
 	var best_distance := CheckpointLove.RADIUS_X + 1.0
 	for index in range(mini(tutorial_checkpoint_index + 1, checkpoints.size())):
@@ -3245,7 +3274,7 @@ func _update_checkpoint_love(delta: float, direction: int, desired: String) -> v
 	var was_playing: bool = float(checkpoint_love_state.get("remaining", 0.0)) > 0.0
 	checkpoint_love_state = CheckpointLove.advance(checkpoint_love_state, nearby, eligible, delta)
 	if not was_playing and float(checkpoint_love_state["remaining"]) > 0.0 and nearby >= 0:
-		var mark: Vector2 = Stage.checkpoints()[nearby]
+		var mark: Vector2 = stage_data.checkpoints()[nearby]
 		checkpoint_love_facing = facing if absf(mark.x - hero_pos.x) < 1.0 else (1 if mark.x > hero_pos.x else -1)
 
 func _checkpoint_love_visible() -> bool:
@@ -3259,12 +3288,20 @@ func _update_comic_cues() -> void:
 			continue
 		var cue: Dictionary = comic_cues[i]
 		var x: float = float(cue["x"])
-		if absf(hero_pos.x - x) <= 22.0 and absf(hero_pos.y - Stage.FLOOR_Y) < 5.0:
+		if absf(hero_pos.x - x) <= 22.0 and absf(hero_pos.y - stage_data.FLOOR_Y) < 5.0:
 			comic_seen[i] = true
-			feedback.burst(Vector2(x, Stage.FLOOR_Y - 115.0), "land", String(cue["text"]))
+			feedback.burst(Vector2(x, stage_data.FLOOR_Y - 115.0), "land", String(cue["text"]))
 			break
 
 func _update_level_progress() -> void:
+	if stage_data.number==2:
+		f02_env.update(hero_pos.x,scene_ambience_clock)
+		for i in range(F02.REELS.size()):
+			var reel: Vector2 = F02.REELS[i]
+			if not film_reels[i] and absf(hero_pos.x-reel.x)<=23.0 and reel.y>=hero_pos.y-_hero_collision_height()-5.0 and reel.y<=hero_pos.y+9.0:
+				film_reels[i]=true
+				feedback.burst(reel,"pickup","LATA DE FILME %d/2" % film_reels.count(true))
+				_play_sfx("pickup")
 	_update_comic_cues()
 	_collect_golden_hearts()
 	_collect_combat_pickups()
@@ -3284,7 +3321,7 @@ func _update_level_progress() -> void:
 			_play_sfx("pickup")
 
 	if grounded and not _ability_pose_locked():
-		var checkpoints := Stage.checkpoints()
+		var checkpoints := stage_data.checkpoints()
 		for index in range(tutorial_checkpoint_index + 1, checkpoints.size()):
 			var mark: Vector2 = checkpoints[index]
 			if absf(hero_pos.x - mark.x) > 31.0 or absf(hero_pos.y - mark.y) > 7.0:
@@ -3300,12 +3337,12 @@ func _update_level_progress() -> void:
 	# Evento narrativo independente: nao salva nem altera o respawn.
 	# Mantido no trecho das alavancas, onde acontecia no layout anterior.
 	if not checkpoint_story_seen and grounded and not _ability_pose_locked() and not story_active:
-		if absf(hero_pos.x - Stage.STORY_EVENT.x) <= 31.0 and absf(hero_pos.y - Stage.STORY_EVENT.y) <= 7.0:
+		if absf(hero_pos.x - stage_data.STORY_EVENT.x) <= 31.0 and absf(hero_pos.y - stage_data.STORY_EVENT.y) <= 7.0:
 			checkpoint_story_seen = true
 			_mark_save_dirty()
 			_start_story("checkpoint")
 
-	var door: Rect2 = Stage.exit_door()
+	var door: Rect2 = stage_data.exit_door()
 	if not stage_complete and _tutorial_exit_ready() and grounded and not _ability_pose_locked():
 		if hero_pos.x >= door.position.x - 4.0 and hero_pos.x <= door.end.x + 4.0:
 			if absf(hero_pos.y - door.end.y) < 8.0:
@@ -3329,6 +3366,9 @@ func _restart_stage() -> void:
 	# Recomeca a fase inteira; cair ou levar dano nao apaga o progresso.
 	_clear_gameplay_input()
 	feedback.reset()
+	if stage_data.number==2:
+		film_reels.fill(false)
+		f02_env.reset()
 	comic_seen.fill(false)
 	title_active = false
 	stage_banner_timer = 0.0
@@ -3379,10 +3419,10 @@ func _restart_stage() -> void:
 		secret_collected[i] = false
 	for i in range(lever_states.size()):
 		lever_states[i] = false
-	crates = Stage.crates()
+	crates = stage_data.crates()
 	checkpoint_active = false
 	tutorial_checkpoint_index = -1
-	respawn_point = Stage.RESPAWN
+	respawn_point = stage_data.RESPAWN
 	stage_complete = false
 	finish_clock = 0.0
 	finish_medals = 0
@@ -3404,7 +3444,7 @@ func _restart_stage() -> void:
 		golden_heart_collected[i] = false
 	_release_joystick()
 	_respawn()
-	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, Stage.WORLD_WIDTH)
+	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, stage_data.WORLD_WIDTH)
 	current_animation = "idle"
 	animation_time = 0.0
 	_save_game()
@@ -3432,7 +3472,7 @@ func _respawn() -> void:
 	desktop_run_held = false
 	gamepad_run_held = false
 	hero_pos = respawn_point
-	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, Stage.WORLD_WIDTH)
+	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, stage_data.WORLD_WIDTH)
 	camera_y = AnimCatalog.vertical_camera_y(hero_pos.y, 360.0)
 	feedback.clear_combat_caption()
 	nano_remaining = 0.0
@@ -3506,7 +3546,7 @@ func _respawn() -> void:
 func _world_draw_transform(position: Vector2, angle: float, scale: Vector2, vertical_parallax: float = 1.0) -> void:
 	var zoom := AnimCatalog.nano_zoom(nano_body_scale, nano_scale)
 	var pivot := Vector2(hero_pos.x - camera_x, hero_pos.y - camera_y - STAND_HEIGHT * nano_body_scale * 0.5)
-	var offset := AnimCatalog.nano_camera_offset(zoom, pivot, camera_x, Stage.WORLD_WIDTH, Vector2(SCREEN_WIDTH, 360.0))
+	var offset := AnimCatalog.nano_camera_offset(zoom, pivot, camera_x, stage_data.WORLD_WIDTH, Vector2(SCREEN_WIDTH, 360.0))
 	draw_set_transform((position - Vector2(0.0, camera_y * vertical_parallax)) * zoom + offset, angle, scale * zoom)
 
 # CA-NANO-HD-001: a escala fisica e o zoom do heroi continuam intactos.
@@ -3515,7 +3555,7 @@ func _world_draw_transform(position: Vector2, angle: float, scale: Vector2, vert
 func _nano_background_transform(position: Vector2, vertical_parallax: float, depth: float) -> void:
 	var world_zoom := AnimCatalog.nano_zoom(nano_body_scale, nano_scale)
 	var pivot := Vector2(hero_pos.x - camera_x, hero_pos.y - camera_y - STAND_HEIGHT * nano_body_scale * 0.5)
-	var world_offset := AnimCatalog.nano_camera_offset(world_zoom, pivot, camera_x, Stage.WORLD_WIDTH, Vector2(SCREEN_WIDTH, 360.0))
+	var world_offset := AnimCatalog.nano_camera_offset(world_zoom, pivot, camera_x, stage_data.WORLD_WIDTH, Vector2(SCREEN_WIDTH, 360.0))
 	var weight := clampf(depth, 0.0, 1.0)
 	var layer_zoom := AnimCatalog.nano_parallax_zoom(world_zoom, weight)
 	draw_set_transform((position - Vector2(0.0, camera_y * vertical_parallax)) * layer_zoom + world_offset * weight, 0.0, Vector2.ONE * layer_zoom)
@@ -3544,35 +3584,44 @@ func _draw() -> void:
 		draw_rect(Rect2(0.0, 156.0, 640.0, 144.0), Color("#5d547b"))
 
 	var shake_offset := _camera_shake_offset()
-	_draw_world01_background(shake_offset)
+	if stage_data.number==2:
+		_world_draw_transform(Vector2(-camera_x,0)+shake_offset,0.0,Vector2.ONE)
+		F02Env.background(self,premium_rebuild,camera_x,scene_ambience_clock)
+	else:
+		_draw_world01_background(shake_offset)
 
 	# Decoracao em coordenadas do mundo: respeita a camera e o zoom nano.
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
-	_draw_studio_ceiling()
-	_draw_studio_wings()
-	_draw_studio_pit_depth()
-	if premium_rebuild.ready:
-		premium_rebuild.draw_set(self, camera_x, SCREEN_WIDTH, scene_ambience_clock, hero_pos.x)
-		_draw_studio_extras()
+	if stage_data.number==1:
+		_draw_studio_ceiling()
+		_draw_studio_wings()
+		_draw_studio_pit_depth()
+		if premium_rebuild.ready:
+			premium_rebuild.draw_set(self, camera_x, SCREEN_WIDTH, scene_ambience_clock, hero_pos.x)
+			_draw_studio_extras()
+		else:
+			_draw_studio_sets()
+			PremiumTiles.draw_set(self, camera_x, SCREEN_WIDTH)
+		if premium_rebuild.ready:
+			for x in Cinematic.LIGHTS:
+				if _studio_visible(float(x)-100.0,200.0):
+					Cinematic.beam(self,float(x),scene_ambience_clock,float(x)>=2040.0 and float(x)<3320.0)
+		else:
+			FinalEnvironment.draw_lighting(self, camera_x, SCREEN_WIDTH, scene_ambience_clock)
+		if ca_env_003_ready:
+			_draw_ca_env_003_rig()
+
 	else:
-		_draw_studio_sets()
-		PremiumTiles.draw_set(self, camera_x, SCREEN_WIDTH)
-	if premium_rebuild.ready:
-		for x in Cinematic.LIGHTS:
-			if _studio_visible(float(x)-100.0,200.0):
-				Cinematic.beam(self,float(x),scene_ambience_clock,float(x)>=2040.0 and float(x)<3320.0)
-	else:
-		FinalEnvironment.draw_lighting(self, camera_x, SCREEN_WIDTH, scene_ambience_clock)
-	if ca_env_003_ready:
-		_draw_ca_env_003_rig()
+		f02_env.draw_guests(self,cast_preview,camera_x,scene_ambience_clock,STAND_HEIGHT)
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if city_lights_art == null and not ca_env_003_ready:
+	if stage_data.number==1 and city_lights_art == null and not ca_env_003_ready:
 		_draw_stage_lighting()
 
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	# Elementos funcionais por cima da cenografia, sempre legiveis.
-	_draw_studio_direction_markers()
+	if stage_data.number==1:
+		_draw_studio_direction_markers()
 	for surface in ground_segments:
 		_draw_stone(surface, true)
 	for surface in raised_platforms:
@@ -3585,8 +3634,8 @@ func _draw() -> void:
 		var left_edge: float = ground_segments[i].end.x
 		var right_edge: float = ground_segments[i + 1].position.x
 		if _studio_visible(left_edge, right_edge - left_edge):
-			FinalEnvironment.draw_edge_warning(self, left_edge, false, Stage.FLOOR_Y)
-			FinalEnvironment.draw_edge_warning(self, right_edge, true, Stage.FLOOR_Y)
+			FinalEnvironment.draw_edge_warning(self, left_edge, false, stage_data.FLOOR_Y)
+			FinalEnvironment.draw_edge_warning(self, right_edge, true, stage_data.FLOOR_Y)
 	# CA-FINAL-ENV: o filete de contato ja esta no atlas novo.
 	for ladder in ladders:
 		_draw_ladder(ladder)
@@ -3615,8 +3664,12 @@ func _draw() -> void:
 		_draw_nano_tunnel(tunnel)
 	for rope in ropes:
 		_draw_rope(rope)
-	if not premium_rebuild.ready:
+	if stage_data.number==1 and not premium_rebuild.ready:
 		_draw_studio_extras()
+	if stage_data.number==2:
+		for i in range(F02.REELS.size()):
+			if not film_reels[i] and _studio_visible(F02.REELS[i].x-25,50):
+				F02Env.draw_reel(self,F02.REELS[i],scene_ambience_clock)
 	_draw_checkpoint()
 	_draw_rescue_npc()
 	_draw_exit_door()
@@ -3693,14 +3746,14 @@ func _draw() -> void:
 		var resize_elapsed: float = nano_shrink_elapsed if _nano_shrinking() else nano_grow_elapsed
 		Cinematic.resize_aura(self,hero_pos,STAND_HEIGHT*nano_body_scale,resize_elapsed/AnimCatalog.NANO_RESIZE_SECONDS)
 	feedback.draw_on(self)
-	if ca_env_003_ready:
+	if stage_data.number==1 and ca_env_003_ready:
 		if not premium_rebuild.ready:
 			_draw_ca_env_003_foreground(shake_offset)
-	if premium_rebuild.ready:
+	if stage_data.number==1 and premium_rebuild.ready:
 		_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
-		premium_rebuild.draw_curtains(self, camera_x, SCREEN_WIDTH, Stage.WORLD_WIDTH, scene_ambience_clock)
+		premium_rebuild.draw_curtains(self, camera_x, SCREEN_WIDTH, stage_data.WORLD_WIDTH, scene_ambience_clock)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if city_lights_art != null and not ca_env_003_ready:
+	if stage_data.number==1 and city_lights_art != null and not ca_env_003_ready:
 		# O pano dos refletores vem depois dos personagens mas antes do HUD:
 		# feixes e cortinas se sobrepoem a cena, nunca aos controles.
 		draw_texture_rect(city_lights_art, Rect2(0.0, 0.0, SCREEN_WIDTH, 360.0), false, Color(1.0, 1.0, 1.0, 0.30))
@@ -3708,6 +3761,10 @@ func _draw() -> void:
 	_draw_act_banner()
 	_draw_controls()
 	_draw_tutorial_hint()
+	if stage_data.number==2 and not story_active and not pause_menu_open and not stage_complete and not game_over:
+		draw_rect(Rect2(294,6,116,32),Color("#252534"))
+		draw_string(ThemeDB.fallback_font,Vector2(299,19),"FILMES %d/2" % film_reels.count(true),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#f0d5a7"))
+		draw_string(ThemeDB.fallback_font,Vector2(299,32),"PROJETOR "+("OK" if lever_states[1] else "--"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#b7d8b9"))
 	_draw_combat_notice()
 	# A cartela antiga de prologo foi aposentada: a HUD v3 ja mostra
 	# titulo e objetivo. Nao desenhar nenhum segundo banner durante a fase.
@@ -3721,9 +3778,11 @@ func _draw() -> void:
 		_draw_title_screen()
 		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "CA-STAGE-SELECTOR-001", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),"TESTE • SEM SALVAR",HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),("F02 • TESTE • SEM SALVAR" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
+	if stage_data.number==2:
+		return "FILMES %d/2" % film_reels.count(true)
 	if stage_complete:
 		return "RESGATE CONCLUIDO"
 	if hero_pos.x > 4150.0:
@@ -3734,7 +3793,7 @@ func _tutorial_objective() -> String:
 		return "ABRA A GRADE"
 	if hero_pos.x >= 3020.0 and not lever_states[1]:
 		return "LIGUE A PLATAFORMA"
-	return String(Stage.lesson_at(hero_pos.x)["title"])
+	return String(stage_data.lesson_at(hero_pos.x)["title"])
 
 func _tutorial_hint() -> String:
 	if title_active or story_active or pause_menu_open or stage_complete or game_over or _defeat_active() or _get_up_active() or _hammer_special_active():
@@ -3768,18 +3827,22 @@ func _tutorial_hint() -> String:
 			return "Vai atacar! Recue ou pule."
 		if enemy_recovery[i] > 0.0:
 			return "Agora! Contra-ataque."
-	if hero_pos.x > Stage.exit_door().position.x - 120.0 and not _tutorial_exit_ready():
+	if stage_data.number==2:
+		if hero_pos.x>5100.0 and not _tutorial_exit_ready():
+			return "Faltam filmes, projetor ou alavanca. Volte pelo corredor."
+		return String(stage_data.lesson_at(hero_pos.x)["touch"])
+	if hero_pos.x > stage_data.exit_door().position.x - 120.0 and not _tutorial_exit_ready():
 		return "Ative a placa e as duas alavancas restantes."
 	if hero_pos.x >= 2680.0 and hero_pos.x < 2815.0 and not _nano_active() and nano_charges == 0:
 		return "Volte a capsula para recarregar a Nanicolina."
-	var lesson := Stage.lesson_at(hero_pos.x)
+	var lesson := stage_data.lesson_at(hero_pos.x)
 	return String(lesson["touch"] if OS.has_feature("mobile") or joystick_touch_id != -1 else lesson["keys"])
 
 func _draw_tutorial_hint() -> void:
 	var hint := _tutorial_hint()
 	if hint.is_empty():
 		return
-	var lesson := Stage.lesson_at(hero_pos.x)
+	var lesson := stage_data.lesson_at(hero_pos.x)
 	var heading := "TRECHO %02d/%02d  %s" % [int(lesson["number"]), int(lesson["total"]), String(lesson["title"])]
 	var font := ThemeDB.fallback_font
 	var width := maxf(font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, font.get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x) + 24.0
@@ -3788,7 +3851,7 @@ func _draw_tutorial_hint() -> void:
 	draw_rect(Rect2(left, 39.0, 3.0, 34.0), Color("#e6b65f"))
 	_draw_retro_text(Vector2(left + 12.0, 52.0), heading, 10, Color("#edbd68"))
 	_draw_retro_text(Vector2(left + 12.0, 66.0), hint, 12, Color("#fff0cf"))
-	var progress := clampf(hero_pos.x / Stage.WORLD_WIDTH, 0.0, 1.0)
+	var progress := clampf(hero_pos.x / stage_data.WORLD_WIDTH, 0.0, 1.0)
 	draw_rect(Rect2(left + 3.0, 71.0, width - 3.0, 2.0), Color("#3f3746"))
 	draw_rect(Rect2(left + 3.0, 71.0, (width - 3.0) * progress, 2.0), Color("#cda36e"))
 
@@ -3932,7 +3995,7 @@ func _draw_studio_wings() -> void:
 	# jogaveis. As cortinas marcam claramente o limite real do estúdio.
 	var wing_width := SCREEN_WIDTH * 0.5 + 24.0
 	for side in [-1, 1]:
-		var edge := 0.0 if side < 0 else Stage.WORLD_WIDTH
+		var edge := 0.0 if side < 0 else stage_data.WORLD_WIDTH
 		var left := edge - wing_width if side < 0 else edge
 		if not _studio_visible(left, wing_width):
 			continue
@@ -4018,7 +4081,7 @@ func _draw_world01_background(shake_offset: Vector2) -> void:
 			_draw_near_buildings()
 		return
 	_nano_background_transform(Vector2(-camera_x * 0.08, 0.0) + shake_offset * 0.15, 0.08, 0.08)
-	draw_rect(Rect2(-2000.0,-360.0,Stage.WORLD_WIDTH+4000.0,720.0), Color("#688ab8"))
+	draw_rect(Rect2(-2000.0,-360.0,stage_data.WORLD_WIDTH+4000.0,720.0), Color("#688ab8"))
 	premium_rebuild.band(self,"sky",camera_x*0.08,SCREEN_WIDTH,-90.0,390.0,Color(0.94,0.95,1.0))
 	_nano_background_transform(Vector2(-camera_x * 0.22, 0.0) + shake_offset * 0.30, 0.22, 0.22)
 	premium_rebuild.band(self,"skyline",camera_x*0.22,SCREEN_WIDTH,86.0,170.0,Color(0.84,0.83,0.96))
@@ -4031,7 +4094,7 @@ func _draw_ca_env_003_background(shake_offset: Vector2) -> void:
 	# Fundo aprovado: panorama composto, espelhado em segmentos adjacentes
 	# para manter continuidade horizontal sem deslocamento abrupto.
 	_world_draw_transform(Vector2(-camera_x * 0.08, 0.0) + shake_offset * 0.15, 0.0, Vector2.ONE, 0.08)
-	draw_rect(Rect2(-2000.0, -360.0, Stage.WORLD_WIDTH + 4000.0, 660.0), Color("#20294d"))
+	draw_rect(Rect2(-2000.0, -360.0, stage_data.WORLD_WIDTH + 4000.0, 660.0), Color("#20294d"))
 	_draw_ca_env_003_repeat(ca_env_003_sky, 0.08, -10.0, 5.0, -960.0, Color(0.80, 0.80, 0.95))
 	var width: float = 1058.0
 	var view: float = camera_x * 0.22
@@ -4064,9 +4127,9 @@ func _draw_ca_env_003_foreground(shake_offset: Vector2) -> void:
 	# Curtains only frame the two ends, never the middle of the playable path.
 	# Extra 12% movement is relative to each local edge, not the entire world.
 	var size: Vector2 = ca_env_003_curtain.get_size() * 2.0
-	var last_camera: float = maxf(0.0, Stage.WORLD_WIDTH - SCREEN_WIDTH)
+	var last_camera: float = maxf(0.0, stage_data.WORLD_WIDTH - SCREEN_WIDTH)
 	var left_x: float = -120.0 - camera_x * 0.12
-	var right_x: float = Stage.WORLD_WIDTH - 48.0 + maxf(0.0, last_camera - camera_x) * 0.12
+	var right_x: float = stage_data.WORLD_WIDTH - 48.0 + maxf(0.0, last_camera - camera_x) * 0.12
 	if left_x + size.x >= camera_x - SCREEN_WIDTH:
 		_world_draw_transform(Vector2(left_x - camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 		draw_texture_rect(ca_env_003_curtain, Rect2(Vector2.ZERO, size), false)
@@ -4125,12 +4188,12 @@ func _draw_near_buildings() -> void:
 	if city_mid_art != null:
 		# Fachadas em 3 paineis para cobrir os 2400px de fase, sem alterar
 		# plataformas nem criar paredes falsas no caminho do Chapolin.
-		for panel in range(-1, int(ceil(Stage.WORLD_WIDTH / 1024.0)) + 1):
+		for panel in range(-1, int(ceil(stage_data.WORLD_WIDTH / 1024.0)) + 1):
 			draw_texture(city_mid_art, Vector2(float(panel) * 1024.0, 0.0))
 		return
 	if city_facades != null:
 		# Tres paineis em parallax; so cenografia, sem colisao nova.
-		for i in range(-1, int(ceil(Stage.WORLD_WIDTH / 1024.0)) + 1):
+		for i in range(-1, int(ceil(stage_data.WORLD_WIDTH / 1024.0)) + 1):
 			draw_texture(city_facades, Vector2(float(i) * 1024.0, 0.0))
 		return
 	# Fachadas originais permanecem como fallback caso falte a textura.
@@ -4248,7 +4311,7 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 		return
 	if premium_rebuild.ready:
 		if not is_floor:
-			premium_rebuild.draw_attached_platform(self, surface, Stage.platform_kind(surface), camera_x, SCREEN_WIDTH)
+			premium_rebuild.draw_attached_platform(self, surface, stage_data.platform_kind(surface), camera_x, SCREEN_WIDTH)
 		else:
 			premium_rebuild.draw_surface(self, surface, true, camera_x, SCREEN_WIDTH)
 	else:
@@ -4275,7 +4338,7 @@ func _draw_impulse_pad(index: int) -> void:
 	if premium_rebuild.ready:
 		premium_rebuild.draw_impulse(self, surface, String(pad["kind"]), pulse, impulse_contact_side)
 	else:
-		draw_rect(Rect2(surface.get_center().x - 4.0, surface.end.y, 8.0, Stage.FLOOR_Y - surface.end.y), Color("#79503d"))
+		draw_rect(Rect2(surface.get_center().x - 4.0, surface.end.y, 8.0, stage_data.FLOOR_Y - surface.end.y), Color("#79503d"))
 		draw_rect(surface, Color("#c85243"))
 		draw_line(surface.position, Vector2(surface.end.x, surface.position.y), Color("#ffe0a2"), 2.0)
 	var c := Vector2(surface.get_center().x, surface.position.y - 12.0)
@@ -4716,7 +4779,7 @@ func _draw_ca16_capanga(pos: Vector2, direction: float, stunned: bool, index: in
 		draw_rect(Rect2(pos.x - 17.0, pos.y - height - 29.0, 34.0 * hp, 3.0), Color("#d75b4f"))
 
 func _draw_checkpoint() -> void:
-	var checkpoints := Stage.checkpoints()
+	var checkpoints := stage_data.checkpoints()
 	for i in range(checkpoints.size()):
 		_draw_checkpoint_marker(checkpoints[i], i <= tutorial_checkpoint_index, i)
 
@@ -4757,7 +4820,7 @@ func _draw_studio_extras() -> void:
 		TutorialCast.draw_ambient_worker(self, pos, STAND_HEIGHT * 1.1 + breathing, look, tint)
 
 func _draw_exit_door() -> void:
-	var door: Rect2 = Stage.exit_door()
+	var door: Rect2 = stage_data.exit_door()
 	if not _studio_visible(door.position.x, door.size.x):
 		return
 	var ready: bool = _tutorial_exit_ready()
@@ -4776,14 +4839,14 @@ func _draw_finish_screen() -> void:
 	draw_rect(Rect2(58,37,524,246),Color("#453541"))
 	draw_rect(Rect2(63,42,514,236),Color("#24283a"))
 	draw_rect(Rect2(63,42,514,3),Color("#d8a15d"))
-	draw_string(font,Vector2(84,67),"MUNDO 01  /  EPISÓDIO 01",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#d6af7e"))
-	draw_string(font,Vector2(84,94),"RESGATE CONCLUÍDO!",HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color("#fff0ce"))
+	draw_string(font,Vector2(84,67),("MUNDO 01  /  EPISÓDIO 02" if stage_data.number==2 else "MUNDO 01  /  EPISÓDIO 01"),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#d6af7e"))
+	draw_string(font,Vector2(84,94),("SESSÃO CONCLUÍDA!" if stage_data.number==2 else "RESGATE CONCLUÍDO!"),HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color("#fff0ce"))
 	var result: Dictionary = _current_stage_result()
 	var rank: String = String(result.get("rank","C"))
 	draw_rect(Rect2(458,56,96,105),Color("#3c3645"))
 	draw_string(font,Vector2(476,76),"RANK",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#dabf99"))
 	draw_string(font,Vector2(479,134),rank,HORIZONTAL_ALIGNMENT_LEFT,-1,48,Color("#ffe09a"))
-	var rows := [["MEDALHAS","%d / %d" % [finish_medals,medals.size()]],["INIMIGOS","%d / %d" % [enemy_active.count(false),enemy_active.size()]],["SEGREDOS","%d / %d" % [secret_count,secret_rewards.size()]],["TEMPO",_format_stage_time(stage_elapsed)]]
+	var rows := [["MEDALHAS","%d / %d" % [finish_medals,medals.size()]],(["FILMES","%d / 2" % film_reels.count(true)] if stage_data.number==2 else ["INIMIGOS","%d / %d" % [enemy_active.count(false),enemy_active.size()]]),["SEGREDOS","%d / %d" % [secret_count,secret_rewards.size()]],["TEMPO",_format_stage_time(stage_elapsed)]]
 	for i in range(rows.size()):
 		var row: Array = rows[i]
 		var y: float = 123+float(i)*27
@@ -4791,12 +4854,12 @@ func _draw_finish_screen() -> void:
 		draw_string(font,Vector2(94,y),String(row[0]),HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#d5c3b2"))
 		draw_string(font,Vector2(302,y),String(row[1]),HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("#fff0ce"))
 	draw_string(font,Vector2(84,239),"NÃO CONTAVAM COM A MINHA ASTÚCIA!",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#f2c98f"))
-	draw_string(font,Vector2(84,263),"PRÓXIMO: "+StoryDirector.NEXT_TITLE,HORIZONTAL_ALIGNMENT_LEFT,470,12,Color("#d9bb92"))
+	draw_string(font,Vector2(84,263),"PRÓXIMO: "+("O VENTRÍLOQUO" if stage_data.number==2 else StoryDirector.NEXT_TITLE),HORIZONTAL_ALIGNMENT_LEFT,470,12,Color("#d9bb92"))
 	draw_rect(Rect2(12,298,128,51),Color("#554958"))
 	draw_string(font,Vector2(12,329),"FASES" if test_run else "MENU",HORIZONTAL_ALIGNMENT_CENTER,128,16,Color.WHITE)
 	draw_rect(Rect2(509,298,120,51),Color("#634b40"))
 	draw_string(font,Vector2(519,329),"REINICIAR",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color.WHITE)
-	draw_string(font,Vector2(156,326),"EPISÓDIO 02 EM PREPARAÇÃO",HORIZONTAL_ALIGNMENT_LEFT,340,12,Color("#b7a69e"))
+	draw_string(font,Vector2(156,326),("EPISÓDIO 03 EM PREPARAÇÃO" if stage_data.number==2 else "EPISÓDIO 02 DISPONÍVEL PARA TESTE"),HORIZONTAL_ALIGNMENT_LEFT,340,12,Color("#b7a69e"))
 
 
 func _draw_crate(block: Rect2) -> void:
@@ -4850,8 +4913,12 @@ func _draw_low_beam(beam: Rect2) -> void:
 	# Sem etiqueta do prototipo sobre a viga.
 
 func _draw_rescue_npc() -> void:
-	var npc: Vector2 = Stage.rescue_npc()
+	var npc: Vector2 = stage_data.rescue_npc()
 	if not _studio_visible(npc.x-100.0,200.0):
+		return
+	if stage_data.number==2:
+		TutorialCast.draw_ambient_worker(self,npc,CharacterScale.calibrated_pixels_for_actor("ramon_valdes",STAND_HEIGHT),-1.0,Color.WHITE)
+		draw_string(ThemeDB.fallback_font,npc+Vector2(-40,-125),"EMPREGADO",HORIZONTAL_ALIGNMENT_CENTER,80,11,Color("#e6d0b4"))
 		return
 	TutorialCast.draw_checkpoint_idle(self,1,npc,STAND_HEIGHT*1.08,-1.0 if hero_pos.x<npc.x else 1.0)
 	draw_string(ThemeDB.fallback_font, npc + Vector2(-30.0, -STAND_HEIGHT * 1.08 - 14.0), "SOCORRO!" if not rescue_complete else "OBRIGADA!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f4d7b3"))
@@ -4876,7 +4943,12 @@ func _draw_story_scene() -> void:
 	var shot: String = String(page.get("shot","two"))
 	var origin: float = StoryDirector.shot_origin(story_scene_id)
 	draw_rect(Rect2(0,0,640,360),Color("#252b41"))
-	if premium_rebuild.ready:
+	if stage_data.number==2:
+		origin = 0.0 if story_scene_id=="intro" else (2200.0 if story_scene_id=="checkpoint" else 4760.0)
+		draw_set_transform(Vector2(-origin,-80),0.0,Vector2.ONE)
+		F02Env.background(self,premium_rebuild,origin,story_age)
+		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+	elif premium_rebuild.ready:
 		premium_rebuild.piece(self,"sky",Rect2(0,0,640,220),Color("#a6a9c5"))
 		draw_set_transform(Vector2(-origin,-80),0.0,Vector2.ONE)
 		premium_rebuild.draw_set(self,origin,640.0,story_age,origin+320.0)
@@ -4899,7 +4971,10 @@ func _draw_story_scene() -> void:
 		feet -= absf(sin(minf(story_page_age,0.6)/0.6*PI))*10.0
 	if shot != "wide" and shot != "teaser":
 		if speaker != "CHAPOLIN" and shot != "entrance" or shot in ["two","celebrate"]:
-			TutorialCast.draw_checkpoint_idle(self,1,Vector2(girl_x,219),hero_h*1.08,-1.0)
+			if stage_data.number==2:
+				TutorialCast.draw_ambient_worker(self,Vector2(girl_x,219),hero_h*CharacterScale.scale_against_chapolin("ramon_valdes"),-1.0,Color.WHITE)
+			else:
+				TutorialCast.draw_checkpoint_idle(self,1,Vector2(girl_x,219),hero_h*1.08,-1.0)
 		if shot != "woman":
 			_draw_story_hero(hero_x,feet,hero_h,story_page_age,shot=="entrance")
 	if shot == "celebrate":
@@ -4910,11 +4985,11 @@ func _draw_story_scene() -> void:
 	if shot == "wide" or shot == "teaser":
 		draw_rect(Rect2(100,65,440,108),Color(0.07,0.06,0.12,0.87))
 		draw_string(ThemeDB.fallback_font,Vector2(124,91),"PRÓXIMO EPISÓDIO" if shot=="teaser" else "MUNDO 01  /  CIDADE DE PAPELÃO",HORIZONTAL_ALIGNMENT_LEFT,392,14,Color("#d4aa71"))
-		draw_string(ThemeDB.fallback_font,Vector2(124,131),StoryDirector.NEXT_TITLE if shot=="teaser" else "QUEM PODERÁ ME DEFENDER?",HORIZONTAL_ALIGNMENT_LEFT,392,22,Color("#fff0ce"))
+		draw_string(ThemeDB.fallback_font,Vector2(124,131),("O VENTRÍLOQUO" if shot=="teaser" else "O SHOW DEVE CONTINUAR") if stage_data.number==2 else (StoryDirector.NEXT_TITLE if shot=="teaser" else "QUEM PODERÁ ME DEFENDER?"),HORIZONTAL_ALIGNMENT_LEFT,392,22,Color("#fff0ce"))
 		draw_string(ThemeDB.fallback_font,Vector2(124,153),"UMA NOVA AVENTURA" if shot=="teaser" else "CHAPOLIN ADVENTURES",HORIZONTAL_ALIGNMENT_LEFT,392,12,Color("#d0beb0"))
 	# Film frame and subtitles stay in screen coordinates; no gameplay HUD.
 	draw_rect(Rect2(0,0,640,29),Color("#181725"))
-	draw_string(ThemeDB.fallback_font,Vector2(20,19),StoryDirector.scene_label(story_scene_id),HORIZONTAL_ALIGNMENT_LEFT,550,13,Color("#f1d1a4"))
+	draw_string(ThemeDB.fallback_font,Vector2(20,19),("EPISÓDIO 02  /  O SHOW DEVE CONTINUAR" if stage_data.number==2 else StoryDirector.scene_label(story_scene_id)),HORIZONTAL_ALIGNMENT_LEFT,550,13,Color("#f1d1a4"))
 	draw_rect(Rect2(0,224,640,136),Color("#1c2131"))
 	draw_rect(Rect2(0,224,640,2),Color("#c99b65"))
 	var font := ThemeDB.fallback_font
@@ -5294,6 +5369,11 @@ func _draw_lever(index: int) -> void:
 	var lever: Vector3 = lever_points[index]
 	var base := Vector2(lever.x, lever.y)
 	var activated: bool = lever_states[index]
+	if stage_data.number==2:
+		if not _studio_visible(base.x-35,70):
+			return
+		var name: String = "ACESSO" if index==0 else ("PROJETOR" if index==1 else "TECLA %d" % (index-1))
+		draw_string(ThemeDB.fallback_font,base+Vector2(-38,-57),name,HORIZONTAL_ALIGNMENT_CENTER,76,10,Color("#efc894"))
 	# Pedestal de metal da cenografia e cabo colorido.
 	draw_rect(Rect2(base.x - 12.0, base.y - 6.0, 24.0, 6.0), Color("#49353b"))
 	draw_rect(Rect2(base.x - 8.0, base.y - 27.0, 16.0, 22.0), Color("#776269"))
@@ -5504,7 +5584,7 @@ func _draw_hud_v3_tool(center: Vector2, icon_index: int, enabled: bool, progress
 
 func _hud_v3_moved_crates() -> int:
 	# O contador de caixas acompanha deslocamentos reais e salvos.
-	var initial: Array[Rect2] = Stage.crates()
+	var initial: Array[Rect2] = stage_data.crates()
 	var moved := 0
 	for i in range(mini(initial.size(), crates.size())):
 		if absf(crates[i].position.x - initial[i].position.x) > 4.0:
@@ -5586,7 +5666,7 @@ func _draw_combat_notice() -> void:
 		return
 	var zoom := AnimCatalog.nano_zoom(nano_body_scale, nano_scale)
 	var pivot := Vector2(hero_pos.x - camera_x, hero_pos.y - camera_y - STAND_HEIGHT * nano_body_scale * 0.5)
-	var offset := AnimCatalog.nano_camera_offset(zoom, pivot, camera_x, Stage.WORLD_WIDTH, Vector2(SCREEN_WIDTH, 360.0))
+	var offset := AnimCatalog.nano_camera_offset(zoom, pivot, camera_x, stage_data.WORLD_WIDTH, Vector2(SCREEN_WIDTH, 360.0))
 	var hero_screen_x := (hero_pos.x - camera_x) * zoom + offset.x
 	var anchor := AnimCatalog.combat_notice_anchor(hero_screen_x, SCREEN_WIDTH)
 	var tint := Color("#ffe19a") if combo_step < 3 else Color("#ffb765")
@@ -5731,8 +5811,12 @@ func _select_test_phase(stage: int) -> void:
 		golden_heart_bank = 0
 		stage_records = {}
 		_restart_stage()
-	elif StageSelector.kind(stage) == "cast" and stage == 2:
-		_open_cast_preview()
+	elif StageSelector.kind(stage) == "play" and stage == 2 and not test_exit_pending:
+		test_exit_pending = true
+		phase_selector_open = false
+		_clear_gameplay_input()
+		get_tree().set_meta("ca_start_test_stage",2)
+		get_tree().call_deferred("reload_current_scene")
 	queue_redraw()
 
 func _leave_test_phase() -> void:
