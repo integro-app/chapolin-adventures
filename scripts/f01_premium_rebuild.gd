@@ -29,8 +29,9 @@ const BUILDINGS := [
 	[318, 194, 220, "wall_blue", "door_blue", "shutters_gold", "roof_b"],
 	[640, 172, 185, "wall_purple", "door_blue", "balcony_iron", "roof_a"],
 	[817, 245, 239, "wall_ochre", "door_green", "balcony_double", "roof_b"],
-	[1080, 196, 187, "wall_blue", "door_blue", "window_red", "roof_a"],
-	[1276, 192, 220, "wall_rose", "door_wood", "shutters_red", "roof_b"],
+	[1080, 105, 187, "wall_blue", "door_blue", "window_red", "roof_a"],
+	[1185, 180, 220, "wall_rose", "door_wood", "shutters_red", "roof_b"],
+	[1365, 103, 172, "wall_blue", "door_blue", "window_small", "roof_c"],
 	[1470, 174, 194, "wall_green", "door_wood", "window_yellow", "roof_a"],
 	[1664, 111, 159, "wall_rose", "door_green", "window_small", "roof_c"],
 	[2046, 192, 216, "wall_ochre", "door_green", "balcony_rail", "roof_a"],
@@ -39,7 +40,7 @@ const BUILDINGS := [
 	[2620, 202, 207, "wall_rose", "door_green", "shutters_gold", "roof_b"],
 	[2826, 239, 192, "wall_green", "door_blue", "window_yellow", "roof_b"],
 	[3326, 202, 216, "wall_rose", "door_wood", "balcony_double", "roof_a"],
-	[3532, 228, 248, "wall_ochre", "door_green", "shutters_red", "roof_b"],
+	[3532, 228, 100, "wall_ochre", "door_green", "shutters_red", "flat"],
 	[3760, 155, 176, "wall_blue", "door_blue", "window_red", "roof_a"],
 	[3918, 220, 222, "wall_purple", "door_wood", "balcony_iron", "roof_b"],
 	[4142, 194, 176, "wall_green", "door_green", "window_yellow", "roof_a"],
@@ -48,17 +49,17 @@ const BUILDINGS := [
 ]
 # x center, feet y, height, asset. Hand placed, not randomized each frame.
 const DRESSING := [
-	[37,300,53,"plant_tin"],[180,300,80,"lamp"],[256,300,95,"market"],
-	[355,300,34,"fruit_orange"],[460,300,40,"barrel"],[110,138,31,"bunting_large"],
+	[37,300,53,"plant_tin"],[180,300,80,"lamp"],[227,300,82,"market"],
+	[393,300,34,"fruit_orange"],[460,300,40,"barrel"],[110,138,31,"bunting_large"],
 	[680,300,49,"plant_ivy"],[800,300,63,"camera"],[860,300,36,"case_medium"],
-	[1020,180,27,"plant_small"],[1140,300,65,"spotlight"],[1210,300,39,"barrel_small"],
+	[1020,180,27,"plant_small"],[1120,300,65,"spotlight"],[1210,300,39,"barrel_small"],
 	[1290,152,28,"laundry_small"],[1370,300,45,"cardboard_stack"],[1580,300,34,"case_medium"],
 	[1710,300,75,"lamp_double"],[2108,300,42,"plant_red"],[2208,300,34,"barrel"],
 	[2280,300,75,"lamp"],[2400,245,27,"plant_small"],[2540,300,70,"camera_small"],
 	[2600,300,34,"cable"],[2700,300,38,"cardboard_box"],[2850,300,53,"plant_tin"],
 	[2940,300,60,"spotlight_front"],[3015,300,37,"case"],[3346,300,72,"lamp_double"],
 	[3510,300,40,"barrel"],[3725,200,32,"plant_red"],[3800,300,41,"fruit_apple"],
-	[3960,300,95,"market_empty"],[4105,300,45,"handcart"],[4215,300,47,"bench"],
+	[3885,300,64,"market_empty"],[4105,300,45,"handcart"],[4215,300,47,"bench"],
 	[4385,300,70,"lamp"],[4490,300,52,"plant_ivy"],[4590,300,38,"plant_red"],
 	[4778,300,32,"plant_small"],[395,130,37,"bunting_large"],[1180,103,30,"bunting_large"],
 	[2258,125,34,"laundry_small"],[3685,102,36,"bunting_large"],[4318,133,34,"laundry_small"]
@@ -129,13 +130,14 @@ func draw_set(canvas: CanvasItem, camera: float, view: float, elapsed: float) ->
 		piece(canvas, String(entry[3]), Rect2(x, top, w, h), wall_tint)
 		# Roof and balcony artwork is behind characters and intentionally subdued.
 		var roof_key: String = String(entry[6])
-		var roof_tex: Texture2D = textures[roof_key]
-		var rw: float = minf(w + 8.0, 140.0)
-		var rh: float = rw * float(roof_tex.get_height()) / float(roof_tex.get_width())
-		var count: int = maxi(1, ceili((w + 8.0) / rw))
-		for n in range(count):
-			piece(canvas, roof_key, Rect2(x - 4.0 + float(n) * (w + 8.0) / float(count), top - rh * 0.82, (w + 8.0) / float(count), rh), wall_tint)
-		at_feet(canvas, String(entry[4]), x + w * 0.31, 300.0, 128.0, detail_tint)
+		if roof_key != "flat":
+			var roof_tex: Texture2D = textures[roof_key]
+			var rw: float = minf(w + 8.0, 140.0)
+			var rh: float = rw * float(roof_tex.get_height()) / float(roof_tex.get_width())
+			var count: int = maxi(1, ceili((w + 8.0) / rw))
+			for n in range(count):
+				piece(canvas, roof_key, Rect2(x - 4.0 + float(n) * (w + 8.0) / float(count), top - rh * 0.82, (w + 8.0) / float(count), rh), wall_tint)
+		at_feet(canvas, String(entry[4]), x + w * 0.31, 300.0, minf(128.0, h - 6.0), detail_tint)
 		at_feet(canvas, String(entry[5]), x + w * 0.69, top + minf(104.0, h * 0.55), minf(81.0, h * 0.45), detail_tint)
 		if w > 190.0:
 			at_feet(canvas, "vine_b", x + w - 13.0, top + 103.0, 82.0, detail_tint)
@@ -191,3 +193,42 @@ func draw_exit(canvas: CanvasItem, door: Rect2, opened: bool) -> void:
 	if opened:
 		piece(canvas, "glow", Rect2(door.position - Vector2(35,24), door.size + Vector2(70,48)), Color(1,1,1,0.9))
 	piece(canvas, "door_open" if opened else "door_green", door)
+
+func draw_attached_platform(canvas: CanvasItem, surface: Rect2, kind: String, camera: float, view: float) -> void:
+	var tint := Color(0.82, 0.75, 0.76)
+	if kind == "terrace" or kind == "balcony":
+		var rail_h := 22.0
+		piece(canvas, "balcony_rail", Rect2(surface.position.x + 4.0, surface.position.y - rail_h, surface.size.x - 8.0, rail_h), tint)
+		if kind == "balcony":
+			var bracket_h: float = minf(36.0, 300.0 - surface.end.y)
+			for x in [surface.position.x + 5.0, surface.end.x - 24.0]:
+				piece(canvas, "support_side", Rect2(float(x), surface.end.y, 19.0, bracket_h), tint)
+	else:
+		draw_support(canvas, surface)
+		var h: float = 300.0 - surface.end.y
+		if surface.size.x > 135.0 and h > 6.0:
+			piece(canvas, "post", Rect2(surface.get_center().x - 5.0, surface.end.y, 10.0, h), tint)
+	draw_surface(canvas, surface, false, camera, view)
+
+func draw_impulse(canvas: CanvasItem, surface: Rect2, kind: String, pulse: float, side: float) -> void:
+	var center: Vector2 = surface.get_center()
+	if kind != "seesaw":
+		for x in [surface.position.x + 3.0, surface.end.x - 9.0]:
+			piece(canvas, "post", Rect2(float(x), surface.end.y, 6.0, 300.0 - surface.end.y), Color(0.87,0.78,0.72))
+		var compressed: float = pulse * 5.0
+		piece(canvas, kind, Rect2(surface.position + Vector2(0.0, compressed), Vector2(surface.size.x, surface.size.y - compressed)))
+		canvas.draw_line(surface.position, Vector2(surface.end.x, surface.position.y), Color("#f9d99c"), 1.0)
+		return
+	var pivot := Vector2(center.x, 291.0)
+	canvas.draw_colored_polygon(PackedVector2Array([pivot + Vector2(-15,9), pivot + Vector2(15,9), Vector2(center.x,surface.end.y - 2.0)]), Color("#6b493a"))
+	canvas.draw_circle(Vector2(center.x,surface.end.y - 2.0), 5.0, Color("#e2b475"))
+	var tilt: float = 8.0 * pulse * side
+	var l := surface.position - Vector2(0.0,tilt)
+	var r := Vector2(surface.end.x,surface.position.y + tilt)
+	if pulse <= 0.001:
+		piece(canvas, "deck_a", surface)
+	else:
+		canvas.draw_colored_polygon(PackedVector2Array([l,r,r+Vector2(0,surface.size.y),l+Vector2(0,surface.size.y)]), Color("#b77844"))
+		canvas.draw_line(l+Vector2(0,4),r+Vector2(0,4),Color("#eac58c"),2.0)
+		canvas.draw_line(l+Vector2(0,9),r+Vector2(0,9),Color("#684333"),2.0)
+	canvas.draw_line(l,r,Color("#ffe0a5"),2.0)

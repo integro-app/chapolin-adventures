@@ -42,12 +42,27 @@ static func ground() -> Array[Rect2]:
 
 static func platforms() -> Array[Rect2]:
 	return [
-		Rect2(900.0, 180.0, 220.0, 18.0),
-		Rect2(1190.0, 207.0, 164.0, 18.0),
-		Rect2(2320.0, 245.0, 96.0, 18.0),
+		Rect2(880.0, 180.0, 240.0, 18.0),
+		Rect2(1185.0, 207.0, 180.0, 18.0),
+		Rect2(2300.0, 245.0, 116.0, 18.0),
 		Rect2(2465.0, 210.0, 90.0, 18.0),
-		Rect2(3570.0, 200.0, 190.0, 18.0),
-		Rect2(3800.0, 251.0, 100.0, 18.0)
+		Rect2(3532.0, 200.0, 228.0, 18.0),
+		Rect2(3760.0, 251.0, 155.0, 18.0)
+	]
+
+static func platform_kind(surface: Rect2) -> String:
+	match int(surface.position.x):
+		1185, 3760: return "balcony"
+		3532: return "terrace"
+		2300, 2465: return "loading"
+	return "scaffold"
+
+# Optional bounce surfaces above safe ground. No change to mandatory traversal.
+static func impulse_pads() -> Array[Dictionary]:
+	return [
+		{"rect": Rect2(300, 250, 66, 16), "kind": "awning_red", "speed": 490.0},
+		{"rect": Rect2(1136, 250, 48, 16), "kind": "awning_yellow", "speed": 510.0},
+		{"rect": Rect2(3934, 264, 108, 12), "kind": "seesaw", "speed": 530.0}
 	]
 
 static func crates() -> Array[Rect2]:
