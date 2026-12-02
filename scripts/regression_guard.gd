@@ -42,6 +42,15 @@ static func validate(stage, enemy_types: Array[String]) -> Array[String]:
 		if enemy_types.has("tripa_seca") or bool(stage.metadata().get("boss_required", true)):
 			errors.append("TUTORIAL: chefe classe A deve ficar reservado para fase 08")
 
+	if stage.platforms().size()!=8 or stage.impulse_pads().size()!=3 or stage.bonus_routes().size()!=2:
+		errors.append("LAYOUT: plataformas ou rotas bonus divergentes")
+	if stage.golden_hearts().size()!=39 or stage.medals().size()!=6 or stage.secret_rewards().size()!=2:
+		errors.append("SAVE: indices de coletaveis divergentes")
+	if stage.story_dialogue("intro").size()!=5 or stage.story_dialogue("checkpoint").size()!=3 or stage.story_dialogue("rescue").size()!=4:
+		errors.append("HISTORIA: cenas incompletas")
+	for route in stage.bonus_routes():
+		if int(route["pad"])<0 or int(route["pad"])>=stage.impulse_pads().size() or int(route["platform"])<0 or int(route["platform"])>=stage.platforms().size():
+			errors.append("LAYOUT: indice de rota invalido")
 	var required_assets := [
 		"res://assets/stage/ca_w01_env_001/atlas.webp",
 		"res://assets/stage/ca_w01_env_001/parallax.webp",
@@ -85,7 +94,16 @@ static func validate(stage, enemy_types: Array[String]) -> Array[String]:
 		"res://assets/hud/v4/hud_bar_clean.webp",
 		"res://assets/hud/v4/hud_status_icons.webp",
 		"res://assets/hud/v3/hud_icons.webp",
-		"res://assets/hud/v3/hud_controls.webp"
+		"res://assets/hud/v3/hud_controls.webp",
+		"res://assets/audio/ca_f01_audio_001/menu.wav",
+		"res://assets/audio/ca_f01_audio_001/street.wav",
+		"res://assets/audio/ca_f01_audio_001/mischief.wav",
+		"res://assets/audio/ca_f01_audio_001/victory.wav",
+		"res://assets/audio/ca_f01_audio_001/ambience.wav",
+		"res://assets/audio/ca_f01_audio_001/spring.wav",
+		"res://assets/audio/ca_f01_audio_001/step_wood.wav",
+		"res://assets/audio/ca_f01_audio_001/step_street.wav",
+		"res://assets/audio/ca_f01_audio_001/rope.wav"
 	]
 	for path in required_assets:
 		if not ResourceLoader.exists(path):
