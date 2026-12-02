@@ -5,6 +5,7 @@ const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const PremiumTiles = preload("res://scripts/premium_tiles.gd")
+const PremiumHud = preload("res://scripts/premium_hud.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const CombatProfiles = preload("res://scripts/combat_profiles.gd")
@@ -27,6 +28,7 @@ func _init() -> void:
 	_check_final_environment()
 	_check_modern_retro_environment()
 	_check_premium_tiles()
+	_check_premium_hud()
 	_check_combat()
 	_check_combat_geometry()
 	_check_official_rules()
@@ -1158,3 +1160,20 @@ func _check_premium_tiles() -> void:
 		var partial: Rect2 = PremiumTiles.surface_region(true, i, 13.0, 48.0)
 		_expect(full.encloses(partial) and is_equal_approx(partial.size.x, full.size.x * 13.0 / 48.0), "CA-ART-TILE: recorte sem alterar colisao")
 	_expect(Stage.ground().size() == 4 and Stage.platforms().size() == 6 and Stage.checkpoints().size() == 1, "CA-ART-TILE: mapa preservado")
+
+func _check_premium_hud() -> void:
+	_expect(PremiumHud.ATLAS.get_size() == Vector2(512, 326), "HUD premium: atlas")
+	var bounds := Rect2(Vector2.ZERO, PremiumHud.ATLAS.get_size())
+	for key in PremiumHud.REGIONS:
+		_expect(bounds.encloses(PremiumHud.region(String(key))), "HUD premium: recorte " + String(key))
+	var layout := [PremiumHud.PORTRAIT, PremiumHud.LIFE_RECT, PremiumHud.BAR, PremiumHud.HAMMER_RECT, PremiumHud.HORN_RECT, PremiumHud.NANO_RECT, PremiumHud.MEDAL_RECT, PremiumHud.COLLECT_RECT, PremiumHud.MENU_RECT, PremiumHud.PAUSE_RECT]
+	for i in range(3):
+		layout.append(PremiumHud.heart_rect(i))
+	for i in range(layout.size()):
+		var current: Rect2 = layout[i]
+		_expect(Rect2(0, 0, 640, 60).encloses(current), "HUD premium: zona superior")
+		for j in range(i + 1, layout.size()):
+			_expect(not current.intersects(layout[j]), "HUD premium: sem sobreposicao")
+	_expect(PremiumHud.recharge(false, 0.0, 3.0) == 0.0, "HUD premium: ferramenta bloqueada")
+	_expect(is_equal_approx(PremiumHud.recharge(true, 1.5, 3.0), 0.5), "HUD premium: recarga")
+	_expect(PremiumHud.recharge(true, 0.0, 3.0) == 1.0, "HUD premium: pronta")

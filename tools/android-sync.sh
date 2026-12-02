@@ -107,6 +107,13 @@ for rel in "${env_assets[@]}"; do
 done
 echo "CA-ENV-001/002/003: 12 texturas e laboratorio de estruturas conferidos."
 
+for rel in assets/hud/v5/premium_atlas.webp scripts/premium_hud.gd; do
+  if [[ ! -s "$DEST_DIR/$rel" ]] || ! cmp -s "$TEMP_DIR/$rel" "$DEST_DIR/$rel"; then
+    echo "ERRO: HUD premium ausente ou divergente: $rel" >&2
+    exit 1
+  fi
+done
+
 for asset in hud_controls.webp hud_icons.webp; do
   if [[ ! -s "$DEST_DIR/assets/hud/v3/$asset" ]]; then
     echo "ERRO: controle legado de habilidade nao copiado: $asset" >&2

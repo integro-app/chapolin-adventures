@@ -115,3 +115,6 @@ O mockup CA-VISUAL-MASTER-001 foi aprovado em 01/12/2026. Ver [ca-visual-master-
 
 ## CA-ART-TILE-001 — raster premium integrado
 Recortes da prancha aprovada substituem o visual vetorial de pisos, plataformas, fachadas, adereços e mecanismos selecionados nos quatro atos. Atlas e panorama separados; arte anterior preservada. Validação Godot Android pendente. Ver docs/ca-art-tile-001.md.
+
+## CA-HUD-VISUAL-001B — HUD raster premium
+Recortes reais do mockup refinado, três corações e vidas reais à esquerda, barra CH ligada à recarga da Marreta, atalhos de ferramentas, centro livre, coletáveis/menu/pausa à direita. Controles inferiores e gameplay preservados. Teste no Android pendente. Ver docs/ca-hud-visual-001b.md.

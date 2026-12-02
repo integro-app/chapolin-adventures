@@ -6,6 +6,7 @@ const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const PremiumTiles = preload("res://scripts/premium_tiles.gd")
+const PremiumHud = preload("res://scripts/premium_hud.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const CombatProfiles = preload("res://scripts/combat_profiles.gd")
@@ -5144,21 +5145,7 @@ func _draw_controls_v3() -> void:
 	draw_rect(Rect2(480.0, 279.0, 56.0, 15.0), Color(0.10, 0.09, 0.16, 0.68))
 	draw_string(ThemeDB.fallback_font, Vector2(486.0, 290.0), "USAR" if can_interact else "ATAQUE", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#f6d6a7"))
 
-	# HUD 16-bit: elementos flutuantes, sem moldura ocupando a tela.
-	for i in range(MAX_HEALTH):
-		_draw_retro_heart(Vector2(12.0 + float(i) * 24.0, 10.0), i < health, false)
-	_draw_hud_v4_status_icon(Vector2(98.0, 19.0), 3, 30.0)
-	_draw_retro_text(Vector2(114.0, 24.0), "x%02d" % lives, 14, Color("#fff0cf"))
-	_draw_retro_heart(Vector2(157.0, 10.0), true, true)
-	_draw_retro_text(Vector2(180.0, 24.0), "%02d" % golden_heart_bank, 14, Color("#ffdc76"))
-	_draw_retro_text(Vector2(245.0, 17.0), String(stage_metadata.get("stage_title", "CIDADE DE PAPELAO")), 12, Color("#fff0cf"))
-	var objective: String = _tutorial_objective()
-	_draw_retro_text(Vector2(245.0, 31.0), objective, 10, Color("#f6d38e"))
-	_draw_hud_v4_status_icon(Vector2(485.0, 19.0), 4, 24.0)
-	_draw_retro_text(Vector2(499.0, 24.0), "%02d" % medal_count, 13, Color("#fff0cf"))
-	draw_rect(Rect2(603.0, 7.0, 30.0, 26.0), Color(0.06, 0.05, 0.09, 0.64))
-	draw_rect(Rect2(611.0, 13.0, 4.0, 14.0), Color("#ffe5aa"))
-	draw_rect(Rect2(621.0, 13.0, 4.0, 14.0), Color("#ffe5aa"))
+	_draw_premium_hud_top()
 
 	if save_notice_time > 0.0 and not pause_menu_open:
 		draw_rect(Rect2(574.0, 60.0, 54.0, 16.0), Color(0.07, 0.19, 0.14, 0.80))
@@ -5209,6 +5196,36 @@ func _draw_combat_notice() -> void:
 	if has_caption:
 		var caption_pos := anchor + Vector2(0.0, 15.0 if has_combo else 0.0)
 		_draw_retro_text(caption_pos, String(feedback.combat_caption), 12, Color("#fff0cf"))
+
+func _draw_premium_hud_top() -> void:
+	# Retrato, tres pontos de saude e vidas reais no lado esquerdo.
+	PremiumHud.draw_piece(self, "portrait", PremiumHud.PORTRAIT)
+	for i in range(MAX_HEALTH):
+		PremiumHud.draw_piece(self, "heart" if i < health else "empty", PremiumHud.heart_rect(i))
+	PremiumHud.draw_piece(self, "plate", PremiumHud.LIFE_RECT)
+	_draw_retro_text(Vector2(122.0, 19.0), "x%02d" % lives, 12, Color("#fff0df"))
+	# CH representa a recarga real da Marreta, sem inventar energia nova.
+	var charge: float = PremiumHud.recharge(hammer_unlocked, hammer_cooldown, HAMMER_COOLDOWN)
+	PremiumHud.draw_charge(self, charge)
+	# Habilidades disponiveis: atalhos de toque e contadores dinamicos.
+	PremiumHud.draw_piece(self, "hammer", PremiumHud.HAMMER_RECT, Color.WHITE if hammer_unlocked else Color(0.56, 0.55, 0.58, 0.80))
+	PremiumHud.draw_piece(self, "horn", PremiumHud.HORN_RECT, Color.WHITE if horn_unlocked and horn_charges > 0 else Color(0.56, 0.55, 0.58, 0.80))
+	PremiumHud.draw_piece(self, "nano", PremiumHud.NANO_RECT, Color.WHITE if nano_unlocked and (nano_charges > 0 or _nano_active()) else Color(0.56, 0.55, 0.58, 0.80))
+	if hammer_unlocked:
+		_draw_retro_text(Vector2(187.0, 38.0), "OK" if hammer_cooldown <= 0.0 else "--", 9, Color("#fff0df"))
+	if horn_unlocked:
+		_draw_retro_text(Vector2(229.0, 38.0), "x%d" % horn_charges, 9, Color("#fff0df"))
+	if nano_unlocked:
+		_draw_retro_text(Vector2(273.0, 38.0), "x%d" % nano_charges, 9, Color("#fff0df"))
+	# Centro livre; medalhas, coracoes dourados, menu e pausa a direita.
+	PremiumHud.draw_piece(self, "plate", PremiumHud.MEDAL_RECT)
+	_draw_hud_v4_status_icon(Vector2(427.0, 20.0), 4, 19.0)
+	_draw_retro_text(Vector2(439.0, 25.0), "%02d" % medal_count, 12, Color("#fff0df"))
+	PremiumHud.draw_piece(self, "collect", PremiumHud.COLLECT_RECT)
+	_draw_retro_text(Vector2(501.0, 25.0), "x%03d" % golden_heart_bank, 13, Color("#fff0df"))
+	PremiumHud.draw_piece(self, "menu", PremiumHud.MENU_RECT)
+	PremiumHud.draw_piece(self, "pause", PremiumHud.PAUSE_RECT)
+
 
 func _draw_controls() -> void:
 	# Um unico caminho de desenho: HUD premium OU fallback — nunca ambas.
@@ -5439,7 +5456,7 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 			_restart_stage()
 		queue_redraw()
 		return
-	if not stage_complete and not game_over and (HUD_V3_PAUSE_RECT.has_point(pos) if _hud_v3_ready() else HUD_PAUSE_RECT.has_point(pos)):
+	if not stage_complete and not game_over and ((PremiumHud.MENU_RECT.has_point(pos) or PremiumHud.PAUSE_RECT.has_point(pos)) if _hud_v3_ready() else HUD_PAUSE_RECT.has_point(pos)):
 		pause_menu_open = true
 		_clear_gameplay_input()
 		_save_game()
@@ -5447,9 +5464,21 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 		return
 	if _hammer_special_active():
 		return
-	# HUD v3: botoes com hitboxes proprias, sem sobreposicao.
-	# O desenho e as areas de toque vem da mesma especificacao.
+	# HUD premium: atalhos superiores usam os mesmos comandos originais.
+	# Os controles inferiores preservam as hitboxes aprovadas.
 	if _hud_v3_ready():
+		if PremiumHud.HAMMER_RECT.has_point(pos):
+			if hammer_unlocked:
+				_use_hammer()
+			return
+		if PremiumHud.HORN_RECT.has_point(pos):
+			if horn_unlocked:
+				_use_horn()
+			return
+		if PremiumHud.NANO_RECT.has_point(pos):
+			if nano_unlocked:
+				_use_nano()
+			return
 		if HUD_V3_RUN_RECT.has_point(pos):
 			if run_touch_id == -1:
 				run_touch_id = pointer_id

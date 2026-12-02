@@ -1,0 +1,8 @@
+# CA-HUD-VISUAL-001B — HUD premium raster
+Integração do mockup refinado aprovado pelo usuário em 01/12/2026. Recortes da imagem real, WebP lossless 512×326, 12 regiões. Molduras metálicas escuras, retrato, coração cheio/vazio, barra CH cheia/vazia, três ferramentas, placa de coletáveis, pausa, menu e placa vazia. Máscaras de transparência e remoção manual dos contadores ilustrativos. Menu derivado da moldura de pausa, não de asset externo.
+
+## Layout lógico 640×360
+Esquerda: retrato, três corações de saúde, vidas reais, barra CH e ferramentas. Centro sem nome da fase e objetivo persistentes. Direita: medalhas, corações dourados, menu e pausa. Contadores dinâmicos vinculados ao estado real. Não introduz vida extra ou munição infinita. CH demonstra recarga da Marreta existente: não há medidor independente de energia CH no código atual. Menu e pausa abrem o painel existente de pausa/inventário; não criam dois menus distintos. Os três ícones superiores são atalhos para os mesmos comandos de ferramenta; controles inferiores e joystick flutuante permanecem. Telas e HUD anterior preservadas como recursos/fallback. Somente o caminho de HUD atual desenha o topo premium, evitando duplicação.
+
+## Validação
+SHA Git do atlas: 3921e265d08a8bccb7f807b1f823d3571e082b5a. Testes adicionados para dimensões, recortes, layout sem sobreposição, recarga e sincronização. Godot e Android não executados nesta sessão. Conferir em aparelho: escala do topo, toque menu/pausa, ferramentas, três corações, vidas, cargas e visibilidade em jogo. Arte de botões inferiores permanece a atual até revisão específica.
