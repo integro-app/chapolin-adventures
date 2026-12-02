@@ -439,6 +439,11 @@ static func nano_zoom(body_scale: float, small_scale: float) -> float:
 	var progress := clampf((1.0 - body_scale) / maxf(0.001, 1.0 - small_scale), 0.0, 1.0)
 	return lerpf(1.0, NANO_CAMERA_MAX_ZOOM, smoothstep(0.0, 1.0, progress))
 
+# O fundo deve aproximar menos que o plano fisico. Preserva a identidade
+# quando zoom == 1, e impede que o fundo distante seja ampliado 2.5x.
+static func nano_parallax_zoom(world_zoom: float, depth: float) -> float:
+	return lerpf(1.0, maxf(1.0, world_zoom), clampf(depth, 0.0, 1.0))
+
 # Transforma somente a cena: os controles permanecem em coordenadas de tela.
 static func nano_camera_offset(zoom: float, hero_screen: Vector2, _camera_x: float, _world_width: float, screen: Vector2) -> Vector2:
 	if zoom <= 1.0:
