@@ -124,12 +124,3 @@ Seis planos de fundo independentes extraídos do panorama aprovado; nuvens em de
 
 ## CA-ART-LIGHT-001 — iluminação cinematográfica
 Atlas raster de refletor/feixe/halo/sombra/cintilação, 16 refletores e quatro atmosferas, luz de superfície recortada, sombras de atores e caixas, brilho funcional de itens e mecanismos. Composição CanvasItem sem render targets extras. Validação em Godot Android pendente. Ver docs/ca-art-light-001.md.
-
-## CA-ART-VFX-001 — efeitos cinematográficos
-48 recortes raster das duas pranchas, efeitos conectados a eventos reais, limite e expiração de instâncias, integração com feedback existente. Validação Godot Android pendente. Ver docs/ca-art-vfx-001.md.
-
-## CA-ART-ENEMY-001 — capangas premium
-Dois figurinos raster, 30 poses em atlas, animação por estados existentes dos três capangas do tutorial. Tripa Seca, mapa e regras preservados. Validação Android pendente. Ver docs/ca-art-enemy-001.md.
-
-## CA-ART-HAZARD-001 — mecanismos cinematográficos
-Atlas raster de 40 recortes das duas pranchas, integrado a plataformas, escadas, cordas, caixas, grades, alavancas, placas de pressão, vigas, painéis frágeis, barris e saída. Mapa e regras preservados. Novos tipos de armadilha ficam reservados; validação Android pendente. Ver docs/ca-art-hazard-001.md.

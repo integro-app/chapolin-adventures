@@ -45,7 +45,7 @@ if [[ "${CHAPOLIN_REIMPORT:-0}" == "1" ]]; then
 fi
 
 # Checa o conteudo que foi de fato copiado para o Android.
-if ! cmp -s "$TEMP_DIR/scripts/main.gd" "$DEST_DIR/scripts/main.gd" || ! cmp -s "$TEMP_DIR/scripts/premium_hazards.gd" "$DEST_DIR/scripts/premium_hazards.gd"; then
+if ! cmp -s "$TEMP_DIR/scripts/main.gd" "$DEST_DIR/scripts/main.gd"; then
   echo "ERRO: scripts/main.gd divergiu na pasta do Godot." >&2
   exit 1
 fi
@@ -87,15 +87,6 @@ env_assets=(
   scripts/premium_tiles.gd
   scripts/premium_parallax.gd
   scripts/premium_lighting.gd
-  scripts/premium_vfx.gd
-  scripts/premium_enemies.gd
-  scripts/premium_hazards.gd
-  scripts/rope_physics.gd
-  scripts/safe_texture.gd
-  scripts/animation_catalog.gd
-  assets/stage/ca_art_hazard_001/mechanisms.webp
-  assets/enemies/ca_art_enemy_001/capangas.webp
-  assets/stage/ca_art_vfx_001/effects.webp
   assets/stage/ca_art_light_001/lighting.webp
   assets/stage/ca_art_parallax_001/layers.webp
   assets/stage/ca_art_tile_001/atlas.webp
@@ -166,8 +157,7 @@ done
 echo "Tripa Seca oficial validado: idle (6), walk (8), run (8), draw (6), attack (6); WebP lossless."
 echo "Elenco CA16 e rotinas Tripa Seca validados byte a byte."
 
-# Atlas legado combat.webp estava truncado; a Marreta e os combos dedicados sao oficiais.
-echo "CA-FIX-FREEZE-004: atlas legado retirado; grades em renderizador seguro."
+echo "REGRESSAO R1: atlas legado corrompido permanece removido."
 for combo_asset in attack_1 attack_2 attack_3; do
   asset="$DEST_DIR/assets/chapolin/$combo_asset.webp"
   if [[ ! -s "$asset" ]] || [[ "$(dd if="$asset" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$asset" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
@@ -421,7 +411,7 @@ fi
 
 echo
 echo "SINCRONIZACAO CONFIRMADA: commit $SHORT_REV"
-echo "Confira FIX 004 na tela inicial e CA-FIX-FREEZE-004 ATIVO na Saida do Godot."
+echo "Confirme REGRESSAO R1 na tela inicial do jogo."
 echo "Versao registrada em: $DEST_DIR/CHAPOLIN_VERSAO.txt"
 echo "IMPORTANTE: feche e reabra o editor Godot Android."
 echo "Abra ESTE projeto: $DEST_DIR/project.godot"

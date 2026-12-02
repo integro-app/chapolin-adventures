@@ -1,16 +1,12 @@
 extends SceneTree
 
 const Stage = preload("res://scripts/stage_test.gd")
-const RopePhysics = preload("res://scripts/rope_physics.gd")
 const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const PremiumTiles = preload("res://scripts/premium_tiles.gd")
 const PremiumParallax = preload("res://scripts/premium_parallax.gd")
 const PremiumLighting = preload("res://scripts/premium_lighting.gd")
-const PremiumVfx = preload("res://scripts/premium_vfx.gd")
-const PremiumEnemies = preload("res://scripts/premium_enemies.gd")
-const PremiumHazards = preload("res://scripts/premium_hazards.gd")
 const PremiumHud = preload("res://scripts/premium_hud.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
@@ -36,10 +32,6 @@ func _init() -> void:
 	_check_premium_tiles()
 	_check_premium_parallax()
 	_check_premium_lighting()
-	_check_premium_vfx()
-	_check_premium_enemies()
-	_check_premium_hazards()
-	_check_hazard_render_bounds()
 	_check_premium_hud()
 	_check_combat()
 	_check_combat_geometry()
@@ -77,7 +69,6 @@ func _init() -> void:
 	_check_ladder_exit_animation()
 	_check_ladder_enter_animation()
 	_check_rope_animation()
-	_check_rope_physics()
 	_check_feedback_limits()
 	_check_centered_camera_and_combat_notice()
 	_check_vertical_camera()
@@ -1236,102 +1227,3 @@ func _check_premium_lighting() -> void:
 	_expect(partial.is_equal_approx(Rect2(64, 64, 64, 64)), "LIGHT: recorte no piso")
 	_expect(PremiumLighting.clipped_region(src, dest, Rect2(110, 0, 20, 20)).size == Vector2.ZERO, "LIGHT: nao iluminar vao")
 	_expect(PremiumLighting.visible(100.0, 50.0, 0.0, 640.0) and not PremiumLighting.visible(4000.0, 50.0, 0.0, 640.0), "LIGHT: culling")
-
-func _check_premium_vfx() -> void:
-	_expect(PremiumVfx.ATLAS.get_size() == Vector2(768, 576), "VFX: atlas 48 quadros")
-	var bounds := Rect2(Vector2.ZERO, PremiumVfx.ATLAS.get_size())
-	for i in range(PremiumVfx.FRAME_NAMES.size()):
-		_expect(bounds.encloses(PremiumVfx.region(i)) and bounds.encloses(PremiumVfx.region(i, true)), "VFX: recorte normal/espelho")
-	for key in PremiumVfx.SPECS:
-		var data: Dictionary = PremiumVfx.spec(String(key))
-		_expect(float(data["duration"]) > 0.0, "VFX: duracao")
-		for frame in data["frames"]:
-			_expect(int(frame) >= 0 and int(frame) < PremiumVfx.FRAME_NAMES.size(), "VFX: frame existente")
-		_expect(PremiumVfx.frame_at(String(key), 0.0) == int(data["frames"][0]), "VFX: quadro inicial")
-		_expect(PremiumVfx.frame_at(String(key), 1.0) == int(data["frames"][-1]), "VFX: quadro final")
-	var fx = Feedback.new()
-	for i in range(100):
-		fx.visual("punch", Vector2.ZERO)
-	_expect(fx.visuals.size() == Feedback.VISUAL_LIMIT, "VFX: limite")
-	fx.tick(2.0)
-	_expect(fx.visuals.is_empty(), "VFX: expiracao")
-	fx.visual("horn", Vector2.ZERO)
-	fx.reset()
-	_expect(fx.visuals.is_empty(), "VFX: reset")
-
-func _check_premium_enemies() -> void:
-	_expect(PremiumEnemies.ATLAS.get_size() == Vector2(2880, 320), "ENEMY: atlas de 30 poses")
-	var bounds := Rect2(Vector2.ZERO, PremiumEnemies.ATLAS.get_size())
-	for row in range(2):
-		for frame in range(15):
-			_expect(bounds.encloses(PremiumEnemies.region(row, frame)) and bounds.encloses(PremiumEnemies.region(row, frame, true)), "ENEMY: recortes positivos")
-	var feet := Vector2(100.0, 300.0)
-	var dest: Rect2 = PremiumEnemies.destination(feet, 103.95)
-	_expect((dest.position + PremiumEnemies.ANCHOR * (103.95 / PremiumEnemies.BODY_HEIGHT)).is_equal_approx(feet), "ENEMY: apoio constante")
-	_expect(PremiumEnemies.frame_at("attack", 0.0, 0.0, 0.58, 0.0, 0.55) == 8, "ENEMY: golpe no impacto")
-	_expect(PremiumEnemies.frame_at("death", 0.0, 0.0, 0.58, 0.55, 0.55) == 11, "ENEMY: inicio de queda")
-	_expect(PremiumEnemies.frame_at("death", 0.5, 0.0, 0.58, 0.01, 0.55) == 14, "ENEMY: fim de queda")
-	_expect(Stage.enemy_types() == ["capanga_leve", "capanga", "capanga", "tripa_seca"], "ENEMY: elenco original")
-
-func _check_premium_hazards() -> void:
-	_expect(PremiumHazards.ATLAS.get_size() == Vector2(1024, 794), "HAZARD: atlas")
-	_expect(PremiumHazards.REGIONS.size() == 40, "HAZARD: biblioteca de recortes")
-	var bounds := Rect2(Vector2.ZERO, PremiumHazards.ATLAS.get_size())
-	for key in PremiumHazards.REGIONS:
-		var src: Rect2 = PremiumHazards.region(String(key))
-		_expect(src.size.x > 0.0 and src.size.y > 0.0 and bounds.encloses(src), "HAZARD: recorte " + String(key))
-	_expect(PremiumHazards.barrel_frame(0.0) == "barrel" and PremiumHazards.barrel_frame(0.2) == "barrel_roll", "HAZARD: quadros do barril")
-	_expect(Stage.ladders().size() == 4 and Stage.ropes().size() == 2 and Stage.moving_platforms().size() == 2, "HAZARD: estrutura original")
-	_expect(Stage.crates().size() == 3 and Stage.fragile_walls().size() == 2 and Stage.puzzle_gates().size() == 1, "HAZARD: mecanismos originais")
-
-func _check_rope_physics() -> void:
-	var slow := RopePhysics.capture_omega(Vector2(100.0, 0.0), 0.0, 100.0, 0.0)
-	var fast := RopePhysics.capture_omega(Vector2(290.0, 0.0), 0.0, 100.0, 0.0)
-	_expect(fast > slow * 2.0, "corda: corrida transfere mais impulso que caminhada")
-	_expect(is_equal_approx(-fast, RopePhysics.capture_omega(Vector2(-290.0, 0.0), 0.0, 100.0, 0.0)), "corda: captura simetrica")
-	_expect(is_zero_approx(RopePhysics.capture_omega(Vector2(0.0, 300.0), 0.0, 100.0, 0.0)), "corda: impacto radial nao cria velocidade lateral")
-	_expect(RopePhysics.capture_omega(Vector2(0.0, 300.0), 0.45, 100.0, 0.0) < 0.0, "corda: queda inclinada transfere componente tangencial")
-	_expect(RopePhysics.change_grip(1.0, 100.0, 80.0) > 1.0, "corda: subir acelera o pendulo")
-	_expect(RopePhysics.change_grip(1.0, 80.0, 100.0) < 1.0, "corda: descer desacelera o pendulo")
-	var rising := RopePhysics.launch(0.55, 2.0, 100.0)
-	var falling := RopePhysics.launch(-0.55, 2.0, 100.0)
-	_expect(rising.x > 0.0 and rising.y < falling.y, "corda: soltar na subida ganha altura")
-	_expect(RopePhysics.launch(-0.55, -2.0, 100.0).x < 0.0, "corda: impulso de soltura para esquerda")
-	var state := Vector2(0.0, fast)
-	var peak := 0.0
-	for i in range(120):
-		state = RopePhysics.step(state, 100.0, 0.0, 1.0 / 60.0, true)
-		peak = maxf(peak, absf(state.x))
-	_expect(peak > 0.35 and peak <= RopePhysics.MAX_ANGLE, "corda: impulso inicial balanca sem joystick")
-	var powered := RopePhysics.step(Vector2.ZERO, 100.0, 1.0, 0.1, true)
-	var braking := RopePhysics.step(Vector2(0.0, 1.0), 100.0, -1.0, 0.1, true)
-	_expect(powered.y > 0.0 and braking.y < 1.0, "corda: comando acelera e freia")
-	var free := RopePhysics.step(Vector2(0.65, 0.8), 146.0, 0.0, 1.0 / 60.0, false)
-	_expect(absf(free.x) > 0.5, "corda: nao volta ao centro instantaneamente ao soltar")
-	for i in range(720):
-		free = RopePhysics.step(free, 146.0, 0.0, 1.0 / 60.0, false)
-	_expect(free.length() < 0.03, "corda: amortecimento livre converge ao repouso")
-	var a := Vector2(0.1, fast)
-	var b := a
-	for i in range(30):
-		a = RopePhysics.step(a, 100.0, 0.35, 1.0 / 30.0, true)
-	for i in range(60):
-		b = RopePhysics.step(b, 100.0, 0.35, 1.0 / 60.0, true)
-	_expect(a.distance_to(b) < 0.01, "corda: integracao equivalente a 30 e 60 FPS")
-
-func _check_hazard_render_bounds() -> void:
-	# A grade fechada de 198 px precisa de somente sete chamadas de desenho.
-	_expect(PremiumHazards.segment_count(198.0, 30.0) == 7, "FREEZE: grade fechada tem sete segmentos")
-	_expect(PremiumHazards.segment_count(180.0, 30.0) == 6, "FREEZE: grade sem segmento vazio")
-	_expect(PremiumHazards.segment_count(1.0, 30.0) == 1, "FREEZE: grade parcial")
-	_expect(PremiumHazards.segment_count(0.0, 30.0) == 0, "FREEZE: altura zero")
-	_expect(PremiumHazards.segment_count(198.0, 0.0) == 0, "FREEZE: passo zero")
-	_expect(PremiumHazards.segment_count(198.0, -1.0) == 0, "FREEZE: passo negativo")
-	_expect(PremiumHazards.segment_count(INF, 30.0) == 0, "FREEZE: altura infinita")
-	_expect(PremiumHazards.segment_count(198.0, NAN) == 0, "FREEZE: passo invalido")
-	_expect(PremiumHazards.segment_count(100000.0, 1.0) == PremiumHazards.MAX_DRAW_SEGMENTS, "FREEZE: limite absoluto")
-	var gate := Stage.puzzle_gates()[0]
-	var total := 0.0
-	for i in range(PremiumHazards.segment_count(gate.size.y, 30.0)):
-		total += minf(30.0, gate.size.y - float(i) * 30.0)
-	_expect(is_equal_approx(total, gate.size.y), "FREEZE: arte cobre grade inteira")

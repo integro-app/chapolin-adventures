@@ -43,9 +43,9 @@ static func act_at(x: float) -> int:
 static func color_at(x: float) -> Color:
 	return LIGHT_COLORS[act_at(x)]
 
-static func intensity(elapsed: float, lamp_seed: float) -> float:
+static func intensity(elapsed: float, seed: float) -> float:
 	# Pulso continuo, sem estrobo ou aleatoriedade por quadro.
-	return 0.94 + 0.035 * sin(elapsed * 1.35 + lamp_seed * 0.019) + 0.025 * sin(elapsed * 2.6 + lamp_seed * 0.031)
+	return 0.94 + 0.035 * sin(elapsed * 1.35 + seed * 0.019) + 0.025 * sin(elapsed * 2.6 + seed * 0.031)
 
 static func visible(x: float, half_width: float, camera_x: float, view_width: float) -> bool:
 	return x + half_width >= camera_x - 220.0 and x - half_width <= camera_x + view_width + 220.0

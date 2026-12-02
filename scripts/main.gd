@@ -2,17 +2,12 @@ extends Node2D
 
 # Cenário de testes horizontal. Toda a arte oficial do Chapolin segue intacta.
 const Stage = preload("res://scripts/stage_test.gd")
-const RopePhysics = preload("res://scripts/rope_physics.gd")
 const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const PremiumTiles = preload("res://scripts/premium_tiles.gd")
 const PremiumParallax = preload("res://scripts/premium_parallax.gd")
 const PremiumLighting = preload("res://scripts/premium_lighting.gd")
-const PremiumVfx = preload("res://scripts/premium_vfx.gd")
-const PremiumEnemies = preload("res://scripts/premium_enemies.gd")
-const PremiumHazards = preload("res://scripts/premium_hazards.gd")
-var premium_enemy_mirror: Texture2D
 const PremiumHud = preload("res://scripts/premium_hud.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
@@ -57,8 +52,11 @@ const ROPE_FOOT_OFFSET := 82.0
 const ROPE_GRAB_DISTANCE := 18.0
 const ROPE_MIN_GRIP := 12.0
 const ROPE_CLIMB_SPEED := 95.0
-const ROPE_MAX_ANGLE := RopePhysics.MAX_ANGLE
-const ROPE_APPROACH_DISTANCE := 230.0
+const ROPE_SWING_ACCEL := 8.4
+const ROPE_MAX_ANGLE := 0.78
+const ROPE_LAUNCH_MULTIPLIER := 1.55
+const ROPE_LAUNCH_MAX_SPEED := 460.0
+const ROPE_LAUNCH_UPWARD_BOOST := 185.0
 const ROPE_AIR_MOMENTUM_DRAG := 45.0
 const ROPE_AIR_STEERING := 85.0
 const ENEMY_SPEED := 46.0
@@ -164,9 +162,6 @@ var rope_angle := 0.0
 var rope_angular_velocity := 0.0
 var rope_release_vx := 0.0
 var rope_regrab_delay := 0.0
-var rope_free_motion: Dictionary = {}
-var rope_radial_speed := 0.0
-var rope_launch_active := false
 var climb_ladder := Rect2()
 var ladder_cycle_phase := 0.25
 var ladder_enter_elapsed := -1.0
@@ -347,7 +342,6 @@ var save_dirty := false
 var save_delay := 0.0
 var save_notice_time := 0.0
 var installed_build := "SEM MARCADOR"
-var freeze_trace_seen: Dictionary = {}
 var sound_enabled := true
 var sfx_players: Dictionary = {}
 var low_beams: Array[Rect2] = []
@@ -417,8 +411,6 @@ func _ready() -> void:
 	# Pixel-art filtering prevents neighboring atlas pixels bleeding into frames.
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	TutorialCast.prepare_checkpoint_textures()
-	feedback.prepare_textures()
-	premium_enemy_mirror = PremiumEnemies.make_mirror()
 	stage_metadata = Stage.metadata()
 	stage_sections = Stage.sections()
 	ground_segments = Stage.ground()
@@ -527,10 +519,10 @@ func _ready() -> void:
 		run_texture = load("res://assets/chapolin/run.png")
 	if ResourceLoader.exists("res://assets/chapolin/jump.png"):
 		jump_texture = load("res://assets/chapolin/jump.png")
-	# CA-FIX-FREEZE-002: atlas legado truncado foi retirado de circulacao.
-	# Combos e Marreta usam os atlas dedicados aprovados; fallback vetorial permanece.
+	# Atlas de combate: 8 quadros, mesma altura oficial do Chapolin.
+	# R1: nao reintroduzir o atlas legado truncado.
 	combat_texture = null
-	print("CA-FIX-FREEZE-004 ATIVO | BUILD ", installed_build)
+	print("CA-REGRESSION-R1 | base 69ca1074eaa1 | build ", installed_build)
 	hammer_flight_texture = load("res://assets/chapolin/hammer_flight.webp") as Texture2D if ResourceLoader.exists("res://assets/chapolin/hammer_flight.webp") else null
 	hero_animation_textures.clear()
 	for state in AnimCatalog.chapolin_states():
@@ -653,11 +645,6 @@ func _physics_process(delta: float) -> void:
 		return
 	var previous_foot_y: float = hero_pos.y
 	var previous_ledge_position: Vector2 = hero_pos
-	# Marcos unicos para localizar eventual congelamento sem spam por frame.
-	for marker in [1000, 1080, 1086, 1090, 1100, 1150, 1200, 1300, 1400, 1650]:
-		if hero_pos.x >= float(marker) and not freeze_trace_seen.has(marker):
-			freeze_trace_seen[marker] = true
-			print("FREEZE_TRACE PHYSICS x=", hero_pos.x, " marker=", marker)
 	for i in range(break_effects.size()):
 		break_effects[i] = maxf(0.0, break_effects[i] - delta)
 	_update_nano_timer(delta)
@@ -691,7 +678,6 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 	rope_regrab_delay = maxf(0.0, rope_regrab_delay - delta)
-	_advance_free_ropes(delta)
 	ledge_cooldown = maxf(0.0, ledge_cooldown - delta)
 	# Depois de soltar, so libera a mesma borda quando o heroi se afasta.
 	if ledge_blocked_edge.x > -900.0:
@@ -769,9 +755,6 @@ func _physics_process(delta: float) -> void:
 		var ground_rate: float = GROUND_ACCEL if absf(axis) > 0.1 else GROUND_DECEL
 		horizontal_velocity = move_toward(horizontal_velocity, target_velocity_x, ground_rate * delta)
 	else:
-		# Uma corrida rumo a corda conserva sua velocidade de chegada no ar.
-		if absf(axis) > 0.55 and axis * horizontal_velocity > 0.0 and absf(horizontal_velocity) > absf(target_velocity_x) and _rope_ahead(direction):
-			target_velocity_x = horizontal_velocity
 		horizontal_velocity = move_toward(horizontal_velocity, target_velocity_x, AIR_ACCEL * delta)
 	var travel := horizontal_velocity * delta
 	if not grounded and absf(rope_release_vx) > 0.1:
@@ -782,7 +765,6 @@ func _physics_process(delta: float) -> void:
 		rope_release_vx = move_toward(rope_release_vx, 0.0, ROPE_AIR_MOMENTUM_DRAG * delta)
 	elif grounded:
 		rope_release_vx = 0.0
-		rope_launch_active = false
 	if absf(damage_knockback_vx) > 0.1:
 		# Um golpe recua o heroi por pouco tempo; depois o joystick retoma.
 		travel = damage_knockback_vx * delta
@@ -812,7 +794,6 @@ func _physics_process(delta: float) -> void:
 	var is_jumping := jump_buffer_timer > 0.0 and (grounded or coyote_timer > 0.0) and not is_crouching
 	if is_jumping:
 		feedback.burst(hero_pos + Vector2(0.0, -3.0), "jump")
-		feedback.visual("land", hero_pos + Vector2(0.0, -3.0), 1.0, 0.72 * nano_body_scale)
 		_play_sfx("jump")
 		grounded = false
 		vertical_speed = JUMP_SPEED * (JUMP_CUT_FACTOR if buffered_short_jump else 1.0)
@@ -833,7 +814,7 @@ func _physics_process(delta: float) -> void:
 		jump_cut_requested = false
 		if jump_buffer_timer > 0.0:
 			buffered_short_jump = true
-		if hurt_animation_timer <= 0.0 and not grounded and not rope_launch_active and vertical_speed < -JUMP_CUT_MIN_SPEED:
+		if hurt_animation_timer <= 0.0 and not grounded and vertical_speed < -JUMP_CUT_MIN_SPEED:
 			vertical_speed *= JUMP_CUT_FACTOR
 
 	if not grounded:
@@ -993,8 +974,8 @@ func _camera_shake_offset() -> Vector2:
 
 func _setup_sfx() -> void:
 	# Dez efeitos 16-bit originais; players independentes permitem sons simultaneos.
-	for sound_key in ["jump", "land", "hurt", "hammer", "horn", "pickup", "checkpoint", "lever", "nano", "enemy"]:
-		var path: String = "res://assets/sfx/%s.wav" % sound_key
+	for name in ["jump", "land", "hurt", "hammer", "horn", "pickup", "checkpoint", "lever", "nano", "enemy"]:
+		var path: String = "res://assets/sfx/%s.wav" % name
 		if not ResourceLoader.exists(path):
 			continue
 		var audio: AudioStream = load(path) as AudioStream
@@ -1004,7 +985,7 @@ func _setup_sfx() -> void:
 		player.stream = audio
 		player.volume_db = -11.0
 		add_child(player)
-		sfx_players[sound_key] = player
+		sfx_players[name] = player
 	# Assovio original sintetizado, sem depender de arquivo externo.
 	var whistle := AudioStreamWAV.new()
 	whistle.format = AudioStreamWAV.FORMAT_16_BITS
@@ -1027,10 +1008,10 @@ func _setup_sfx() -> void:
 	add_child(whistle_player)
 	sfx_players["hammer_whistle"] = whistle_player
 
-func _play_sfx(sound_key: String) -> void:
-	if not sound_enabled or not sfx_players.has(sound_key):
+func _play_sfx(name: String) -> void:
+	if not sound_enabled or not sfx_players.has(name):
 		return
-	var player: AudioStreamPlayer = sfx_players[sound_key] as AudioStreamPlayer
+	var player: AudioStreamPlayer = sfx_players[name] as AudioStreamPlayer
 	if player != null:
 		player.play()
 
@@ -1058,151 +1039,100 @@ func _update_camera(_delta: float) -> void:
 		framing_y = minf(framing_y, climb_ladder.position.y)
 	camera_y = AnimCatalog.vertical_camera_y(framing_y, 360.0)
 
-func _rope_ahead(direction: int) -> bool:
-	if direction == 0:
-		return false
-	for rope in ropes:
-		var dx := (rope.x - hero_pos.x) * float(direction)
-		if dx >= 0.0 and dx <= ROPE_APPROACH_DISTANCE and hero_pos.y >= rope.y and hero_pos.y - STAND_HEIGHT <= rope.y + rope.z + 30.0:
-			return true
-	return false
-
-func _advance_free_ropes(delta: float) -> void:
-	for rope in ropes:
-		if swinging and is_equal_approx(rope_anchor.x, rope.x):
-			continue
-		var motion: Vector2 = rope_free_motion.get(rope.x, Vector2.ZERO)
-		if motion != Vector2.ZERO:
-			rope_free_motion[rope.x] = RopePhysics.step(motion, rope.z, 0.0, delta, false)
-
-func _remember_rope_motion() -> void:
-	if swinging:
-		rope_free_motion[rope_anchor.x] = Vector2(rope_angle, rope_angular_velocity)
-
 func _rope_near(x: float, y: float) -> Vector3:
-	# O segmento real acompanha a inclinacao, inclusive depois de soltar.
-	var body_top := Vector2(x, y - STAND_HEIGHT)
-	var body_bottom := Vector2(x, y - 8.0)
-	var best := Vector3.ZERO
-	var best_distance := ROPE_GRAB_DISTANCE + 0.01
+	# Colisao real com o corpo: pode agarrar no meio da corda ou na ponta.
+	var hero_top := y - STAND_HEIGHT
 	for rope in ropes:
-		var motion: Vector2 = rope_free_motion.get(rope.x, Vector2.ZERO)
-		var anchor := Vector2(rope.x, rope.y)
-		var tip := anchor + RopePhysics.direction(motion.x) * rope.z
-		var points := Geometry2D.get_closest_points_between_segments(body_top, body_bottom, anchor, tip)
-		var distance := points[0].distance_to(points[1])
-		if distance < best_distance:
-			best_distance = distance
-			best = rope
-	return best
+		var rope_bottom := rope.y + rope.z
+		if absf(x - rope.x) <= ROPE_GRAB_DISTANCE and hero_top <= rope_bottom + 6.0 and y >= rope.y - 4.0:
+			return rope
+	return Vector3.ZERO
 
 func _handle_rope(delta: float) -> bool:
-	var just_grabbed := false
 	if not swinging:
-		# A rota por plataforma movel e as escadas mantem sua prioridade.
+		# Uma plataforma movel e uma rota valida, nao uma armadilha de captura.
 		if grounded:
 			for platform in moving_platform_rects:
 				if _on_surface(hero_pos.x, hero_pos.y, platform):
 					return false
 		var nearby := _rope_near(hero_pos.x, hero_pos.y)
+		# Ao soltar, o Chapolin deve se afastar antes de agarrar a mesma corda.
 		if rope_blocked_anchor_x >= 0.0 and (nearby.z <= 0.0 or absf(nearby.x - rope_blocked_anchor_x) > 1.0):
 			rope_blocked_anchor_x = -1.0
 		if rope_regrab_delay > 0.0 or climbing or nearby.z <= 0.0 or rope_blocked_anchor_x >= 0.0:
 			return false
+		# Escadas continuam com prioridade se o Chapolin tocar nos dois objetos.
 		if _ladder_near(hero_pos.x, hero_pos.y).size.x > 0.0:
 			return false
-		var incoming := Vector2(horizontal_velocity, vertical_speed)
-		var free_motion: Vector2 = rope_free_motion.get(nearby.x, Vector2.ZERO)
-		rope_anchor = Vector2(nearby.x, nearby.y)
-		rope_length = nearby.z
-		var hand := hero_pos - Vector2(0.0, ROPE_FOOT_OFFSET) - rope_anchor
-		var hand_angle := atan2(hand.x, maxf(hand.y, ROPE_MIN_GRIP))
-		rope_angle = clampf(clampf(hand_angle, free_motion.x - 0.28, free_motion.x + 0.28), -ROPE_MAX_ANGLE, ROPE_MAX_ANGLE)
-		rope_grip_distance = clampf(hand.dot(RopePhysics.direction(rope_angle)), ROPE_MIN_GRIP, rope_length)
-		rope_angular_velocity = RopePhysics.capture_omega(incoming, rope_angle, rope_grip_distance, free_motion.y)
-		rope_radial_speed = 0.0
+		# Agarra automaticamente; dispensa apertar CIMA.
 		swinging = true
-		just_grabbed = true
-		rope_launch_active = false
-		rope_release_vx = 0.0
+		horizontal_velocity = 0.0
 		jump_buffer_timer = 0.0
 		coyote_timer = 0.0
+		rope_anchor = Vector2(nearby.x, nearby.y)
+		rope_length = nearby.z
+		rope_grip_distance = clampf(hero_pos.y - ROPE_FOOT_OFFSET - nearby.y, ROPE_MIN_GRIP, rope_length)
+		rope_angle = clampf((hero_pos.x - nearby.x) / maxf(rope_grip_distance, 1.0), -0.30, 0.30)
+		rope_angular_velocity = 0.0
+		rope_release_vx = 0.0
 		grounded = false
 		climbing = false
 		running = false
 		is_crouching = false
 		_reset_crouch_visuals()
+		vertical_speed = 0.0
 		run_hold_time = 0.0
 		landing_timer = 0.0
 
-	if not just_grabbed and (Input.is_action_just_pressed("ui_accept") or jump_requested):
-		var launch_velocity := RopePhysics.launch(rope_angle, rope_angular_velocity, rope_grip_distance, rope_radial_speed)
-		_remember_rope_motion()
+	if Input.is_action_just_pressed("ui_accept") or jump_requested:
+		# A velocidade real de soltura e tangente ao circulo descrito pela
+		# pegada. Transfere tanto o componente horizontal quanto o vertical.
+		var tangent := Vector2(cos(rope_angle), -sin(rope_angle))
+		var tangential_speed := rope_angular_velocity * rope_grip_distance
+		var launch_velocity := tangent * tangential_speed * ROPE_LAUNCH_MULTIPLIER
 		swinging = false
 		rope_blocked_anchor_x = rope_anchor.x
-		rope_regrab_delay = 0.40
-		rope_release_vx = launch_velocity.x
-		rope_launch_active = true
-		horizontal_velocity = launch_velocity.x
-		vertical_speed = launch_velocity.y
+		rope_regrab_delay = 0.85
+		rope_release_vx = clampf(launch_velocity.x, -ROPE_LAUNCH_MAX_SPEED, ROPE_LAUNCH_MAX_SPEED)
+		# O botao PULO acrescenta impulso para cima mesmo no ponto mais baixo.
+		vertical_speed = maxf(-390.0, minf(-125.0, launch_velocity.y - ROPE_LAUNCH_UPWARD_BOOST))
 		grounded = false
 		air_time = 0.0
 		jump_requested = false
-		jump_cut_requested = false
-		buffered_short_jump = false
 		_update_climb_visuals(delta, "jump")
 		return true
-	if just_grabbed:
-		# O mesmo toque que iniciou o salto nao solta a corda no instante da captura.
-		jump_requested = false
 
+	# Joystick vertical desloca as maos ao longo de toda a corda.
+	# Diagonais permitem escalar enquanto o corpo balanca.
 	var climb_axis := Input.get_axis("ui_up", "ui_down")
 	if absf(climb_axis) < 0.1 and absf(gamepad_vertical_axis) > 0.35:
 		climb_axis = gamepad_vertical_axis
 	if joystick_touch_id != -1 and absf(joystick_offset.y) > JOYSTICK_DEADZONE:
 		climb_axis = clampf(joystick_offset.y / JOYSTICK_RADIUS, -1.0, 1.0)
-	var old_grip := rope_grip_distance
-	rope_grip_distance = clampf(old_grip + climb_axis * ROPE_CLIMB_SPEED * delta, ROPE_MIN_GRIP, rope_length)
-	rope_radial_speed = (rope_grip_distance - old_grip) / maxf(delta, 0.0001)
-	rope_angular_velocity = RopePhysics.change_grip(rope_angular_velocity, old_grip, rope_grip_distance)
+	rope_grip_distance = clampf(rope_grip_distance + climb_axis * ROPE_CLIMB_SPEED * delta, ROPE_MIN_GRIP, rope_length)
 
 	var axis := Input.get_axis("ui_left", "ui_right")
 	if absf(axis) < 0.1:
 		axis = move_axis
 	if absf(axis) < 0.1:
 		axis = gamepad_move_axis
-	var motion := RopePhysics.step(Vector2(rope_angle, rope_angular_velocity), rope_grip_distance, axis, delta, true)
-	rope_angle = motion.x
-	rope_angular_velocity = motion.y
-	var rope_direction := RopePhysics.direction(rope_angle)
-	var old_position := hero_pos
-	var next_position := rope_anchor + rope_direction * rope_grip_distance + Vector2(0.0, ROPE_FOOT_OFFSET)
-	next_position.x = clampf(next_position.x, HERO_HALF_WIDTH, Stage.WORLD_WIDTH - HERO_HALF_WIDTH)
-	var tangent_velocity := RopePhysics.tangent(rope_angle) * rope_angular_velocity * rope_grip_distance + rope_direction * rope_radial_speed
-	horizontal_velocity = tangent_velocity.x
-	vertical_speed = tangent_velocity.y
-	# Se a trajetoria descer sobre uma plataforma, pousa em vez de atravessar o piso.
-	if next_position.y >= old_position.y:
-		var landing := _find_landing_surface(old_position.y, next_position.y, next_position.x)
-		if landing < INF:
-			_remember_rope_motion()
-			swinging = false
-			rope_blocked_anchor_x = rope_anchor.x
-			rope_regrab_delay = 0.40
-			rope_release_vx = 0.0
-			rope_launch_active = false
-			hero_pos = Vector2(next_position.x, landing)
-			grounded = true
-			vertical_speed = 0.0
-			landing_timer = LAND_DURATION
-			_update_climb_visuals(delta, "land")
-			return true
-	hero_pos = next_position
+	rope_angular_velocity += (-sin(rope_angle) * 5.0 + axis * ROPE_SWING_ACCEL) * delta
+	rope_angular_velocity *= maxf(0.0, 1.0 - 1.1 * delta)
+	rope_angle += rope_angular_velocity * delta
+	if rope_angle >= ROPE_MAX_ANGLE:
+		rope_angle = ROPE_MAX_ANGLE
+		rope_angular_velocity = minf(0.0, rope_angular_velocity)
+	elif rope_angle <= -ROPE_MAX_ANGLE:
+		rope_angle = -ROPE_MAX_ANGLE
+		rope_angular_velocity = maxf(0.0, rope_angular_velocity)
+
+	var rope_direction := Vector2(sin(rope_angle), cos(rope_angle))
+	hero_pos = rope_anchor + rope_direction * rope_grip_distance + Vector2(0.0, ROPE_FOOT_OFFSET)
+	hero_pos.x = clampf(hero_pos.x, HERO_HALF_WIDTH, Stage.WORLD_WIDTH - HERO_HALF_WIDTH)
+	vertical_speed = 0.0
 	air_time = 0.0
 	if absf(axis) > 0.1:
 		facing = 1 if axis > 0.0 else -1
-	elif absf(horizontal_velocity) > 15.0:
-		facing = 1 if horizontal_velocity > 0.0 else -1
 	_update_climb_visuals(delta, "rope")
 	return true
 
@@ -1230,9 +1160,9 @@ func _ledge_climb_landing(edge: Vector2, side: int) -> Vector2:
 	var distance := AnimCatalog.LEDGE_CLIMB_LANDING_X if hero_animation_textures.has("ledge_climb") else HERO_HALF_WIDTH + 6.0
 	return edge + Vector2(float(side) * distance, 0.0)
 
-func _ledge_hang_space_clear(feet_position: Vector2) -> bool:
+func _ledge_hang_space_clear(position: Vector2) -> bool:
 	# Usa o corpo na pose suspensa, sem atravessar caixas, vigas e grades.
-	var bounds := Rect2(feet_position.x - HERO_HALF_WIDTH, feet_position.y - LEDGE_HANG_DEPTH, HERO_HALF_WIDTH * 2.0, LEDGE_HANG_DEPTH - 1.0)
+	var bounds := Rect2(position.x - HERO_HALF_WIDTH, position.y - LEDGE_HANG_DEPTH, HERO_HALF_WIDTH * 2.0, LEDGE_HANG_DEPTH - 1.0)
 	for obstacle in low_beams + nano_tunnels + crates:
 		if bounds.intersects(obstacle):
 			return false
@@ -1279,8 +1209,8 @@ func _try_grab_ledge(previous: Vector2, direction: int) -> bool:
 			candidate_side = side
 	if candidate_side == 0:
 		return false
-	var grab_side := candidate_side
-	facing = grab_side
+	var side := candidate_side
+	facing = side
 	ledge_hanging = true
 	ledge_climbing = false
 	# A captura interrompe o golpe: nao ha impacto invisivel pendurado.
@@ -1295,12 +1225,11 @@ func _try_grab_ledge(previous: Vector2, direction: int) -> bool:
 	combat_attack_state = ""
 	horizontal_velocity = 0.0
 	ledge_edge = candidate_edge
-	ledge_side = grab_side
-	hero_pos = candidate_edge + Vector2(-float(grab_side) * LEDGE_HANG_SIDE_OFFSET, LEDGE_HANG_DEPTH)
+	ledge_side = side
+	hero_pos = candidate_edge + Vector2(-float(side) * LEDGE_HANG_SIDE_OFFSET, LEDGE_HANG_DEPTH)
 	grounded = false
 	vertical_speed = 0.0
 	rope_release_vx = 0.0
-	rope_launch_active = false
 	damage_knockback_vx = 0.0
 	running = false
 	is_crouching = false
@@ -2031,7 +1960,6 @@ func _update_tripa_volley(index: int, dx: float, sees_hero: bool) -> bool:
 				var direction: float = float(volley["direction"])
 				var origin: Vector2 = TripaShots.muzzle(feet, direction, _tripa_scale_factor())
 				tripa_projectiles.append(TripaShots.projectile(origin, feet.y, direction, float(volley["target_x"]), bool(volley["low"])))
-				feedback.visual("muzzle", origin + Vector2(direction * 14.0, 0.0), direction)
 				_play_sfx("enemy")
 				_set_enemy_state(index, "attack")
 		"attack":
@@ -2089,7 +2017,6 @@ func _tick_tripa_projectiles(delta: float) -> bool:
 				hit_hero = true
 			continue
 		if first_solid <= 1.0:
-			feedback.visual("ricochet", start.lerp(finish, first_solid))
 			tripa_projectiles.remove_at(i)
 			continue
 		shot["pos"] = finish
@@ -2234,11 +2161,9 @@ func _take_damage(source_x: float, heavy: bool = false) -> void:
 	jump_cut_requested = false
 	buffered_short_jump = false
 	grounded = false
-	_remember_rope_motion()
 	swinging = false
 	climbing = false
 	rope_release_vx = 0.0
-	rope_launch_active = false
 	running = false
 	is_crouching = false
 	_reset_crouch_visuals()
@@ -2301,9 +2226,7 @@ func _lose_life(void_fall: bool = false) -> void:
 	ledge_hanging = false
 	ledge_climbing = false
 	running = false
-	_remember_rope_motion()
 	swinging = false
-	rope_launch_active = false
 	climbing = false
 	is_crouching = false
 	_reset_crouch_visuals()
@@ -2439,7 +2362,6 @@ func _update_nano_timer(delta: float) -> void:
 		nano_body_scale = nano_scale
 		return
 	if not _nano_growing():
-		feedback.visual("grow", hero_pos + Vector2(0.0, -31.0))
 		nano_grow_elapsed = 0.0
 		nano_body_scale = nano_scale
 		horizontal_velocity = 0.0
@@ -2507,7 +2429,7 @@ func _collect_nano_pickups() -> void:
 			feedback.burst(pickup, "pickup", "NANICOLINA +3")
 			_play_sfx("pickup")
 
-func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float, caption: String, visual_kind: String = "punch") -> bool:
+func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float, caption: String) -> bool:
 	if index < 0 or index >= enemy_positions.size() or not enemy_active[index]:
 		return false
 	_cancel_tripa_volley(index)
@@ -2519,7 +2441,6 @@ func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float
 	_set_enemy_state(index, "hurt")
 	var enemy_pos: Vector2 = enemy_positions[index]
 	feedback.burst(enemy_pos + Vector2(0.0, -32.0), "enemy")
-	feedback.visual(visual_kind, enemy_pos + Vector2(0.0, -32.0), float(combat_facing if hammer_swing_time > 0.0 else facing))
 	feedback.show_combat_caption(caption)
 	if enemy_health[index] <= 0:
 		enemy_active[index] = false
@@ -2532,7 +2453,6 @@ func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float
 		var profile: Dictionary = CombatProfiles.enemy(kind)
 		enemy_death_timer[index] = float(profile.get("death_duration", ENEMY_DEATH_DURATION))
 		feedback.burst(enemy_pos + Vector2(0.0, -48.0), "enemy")
-		feedback.visual("defeat", enemy_pos + Vector2(0.0, -25.0), 1.0, 0.80)
 		feedback.show_combat_caption("DERROTADO!")
 		hitstop_time = maxf(hitstop_time, HITSTOP_HEAVY)
 		_add_camera_shake(5.2 if _is_demo_villain(index) else 3.2, 0.22)
@@ -2581,8 +2501,7 @@ func _resolve_combo_hit() -> void:
 			int(attack_profile.get("damage", 1)),
 			float(attack_profile.get("knockback", COMBO_KNOCKBACK)),
 			float(attack_profile.get("stun", COMBO_HIT_STUN)),
-			String(attack_profile.get("caption", "HIT!")),
-			"kick" if attack_state == "attack_2" or attack_state == "air_attack" else "punch"
+			String(attack_profile.get("caption", "HIT!"))
 		)
 		break
 
@@ -2702,7 +2621,6 @@ func _update_hammer_special(delta: float) -> void:
 	camera_shake_strength = move_toward(camera_shake_strength, 0.0, CAMERA_SHAKE_DECAY * delta)
 	if AnimCatalog.hammer_crossed(previous, hammer_special_elapsed, AnimCatalog.HAMMER_WHISTLE_AT):
 		_play_sfx("hammer_whistle")
-		feedback.visual("summon", hero_pos + Vector2(float(combat_facing) * 28.0, -77.0))
 	if AnimCatalog.hammer_crossed(previous, hammer_special_elapsed, AnimCatalog.HAMMER_IMPACT_AT):
 		_resolve_hammer_special_impact()
 	current_animation = AnimCatalog.hammer_special_state(hammer_special_elapsed)
@@ -2716,7 +2634,6 @@ func _update_hammer_special(delta: float) -> void:
 	queue_redraw()
 
 func _resolve_hammer_special_impact() -> void:
-	feedback.visual("hammer", hero_pos + Vector2(float(combat_facing) * 47.0, -8.0), float(combat_facing))
 	_play_sfx("hammer")
 	var hammer_profile: Dictionary = CombatProfiles.hero_attack("hammer")
 	var hammer_box: Rect2 = CombatGeometry.melee_hitbox(
@@ -2744,8 +2661,7 @@ func _resolve_hammer_special_impact() -> void:
 			int(hammer_profile.get("damage", 2)),
 			float(hammer_profile.get("knockback", COMBO_FINISH_KNOCKBACK)),
 			float(hammer_profile.get("stun", COMBO_FINISH_STUN)),
-			String(hammer_profile.get("caption", "MARRETA!")),
-			"spark"
+			String(hammer_profile.get("caption", "MARRETA!"))
 		)
 		# Impacto confirmado: tremor forte e curto, inclusive contra o chefe.
 		_add_camera_shake(7.5, 0.28)
@@ -2805,7 +2721,6 @@ func _resolve_horn_press() -> void:
 	_mark_save_dirty()
 	horn_blast_origin = AnimCatalog.horn_bell_position(hero_pos, horn_blast_facing)
 	feedback.burst(horn_blast_origin, "horn")
-	feedback.visual("horn", horn_blast_origin + Vector2(float(horn_blast_facing) * 20.0, 0.0), float(horn_blast_facing))
 	_play_sfx("horn")
 	horn_effect_time = HORN_EFFECT_DURATION
 	# Corneta nao elimina inimigos: paralisa os que estiverem na frente.
@@ -2947,8 +2862,6 @@ func _resolve_sandwich_bite() -> void:
 	health = ItemProfiles.heal_amount(kind, health, MAX_HEALTH)
 	var caption := "ENERGIA COMPLETA" if kind == "sandwich_rare" else ("+%d CORACAO" % (health - previous) if health > previous else "ENERGIA CHEIA")
 	feedback.burst(reward, "secret" if secret else "pickup", caption)
-	if health > previous:
-		feedback.visual("heal", hero_pos + Vector2(0.0, -35.0))
 	_play_sfx("pickup")
 	_mark_save_dirty()
 	queue_redraw()
@@ -2998,7 +2911,7 @@ func _record_stage_result() -> void:
 
 func _format_stage_time(seconds: float) -> String:
 	var total := maxi(0, int(round(seconds)))
-	var minutes: int = floori(float(total) / 60.0)
+	var minutes: int = total / 60
 	var secs := total % 60
 	return "%02d:%02d" % [minutes, secs]
 
@@ -3412,9 +3325,6 @@ func _respawn() -> void:
 	rope_angular_velocity = 0.0
 	rope_release_vx = 0.0
 	rope_regrab_delay = 0.0
-	rope_free_motion.clear()
-	rope_radial_speed = 0.0
-	rope_launch_active = false
 	climbing = false
 	climb_ladder = Rect2()
 	ladder_cycle_phase = 0.25
@@ -3450,11 +3360,11 @@ func _respawn() -> void:
 	jump_buffer_timer = 0.0
 
 # Aplica zoom ao mundo, incluindo os sprites e os efeitos, sem tocar na HUD.
-func _world_draw_transform(draw_position: Vector2, angle: float, draw_scale: Vector2, vertical_parallax: float = 1.0) -> void:
+func _world_draw_transform(position: Vector2, angle: float, scale: Vector2, vertical_parallax: float = 1.0) -> void:
 	var zoom := AnimCatalog.nano_zoom(nano_body_scale, nano_scale)
 	var pivot := Vector2(hero_pos.x - camera_x, hero_pos.y - camera_y - STAND_HEIGHT * nano_body_scale * 0.5)
 	var offset := AnimCatalog.nano_camera_offset(zoom, pivot, camera_x, Stage.WORLD_WIDTH, Vector2(SCREEN_WIDTH, 360.0))
-	draw_set_transform((draw_position - Vector2(0.0, camera_y * vertical_parallax)) * zoom + offset, angle, draw_scale * zoom)
+	draw_set_transform((position - Vector2(0.0, camera_y * vertical_parallax)) * zoom + offset, angle, scale * zoom)
 
 func _draw() -> void:
 	# Sincroniza ambos os eixos com a pose desenhada, inclusive nos retornos
@@ -3609,7 +3519,7 @@ func _draw() -> void:
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	if _hammer_special_active():
 		_draw_hammer_special_flight()
-	feedback.draw_on(self, camera_x, SCREEN_WIDTH)
+	feedback.draw_on(self)
 	# Equipamentos escuros em primeiro plano, abaixo da faixa jogavel.
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	PremiumParallax.draw_foreground(self, camera_x, SCREEN_WIDTH)
@@ -3637,13 +3547,7 @@ func _draw() -> void:
 		_draw_story_scene()
 	if title_active:
 		_draw_title_screen()
-		# Marcador de codigo (independente do arquivo de versao do instalador).
-		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), "FIX 004", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
-	for marker in [1080, 1086, 1090, 1150, 1200, 1300, 1400]:
-		var draw_marker := "frame_%d" % marker
-		if hero_pos.x >= float(marker) and not freeze_trace_seen.has(draw_marker):
-			freeze_trace_seen[draw_marker] = true
-			print("FREEZE_TRACE DRAW_END x=", hero_pos.x, " marker=", marker)
+		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), "REGRESSAO R1", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
 
 func _tutorial_objective() -> String:
 	if stage_complete:
@@ -3861,7 +3765,7 @@ func _draw_studio_pit_depth() -> void:
 		draw_rect(Rect2(right - 7.0, 300.0, 7.0, 60.0), Color("#49383a"))
 		draw_line(Vector2(left + 7.0, 307.0), Vector2(right - 7.0, 352.0), Color("#302735"), 3.0)
 		draw_line(Vector2(left + 7.0, 352.0), Vector2(right - 7.0, 307.0), Color("#302735"), 3.0)
-		PremiumHazards.draw_pit(self, left, right)
+		PremiumTiles.draw_pit(self, left, right)
 
 func _draw_studio_floor_trim() -> void:
 	for surface in ground_segments + raised_platforms:
@@ -3874,12 +3778,12 @@ func _draw_studio_floor_trim() -> void:
 		# Filete de contato e sombra: a linha clara marca o topo colidivel.
 		draw_line(Vector2(left, surface.position.y), Vector2(right, surface.position.y), Color("#d6b48b"), 1.0)
 		draw_line(Vector2(left, surface.position.y + 4.0), Vector2(right, surface.position.y + 4.0), Color(0.16, 0.10, 0.12, 0.38), 1.0)
-		var first_x := surface.position.x + floorf((left - surface.position.x) / 36.0) * 36.0 + 8.0
-		for tile in range(PremiumHazards.segment_count(right - 2.0 - first_x, 36.0)):
-			var x := first_x + float(tile) * 36.0
+		var x := surface.position.x + floorf((left - surface.position.x) / 36.0) * 36.0 + 8.0
+		while x < right - 2.0:
 			if x >= left:
 				draw_rect(Rect2(x, surface.position.y + 8.0, 2.0, 2.0), Color("#4a3536"))
 				draw_rect(Rect2(x, surface.position.y + 7.0, 1.0, 1.0), Color("#e5c39a"))
+			x += 36.0
 
 func _draw_studio_direction_markers() -> void:
 	# Somente marcas de aprendizado; sem texto flutuando sobre a HUD.
@@ -4070,15 +3974,16 @@ func _draw_stage_lighting() -> void:
 		draw_circle(Vector2(x, 53.0), 15.0, Color(1.0, 0.78, 0.45, 0.12))
 
 func _draw_ca_env_strip(surface: Rect2, texture: Texture2D, tile_width: float) -> bool:
-	if texture == null or tile_width <= 0.0 or not is_finite(tile_width):
+	if texture == null:
 		return false
+	var offset: float = 0.0
 	var source_size: Vector2 = texture.get_size()
-	for tile in range(PremiumHazards.segment_count(surface.size.x, tile_width)):
-		var offset := float(tile) * tile_width
+	while offset < surface.size.x:
 		var step: float = minf(tile_width, surface.size.x - offset)
 		var dest := Rect2(surface.position.x + offset, surface.position.y, step, surface.size.y)
 		var src := Rect2(0.0, 0.0, source_size.x * step / tile_width, source_size.y)
 		draw_texture_rect_region(texture, dest, src)
+		offset += step
 	return true
 
 func _draw_art_floor(surface: Rect2) -> void:
@@ -4088,24 +3993,26 @@ func _draw_art_floor(surface: Rect2) -> void:
 	# O original inteiro NAO e colado sobre a fase (evita pisos falsos).
 	if city_set_art == null:
 		return
-	for tile in range(PremiumHazards.segment_count(surface.size.x, 125.0)):
-		var offset := float(tile) * 125.0
+	var offset: float = 0.0
+	while offset < surface.size.x:
 		var step: float = minf(125.0, surface.size.x - offset)
 		var dest := Rect2(surface.position.x + offset, surface.position.y - 6.0, step, 68.0)
 		var src := Rect2(423.0, 287.0, step, 68.0)
 		draw_texture_rect_region(city_set_art, dest, src)
+		offset += step
 
 func _draw_art_platform_top(surface: Rect2) -> void:
 	if _draw_ca_env_strip(surface, ca_env_platform, 100.0):
 		return
 	if city_set_art == null:
 		return
-	for tile in range(PremiumHazards.segment_count(surface.size.x, 112.0)):
-		var offset := float(tile) * 112.0
+	var offset: float = 0.0
+	while offset < surface.size.x:
 		var step: float = minf(112.0, surface.size.x - offset)
 		var dest := Rect2(surface.position.x + offset, surface.position.y - 6.0, step, 20.0)
 		var src := Rect2(517.0, 129.0, step, 22.0)
 		draw_texture_rect_region(city_set_art, dest, src)
+		offset += step
 
 func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 	if not _studio_visible(surface.position.x, surface.size.x):
@@ -4115,33 +4022,38 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 	PremiumTiles.draw_surface(self, surface, is_floor, camera_x, SCREEN_WIDTH)
 
 func _draw_pressure_plate(plate: Rect2) -> void:
-	if not _studio_visible(plate.position.x, plate.size.x):
-		return
-	var pressed: bool = _is_plate_pressed()
-	var plate_color: Color = PremiumHazards.READY if pressed else PremiumHazards.WAITING
-	PremiumLighting.draw_glow(self, plate.get_center(), 36.0, plate_color, 0.30)
-	PremiumHazards.draw_plate(self, plate, pressed)
-
-func _gate_on_screen(gate: Rect2) -> bool:
-	# A grade nao precisa ser desenhada 240px antes de aparecer.
-	return gate.end.x + 12.0 >= camera_x and gate.position.x - 12.0 <= camera_x + SCREEN_WIDTH
+	var pressed := _is_plate_pressed()
+	var plate_color := Color("#79bc83") if pressed else Color("#d8a75a")
+	if PremiumLighting.visible(plate.get_center().x, 35.0, camera_x, SCREEN_WIDTH):
+		PremiumLighting.draw_glow(self, plate.get_center(), 36.0, plate_color, 0.30)
+	draw_rect(Rect2(plate.position.x - 3.0, plate.position.y + 1.0, plate.size.x + 6.0, 5.0), Color("#4b3940"))
+	draw_rect(plate, plate_color)
+	draw_line(Vector2(plate.position.x, plate.position.y), Vector2(plate.end.x, plate.position.y), Color("#f9e5b7"), 2.0)
+	draw_circle(Vector2(plate.position.x + 5.0, plate.position.y), 2.0, plate_color)
+	draw_circle(Vector2(plate.end.x - 5.0, plate.position.y), 2.0, plate_color)
 
 func _draw_puzzle_gate(gate: Rect2) -> void:
-	if _gate_on_screen(gate):
-		var first_draw := not freeze_trace_seen.has("gate_draw")
-		if first_draw:
-			print("FREEZE_TRACE GATE_BEGIN x=", hero_pos.x, " camera=", camera_x)
-		PremiumHazards.draw_gate(self, gate, puzzle_gate_open)
-		if first_draw:
-			freeze_trace_seen["gate_draw"] = true
-			print("FREEZE_TRACE GATE_END")
+	# Grade de bastidor: o arco fica visivel quando o mecanismo e liberado.
+	draw_rect(Rect2(gate.position.x - 4.0, gate.position.y - 5.0, gate.size.x + 8.0, 8.0), Color("#4c3433"))
+	draw_rect(Rect2(gate.position.x - 4.0, gate.position.y - 5.0, 5.0, gate.size.y + 5.0), Color("#856650"))
+	draw_rect(Rect2(gate.end.x - 1.0, gate.position.y - 5.0, 5.0, gate.size.y + 5.0), Color("#856650"))
+	if not puzzle_gate_open:
+		draw_rect(Rect2(gate.position.x, gate.position.y, gate.size.x, gate.size.y), Color("#513a39"))
+		for i in range(3):
+			var bar_x := gate.position.x + 3.0 + float(i) * 6.0
+			draw_line(Vector2(bar_x, gate.position.y + 2.0), Vector2(bar_x, gate.end.y), Color("#baa27e"), 3.0)
+		draw_line(Vector2(gate.position.x, gate.position.y + 40.0), Vector2(gate.end.x, gate.position.y + 40.0), Color("#76564c"), 5.0)
+	var light := Color("#7fca8b") if puzzle_gate_open else Color("#e2a26d")
+	draw_circle(Vector2(gate.position.x + gate.size.x / 2.0, gate.position.y - 10.0), 5.0, light)
 
 func _draw_nano_tunnel(tunnel: Rect2) -> void:
-	if not _studio_visible(tunnel.position.x, tunnel.size.x):
-		return
-	# A passagem inferior continua exatamente com a altura original.
-	PremiumHazards.draw_panel(self, tunnel)
+	# Pequena passagem por baixo do painel, deixando apenas 36px de altura.
+	draw_rect(tunnel, Color("#49363a"))
+	draw_rect(Rect2(tunnel.position.x + 3.0, tunnel.position.y + 2.0, tunnel.size.x - 6.0, tunnel.size.y - 5.0), Color("#bd926d"))
+	draw_line(Vector2(tunnel.position.x, tunnel.end.y - 2.0), Vector2(tunnel.end.x, tunnel.end.y - 2.0), Color("#f0c79d"), 3.0)
+	draw_line(tunnel.position + Vector2(5.0, 2.0), tunnel.end - Vector2(5.0, 2.0), Color("#795356"), 2.0)
 	FinalEnvironment.draw_metal_rim(self, tunnel)
+	# Passagem sem etiqueta; colisao e dimensoes originais mantidas.
 
 func _draw_nano_pickup(pos: Vector2) -> void:
 	if PremiumLighting.visible(pos.x, 28.0, camera_x, SCREEN_WIDTH):
@@ -4154,14 +4066,12 @@ func _draw_nano_pickup(pos: Vector2) -> void:
 	draw_line(pos + Vector2(-3.0, -2.0), pos + Vector2(3.0, -2.0), Color("#d7f2cc"), 2.0)
 
 func _draw_fragile_wall(wall: Rect2) -> void:
-	# Painel de papelao pintado como alvenaria, com a mesma fragilidade.
-	PremiumHazards.draw_piece(self, "fragile", wall, Color(1.0, 0.90, 0.80))
+	PremiumTiles.draw_piece(self, "fragile", wall)
 
 func _draw_paper_debris(wall: Rect2, time_left: float) -> void:
 	var progress: float = clampf(1.0 - time_left / BREAK_EFFECT_SECONDS, 0.0, 1.0)
 	var center: Vector2 = wall.get_center()
 	var effect_size: float = 30.0 + progress * 28.0
-	PremiumHazards.draw_piece(self, "fragment", Rect2(center - Vector2.ONE * effect_size * 0.5, Vector2.ONE * effect_size), Color(1.0, 0.92, 0.80, (1.0 - progress) * 0.65))
 	PremiumTiles.draw_piece(self, "dust", Rect2(center - Vector2(effect_size * 0.5, effect_size * 0.25), Vector2(effect_size, effect_size * 0.5)), Color(1.0, 0.94, 0.86, (1.0 - progress) * 0.45))
 	for i in range(12):
 		var angle: float = float(i) * TAU / 12.0
@@ -4341,9 +4251,6 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 	var profile: Dictionary = CombatProfiles.enemy(kind)
 	var alert_range: float = float(profile.get("alert_range", ENEMY_ALERT_RANGE))
 	var alerting: bool = absf(hero_pos.x - pos.x) <= alert_range and absf(hero_pos.y - pos.y) <= 54.0 and not stunned
-	if stunned and PremiumLighting.visible(pos.x, 45.0, camera_x, SCREEN_WIDTH):
-		var star_frame: int = 29 + posmod(floori(scene_ambience_clock * 7.0), 2)
-		PremiumVfx.draw_frame(self, star_frame, pos + Vector2(0.0, -_enemy_collision_height(enemy_index) - 8.0), 37.0, 0.85)
 	if alerting:
 		var alert_y: float = -_enemy_collision_height(enemy_index) - (21.0 if _is_demo_villain(enemy_index) else 16.0)
 		var pulse := 1.0 + sin(scene_ambience_clock * 10.0) * 0.08
@@ -4381,9 +4288,6 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 	var state := _enemy_state(enemy_index)
 	var age: float = enemy_state_time[enemy_index]
 	var flash: float = enemy_hit_flash[enemy_index]
-	if kind in ["capanga", "capanga_leve"]:
-		_draw_premium_capanga(pos, direction, enemy_index, kind, state, age, flash, alerting)
-		return
 	if _draw_enemy_state_sprite(pos, direction, kind, state, enemy_index, flash):
 		return
 	if kind in ["capanga", "capanga_leve"]:
@@ -4444,10 +4348,20 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 
 
 func _draw_rolling_obstacle(center: Vector2) -> void:
-	if not PremiumLighting.visible(center.x, 35.0, camera_x, SCREEN_WIDTH):
-		return
-	PremiumLighting.draw_glow(self, center, OBSTACLE_RADIUS * 3.2, PremiumLighting.WARN, 0.25)
-	PremiumHazards.draw_barrel(self, center, OBSTACLE_RADIUS, hazard_clock)
+	# Rolo giratorio de cenografia, sem violencia grafica.
+	if PremiumLighting.visible(center.x, 35.0, camera_x, SCREEN_WIDTH):
+		PremiumLighting.draw_glow(self, center, OBSTACLE_RADIUS * 3.2, PremiumLighting.WARN, 0.25)
+	draw_circle(center + Vector2(1.0, 2.0), OBSTACLE_RADIUS + 1.0, Color("#352f3a"))
+	draw_circle(center, OBSTACLE_RADIUS, Color("#bb6d52"))
+	draw_circle(center, OBSTACLE_RADIUS - 2.0, Color("#68454a"))
+	draw_circle(center, OBSTACLE_RADIUS - 4.0, Color("#dca475"))
+	draw_arc(center, OBSTACLE_RADIUS - 5.0, PI, TAU, 16, Color("#edc49a"), 1.0)
+	draw_circle(center, 5.0, Color("#66505a"))
+	for i in range(4):
+		var angle: float = hazard_clock * 3.0 + float(i) * PI * 0.5
+		var spoke_end := center + Vector2(cos(angle), sin(angle)) * 10.0
+		draw_line(center, spoke_end, Color("#6d4541"), 2.0)
+	draw_circle(center, 2.0, Color("#efcb9b"))
 
 func _draw_respawn_shield() -> void:
 	# Escudo temporario apos dano ou retorno ao checkpoint.
@@ -4473,33 +4387,6 @@ func _draw_medal(world_pos: Vector2) -> void:
 	draw_circle(world_pos, 6.5, Color("#f6d47b"))
 	draw_circle(world_pos, 4.2, Color("#d89d3d"))
 	draw_string(ThemeDB.fallback_font, world_pos + Vector2(-5.5, 3.0), "CH", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#463332"))
-
-func _draw_premium_capanga(pos: Vector2, direction: float, index: int, kind: String, state: String, age: float, flash: float, alerting: bool) -> void:
-	if not PremiumLighting.visible(pos.x, 100.0, camera_x, SCREEN_WIDTH):
-		return
-	var height: float = _enemy_collision_height(index)
-	var profile: Dictionary = CombatProfiles.enemy(kind)
-	var duration: float = float(profile.get("death_duration", 0.55))
-	var windup_total: float = float(profile.get("attack_windup", 0.58))
-	var frame: int = PremiumEnemies.frame_at(state, age, enemy_attack_windup[index], windup_total, enemy_death_timer[index], duration)
-	var tint := Color(1.0, 0.67, 0.67) if flash > 0.0 else Color.WHITE
-	if state == "death":
-		tint.a = clampf(enemy_death_timer[index] / 0.13, 0.0, 1.0)
-	draw_ellipse_shadow(pos, 23.0, 4.0, Color(0.02, 0.02, 0.04, 0.40 * tint.a))
-	var mirror: Texture2D = null
-	if direction < 0.0:
-		mirror = premium_enemy_mirror
-	PremiumEnemies.draw_actor(self, pos, height, PremiumEnemies.costume(index, kind), frame, mirror, tint)
-	if state == "death":
-		return
-	if enemy_attack_windup[index] > 0.0:
-		var ratio: float = 1.0 - enemy_attack_windup[index] / maxf(0.01, windup_total)
-		draw_arc(pos + Vector2(direction * 28.0, -height * 0.62), 13.0, -PI * 0.5, -PI * 0.5 + TAU * ratio, 18, Color("#ffca72"), 3.0)
-	if alerting:
-		var hp: float = float(enemy_health[index]) / maxf(1.0, float(enemy_max_health[index]))
-		draw_rect(Rect2(pos.x - 18.0, pos.y - height - 30.0, 36.0, 5.0), Color("#262637"))
-		draw_rect(Rect2(pos.x - 17.0, pos.y - height - 29.0, 34.0 * hp, 3.0), Color("#d75b4f"))
-
 
 func _draw_ca16_capanga(pos: Vector2, direction: float, stunned: bool, index: int, kind: String, state: String, age: float, flash: float, alerting: bool) -> void:
 	var height := _enemy_collision_height(index)
@@ -4548,7 +4435,6 @@ func _draw_checkpoint_marker(mark: Vector2, active: bool, index: int = 0) -> voi
 			var progress: float = (time - CheckpointLove.KISS_AT) / 0.25
 			var cheek := hero_pos + Vector2(float(checkpoint_love_facing) * 12.0, -STAND_HEIGHT * 0.80 - progress * 12.0)
 			TutorialCast.draw_heart(self, cheek, 1.4, Color(1.0, 0.35, 0.54, 1.0 - progress * 0.65))
-			PremiumVfx.draw_effect(self, "love", cheek + Vector2(0.0, -8.0), progress, 0.8)
 	else:
 		TutorialCast.draw_checkpoint_idle(self, index, actor_pos, height, look)
 	var color := Color("#ffd56f") if active else Color("#f496b5")
@@ -4560,8 +4446,6 @@ func _draw_studio_extras() -> void:
 	var extras := TutorialCast.extras()
 	for i in range(extras.size()):
 		var pos: Vector2 = extras[i]
-		if not _studio_visible(pos.x - 70.0, 140.0):
-			continue
 		var tint := Color(0.83, 0.83, 0.9, 0.92) if i % 2 == 0 else Color(0.72, 0.82, 0.93, 0.92)
 		TutorialCast.draw_actor(self, TutorialCast.WORKER, pos, STAND_HEIGHT * 1.1, -1.0 if i % 2 == 0 else 1.0, absf(sin(scene_ambience_clock * 1.9 + float(i))), tint)
 
@@ -4569,13 +4453,13 @@ func _draw_exit_door() -> void:
 	var door: Rect2 = Stage.exit_door()
 	if not _studio_visible(door.position.x, door.size.x):
 		return
-	var exit_ready: bool = _tutorial_exit_ready()
-	if exit_ready:
+	var ready: bool = _tutorial_exit_ready()
+	if ready:
 		PremiumLighting.draw_glow(self, door.position + Vector2(door.size.x * 0.5, -10.0), 78.0, PremiumLighting.READY, 0.55)
-	PremiumHazards.draw_piece(self, "wood_door_open" if exit_ready else "wood_door_closed", door)
+	PremiumTiles.draw_exit(self, door, ready)
 	draw_rect(Rect2(door.position.x - 4.0, door.position.y - 18.0, door.size.x + 8.0, 15.0), Color("#352e39"))
-	draw_rect(Rect2(door.position.x - 2.0, door.position.y - 16.0, door.size.x + 4.0, 11.0), Color("#91af89") if exit_ready else Color("#bd8b6c"))
-	draw_string(ThemeDB.fallback_font, door.position + Vector2(6.0, -7.0), "SAIDA" if exit_ready else "FECHADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#292a33"))
+	draw_rect(Rect2(door.position.x - 2.0, door.position.y - 16.0, door.size.x + 4.0, 11.0), Color("#91af89") if ready else Color("#bd8b6c"))
+	draw_string(ThemeDB.fallback_font, door.position + Vector2(6.0, -7.0), "SAIDA" if ready else "FECHADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#292a33"))
 
 func _draw_finish_screen() -> void:
 	# Fechamento de episodio com avaliacao real da partida.
@@ -4604,45 +4488,50 @@ func _draw_finish_screen() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(519.0, 329.0), "REINICIAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
 
 func _draw_crate(block: Rect2) -> void:
-	PremiumHazards.draw_piece(self, "crate", block)
+	PremiumTiles.draw_piece(self, "crate", block)
 
 func _draw_rope(rope: Vector3) -> void:
 	var top := Vector2(rope.x, rope.y)
-	var motion: Vector2 = rope_free_motion.get(rope.x, Vector2.ZERO)
-	var angle := rope_angle if swinging and absf(rope_anchor.x - rope.x) < 1.0 else motion.x
-	var end_point := top + RopePhysics.direction(angle) * rope.z
-	if not _studio_visible(minf(top.x, end_point.x) - 10.0, absf(end_point.x - top.x) + 20.0):
-		return
+	var end_point := Vector2(rope.x, rope.y + rope.z)
+	if swinging and absf(rope_anchor.x - rope.x) < 1.0:
+		end_point = rope_anchor + Vector2(sin(rope_angle), cos(rope_angle)) * rope_length
+	# Cabo de cenario sustentado no teto, com cordame e no inferior.
 	draw_line(Vector2(rope.x, 20.0), top, Color("#3f3235"), 2.0)
-	PremiumHazards.draw_piece(self, "gate_header", Rect2(top.x - 9.0, top.y - 5.0, 18.0, 9.0))
-	var delta_rope: Vector2 = end_point - top
-	var length: float = delta_rope.length()
-	if length > 0.1:
-		var shake_offset := _camera_shake_offset()
-		_world_draw_transform(top - Vector2(camera_x, 0.0) + shake_offset, Vector2.DOWN.angle_to(delta_rope), Vector2.ONE)
-		PremiumHazards.draw_piece(self, "rope", Rect2(-3.0, 0.0, 6.0, length))
-		PremiumHazards.draw_piece(self, "rope_knot", Rect2(-6.0, length - 7.0, 12.0, 14.0))
-		_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
+	draw_rect(Rect2(rope.x - 9.0, rope.y - 5.0, 18.0, 9.0), Color("#6d524b"))
+	draw_circle(top, 4.0, Color("#e4be89"))
+	draw_line(top, end_point, Color("#513e35"), 6.0)
+	draw_line(top, end_point, Color("#d1aa78"), 3.0)
+	var stripes := 9
+	for i in range(1, stripes):
+		var t := float(i) / float(stripes)
+		var p := top.lerp(end_point, t)
+		draw_circle(p, 2.4, Color("#e6c79f"))
+	if ca_env_002_rope_knot != null:
+		draw_texture_rect(ca_env_002_rope_knot, Rect2(end_point - Vector2(6.0, 7.0), Vector2(12.0, 14.0)), false)
+	else:
+		draw_circle(end_point, 5.0, Color("#8f6143"))
 	if swinging and absf(rope_anchor.x - rope.x) < 1.0:
 		var grip_point := rope_anchor + Vector2(sin(rope_angle), cos(rope_angle)) * rope_grip_distance
 		draw_circle(grip_point, 4.0, Color("#f0cf9e"))
 
 func _draw_ladder(ladder: Rect2) -> void:
 	if _studio_visible(ladder.position.x, ladder.size.x):
-		PremiumHazards.draw_ladder(self, ladder, AnimCatalog.LADDER_RUNG_SPACING)
+		PremiumTiles.draw_ladder(self, ladder, AnimCatalog.LADDER_RUNG_SPACING)
 
 func _draw_low_beam(beam: Rect2) -> void:
-	if not _studio_visible(beam.position.x, beam.size.x):
-		return
-	for x in [beam.position.x + 6.0, beam.end.x - 6.0]:
-		PremiumHazards.draw_piece(self, "chain", Rect2(float(x) - 2.0, 111.0, 4.0, maxf(1.0, beam.position.y - 111.0)))
-	PremiumHazards.draw_panel(self, beam)
+	# Viga decorativa com colisao de jogo preservada.
+	draw_line(Vector2(beam.position.x + 6.0, 111.0), Vector2(beam.position.x + 6.0, beam.position.y), Color("#d1b597"), 2.0)
+	draw_line(Vector2(beam.end.x - 6.0, 111.0), Vector2(beam.end.x - 6.0, beam.position.y), Color("#d1b597"), 2.0)
+	draw_rect(beam, Color("#553a34"))
+	draw_rect(Rect2(beam.position.x + 3.0, beam.position.y + 3.0, beam.size.x - 6.0, beam.size.y - 7.0), Color("#b48c69"))
+	draw_line(Vector2(beam.position.x, beam.end.y - 3.0), Vector2(beam.end.x, beam.end.y - 3.0), Color("#e1c393"), 3.0)
+	draw_circle(Vector2(beam.position.x + 6.0, beam.position.y + 7.0), 2.0, Color("#e4cda6"))
+	draw_circle(Vector2(beam.end.x - 6.0, beam.position.y + 7.0), 2.0, Color("#e4cda6"))
 	FinalEnvironment.draw_metal_rim(self, beam)
+	# Sem etiqueta do prototipo sobre a viga.
 
 func _draw_rescue_npc() -> void:
 	var npc: Vector2 = Stage.rescue_npc()
-	if not _studio_visible(npc.x - 70.0, 140.0):
-		return
 	if PremiumLighting.visible(npc.x, 45.0, camera_x, SCREEN_WIDTH):
 		PremiumLighting.draw_shadow(self, npc, 41.0, 8.0, 0.65)
 	TutorialCast.draw_actor(self, TutorialCast.CHECKPOINT_PURPLE, npc, STAND_HEIGHT * 1.08, -1.0, absf(sin(scene_ambience_clock * 3.0)) * 1.5, Color(0.91, 1.0, 0.92))
@@ -5008,36 +4897,64 @@ func _draw_pause_inventory() -> void:
 	draw_rect(Rect2(336.0, 255.0, 158.0, 35.0), Color("#945e50"))
 	draw_string(ThemeDB.fallback_font, Vector2(178.0, 279.0), "CONTINUAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f8eedf"))
 	draw_string(ThemeDB.fallback_font, Vector2(355.0, 279.0), "REINICIAR FASE", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#f8eedf"))
-	draw_string(ThemeDB.fallback_font, Vector2(385.0, 302.0), "FIX 004 | " + installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ab9ca4"))
+	draw_string(ThemeDB.fallback_font, Vector2(385.0, 302.0), "R1 | " + installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ab9ca4"))
 
 func _draw_lever(index: int) -> void:
 	var lever: Vector3 = lever_points[index]
 	var base := Vector2(lever.x, lever.y)
-	if not _studio_visible(base.x - 20.0, 40.0):
-		return
 	var activated: bool = lever_states[index]
-	PremiumLighting.draw_glow(self, base + Vector2(0.0, -12.0), 28.0, PremiumHazards.READY if activated else PremiumHazards.WAITING, 0.48)
-	PremiumHazards.draw_lever(self, base, activated)
+	# Pedestal de metal da cenografia e cabo colorido.
+	draw_rect(Rect2(base.x - 12.0, base.y - 6.0, 24.0, 6.0), Color("#49353b"))
+	draw_rect(Rect2(base.x - 8.0, base.y - 27.0, 16.0, 22.0), Color("#776269"))
+	draw_rect(Rect2(base.x - 5.0, base.y - 24.0, 10.0, 15.0), Color("#b2a29b"))
+	var handle_direction: float = 1.0 if activated else -1.0
+	draw_line(base + Vector2(0.0, -24.0), base + Vector2(handle_direction * 14.0, -43.0), Color("#c2a58a"), 4.0)
+	draw_circle(base + Vector2(handle_direction * 14.0, -43.0), 6.0, Color("#70ba7c") if activated else Color("#e3a960"))
+	# A alavanca usa luz de estado; HUD contextual continua exibindo USAR.
+	var status_color := Color("#7fc38d") if activated else Color("#d6aa75")
+	if PremiumLighting.visible(base.x, 20.0, camera_x, SCREEN_WIDTH):
+		PremiumLighting.draw_glow(self, base + Vector2(0.0, -16.0), 28.0, status_color, 0.65)
+	draw_circle(base + Vector2(0.0, -16.0), 5.0, Color(status_color.r, status_color.g, status_color.b, 0.16))
+	draw_circle(base + Vector2(0.0, -16.0), 3.0, status_color)
+	draw_rect(Rect2(base.x - 6.0, base.y - 7.0, 2.0, 2.0), Color("#d1b69a"))
+	draw_rect(Rect2(base.x + 4.0, base.y - 7.0, 2.0, 2.0), Color("#d1b69a"))
 
 func _draw_lever_gate() -> void:
 	var gate: Rect2 = lever_gate
-	if _gate_on_screen(gate):
-		PremiumHazards.draw_gate(self, gate, _lever_gate_open())
+	var opened: bool = _lever_gate_open()
+	# Estrutura permanece visivel mesmo apos abrir.
+	draw_rect(Rect2(gate.position.x - 4.0, gate.position.y - 5.0, gate.size.x + 8.0, gate.size.y + 5.0), Color("#493a42"), false, 3.0)
+	if opened:
+		draw_rect(Rect2(gate.position.x + 4.0, gate.position.y - 4.0, gate.size.x - 8.0, 6.0), Color("#82be92"))
+	else:
+		draw_rect(gate, Color("#534850"))
+		draw_rect(Rect2(gate.position.x + 4.0, gate.position.y, gate.size.x - 8.0, gate.size.y), Color("#b27f60"))
+		for i in range(6):
+			var y: float = gate.position.y + 15.0 + float(i) * 24.0
+			draw_line(Vector2(gate.position.x + 1.0, y), Vector2(gate.end.x - 1.0, y), Color("#e3bf8c"), 3.0)
 
 func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> void:
+	# Trilho de estúdio com uma plataforma deslizante de madeira e ferro.
 	var min_center: float = float(spec["min_x"]) + platform.size.x * 0.5
 	var max_center: float = float(spec["max_x"]) + platform.size.x * 0.5
-	if not _studio_visible(min_center - platform.size.x, max_center - min_center + platform.size.x * 2.0):
-		return
 	var rail_y: float = platform.position.y - 29.0
 	draw_line(Vector2(min_center, rail_y), Vector2(max_center, rail_y), Color("#4a4145"), 5.0)
 	draw_line(Vector2(min_center, rail_y - 2.0), Vector2(max_center, rail_y - 2.0), Color("#b9a082"), 2.0)
-	var center_x: float = platform.get_center().x
-	PremiumHazards.draw_piece(self, "chain", Rect2(center_x - 3.0, rail_y, 6.0, platform.position.y - rail_y))
-	PremiumHazards.draw_piece(self, "deck" if platform.size.x < 80.0 else "rail_cart", platform)
+	var center_x: float = platform.position.x + platform.size.x * 0.5
+	draw_line(Vector2(center_x, rail_y), Vector2(center_x, platform.position.y), Color("#b9a082"), 3.0)
+	draw_rect(platform, Color("#443841"))
+	draw_rect(Rect2(platform.position.x + 3.0, platform.position.y + 2.0, platform.size.x - 6.0, platform.size.y - 5.0), Color("#ad7a58"))
+	draw_line(platform.position + Vector2(3.0, 2.0), Vector2(platform.end.x - 3.0, platform.position.y + 2.0), Color("#e5bf8b"), 2.0)
+	for i in range(3):
+		var bolt_x: float = platform.position.x + 10.0 + float(i) * (platform.size.x - 20.0) / 2.0
+		draw_circle(Vector2(bolt_x, platform.position.y + 8.0), 1.5, Color("#564449"))
+	PremiumTiles.draw_moving_deck(self, platform)
 	FinalEnvironment.draw_metal_rim(self, platform)
-	PremiumLighting.draw_glow(self, Vector2(center_x, rail_y), 26.0, PremiumLighting.READY if powered else PremiumLighting.WARN, 0.66)
-	draw_circle(Vector2(center_x, rail_y), 4.0, PremiumHazards.READY if powered else PremiumHazards.WAITING)
+	# Luz informa de imediato se a plataforma esta ligada ou aguardando alavanca.
+	if PremiumLighting.visible(center_x, 25.0, camera_x, SCREEN_WIDTH):
+		PremiumLighting.draw_glow(self, Vector2(center_x, rail_y), 26.0, PremiumLighting.READY if powered else PremiumLighting.WARN, 0.66)
+	draw_circle(Vector2(center_x, rail_y), 5.0, Color("#7ac88f") if powered else Color("#c77b68"))
+
 
 func _draw_ledge_grip() -> void:
 	# Marcador discreto do ponto onde as maos seguram o canto.
