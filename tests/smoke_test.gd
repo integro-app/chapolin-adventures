@@ -872,7 +872,7 @@ func _check_tutorial_layout() -> void:
 	_expect(Stage.nano_pickups().size() >= 2, "recarga nos dois lados do tunel")
 	for grip in Stage.ledge_grab_points():
 		_expect(Stage.FLOOR_Y - grip.y > AnimCatalog.LEDGE_HANG_DEPTH, "borda com espaco para pendurar")
-	_expect(Stage.enemy_types().back() == "tripa_seca", "chefe no encerramento")
+	_expect(not Stage.enemy_types().has("tripa_seca") and not bool(Stage.metadata().get("boss_required",true)), "Tutorial sem chefe; Tripa Seca reservado para fase 08")
 	_expect(int(CombatProfiles.enemy("capanga")["max_health"]) == 2, "capanga ensina combo")
 	_expect(float(CombatProfiles.enemy("capanga")["attack_windup"]) >= 0.5, "ataque iniciante legivel")
 
@@ -895,6 +895,9 @@ func _check_ledge_capture() -> void:
 	var grips := Stage.ledge_grab_points()
 	_expect(grips.size() == 8, "quatro plataformas altas com duas bordas cada")
 	for platform in Stage.platforms():
+		if int(platform.position.x) in [318,4142]:
+			_expect(not Vector3(platform.position.x,platform.position.y,1.0) in grips and not Vector3(platform.end.x,platform.position.y,-1.0) in grips,"Sacada bonus sem captura de borda")
+			continue
 		if Stage.FLOOR_Y - platform.position.y < 90.0:
 			continue
 		_expect(Vector3(platform.position.x, platform.position.y, 1.0) in grips, "borda esquerda ausente")
@@ -978,7 +981,10 @@ func _check_vertical_camera() -> void:
 		var feet: float = platform.position.y
 		var offset := AnimCatalog.vertical_camera_y(feet, screen_height)
 		_expect(feet - offset >= 235.0 and feet - offset <= 300.0, "plataforma na area visivel")
-		_expect(Stage.FLOOR_Y - offset <= 355.01, "piso visivel no topo das plataformas do tutorial")
+		if int(platform.position.x) in [318,4142]:
+			_expect(feet - offset >= 235.0 and feet - offset <= 300.0, "Sacada bonus acompanha a camera vertical")
+		else:
+			_expect(Stage.FLOOR_Y - offset <= 355.01, "piso visivel no topo das plataformas do tutorial")
 		var pivot := Vector2(320.0, feet - offset - 101.0 * 0.34 * 0.5)
 		var zoom_offset := AnimCatalog.nano_camera_offset(2.5, pivot, 0.0, Stage.WORLD_WIDTH, Vector2(640.0, screen_height))
 		_expect(is_equal_approx(pivot.x * 2.5 + zoom_offset.x, 320.0), "zoom preserva centro horizontal")
@@ -1128,7 +1134,7 @@ func _check_final_environment() -> void:
 		_expect(src.position.x == float(i) * 96.0 and src.size == Vector2(13, 60), "Final ENV: recorte final sem transbordar")
 	for prop in FinalEnvironment.DRESSING:
 		_expect(prop.x >= 0.0 and prop.x <= Stage.WORLD_WIDTH and prop.y >= 0.0 and prop.y < 5.0, "Final ENV: adereco dentro do set")
-	_expect(Stage.ground().size() == 4 and Stage.platforms().size() == 6 and Stage.checkpoints().size() == 1, "Final ENV: geometria original")
+	_expect(Stage.ground().size() == 4 and Stage.platforms().size() == 8 and Stage.checkpoints().size() == 1, "Final ENV: geometria original")
 
 func _check_modern_retro_environment() -> void:
 	_expect(FinalEnvironment.FLOOR_VARIANTS.get_size() == Vector2(1152, 60), "ENV 001A: 12 variantes de piso")
@@ -1159,7 +1165,7 @@ func _check_premium_tiles() -> void:
 		var full: Rect2 = PremiumTiles.surface_region(true, i, 48.0, 48.0)
 		var partial: Rect2 = PremiumTiles.surface_region(true, i, 13.0, 48.0)
 		_expect(full.encloses(partial) and is_equal_approx(partial.size.x, full.size.x * 13.0 / 48.0), "CA-ART-TILE: recorte sem alterar colisao")
-	_expect(Stage.ground().size() == 4 and Stage.platforms().size() == 6 and Stage.checkpoints().size() == 1, "CA-ART-TILE: mapa preservado")
+	_expect(Stage.ground().size() == 4 and Stage.platforms().size() == 8 and Stage.checkpoints().size() == 1, "CA-ART-TILE: mapa preservado")
 
 func _check_premium_hud() -> void:
 	_expect(PremiumHud.ATLAS.get_size() == Vector2(512, 326), "HUD premium: atlas")
