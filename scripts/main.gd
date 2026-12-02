@@ -12,6 +12,7 @@ const Living = preload("res://scripts/f01_living.gd")
 const Cinematic = preload("res://scripts/f01_cinematic.gd")
 const AudioDirector = preload("res://scripts/f01_audio.gd")
 const StoryDirector = preload("res://scripts/f01_story.gd")
+const SaveGuard = preload("res://scripts/f01_save_guard.gd")
 const PlatformImpulse = preload("res://scripts/platform_impulse.gd")
 var premium_rebuild = PremiumRebuild.new()
 const PremiumHud = preload("res://scripts/premium_hud.gd")
@@ -602,7 +603,6 @@ func _ready() -> void:
 	_setup_sfx()
 	add_child(audio_director)
 	# A tela inicial deixa o jogador escolher continuar ou iniciar a aventura.
-	title_has_save = FileAccess.file_exists(SAVE_PATH)
 	_load_game()
 	title_active = true
 	queue_redraw()
@@ -655,7 +655,7 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 	# Victory presentation must not increase the recorded play time.
-	if stage_complete:
+	if stage_complete or game_over:
 		finish_clock += delta
 		animation_time += delta
 		if finish_clock >= 0.35 and (Input.is_action_just_pressed("ui_accept") or jump_requested):
@@ -704,14 +704,6 @@ func _physics_process(delta: float) -> void:
 		ability_animation_state = ""
 	camera_shake_time = maxf(0.0, camera_shake_time - delta)
 	camera_shake_strength = move_toward(camera_shake_strength, 0.0, CAMERA_SHAKE_DECAY * delta)
-	if stage_complete or game_over:
-		# Animacoes finais continuam vivas mesmo com a jogabilidade congelada.
-		animation_time += delta
-		if Input.is_action_just_pressed("ui_accept") or jump_requested:
-			_restart_stage()
-		jump_requested = false
-		queue_redraw()
-		return
 	var previous_foot_y: float = hero_pos.y
 	var previous_ledge_position: Vector2 = hero_pos
 	for i in range(break_effects.size()):
@@ -2874,7 +2866,7 @@ func _collect_combat_pickups() -> void:
 		var pickup: Vector3 = combat_pickups[i]
 		if absf(hero_pos.x - pickup.x) > 23.0:
 			continue
-		if pickup.y < hero_pos.y - STAND_HEIGHT - 9.0 or pickup.y > hero_pos.y + 12.0:
+		if pickup.y < hero_pos.y - _hero_collision_height() - 9.0 or pickup.y > hero_pos.y + 12.0:
 			continue
 		var kind: int = int(pickup.z)
 		# Tipos reservados para comida nas proximas fases, sem alterar as flags antigas.
@@ -3061,12 +3053,12 @@ func _save_game() -> void:
 		"stage_result_recorded": stage_result_recorded,
 		"stage_records": stage_records
 	}
-	var save_file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if save_file == null:
-		# Falha na gravacao nao interrompe o jogo.
+	if not SaveGuard.write(SAVE_PATH,data,SAVE_VERSION):
+		# Retry with bounded frequency, never every frame after a failed write.
+		save_dirty = true
+		save_delay = 2.0
 		return
-	save_file.store_string(JSON.stringify(data))
-	save_file.flush()
+	title_has_save = true
 	save_dirty = false
 	save_delay = 0.0
 	save_notice_time = 1.8
@@ -3082,16 +3074,9 @@ func _load_flags(data: Dictionary, key: String, flags: Array[bool]) -> void:
 		flags[i] = bool(entries[i])
 
 func _load_game() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
-		return
-	var save_file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if save_file == null:
-		return
-	var decoded: Variant = JSON.parse_string(save_file.get_as_text())
-	if not decoded is Dictionary:
-		return
-	var data: Dictionary = decoded
-	if int(data.get("version", -1)) != SAVE_VERSION:
+	var data: Dictionary = SaveGuard.read(SAVE_PATH,SAVE_VERSION)
+	title_has_save = not data.is_empty()
+	if not title_has_save:
 		return
 
 	tutorial_checkpoint_index = Stage.checkpoint_index_from_save(data)
@@ -3271,7 +3256,7 @@ func _update_level_progress() -> void:
 		if medal_collected[i]:
 			continue
 		var medal: Vector2 = medals[i]
-		if absf(hero_pos.x - medal.x) <= 19.0 and medal.y >= hero_pos.y - STAND_HEIGHT - 5.0 and medal.y <= hero_pos.y + 9.0:
+		if absf(hero_pos.x - medal.x) <= 19.0 and medal.y >= hero_pos.y - _hero_collision_height() - 5.0 and medal.y <= hero_pos.y + 9.0:
 			medal_collected[i] = true
 			medal_count += 1
 			_mark_save_dirty()
@@ -3705,7 +3690,7 @@ func _draw() -> void:
 		_draw_game_over()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), ("F01 HD | STORY 001" if premium_rebuild.ready else "F01: ARTE BASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), ("F01 HD | FINAL 001" if premium_rebuild.ready else "F01: ARTE BASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
 
 func _tutorial_objective() -> String:
 	if stage_complete:
@@ -3790,8 +3775,11 @@ func _begin_from_title(new_game: bool) -> void:
 		golden_heart_bank = 0
 		_restart_stage()
 	else:
-		# Continua do ultimo checkpoint sem descartar o arquivo salvo.
-		stage_banner_timer = STAGE_BANNER_DURATION
+		# Continua do ultimo checkpoint, inclusive se o prologo foi interrompido.
+		if not intro_seen and not stage_complete and not game_over:
+			_start_story("intro")
+		else:
+			stage_banner_timer = STAGE_BANNER_DURATION
 	queue_redraw()
 
 func _draw_cinematic_atmosphere() -> void:
@@ -4285,6 +4273,8 @@ func _draw_puzzle_gate(gate: Rect2) -> void:
 	draw_circle(Vector2(gate.position.x + gate.size.x / 2.0, gate.position.y - 10.0), 5.0, light)
 
 func _draw_nano_tunnel(tunnel: Rect2) -> void:
+	if not _studio_visible(tunnel.position.x,tunnel.size.x):
+		return
 	# Pequena passagem por baixo do painel, deixando apenas 36px de altura.
 	draw_rect(tunnel, Color("#49363a"))
 	draw_rect(Rect2(tunnel.position.x + 3.0, tunnel.position.y + 2.0, tunnel.size.x - 6.0, tunnel.size.y - 5.0), Color("#bd926d"))
@@ -4306,6 +4296,8 @@ func _draw_nano_pickup(pos: Vector2) -> void:
 	draw_line(pos + Vector2(-3.0, -2.0), pos + Vector2(3.0, -2.0), Color("#d7f2cc"), 2.0)
 
 func _draw_fragile_wall(wall: Rect2) -> void:
+	if not _studio_visible(wall.position.x,wall.size.x):
+		return
 	PremiumTiles.draw_piece(self, "fragile", wall)
 
 func _draw_paper_debris(wall: Rect2, time_left: float) -> void:
@@ -4354,6 +4346,8 @@ func _draw_sandwich_pickup(pos: Vector2, rare: bool) -> void:
 		draw_rect(Rect2(x + 7, y - 10, 8, 2), Color("#ffe48b"))
 
 func _draw_combat_pickup(pickup: Vector3) -> void:
+	if not _studio_visible(pickup.x-30.0,60.0):
+		return
 	var pos := Vector2(pickup.x, pickup.y)
 	var kind: int = int(pickup.z)
 	if kind == 4 or kind == 5:
@@ -4493,6 +4487,8 @@ func _draw_tripa_seca_enemy(pos: Vector2, direction: float, stunned: bool, hit_f
 
 
 func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_index: int = -1) -> void:
+	if not _studio_visible(pos.x-100.0,200.0):
+		return
 	var kind: String = enemy_types[enemy_index] if enemy_index >= 0 and enemy_index < enemy_types.size() else "capanga"
 	var profile: Dictionary = CombatProfiles.enemy(kind)
 	var alert_range: float = float(profile.get("alert_range", ENEMY_ALERT_RANGE))
@@ -4594,6 +4590,8 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 
 
 func _draw_rolling_obstacle(center: Vector2) -> void:
+	if not _studio_visible(center.x-40.0,80.0):
+		return
 	# Rolo giratorio de cenografia, sem violencia grafica.
 	draw_circle(center + Vector2(1.0, 2.0), OBSTACLE_RADIUS + 1.0, Color("#352f3a"))
 	draw_circle(center, OBSTACLE_RADIUS, Color("#bb6d52"))
@@ -4612,6 +4610,12 @@ func _draw_cinematic_contact() -> void:
 		return
 	var nearest := Rect2()
 	var nearest_y := INF
+	# Include spring surfaces, while retaining the exact collision top.
+	for pad in impulse_pads:
+		var spring: Rect2 = pad["rect"]
+		if hero_pos.x>=spring.position.x and hero_pos.x<=spring.end.x and spring.position.y>=hero_pos.y-1.0 and spring.position.y<nearest_y:
+			nearest = spring
+			nearest_y = spring.position.y
 	# Only physical surfaces below the feet; the shadow never bridges a pit.
 	for surface in ground_segments + raised_platforms + moving_platform_rects + crates:
 		if hero_pos.x >= surface.position.x and hero_pos.x <= surface.end.x and surface.position.y >= hero_pos.y-1.0 and surface.position.y < nearest_y:
@@ -4684,6 +4688,8 @@ func _draw_checkpoint() -> void:
 		_draw_checkpoint_marker(checkpoints[i], i <= tutorial_checkpoint_index, i)
 
 func _draw_checkpoint_marker(mark: Vector2, active: bool, index: int = 0) -> void:
+	if not _studio_visible(mark.x-120.0,240.0):
+		return
 	var height: float = STAND_HEIGHT * (1.04 if index % 2 == 0 else 1.08)
 	var actor_pos: Vector2 = CheckpointLove.girl_feet(mark)
 	if premium_rebuild.ready and _studio_visible(mark.x - 75.0, 150.0):
@@ -4767,6 +4773,8 @@ func _draw_crate(block: Rect2) -> void:
 		PremiumTiles.draw_piece(self, "crate", block)
 
 func _draw_rope(rope: Vector3) -> void:
+	if not _studio_visible(rope.x-rope.z,rope.z*2.0):
+		return
 	var top := Vector2(rope.x, rope.y)
 	var end_point := Vector2(rope.x, rope.y + rope.z)
 	if swinging and absf(rope_anchor.x - rope.x) < 1.0:
@@ -4795,6 +4803,8 @@ func _draw_ladder(ladder: Rect2) -> void:
 		PremiumTiles.draw_ladder(self, ladder, AnimCatalog.LADDER_RUNG_SPACING)
 
 func _draw_low_beam(beam: Rect2) -> void:
+	if not _studio_visible(beam.position.x,beam.size.x):
+		return
 	# Viga decorativa com colisao de jogo preservada.
 	draw_line(Vector2(beam.position.x + 6.0, 111.0), Vector2(beam.position.x + 6.0, beam.position.y), Color("#d1b597"), 2.0)
 	draw_line(Vector2(beam.end.x - 6.0, 111.0), Vector2(beam.end.x - 6.0, beam.position.y), Color("#d1b597"), 2.0)
@@ -4808,7 +4818,9 @@ func _draw_low_beam(beam: Rect2) -> void:
 
 func _draw_rescue_npc() -> void:
 	var npc: Vector2 = Stage.rescue_npc()
-	TutorialCast.draw_actor(self, TutorialCast.CHECKPOINT_PURPLE, npc, STAND_HEIGHT * 1.08, -1.0, absf(sin(scene_ambience_clock * 3.0)) * 1.5, Color(0.91, 1.0, 0.92))
+	if not _studio_visible(npc.x-100.0,200.0):
+		return
+	TutorialCast.draw_checkpoint_idle(self,1,npc,STAND_HEIGHT*1.08,-1.0 if hero_pos.x<npc.x else 1.0)
 	draw_string(ThemeDB.fallback_font, npc + Vector2(-30.0, -STAND_HEIGHT * 1.08 - 14.0), "SOCORRO!" if not rescue_complete else "OBRIGADA!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f4d7b3"))
 
 func _draw_story_hero(x: float, feet: float, height: float, age: float, arriving: bool) -> void:
@@ -5662,6 +5674,8 @@ func _clear_gameplay_input() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_clear_gameplay_input()
+		if is_node_ready() and save_dirty:
+			_save_game()
 
 func _input(event: InputEvent) -> void:
 	if _defeat_active() or _get_up_active():
@@ -5814,7 +5828,8 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 		queue_redraw()
 		return
 	if (stage_complete or game_over) and Rect2(509.0, 298.0, 120.0, 51.0).has_point(pos):
-		jump_requested = true
+		if finish_clock >= 0.35:
+			jump_requested = true
 		return
 	if pause_menu_open:
 		if audio_settings_open:
