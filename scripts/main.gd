@@ -11,6 +11,7 @@ const PremiumRebuild = preload("res://scripts/f01_premium_rebuild.gd")
 const Living = preload("res://scripts/f01_living.gd")
 const Cinematic = preload("res://scripts/f01_cinematic.gd")
 const AudioDirector = preload("res://scripts/f01_audio.gd")
+const StoryDirector = preload("res://scripts/f01_story.gd")
 const PlatformImpulse = preload("res://scripts/platform_impulse.gd")
 var premium_rebuild = PremiumRebuild.new()
 const PremiumHud = preload("res://scripts/premium_hud.gd")
@@ -119,8 +120,8 @@ const PUSH_ANIMATION_HOLD := 0.16
 const HURT_ANIMATION_HOLD := AnimCatalog.HURT_SECONDS
 const RUN_START_HOLD := 0.20
 const RUN_STOP_HOLD := 0.24
-const STORY_SKIP_RECT := Rect2(63.0, 278.0, 157.0, 48.0)
-const STORY_NEXT_RECT := Rect2(403.0, 278.0, 169.0, 48.0)
+const STORY_SKIP_RECT := Rect2(63.0, 295.0, 157.0, 40.0)
+const STORY_NEXT_RECT := Rect2(403.0, 295.0, 169.0, 40.0)
 const TITLE_PLAY_RECT := Rect2(60.0, 245.0, 211.0, 54.0)
 const TITLE_NEW_RECT := Rect2(286.0, 245.0, 211.0, 54.0)
 const STAGE_BANNER_DURATION := 3.4
@@ -284,6 +285,11 @@ var checkpoint_story_seen := false
 var story_active := false
 var story_scene_id := ""
 var story_step := 0
+var story_age := 0.0
+var story_page_age := 0.0
+var story_reveal_all := false
+var story_input_guard := 0.0
+var finish_clock := 0.0
 var story_pages: Array[Dictionary] = []
 var title_active := true
 var title_has_save := false
@@ -639,12 +645,22 @@ func _physics_process(delta: float) -> void:
 			_save_game()
 	save_notice_time = maxf(0.0, save_notice_time - delta)
 	if story_active:
-		if Input.is_action_just_pressed("ui_accept"):
-			_advance_story()
+		story_age += delta
+		story_page_age += delta
+		story_input_guard = maxf(0.0,story_input_guard-delta)
 		jump_requested = false
 		queue_redraw()
 		return
 	if pause_menu_open:
+		queue_redraw()
+		return
+	# Victory presentation must not increase the recorded play time.
+	if stage_complete:
+		finish_clock += delta
+		animation_time += delta
+		if finish_clock >= 0.35 and (Input.is_action_just_pressed("ui_accept") or jump_requested):
+			_restart_stage()
+		jump_requested = false
 		queue_redraw()
 		return
 	# O especial possui um relogio proprio. Nenhum relogio da fase avanca.
@@ -3155,20 +3171,32 @@ func _start_story(scene_id: String) -> void:
 	story_scene_id = scene_id
 	story_pages = pages
 	story_step = 0
+	story_age = 0.0
+	story_page_age = 0.0
+	story_reveal_all = false
+	story_input_guard = StoryDirector.INPUT_GUARD
 	story_active = true
 	pause_menu_open = false
-	_release_joystick()
-	jump_requested = false
+	audio_settings_open = false
+	_clear_gameplay_input()
 	queue_redraw()
 
 func _advance_story() -> void:
-	if not story_active:
+	if not story_active or story_input_guard > 0.0:
+		return
+	story_input_guard = StoryDirector.INPUT_GUARD
+	if not story_reveal_all and story_page_age < StoryDirector.reveal_seconds(story_pages[story_step]):
+		story_reveal_all = true
+		queue_redraw()
 		return
 	story_step += 1
 	if story_step >= story_pages.size():
 		_finish_story()
 	else:
+		story_page_age = 0.0
+		story_reveal_all = false
 		queue_redraw()
+
 
 func _finish_story() -> void:
 	if not story_active:
@@ -3178,11 +3206,13 @@ func _finish_story() -> void:
 		stage_banner_timer = STAGE_BANNER_DURATION
 	elif story_scene_id == "checkpoint":
 		checkpoint_story_seen = true
+	elif story_scene_id == "rescue":
+		finish_clock = 0.0
 	story_active = false
 	story_scene_id = ""
 	story_step = 0
 	story_pages.clear()
-	jump_requested = false
+	_clear_gameplay_input()
 	_mark_save_dirty()
 	queue_redraw()
 
@@ -3277,8 +3307,10 @@ func _update_level_progress() -> void:
 				finish_medals = medal_count
 				stage_complete = true
 				rescue_complete = true
-				current_animation = "victory"
+				# Approved idle art is used for the celebration until the victory atlas is approved.
+				current_animation = "idle"
 				animation_time = 0.0
+				finish_clock = 0.0
 				_record_stage_result()
 				_mark_save_dirty()
 				move_axis = 0.0
@@ -3347,6 +3379,7 @@ func _restart_stage() -> void:
 	tutorial_checkpoint_index = -1
 	respawn_point = Stage.RESPAWN
 	stage_complete = false
+	finish_clock = 0.0
 	finish_medals = 0
 	stage_elapsed = 0.0
 	damage_taken_count = 0
@@ -3483,6 +3516,10 @@ func _nano_background_transform(position: Vector2, vertical_parallax: float, dep
 	draw_set_transform((position - Vector2(0.0, camera_y * vertical_parallax)) * layer_zoom + world_offset * weight, 0.0, Vector2.ONE * layer_zoom)
 
 func _draw() -> void:
+	if story_active and not title_active:
+		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+		_draw_story_scene()
+		return
 	# Sincroniza ambos os eixos com a pose desenhada, inclusive nos retornos
 	# antecipados da fisica, sem alterar a posicao real do heroi.
 	_update_camera(0.0)
@@ -3666,11 +3703,9 @@ func _draw() -> void:
 		_draw_finish_screen()
 	elif game_over:
 		_draw_game_over()
-	if story_active:
-		_draw_story_scene()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), ("F01 HD | AUDIO 001" if premium_rebuild.ready else "F01: ARTE BASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), ("F01 HD | STORY 001" if premium_rebuild.ready else "F01: ARTE BASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
 
 func _tutorial_objective() -> String:
 	if stage_complete:
@@ -4696,30 +4731,34 @@ func _draw_exit_door() -> void:
 	draw_string(ThemeDB.fallback_font, door.position + Vector2(6.0, -7.0), "SAIDA" if ready else "FECHADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#292a33"))
 
 func _draw_finish_screen() -> void:
-	# Fechamento de episodio com avaliacao real da partida.
-	draw_rect(Rect2(0.0, 0.0, 640.0, 360.0), Color(0.04, 0.05, 0.09, 0.88))
-	draw_rect(Rect2(76.0, 76.0, 488.0, 210.0), Color("#2a2632"))
-	draw_rect(Rect2(82.0, 82.0, 476.0, 198.0), Color("#493a44"))
-	draw_rect(Rect2(82.0, 82.0, 476.0, 3.0), Color("#d8a15d"))
-	draw_string(ThemeDB.fallback_font, Vector2(118.0, 121.0), "EPISODIO CONCLUIDO", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#f5d697"))
-	var defeated_count: int = enemy_active.count(false)
+	# Score uses the completed run, not the length of time spent on this screen.
+	draw_rect(Rect2(0,0,640,360),Color(0.045,0.05,0.09,0.94))
+	var font := ThemeDB.fallback_font
+	draw_rect(Rect2(58,37,524,246),Color("#453541"))
+	draw_rect(Rect2(63,42,514,236),Color("#24283a"))
+	draw_rect(Rect2(63,42,514,3),Color("#d8a15d"))
+	draw_string(font,Vector2(84,67),"MUNDO 01  /  EPISÓDIO 01",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#d6af7e"))
+	draw_string(font,Vector2(84,94),"RESGATE CONCLUÍDO!",HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color("#fff0ce"))
 	var result: Dictionary = _current_stage_result()
-	var rank: String = String(result.get("rank", "C"))
-	draw_string(ThemeDB.fallback_font, Vector2(466.0, 139.0), rank, HORIZONTAL_ALIGNMENT_LEFT, -1, 43, Color("#ffe09a"))
-	draw_string(ThemeDB.fallback_font, Vector2(462.0, 157.0), "RANK", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#d0b99b"))
-	draw_string(ThemeDB.fallback_font, Vector2(119.0, 162.0), "MEDALHAS", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#d1bda9"))
-	draw_string(ThemeDB.fallback_font, Vector2(244.0, 162.0), "%d / %d" % [finish_medals, medals.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#fff0d5"))
-	draw_string(ThemeDB.fallback_font, Vector2(119.0, 190.0), "INIMIGOS", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#d1bda9"))
-	draw_string(ThemeDB.fallback_font, Vector2(244.0, 190.0), "%d / %d" % [defeated_count, enemy_active.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#fff0d5"))
-	draw_string(ThemeDB.fallback_font, Vector2(119.0, 218.0), "SEGREDOS", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#d1bda9"))
-	draw_string(ThemeDB.fallback_font, Vector2(244.0, 218.0), "%d / %d" % [secret_count, secret_rewards.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#fff0d5"))
-	draw_string(ThemeDB.fallback_font, Vector2(119.0, 248.0), "NAO CONTAVAM COM MINHA ASTUCIA!", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#f2c98f"))
-	draw_string(ThemeDB.fallback_font, Vector2(405.0, 247.0), "TEMPO %s" % _format_stage_time(stage_elapsed), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#d8c5ae"))
-	# A tela cobre o HUD, entao o reinicio precisa ficar visivel.
-	# A area coincide com o botao PULO, que continua acionando o reinicio.
-	draw_rect(Rect2(509.0, 298.0, 120.0, 51.0), Color("#b78351"))
-	draw_rect(Rect2(514.0, 302.0, 110.0, 43.0), Color("#634b40"))
-	draw_string(ThemeDB.fallback_font, Vector2(519.0, 329.0), "REINICIAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
+	var rank: String = String(result.get("rank","C"))
+	draw_rect(Rect2(458,56,96,105),Color("#3c3645"))
+	draw_string(font,Vector2(476,76),"RANK",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#dabf99"))
+	draw_string(font,Vector2(479,134),rank,HORIZONTAL_ALIGNMENT_LEFT,-1,48,Color("#ffe09a"))
+	var rows := [["MEDALHAS","%d / %d" % [finish_medals,medals.size()]],["INIMIGOS","%d / %d" % [enemy_active.count(false),enemy_active.size()]],["SEGREDOS","%d / %d" % [secret_count,secret_rewards.size()]],["TEMPO",_format_stage_time(stage_elapsed)]]
+	for i in range(rows.size()):
+		var row: Array = rows[i]
+		var y: float = 123+float(i)*27
+		draw_rect(Rect2(84,y-15,344,23),Color("#323646"))
+		draw_string(font,Vector2(94,y),String(row[0]),HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#d5c3b2"))
+		draw_string(font,Vector2(302,y),String(row[1]),HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("#fff0ce"))
+	draw_string(font,Vector2(84,239),"NÃO CONTAVAM COM A MINHA ASTÚCIA!",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#f2c98f"))
+	draw_string(font,Vector2(84,263),"PRÓXIMO: "+StoryDirector.NEXT_TITLE,HORIZONTAL_ALIGNMENT_LEFT,470,12,Color("#d9bb92"))
+	draw_rect(Rect2(12,298,128,51),Color("#554958"))
+	draw_string(font,Vector2(43,329),"MENU",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color.WHITE)
+	draw_rect(Rect2(509,298,120,51),Color("#634b40"))
+	draw_string(font,Vector2(519,329),"REINICIAR",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color.WHITE)
+	draw_string(font,Vector2(156,326),"EPISÓDIO 02 EM PREPARAÇÃO",HORIZONTAL_ALIGNMENT_LEFT,340,12,Color("#b7a69e"))
+
 
 func _draw_crate(block: Rect2) -> void:
 	if premium_rebuild.ready:
@@ -4772,47 +4811,91 @@ func _draw_rescue_npc() -> void:
 	TutorialCast.draw_actor(self, TutorialCast.CHECKPOINT_PURPLE, npc, STAND_HEIGHT * 1.08, -1.0, absf(sin(scene_ambience_clock * 3.0)) * 1.5, Color(0.91, 1.0, 0.92))
 	draw_string(ThemeDB.fallback_font, npc + Vector2(-30.0, -STAND_HEIGHT * 1.08 - 14.0), "SOCORRO!" if not rescue_complete else "OBRIGADA!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f4d7b3"))
 
-func _draw_story_portrait(speaker: String) -> void:
-	var box_area := Rect2(72.0, 78.0, 122.0, 144.0)
-	draw_rect(box_area, Color("#2e2834"))
-	draw_rect(Rect2(77.0, 83.0, 112.0, 134.0), Color("#645663"))
-	if speaker == "CHAPOLIN" and idle_texture != null:
-		# Reutiliza um quadro do sprite aprovado, sem modificar o arquivo.
-		var size := Vector2(float(idle_texture.get_width()) / 8.0, float(idle_texture.get_height()))
-		draw_texture_rect_region(idle_texture, Rect2(90.0, 91.0, 83.0, 125.0), Rect2(0.0, 0.0, size.x, size.y), Color.WHITE, false, true)
-	else:
-		draw_circle(Vector2(133.0, 123.0), 22.0, Color("#413443"))
-		draw_circle(Vector2(133.0, 126.0), 17.0, Color("#d6b18f"))
-		draw_rect(Rect2(108.0, 145.0, 50.0, 65.0), Color("#78929a"))
-		draw_rect(Rect2(120.0, 144.0, 26.0, 62.0), Color("#98aaa4"))
+func _draw_story_hero(x: float, feet: float, height: float, age: float, arriving: bool) -> void:
+	# Use only approved walk and idle frames; preserve source aspect ratio.
+	var tex: Texture2D = walk_texture if arriving and age<0.65 and walk_texture!=null else idle_texture
+	if tex == null:
+		return
+	var frame_w: float = float(tex.get_width())/8.0
+	var frame_h: float = float(tex.get_height())
+	var frame: int = posmod(floori(age*(10.0 if arriving else 4.35)),8)
+	var width: float = height*frame_w/frame_h
+	draw_texture_rect_region(tex,Rect2(x-width*0.5,feet-height,width,height),Rect2(float(frame)*frame_w,0,frame_w,frame_h),Color.WHITE,false,true)
+
 
 func _draw_story_scene() -> void:
-	# Overlay da historia em 640x360; funciona sem novas texturas ou plugins.
 	if story_step < 0 or story_step >= story_pages.size():
 		return
 	var page: Dictionary = story_pages[story_step]
-	var speaker: String = String(page.get("speaker", ""))
-	draw_rect(Rect2(0.0, 0.0, 640.0, 360.0), Color(0.07, 0.06, 0.09, 0.90))
-	draw_rect(Rect2(38.0, 29.0, 564.0, 310.0), Color("#302936"))
-	draw_rect(Rect2(44.0, 35.0, 552.0, 298.0), Color("#594452"))
-	draw_line(Vector2(45.0, 53.0), Vector2(595.0, 53.0), Color("#c6a57b"), 2.0)
-	var scene_title := "MUNDO 01: CIDADE DE PAPELAO"
-	if story_scene_id == "checkpoint":
-		scene_title = "NOVO ACONTECIMENTO"
-	elif story_scene_id == "rescue":
-		scene_title = "DESFECHO: RESGATE"
-	draw_string(ThemeDB.fallback_font, Vector2(72.0, 63.0), scene_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f1d1a4"))
-	_draw_story_portrait(speaker)
-	draw_string(ThemeDB.fallback_font, Vector2(221.0, 109.0), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#f6d69e"))
-	draw_line(Vector2(220.0, 121.0), Vector2(554.0, 121.0), Color("#9f7c68"), 2.0)
-	draw_string(ThemeDB.fallback_font, Vector2(220.0, 157.0), String(page.get("line1", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
-	draw_string(ThemeDB.fallback_font, Vector2(220.0, 181.0), String(page.get("line2", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
-	draw_string(ThemeDB.fallback_font, Vector2(220.0, 216.0), "CENA %d/%d" % [story_step + 1, story_pages.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#d8baa1"))
-	draw_rect(STORY_SKIP_RECT, Color("#564957"))
-	draw_rect(STORY_NEXT_RECT, Color("#94734d"))
-	draw_string(ThemeDB.fallback_font, Vector2(80.0, 309.0), "PULAR CENA", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
-	var continue_label := "CONTINUAR" if story_step + 1 >= story_pages.size() else "PROXIMO"
-	draw_string(ThemeDB.fallback_font, Vector2(424.0, 309.0), continue_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
+	var speaker: String = String(page.get("speaker",""))
+	var shot: String = String(page.get("shot","two"))
+	var origin: float = StoryDirector.shot_origin(story_scene_id)
+	draw_rect(Rect2(0,0,640,360),Color("#252b41"))
+	if premium_rebuild.ready:
+		premium_rebuild.piece(self,"sky",Rect2(0,0,640,220),Color("#a6a9c5"))
+		draw_set_transform(Vector2(-origin,-80),0.0,Vector2.ONE)
+		premium_rebuild.draw_set(self,origin,640.0,story_age,origin+320.0)
+		for ground in ground_segments:
+			premium_rebuild.draw_surface(self,ground,true,origin,640.0)
+		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+	draw_rect(Rect2(0,0,640,220),Color(0.04,0.04,0.09,0.20))
+	draw_rect(Rect2(0,216,640,8),Color("#624d42"))
+	var feet := 219.0
+	var hero_x := 245.0
+	var girl_x := 385.0
+	var hero_h := 130.0
+	if shot == "woman":
+		girl_x = 320.0
+	if shot == "entrance":
+		hero_x -= StoryDirector.entrance_offset(story_page_age)
+		hero_h = 142.0
+	if shot == "celebrate":
+		hero_x = 260.0
+		feet -= absf(sin(minf(story_page_age,0.6)/0.6*PI))*10.0
+	if shot != "wide" and shot != "teaser":
+		if speaker != "CHAPOLIN" and shot != "entrance" or shot in ["two","celebrate"]:
+			TutorialCast.draw_checkpoint_idle(self,1,Vector2(girl_x,219),hero_h*1.08,-1.0)
+		if shot != "woman":
+			_draw_story_hero(hero_x,feet,hero_h,story_page_age,shot=="entrance")
+	if shot == "celebrate":
+		for i in range(10):
+			var angle: float = float(i)*TAU/10.0
+			var radius: float = 24.0+minf(story_page_age,0.8)*42.0
+			Cinematic.spark(self,Vector2(hero_x,feet-hero_h*0.55)+Vector2(cos(angle)*radius,sin(angle)*radius),2.0,Color(1,0.83,0.36,0.75))
+	if shot == "wide" or shot == "teaser":
+		draw_rect(Rect2(100,65,440,108),Color(0.07,0.06,0.12,0.87))
+		draw_string(ThemeDB.fallback_font,Vector2(124,91),"PRÓXIMO EPISÓDIO" if shot=="teaser" else "MUNDO 01  /  CIDADE DE PAPELÃO",HORIZONTAL_ALIGNMENT_LEFT,392,14,Color("#d4aa71"))
+		draw_string(ThemeDB.fallback_font,Vector2(124,131),StoryDirector.NEXT_TITLE if shot=="teaser" else "QUEM PODERÁ ME DEFENDER?",HORIZONTAL_ALIGNMENT_LEFT,392,22,Color("#fff0ce"))
+		draw_string(ThemeDB.fallback_font,Vector2(124,153),"UMA NOVA AVENTURA" if shot=="teaser" else "CHAPOLIN ADVENTURES",HORIZONTAL_ALIGNMENT_LEFT,392,12,Color("#d0beb0"))
+	# Film frame and subtitles stay in screen coordinates; no gameplay HUD.
+	draw_rect(Rect2(0,0,640,29),Color("#181725"))
+	draw_string(ThemeDB.fallback_font,Vector2(20,19),StoryDirector.scene_label(story_scene_id),HORIZONTAL_ALIGNMENT_LEFT,550,13,Color("#f1d1a4"))
+	draw_rect(Rect2(0,224,640,136),Color("#1c2131"))
+	draw_rect(Rect2(0,224,640,2),Color("#c99b65"))
+	var font := ThemeDB.fallback_font
+	draw_string(font,Vector2(24,246),speaker,HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("#f6d69e"))
+	var line1: String = String(page.get("line1",""))
+	var line2: String = String(page.get("line2",""))
+	var first: String = line1 if story_reveal_all else StoryDirector.visible_line(line1,story_page_age)
+	var second: String = line2 if story_reveal_all else StoryDirector.visible_line(line2,story_page_age,line1.length())
+	draw_string(font,Vector2(24,267),first,HORIZONTAL_ALIGNMENT_LEFT,590,15,Color("#fff5e5"))
+	draw_string(font,Vector2(24,286),second,HORIZONTAL_ALIGNMENT_LEFT,590,15,Color("#fff5e5"))
+	# Touch hitboxes and visible buttons share the lower action band.
+	draw_rect(Rect2(63,298,157,28),Color("#514556"))
+	draw_rect(Rect2(403,298,169,28),Color("#a47b4b"))
+	draw_string(font,Vector2(93,317),"PULAR CENA",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)
+	var label: String = "RESULTADOS" if story_scene_id=="rescue" and story_step+1>=story_pages.size() else ("CONTINUAR" if story_step+1>=story_pages.size() else "PRÓXIMO")
+	draw_string(font,Vector2(428,317),label,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color.WHITE)
+	for i in range(story_pages.size()):
+		draw_rect(Rect2(278+float(i)*13,310,8,4),Color("#d8aa6a") if i<=story_step else Color("#554e5b"))
+	draw_string(font,Vector2(24,345),"ENTER / A: AVANÇAR    ESC / START: PULAR",HORIZONTAL_ALIGNMENT_LEFT,590,10,Color("#ad9da0"))
+	var curtain: float = StoryDirector.curtain_width(story_age)
+	if curtain>0.0:
+		draw_rect(Rect2(0,29,curtain,195),Color("#662f3a"))
+		draw_rect(Rect2(640-curtain,29,curtain,195),Color("#662f3a"))
+		if premium_rebuild.ready:
+			premium_rebuild.piece(self,"curtain_l",Rect2(0,29,curtain,195))
+			premium_rebuild.piece(self,"curtain_r",Rect2(640-curtain,29,curtain,195))
 
 
 func _reset_crouch_visuals() -> void:
@@ -5603,6 +5686,8 @@ func _input(event: InputEvent) -> void:
 			if story_active:
 				if key_event.keycode == KEY_ENTER or key_event.keycode == KEY_SPACE:
 					_advance_story()
+				elif key_event.keycode == KEY_ESCAPE:
+					_finish_story()
 				return
 			match key_event.keycode:
 				KEY_E, KEY_F:
@@ -5638,14 +5723,17 @@ func _input(event: InputEvent) -> void:
 
 	elif event is InputEventJoypadButton:
 		var joy_button := event as InputEventJoypadButton
+		if story_active:
+			if joy_button.pressed and joy_button.button_index == JOY_BUTTON_A:
+				_advance_story()
+			elif joy_button.pressed and joy_button.button_index == JOY_BUTTON_START:
+				_finish_story()
+			return
 		match joy_button.button_index:
 			JOY_BUTTON_A:
 				gamepad_jump_held = joy_button.pressed
 				if joy_button.pressed and title_active:
 					_begin_from_title(not title_has_save)
-					return
-				if joy_button.pressed and story_active:
-					_advance_story()
 					return
 				if joy_button.pressed:
 					jump_requested = true
@@ -5715,6 +5803,14 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 			_finish_story()
 		elif STORY_NEXT_RECT.has_point(pos):
 			_advance_story()
+		queue_redraw()
+		return
+	if stage_complete and Rect2(12.0,298.0,128.0,51.0).has_point(pos):
+		_clear_gameplay_input()
+		_save_game()
+		title_has_save = true
+		title_active = true
+		title_clock = 0.0
 		queue_redraw()
 		return
 	if (stage_complete or game_over) and Rect2(509.0, 298.0, 120.0, 51.0).has_point(pos):

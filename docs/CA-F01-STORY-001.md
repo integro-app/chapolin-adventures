@@ -1,0 +1,3 @@
+# CA-F01-STORY-001 — Premium Cinematic Storytelling
+Five intro pages, three midpoint pages, four rescue pages. Separate presentation camera using existing HD facades and official walk/idle and cast textures, animated opening curtain, entrance, typewriter subtitles, celebration with sparks, skip/advance controls. No new character art or voices. Avoids the unapproved victory atlas. Phase 02 teaser is informational only, not a playable phase.
+The score clock is frozen once stage_complete is true. Results display the existing rank, counts and time; return to title preserves the completion save, restart uses existing reset flow. Existing save fields, stage triggers and mandatory gates retained. Runtime Godot Android and visual checks pending.
