@@ -6,6 +6,7 @@ const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const PremiumTiles = preload("res://scripts/premium_tiles.gd")
+const World01Environment = preload("res://scripts/world01_environment.gd")
 const PremiumHud = preload("res://scripts/premium_hud.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
@@ -68,7 +69,7 @@ const ENEMY_STOMP_BOUNCE := -245.0
 const OBSTACLE_RADIUS := 14.0
 const DAMAGE_GRACE := 1.5
 const MAX_HEALTH := 3
-const MAX_LIVES := 3
+const MAX_LIVES := 5
 const DAMAGE_KNOCKBACK := 185.0
 const DAMAGE_RECOIL_UP := -160.0
 const HAMMER_REACH := 76.0
@@ -3089,14 +3090,8 @@ func _finish_story() -> void:
 	_mark_save_dirty()
 	queue_redraw()
 
-func _tutorial_boss_defeated() -> bool:
-	for i in range(enemy_types.size()):
-		if enemy_types[i] == "tripa_seca" and enemy_active[i]:
-			return false
-	return true
-
 func _tutorial_exit_ready() -> bool:
-	return puzzle_gate_open and _lever_gate_open() and lever_states.size() >= 2 and lever_states[1] and _tutorial_boss_defeated()
+	return puzzle_gate_open and _lever_gate_open() and lever_states.size() >= 2 and lever_states[1]
 
 func _checkpoint_love_nearby() -> int:
 	var checkpoints := Stage.checkpoints()
@@ -3373,13 +3368,7 @@ func _draw() -> void:
 		draw_rect(Rect2(0.0, 156.0, 640.0, 144.0), Color("#5d547b"))
 
 	var shake_offset := _camera_shake_offset()
-	if ca_env_003_ready:
-		_draw_ca_env_003_background(shake_offset)
-	else:
-		_world_draw_transform(Vector2(-camera_x * 0.15, 0.0) + shake_offset * 0.4, 0.0, Vector2.ONE, 0.15)
-		_draw_far_buildings()
-		_world_draw_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE, 0.52)
-		_draw_near_buildings()
+	_draw_world01_background(shake_offset)
 
 	# Decoracao em coordenadas do mundo: respeita a camera e o zoom nano.
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
@@ -3388,7 +3377,7 @@ func _draw() -> void:
 	_draw_studio_wings()
 	_draw_studio_pit_depth()
 	# CA-ART-TILE-001: os novos recortes substituem a cenografia vetorial.
-	PremiumTiles.draw_set(self, camera_x, SCREEN_WIDTH)
+	World01Environment.draw_facades(self, camera_x, SCREEN_WIDTH)
 	FinalEnvironment.draw_lighting(self, camera_x, SCREEN_WIDTH, scene_ambience_clock)
 	if ca_env_003_ready:
 		_draw_ca_env_003_rig()
@@ -3535,14 +3524,12 @@ func _draw() -> void:
 		_draw_story_scene()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), "REGRESSAO R2", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), "CA-W01-ENV-001", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
 
 func _tutorial_objective() -> String:
 	if stage_complete:
 		return "RESGATE CONCLUIDO"
 	if hero_pos.x > 4150.0:
-		if not _tutorial_boss_defeated():
-			return "DERROTE TRIPA SECA"
 		if _tutorial_exit_ready():
 			return "RESGATE A MORADORA"
 		return "TERMINE OS MECANISMOS"
@@ -3577,8 +3564,6 @@ func _tutorial_hint() -> String:
 		if enemy_recovery[i] > 0.0:
 			return "Agora! Contra-ataque."
 	if hero_pos.x > Stage.exit_door().position.x - 120.0 and not _tutorial_exit_ready():
-		if not _tutorial_boss_defeated():
-			return "Derrote Tripa Seca para liberar a saida."
 		return "Ative a placa e as duas alavancas restantes."
 	if hero_pos.x >= 2680.0 and hero_pos.x < 2815.0 and not _nano_active() and nano_charges == 0:
 		return "Volte a capsula para recarregar a Nanicolina."
@@ -3812,6 +3797,16 @@ func _draw_ca_env_003_repeat(texture: Texture2D, factor: float, y: float, art_sc
 		var x: float = origin_x + float(panel) * size.x
 		draw_texture_rect(texture, Rect2(Vector2(x, y), size), false, tint)
 
+func _draw_world01_background(shake_offset: Vector2) -> void:
+	# Tres planos com a mesma camera/nanicolina do jogo original.
+	_world_draw_transform(Vector2(-camera_x * 0.08, 0.0) + shake_offset * 0.15, 0.0, Vector2.ONE, 0.08)
+	draw_rect(Rect2(-2000.0, -360.0, Stage.WORLD_WIDTH + 4000.0, 720.0), Color("#688ab8"))
+	World01Environment.draw_layer(self, 0, camera_x * 0.08, SCREEN_WIDTH, -90.0, 640.0, 430.0, Color(0.91, 0.94, 1.0))
+	_world_draw_transform(Vector2(-camera_x * 0.22, 0.0) + shake_offset * 0.30, 0.0, Vector2.ONE, 0.22)
+	World01Environment.draw_layer(self, 1, camera_x * 0.22, SCREEN_WIDTH, 145.0, 760.0, 155.0, Color(0.86, 0.84, 0.95))
+	_world_draw_transform(Vector2(-camera_x * 0.48, 0.0) + shake_offset * 0.60, 0.0, Vector2.ONE, 0.48)
+	World01Environment.draw_layer(self, 2, camera_x * 0.48, SCREEN_WIDTH, 218.0, 570.0, 82.0, Color(0.82, 0.86, 0.78))
+
 func _draw_ca_env_003_background(shake_offset: Vector2) -> void:
 	# Fundo aprovado: panorama composto, espelhado em segmentos adjacentes
 	# para manter continuidade horizontal sem deslocamento abrupto.
@@ -4033,7 +4028,7 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 		return
 	if not is_floor:
 		PremiumTiles.draw_support(self, surface)
-	PremiumTiles.draw_surface(self, surface, is_floor, camera_x, SCREEN_WIDTH)
+	World01Environment.draw_surface(self, surface, is_floor, camera_x, SCREEN_WIDTH)
 
 func _draw_pressure_plate(plate: Rect2) -> void:
 	var pressed := _is_plate_pressed()
@@ -4489,7 +4484,7 @@ func _draw_finish_screen() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(519.0, 329.0), "REINICIAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
 
 func _draw_crate(block: Rect2) -> void:
-	PremiumTiles.draw_piece(self, "crate", block)
+	World01Environment.draw_piece(self, "crate", block)
 
 func _draw_rope(rope: Vector3) -> void:
 	var top := Vector2(rope.x, rope.y)
@@ -4560,7 +4555,7 @@ func _draw_story_scene() -> void:
 	draw_rect(Rect2(38.0, 29.0, 564.0, 310.0), Color("#302936"))
 	draw_rect(Rect2(44.0, 35.0, 552.0, 298.0), Color("#594452"))
 	draw_line(Vector2(45.0, 53.0), Vector2(595.0, 53.0), Color("#c6a57b"), 2.0)
-	var scene_title := "PROLOGO: CIDADE DE PAPELAO"
+	var scene_title := "MUNDO 01: CIDADE DE PAPELAO"
 	if story_scene_id == "checkpoint":
 		scene_title = "NOVO ACONTECIMENTO"
 	elif story_scene_id == "rescue":
