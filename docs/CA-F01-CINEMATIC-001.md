@@ -1,0 +1,2 @@
+# CA-F01-CINEMATIC-001 — Premium Lighting & Visual Effects
+Layered low-opacity studio beams and deterministic dust motes, clipped contact shadow on actual surfaces, event-specific sparks and expanding impact waves, spring-specific burst, collectible glints, green resize aura and warm paper destruction flash. Existing textures reused, no new downloads. 80 particles and 12 waves maximum; no shaders or per-frame image decoding. No collision, velocity, camera, HUD or save changes. Effects are procedural, not new sprite sheets. Runtime and visual Android tests pending.

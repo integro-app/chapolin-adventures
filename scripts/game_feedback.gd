@@ -6,6 +6,8 @@ const LABEL_LIFETIME := 1.30
 const PARTICLE_LIMIT := 80
 const LABEL_LIMIT := 4
 const TRAIL_LIMIT := 20
+const RING_LIMIT := 12
+var rings: Array[Dictionary] = []
 
 var sparks: Array[Dictionary] = []
 var labels: Array[Dictionary] = []
@@ -16,6 +18,7 @@ var combat_caption_life := 0.0
 
 func reset() -> void:
 	sparks.clear()
+	rings.clear()
 	labels.clear()
 	clock = 0.0
 	trail_clock = 0.0
@@ -57,15 +60,25 @@ func burst(origin: Vector2, kind: String, text: String = "") -> void:
 		"jump", "land", "ledge":
 			color = Color("#d6bea5")
 
-	var amount: int = 12 if kind == "checkpoint" or kind == "wood" else 7
+	if kind == "spring":
+		color = Color("#f9d38b")
+	var amount: int = 12 if kind in ["checkpoint","wood","spring"] else 7
+	if kind in ["land","spring","enemy","wood","horn","nano","checkpoint"]:
+		rings.append({"position":origin,"kind":kind,"life":0.32,"color":color})
+		if rings.size() > RING_LIMIT:
+			rings.pop_front()
 	for i in range(amount):
 		var angle: float = float(i) * TAU / float(amount) + clock * 0.4
 		var strength: float = 53.0 + float(i % 4) * 19.0
 		var velocity := Vector2(cos(angle) * strength, sin(angle) * strength - 28.0)
+		if kind in ["land","jump","spring"]:
+			velocity = Vector2(cos(angle)*strength,-absf(sin(angle))*strength*0.45-12.0)
 		sparks.append({
 			"position": origin,
 			"velocity": velocity,
 			"life": PARTICLE_LIFETIME,
+			"kind": kind,
+			"size": float(2+i%3),
 			"color": color
 		})
 	while sparks.size() > PARTICLE_LIMIT:
@@ -86,6 +99,13 @@ func tick(delta: float) -> void:
 	combat_caption_life = maxf(0.0, combat_caption_life - delta)
 	if combat_caption_life <= 0.0:
 		combat_caption = ""
+	for i in range(rings.size()-1,-1,-1):
+		var ring: Dictionary = rings[i]
+		ring["life"] = float(ring["life"])-delta
+		if float(ring["life"]) <= 0.0:
+			rings.remove_at(i)
+		else:
+			rings[i] = ring
 	for i in range(sparks.size() - 1, -1, -1):
 		var spark: Dictionary = sparks[i]
 		var life: float = float(spark["life"]) - delta
@@ -109,13 +129,32 @@ func tick(delta: float) -> void:
 		labels[i] = msg
 
 func draw_on(canvas: CanvasItem) -> void:
-	# So invocar durante Node2D._draw(), depois do personagem.
+	# Bounded impact waves. No persistent scene objects.
+	for ring in rings:
+		var pos: Vector2 = ring["position"]
+		var kind: String = ring["kind"]
+		var tint: Color = ring["color"]
+		var p: float = 1.0-clampf(float(ring["life"])/0.32,0.0,1.0)
+		tint.a = (1.0-p)*0.62
+		var radius: float = 7.0+p*35.0
+		if kind in ["land","spring"]:
+			for side in [-1.0,1.0]:
+				var start := pos+Vector2(float(side)*radius*0.5,-1.0)
+				canvas.draw_line(start,pos+Vector2(float(side)*radius,-3.0-p*6.0),tint,2.0)
+		else:
+			canvas.draw_arc(pos,radius,0.0,TAU,16,tint,1.5,false)
 	for spark in sparks:
 		var pos: Vector2 = spark["position"]
 		var tint: Color = spark["color"]
 		var alpha: float = clampf(float(spark["life"]) / PARTICLE_LIFETIME, 0.0, 1.0)
 		var size := float(spark.get("size", 4.0))
-		canvas.draw_rect(Rect2(pos.round() - Vector2.ONE * size * 0.5, Vector2.ONE * size), Color(tint.r, tint.g, tint.b, alpha))
+		var kind: String = String(spark.get("kind","dust"))
+		var p: Vector2 = pos.round()
+		if kind in ["enemy","medal","pickup","checkpoint","horn","nano","spring","secret"]:
+			canvas.draw_line(p-Vector2(size,0),p+Vector2(size,0),Color(tint.r,tint.g,tint.b,alpha),1.0)
+			canvas.draw_line(p-Vector2(0,size),p+Vector2(0,size),Color(tint.r,tint.g,tint.b,alpha),1.0)
+		else:
+			canvas.draw_rect(Rect2(p-Vector2.ONE*size*0.5,Vector2.ONE*size),Color(tint.r,tint.g,tint.b,alpha*0.85))
 
 	for msg in labels:
 		var pos: Vector2 = msg["position"]
