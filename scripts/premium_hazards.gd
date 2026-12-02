@@ -46,6 +46,13 @@ const REGIONS := {
 }
 const READY := Color("#79c993")
 const WAITING := Color("#e0a96f")
+const MAX_DRAW_SEGMENTS := 256
+
+# CA-FIX-FREEZE-001: qualquer repeticao visual tem limite finito.
+static func segment_count(length: float, spacing: float) -> int:
+	if not is_finite(length) or not is_finite(spacing) or length <= 0.0 or spacing <= 0.0:
+		return 0
+	return ceili(minf(length / spacing, float(MAX_DRAW_SEGMENTS)))
 
 static func region(key: String) -> Rect2:
 	return REGIONS.get(key, Rect2())
@@ -63,19 +70,19 @@ static func draw_ladder(canvas: CanvasItem, ladder: Rect2, spacing: float) -> vo
 	var rung_src := Rect2(419, 15, 32, 11)
 	for x in [ladder.position.x, ladder.end.x - 4.0]:
 		canvas.draw_texture_rect_region(ATLAS, Rect2(float(x), ladder.position.y, 4.0, ladder.size.y), rail_src, Color.WHITE, false, true)
-	var offset: float = 0.0
-	while offset < ladder.size.y:
+	for i in range(segment_count(ladder.size.y, spacing)):
+		var offset := float(i) * spacing
 		var h: float = minf(3.5, ladder.size.y - offset)
 		canvas.draw_texture_rect_region(ATLAS, Rect2(ladder.position.x + 3.0, ladder.position.y + offset, ladder.size.x - 6.0, h), rung_src, Color.WHITE, false, true)
-		offset += spacing
 
 static func draw_gate(canvas: CanvasItem, gate: Rect2, opened: bool) -> void:
 	# A arte da grade cobre somente a barreira fechada; aberta, deixa vao real.
 	draw_piece(canvas, "gate_header", Rect2(gate.position.x - 3.0, gate.position.y - 8.0, gate.size.x + 6.0, 8.0))
 	if not opened:
-		var offset: float = 0.0
 		var source: Rect2 = region("gate_bars")
-		while offset < gate.size.y:
+		# Antes o while nunca incrementava offset e congelava toda a cena.
+		for i in range(segment_count(gate.size.y, 30.0)):
+			var offset := float(i) * 30.0
 			var height: float = minf(30.0, gate.size.y - offset)
 			var src := Rect2(source.position, Vector2(source.size.x, source.size.y * height / 30.0))
 			canvas.draw_texture_rect_region(ATLAS, Rect2(gate.position.x, gate.position.y + offset, gate.size.x, height), src, Color.WHITE, false, true)
@@ -95,23 +102,21 @@ static func draw_plate(canvas: CanvasItem, plate: Rect2, pressed: bool) -> void:
 	canvas.draw_line(plate.position, Vector2(plate.end.x, plate.position.y), READY if pressed else WAITING, 1.0)
 
 static func draw_panel(canvas: CanvasItem, bounds: Rect2) -> void:
-	var offset: float = 0.0
-	while offset < bounds.size.y:
+	for i in range(segment_count(bounds.size.y, 20.0)):
+		var offset := float(i) * 20.0
 		var h: float = minf(20.0, bounds.size.y - offset)
 		var src: Rect2 = region("wood_deck")
 		src.size.y *= h / 20.0
 		canvas.draw_texture_rect_region(ATLAS, Rect2(bounds.position.x, bounds.position.y + offset, bounds.size.x, h), src, Color(0.88, 0.83, 0.86), false, true)
-		offset += h
 
 static func draw_pit(canvas: CanvasItem, left: float, right: float) -> void:
 	# Espinhos cenograficos no fundo do vao ja mortal; nunca acima do piso.
-	var x: float = left + 7.0
 	var src: Rect2 = region("spikes")
-	while x < right - 7.0:
+	for i in range(segment_count(right - left - 14.0, 64.0)):
+		var x := left + 7.0 + float(i) * 64.0
 		var width: float = minf(64.0, right - 7.0 - x)
 		var partial := Rect2(src.position, Vector2(src.size.x * width / 64.0, src.size.y))
 		canvas.draw_texture_rect_region(ATLAS, Rect2(x, 337.0, width, 23.0), partial, Color(0.76, 0.70, 0.82, 0.92), false, true)
-		x += width
 
 static func barrel_frame(clock: float) -> String:
 	return "barrel" if posmod(floori(maxf(clock, 0.0) * 7.0), 2) == 0 else "barrel_roll"

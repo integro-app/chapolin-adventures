@@ -9,4 +9,10 @@ if ! command -v "$GODOT_BIN" >/dev/null 2>&1; then
   exit 2
 fi
 
-"$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/smoke_test.gd"
+if command -v timeout >/dev/null 2>&1; then
+  timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/smoke_test.gd"
+  timeout 30s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/hazard_render_test.gd"
+else
+  "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/smoke_test.gd"
+  echo "Instale timeout para executar o teste de desenho com protecao contra travamento."
+fi

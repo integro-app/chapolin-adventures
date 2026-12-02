@@ -39,6 +39,7 @@ func _init() -> void:
 	_check_premium_vfx()
 	_check_premium_enemies()
 	_check_premium_hazards()
+	_check_hazard_render_bounds()
 	_check_premium_hud()
 	_check_combat()
 	_check_combat_geometry()
@@ -1317,3 +1318,20 @@ func _check_rope_physics() -> void:
 	for i in range(60):
 		b = RopePhysics.step(b, 100.0, 0.35, 1.0 / 60.0, true)
 	_expect(a.distance_to(b) < 0.01, "corda: integracao equivalente a 30 e 60 FPS")
+
+func _check_hazard_render_bounds() -> void:
+	# A grade fechada de 198 px precisa de somente sete chamadas de desenho.
+	_expect(PremiumHazards.segment_count(198.0, 30.0) == 7, "FREEZE: grade fechada tem sete segmentos")
+	_expect(PremiumHazards.segment_count(180.0, 30.0) == 6, "FREEZE: grade sem segmento vazio")
+	_expect(PremiumHazards.segment_count(1.0, 30.0) == 1, "FREEZE: grade parcial")
+	_expect(PremiumHazards.segment_count(0.0, 30.0) == 0, "FREEZE: altura zero")
+	_expect(PremiumHazards.segment_count(198.0, 0.0) == 0, "FREEZE: passo zero")
+	_expect(PremiumHazards.segment_count(198.0, -1.0) == 0, "FREEZE: passo negativo")
+	_expect(PremiumHazards.segment_count(INF, 30.0) == 0, "FREEZE: altura infinita")
+	_expect(PremiumHazards.segment_count(198.0, NAN) == 0, "FREEZE: passo invalido")
+	_expect(PremiumHazards.segment_count(100000.0, 1.0) == PremiumHazards.MAX_DRAW_SEGMENTS, "FREEZE: limite absoluto")
+	var gate := Stage.puzzle_gates()[0]
+	var total := 0.0
+	for i in range(PremiumHazards.segment_count(gate.size.y, 30.0)):
+		total += minf(30.0, gate.size.y - float(i) * 30.0)
+	_expect(is_equal_approx(total, gate.size.y), "FREEZE: arte cobre grade inteira")
