@@ -14,6 +14,12 @@ const AudioDirector = preload("res://scripts/f01_audio.gd")
 const StoryDirector = preload("res://scripts/f01_story.gd")
 const SaveGuard = preload("res://scripts/f01_save_guard.gd")
 const CastPreview = preload("res://scripts/f02_cast_preview.gd")
+const StageSelector = preload("res://scripts/stage_selector.gd")
+const TEST_EXIT_RECT := Rect2(140,310,358,39)
+var phase_selector = StageSelector.new()
+var phase_selector_open := false
+var test_run := false
+var test_exit_pending := false
 const CAST_PREVIEW_RECT := Rect2(505,299,126,34)
 var cast_preview = CastPreview.new()
 var cast_preview_open := false
@@ -609,6 +615,9 @@ func _ready() -> void:
 	# A tela inicial deixa o jogador escolher continuar ou iniciar a aventura.
 	_load_game()
 	title_active = true
+	if get_tree().has_meta("ca_return_to_selector"):
+		get_tree().remove_meta("ca_return_to_selector")
+		phase_selector_open = true
 	queue_redraw()
 
 # Presentation-only audio updates, even while the manual pause menu is open.
@@ -2972,6 +2981,8 @@ func _resolve_sandwich_bite() -> void:
 	queue_redraw()
 
 func _mark_save_dirty() -> void:
+	if test_run:
+		return
 	if not save_dirty:
 		save_delay = AUTOSAVE_INTERVAL
 	save_dirty = true
@@ -3021,6 +3032,11 @@ func _format_stage_time(seconds: float) -> String:
 	return "%02d:%02d" % [minutes, secs]
 
 func _save_game() -> void:
+	# Test sessions never write campaign primary, backup or temporary files.
+	if test_run:
+		save_dirty = false
+		save_delay = 0.0
+		return
 	# Salvamento local no aparelho. Mantem sprites e arquivos do projeto intactos.
 	var data: Dictionary = {
 		"version": SAVE_VERSION,
@@ -3505,6 +3521,11 @@ func _nano_background_transform(position: Vector2, vertical_parallax: float, dep
 	draw_set_transform((position - Vector2(0.0, camera_y * vertical_parallax)) * layer_zoom + world_offset * weight, 0.0, Vector2.ONE * layer_zoom)
 
 func _draw() -> void:
+	if title_active and phase_selector_open and not cast_preview_open:
+		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+		var record: Dictionary = stage_records.get(String(stage_metadata.get("id","prologo_cidade_papelao")),{})
+		phase_selector.draw_on(self,record)
+		return
 	if title_active and cast_preview_open:
 		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 		cast_preview.draw_on(self,title_clock,idle_texture)
@@ -3698,7 +3719,9 @@ func _draw() -> void:
 		_draw_game_over()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), ("F01 HD | FINAL 001" if premium_rebuild.ready else "F01: ARTE BASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "CA-STAGE-SELECTOR-001", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
+	elif test_run and not stage_complete and not game_over and not pause_menu_open:
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),"TESTE • SEM SALVAR",HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_complete:
@@ -3832,8 +3855,8 @@ func _draw_title_screen() -> void:
 	draw_rect(Rect2(64.0, 249.0, 203.0, 46.0), Color("#754735"))
 	draw_rect(TITLE_NEW_RECT, Color("#554551"))
 	draw_rect(Rect2(290.0, 249.0, 203.0, 46.0), Color("#302f40"))
-	draw_rect(CAST_PREVIEW_RECT,Color("#554551"))
-	draw_string(ThemeDB.fallback_font,Vector2(505,321),"ELENCO F02",HORIZONTAL_ALIGNMENT_CENTER,126,12,Color("#f5d6a5"))
+	draw_rect(CAST_PREVIEW_RECT,Color("#a47b4b"))
+	draw_string(ThemeDB.fallback_font,Vector2(505,321),"FASES",HORIZONTAL_ALIGNMENT_CENTER,126,14,Color("#fff0ce"))
 	var main_label := "CONTINUAR" if title_has_save else "JOGAR"
 	draw_string(ThemeDB.fallback_font, Vector2(100.0, 280.0), main_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color("#fff2dc"))
 	draw_string(ThemeDB.fallback_font, Vector2(314.0, 280.0), "NOVO JOGO", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#f0d7bb"))
@@ -4770,7 +4793,7 @@ func _draw_finish_screen() -> void:
 	draw_string(font,Vector2(84,239),"NÃO CONTAVAM COM A MINHA ASTÚCIA!",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#f2c98f"))
 	draw_string(font,Vector2(84,263),"PRÓXIMO: "+StoryDirector.NEXT_TITLE,HORIZONTAL_ALIGNMENT_LEFT,470,12,Color("#d9bb92"))
 	draw_rect(Rect2(12,298,128,51),Color("#554958"))
-	draw_string(font,Vector2(43,329),"MENU",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color.WHITE)
+	draw_string(font,Vector2(12,329),"FASES" if test_run else "MENU",HORIZONTAL_ALIGNMENT_CENTER,128,16,Color.WHITE)
 	draw_rect(Rect2(509,298,120,51),Color("#634b40"))
 	draw_string(font,Vector2(519,329),"REINICIAR",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color.WHITE)
 	draw_string(font,Vector2(156,326),"EPISÓDIO 02 EM PREPARAÇÃO",HORIZONTAL_ALIGNMENT_LEFT,340,12,Color("#b7a69e"))
@@ -5263,6 +5286,9 @@ func _draw_pause_inventory() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(178.0, 279.0), "CONTINUAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f8eedf"))
 	draw_string(ThemeDB.fallback_font, Vector2(355.0, 279.0), "REINICIAR FASE", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#f8eedf"))
 	draw_string(ThemeDB.fallback_font, Vector2(385.0, 302.0), "R2 | " + installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ab9ca4"))
+	if test_run:
+		draw_rect(TEST_EXIT_RECT,Color("#755149"))
+		draw_string(ThemeDB.fallback_font,TEST_EXIT_RECT.position+Vector2(0,25),"VOLTAR À SELEÇÃO DE FASES",HORIZONTAL_ALIGNMENT_CENTER,TEST_EXIT_RECT.size.x,13,Color.WHITE)
 
 func _draw_lever(index: int) -> void:
 	var lever: Vector3 = lever_points[index]
@@ -5353,6 +5379,9 @@ func _draw_game_over() -> void:
 	draw_rect(Rect2(509.0, 298.0, 120.0, 51.0), Color("#b78351"))
 	draw_rect(Rect2(514.0, 302.0, 110.0, 43.0), Color("#634b40"))
 	draw_string(ThemeDB.fallback_font, Vector2(519.0, 329.0), "REINICIAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
+	if test_run:
+		draw_rect(Rect2(12,298,128,51),Color("#554958"))
+		draw_string(ThemeDB.fallback_font,Vector2(12,329),"FASES",HORIZONTAL_ALIGNMENT_CENTER,128,16,Color.WHITE)
 
 func _hud_icon_index(kind: String) -> int:
 	match kind:
@@ -5687,6 +5716,34 @@ func _notification(what: int) -> void:
 		if is_node_ready() and save_dirty:
 			_save_game()
 
+func _open_phase_selector() -> void:
+	_clear_gameplay_input()
+	phase_selector_open = true
+	queue_redraw()
+
+func _select_test_phase(stage: int) -> void:
+	if stage == StageSelector.CLOSE:
+		phase_selector_open = false
+	elif StageSelector.kind(stage) == "play" and stage == 1:
+		# Set guard BEFORE restart; restart immediately attempts a save.
+		test_run = true
+		phase_selector_open = false
+		golden_heart_bank = 0
+		stage_records = {}
+		_restart_stage()
+	elif StageSelector.kind(stage) == "cast" and stage == 2:
+		_open_cast_preview()
+	queue_redraw()
+
+func _leave_test_phase() -> void:
+	if not test_run or test_exit_pending:
+		return
+	test_exit_pending = true
+	_clear_gameplay_input()
+	save_dirty = false
+	get_tree().set_meta("ca_return_to_selector",true)
+	get_tree().call_deferred("reload_current_scene")
+
 func _open_cast_preview() -> void:
 	if not cast_preview.loaded:
 		cast_preview.prepare()
@@ -5695,6 +5752,43 @@ func _open_cast_preview() -> void:
 	queue_redraw()
 
 func _input(event: InputEvent) -> void:
+	if test_run and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F2:
+		_leave_test_phase()
+		return
+	if title_active and phase_selector_open and not cast_preview_open:
+		if event is InputEventKey:
+			if event.pressed and not event.echo:
+				match event.keycode:
+					KEY_LEFT: phase_selector.navigate(-1,0)
+					KEY_RIGHT: phase_selector.navigate(1,0)
+					KEY_UP: phase_selector.navigate(0,-1)
+					KEY_DOWN: phase_selector.navigate(0,1)
+					KEY_ENTER, KEY_SPACE: _select_test_phase(phase_selector.activate())
+					KEY_ESCAPE: _select_test_phase(phase_selector.back())
+					KEY_M:
+						phase_selector.overview = true
+						phase_selector.focus = phase_selector.world
+				queue_redraw()
+			return
+		if event is InputEventJoypadButton:
+			if event.pressed:
+				match event.button_index:
+					JOY_BUTTON_DPAD_LEFT: phase_selector.navigate(-1,0)
+					JOY_BUTTON_DPAD_RIGHT: phase_selector.navigate(1,0)
+					JOY_BUTTON_DPAD_UP: phase_selector.navigate(0,-1)
+					JOY_BUTTON_DPAD_DOWN: phase_selector.navigate(0,1)
+					JOY_BUTTON_A: _select_test_phase(phase_selector.activate())
+					JOY_BUTTON_B: _select_test_phase(phase_selector.back())
+					JOY_BUTTON_Y:
+						phase_selector.overview = true
+						phase_selector.focus = phase_selector.world
+				queue_redraw()
+			return
+		if event is InputEventJoypadMotion:
+			return
+	elif title_active and not cast_preview_open and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F2:
+		_open_phase_selector()
+		return
 	if title_active and event is InputEventKey and event.pressed and not event.echo:
 		if cast_preview_open:
 			if event.keycode == KEY_ESCAPE:
@@ -5843,9 +5937,12 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 		cast_preview_open = cast_preview.handle(pos,title_clock)
 		queue_redraw()
 		return
+	if title_active and phase_selector_open:
+		_select_test_phase(phase_selector.handle(pos))
+		return
 	if title_active:
 		if CAST_PREVIEW_RECT.has_point(pos):
-			_open_cast_preview()
+			_open_phase_selector()
 			return
 		if TITLE_PLAY_RECT.has_point(pos):
 			_begin_from_title(not title_has_save)
@@ -5858,6 +5955,9 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 		elif STORY_NEXT_RECT.has_point(pos):
 			_advance_story()
 		queue_redraw()
+		return
+	if test_run and (stage_complete or game_over) and Rect2(12,298,128,51).has_point(pos):
+		_leave_test_phase()
 		return
 	if stage_complete and Rect2(12.0,298.0,128.0,51.0).has_point(pos):
 		_clear_gameplay_input()
@@ -5883,6 +5983,9 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 					if Rect2(235,115+float(i)*43,260,36).has_point(pos):
 						audio_director.set_level(AudioDirector.LEVEL_KEYS[i],clampf((pos.x-245.0)/240.0,0.0,1.0))
 			queue_redraw()
+			return
+		if test_run and TEST_EXIT_RECT.has_point(pos):
+			_leave_test_phase()
 			return
 		if SOUND_TOGGLE_RECT.has_point(pos):
 			audio_settings_open = true
