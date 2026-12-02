@@ -6,6 +6,7 @@ const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const PremiumTiles = preload("res://scripts/premium_tiles.gd")
 const PremiumParallax = preload("res://scripts/premium_parallax.gd")
+const PremiumLighting = preload("res://scripts/premium_lighting.gd")
 const PremiumHud = preload("res://scripts/premium_hud.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
@@ -30,6 +31,7 @@ func _init() -> void:
 	_check_modern_retro_environment()
 	_check_premium_tiles()
 	_check_premium_parallax()
+	_check_premium_lighting()
 	_check_premium_hud()
 	_check_combat()
 	_check_combat_geometry()
@@ -1206,3 +1208,22 @@ func _check_premium_parallax() -> void:
 			if x - 40.0 >= ground.position.x and x + 40.0 <= ground.end.x:
 				in_ground = true
 		_expect(in_ground, "PARALLAX: adereco fora de vao")
+
+func _check_premium_lighting() -> void:
+	_expect(PremiumLighting.ATLAS.get_size() == Vector2(512, 256), "LIGHT: atlas")
+	var bounds := Rect2(Vector2.ZERO, PremiumLighting.ATLAS.get_size())
+	for key in PremiumLighting.REGIONS:
+		_expect(bounds.encloses(PremiumLighting.region(String(key))), "LIGHT: recorte valido")
+	for i in range(4):
+		_expect(PremiumLighting.act_at(float(PremiumLighting.ACT_STARTS[i])) == i, "LIGHT: atmosfera por ato")
+	for lamp in PremiumLighting.LAMPS:
+		_expect(lamp.x >= 0.0 and lamp.x <= Stage.WORLD_WIDTH and lamp.y + lamp.w <= Stage.FLOOR_Y, "LIGHT: feixe dentro da fase")
+		for elapsed in [0.0, 1.0, 15.0, 120.0]:
+			var pulse: float = PremiumLighting.intensity(elapsed, lamp.x)
+			_expect(pulse >= 0.87 and pulse <= 1.01, "LIGHT: intensidade sem estrobo")
+	var src := Rect2(0, 0, 128, 128)
+	var dest := Rect2(0, 0, 100, 20)
+	var partial := PremiumLighting.clipped_region(src, dest, Rect2(50, 10, 100, 20))
+	_expect(partial.is_equal_approx(Rect2(64, 64, 64, 64)), "LIGHT: recorte no piso")
+	_expect(PremiumLighting.clipped_region(src, dest, Rect2(110, 0, 20, 20)).size == Vector2.ZERO, "LIGHT: nao iluminar vao")
+	_expect(PremiumLighting.visible(100.0, 50.0, 0.0, 640.0) and not PremiumLighting.visible(4000.0, 50.0, 0.0, 640.0), "LIGHT: culling")

@@ -7,6 +7,7 @@ const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const PremiumTiles = preload("res://scripts/premium_tiles.gd")
 const PremiumParallax = preload("res://scripts/premium_parallax.gd")
+const PremiumLighting = preload("res://scripts/premium_lighting.gd")
 const PremiumHud = preload("res://scripts/premium_hud.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
@@ -2028,6 +2029,8 @@ func _draw_tripa_projectiles() -> void:
 		var center: Vector2 = shot["pos"]
 		var velocity: Vector2 = shot["vel"]
 		var direction: Vector2 = velocity.normalized()
+		if PremiumLighting.visible(center.x, 20.0, camera_x, SCREEN_WIDTH):
+			PremiumLighting.draw_glow(self, center, 22.0, PremiumLighting.AMBER, 0.66)
 		draw_line(center - direction * 11.0, center, Color(1.0, 0.40, 0.12, 0.52), 4.0, true)
 		draw_line(center - direction * 6.0, center, Color("#ffbf46"), 3.0, true)
 		draw_circle(center, 2.6, Color("#fff5b0"))
@@ -3389,9 +3392,9 @@ func _draw() -> void:
 	_draw_studio_pit_depth()
 	# CA-ART-TILE-001: os novos recortes substituem a cenografia vetorial.
 	PremiumTiles.draw_set(self, camera_x, SCREEN_WIDTH)
-	FinalEnvironment.draw_lighting(self, camera_x, SCREEN_WIDTH, scene_ambience_clock)
 	if ca_env_003_ready:
 		_draw_ca_env_003_rig()
+	PremiumLighting.draw_studio_lights(self, camera_x, SCREEN_WIDTH, scene_ambience_clock)
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if city_lights_art == null and not ca_env_003_ready:
@@ -3404,6 +3407,8 @@ func _draw() -> void:
 		_draw_stone(surface, true)
 	for surface in raised_platforms:
 		_draw_stone(surface, false)
+	PremiumLighting.draw_surface_lights(self, ground_segments, camera_x, SCREEN_WIDTH, scene_ambience_clock)
+	PremiumLighting.draw_surface_lights(self, raised_platforms, camera_x, SCREEN_WIDTH, scene_ambience_clock)
 	# Edge markings belong to solid floor, not the chasm.
 	for i in range(ground_segments.size() - 1):
 		var left_edge: float = ground_segments[i].end.x
@@ -3431,7 +3436,7 @@ func _draw() -> void:
 			_draw_paper_debris(fragile_walls[i], break_effects[i])
 	for block in crates:
 		if _studio_visible(block.position.x, block.size.x):
-			FinalEnvironment.draw_contact(self, Vector2(block.get_center().x, block.end.y), block.size.x + 12.0)
+			PremiumLighting.draw_shadow(self, Vector2(block.get_center().x, block.end.y), block.size.x + 12.0, 9.0, 0.72)
 			_draw_crate(block)
 	for beam in low_beams:
 		_draw_low_beam(beam)
@@ -3478,6 +3483,9 @@ func _draw() -> void:
 	if ledge_hanging and not hero_animation_textures.has("ledge"):
 		_draw_ledge_grip()
 
+	# Sombra de contato na coordenada dos pes, independente do sprite.
+	if grounded and not climbing and not swinging and not ledge_hanging and not ledge_climbing:
+		PremiumLighting.draw_shadow(self, hero_pos, 46.0 * nano_body_scale, 9.0 * nano_body_scale, 0.72)
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.
 	var hero_scale: float = nano_body_scale
 	var visual_facing: int = 1 if climbing and hero_animation_textures.has("ladder") else (combat_facing if hammer_swing_time > 0.0 else facing)
@@ -3624,9 +3632,7 @@ func _begin_from_title(new_game: bool) -> void:
 
 func _draw_cinematic_atmosphere() -> void:
 	# Camada barata para mobile: vinheta suave e poeira cenografica.
-	draw_rect(Rect2(0.0, 0.0, 7.0, 360.0), Color(0.03, 0.03, 0.07, 0.26))
-	draw_rect(Rect2(633.0, 0.0, 7.0, 360.0), Color(0.03, 0.03, 0.07, 0.26))
-	draw_rect(Rect2(0.0, 345.0, 640.0, 15.0), Color(0.03, 0.03, 0.07, 0.23))
+	PremiumLighting.draw_vignette(self, Vector2(SCREEN_WIDTH, 360.0))
 	for i in range(16):
 		var drift: float = scene_ambience_clock * (4.0 + float(i % 4))
 		var x: float = fposmod(35.0 + float(i * 71) + drift - camera_x * 0.07, 640.0)
@@ -3696,16 +3702,6 @@ func _draw_studio_sets() -> void:
 	_studio_sign(Vector2(4195.0, 69.0), "TAKE FINAL", Color("#e8b88a"), 13)
 	var on_air := Color("#e2a29a") if sin(scene_ambience_clock * 2.0) > -0.85 else Color("#916263")
 	_studio_sign(Vector2(4662.0, 85.0), "NO AR", on_air, 13)
-	# Feixes discretos por tras dos atores. A cor varia conforme a ala.
-	for i in range(0, 25):
-		var x := 75.0 + float(i) * 196.0
-		if not _studio_visible(x - 100.0, 200.0):
-			continue
-		var warmth := Color(1.0, 0.79, 0.53, 0.035)
-		if x >= 2040.0 and x < 3320.0:
-			warmth = Color(0.61, 0.83, 0.91, 0.040)
-		draw_colored_polygon(PackedVector2Array([Vector2(x - 8.0, 58.0), Vector2(x + 8.0, 58.0), Vector2(x + 86.0, 290.0), Vector2(x - 86.0, 290.0)]), warmth)
-		draw_colored_polygon(PackedVector2Array([Vector2(x - 4.0, 58.0), Vector2(x + 4.0, 58.0), Vector2(x + 42.0, 290.0), Vector2(x - 42.0, 290.0)]), warmth)
 	# Marcas de emenda do set, nunca paredes ou plataformas falsas.
 	for x in [860.0, 2040.0, 3320.0]:
 		if _studio_visible(x - 12.0, 24.0):
@@ -4026,6 +4022,8 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 func _draw_pressure_plate(plate: Rect2) -> void:
 	var pressed := _is_plate_pressed()
 	var plate_color := Color("#79bc83") if pressed else Color("#d8a75a")
+	if PremiumLighting.visible(plate.get_center().x, 35.0, camera_x, SCREEN_WIDTH):
+		PremiumLighting.draw_glow(self, plate.get_center(), 36.0, plate_color, 0.30)
 	draw_rect(Rect2(plate.position.x - 3.0, plate.position.y + 1.0, plate.size.x + 6.0, 5.0), Color("#4b3940"))
 	draw_rect(plate, plate_color)
 	draw_line(Vector2(plate.position.x, plate.position.y), Vector2(plate.end.x, plate.position.y), Color("#f9e5b7"), 2.0)
@@ -4056,6 +4054,8 @@ func _draw_nano_tunnel(tunnel: Rect2) -> void:
 	# Passagem sem etiqueta; colisao e dimensoes originais mantidas.
 
 func _draw_nano_pickup(pos: Vector2) -> void:
+	if PremiumLighting.visible(pos.x, 28.0, camera_x, SCREEN_WIDTH):
+		PremiumLighting.draw_collectible(self, pos, PremiumLighting.READY, scene_ambience_clock, 42.0)
 	draw_circle(pos + Vector2(1.0, 2.0), 13.0, Color("#443841"))
 	draw_circle(pos, 11.0, Color("#c6d99c"))
 	draw_circle(pos, 8.0, Color("#547d5c"))
@@ -4110,6 +4110,8 @@ func _draw_sandwich_pickup(pos: Vector2, rare: bool) -> void:
 func _draw_combat_pickup(pickup: Vector3) -> void:
 	var pos := Vector2(pickup.x, pickup.y)
 	var kind: int = int(pickup.z)
+	if PremiumLighting.visible(pos.x, 28.0, camera_x, SCREEN_WIDTH):
+		PremiumLighting.draw_collectible(self, pos, PremiumLighting.GOLD, scene_ambience_clock, 42.0)
 	if kind == 4 or kind == 5:
 		_draw_sandwich_pickup(pos, kind == 5)
 		return
@@ -4151,11 +4153,7 @@ func _draw_horn_wave() -> void:
 		draw_arc(horn_blast_origin, radius, angle - PI * 0.43, angle + PI * 0.43, 32, Color(0.83, 0.94, 1.0, alpha), 2.0, true)
 
 func draw_ellipse_shadow(center: Vector2, radius_x: float, radius_y: float, color: Color) -> void:
-	var points := PackedVector2Array()
-	for k in range(24):
-		var angle := TAU * float(k) / 24.0
-		points.append(center + Vector2(cos(angle) * radius_x, sin(angle) * radius_y))
-	draw_colored_polygon(points, color)
+	PremiumLighting.draw_shadow(self, center, radius_x * 2.0, radius_y * 2.0, color.a * 1.45)
 
 func _enemy_texture(kind: String, state: String) -> Texture2D:
 	var key := "%s:%s" % [kind, state]
@@ -4349,6 +4347,8 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 
 func _draw_rolling_obstacle(center: Vector2) -> void:
 	# Rolo giratorio de cenografia, sem violencia grafica.
+	if PremiumLighting.visible(center.x, 35.0, camera_x, SCREEN_WIDTH):
+		PremiumLighting.draw_glow(self, center, OBSTACLE_RADIUS * 3.2, PremiumLighting.WARN, 0.25)
 	draw_circle(center + Vector2(1.0, 2.0), OBSTACLE_RADIUS + 1.0, Color("#352f3a"))
 	draw_circle(center, OBSTACLE_RADIUS, Color("#bb6d52"))
 	draw_circle(center, OBSTACLE_RADIUS - 2.0, Color("#68454a"))
@@ -4372,10 +4372,14 @@ func _draw_golden_heart(world_pos: Vector2) -> void:
 	var bob := sin(scene_ambience_clock * 3.2 + world_pos.x * 0.015) * 2.0
 	var region := Rect2(0.0, 0.0, 96.0, 96.0)
 	var dest := Rect2(world_pos + Vector2(-9.0, -9.0 + bob), Vector2(18.0, 18.0))
+	if PremiumLighting.visible(world_pos.x, 24.0, camera_x, SCREEN_WIDTH):
+		PremiumLighting.draw_collectible(self, world_pos + Vector2(0.0, bob), PremiumLighting.GOLD, scene_ambience_clock, 40.0)
 	draw_texture_rect_region(hud_v4_status_icons, dest, region, Color(1.0, 0.84, 0.36, 1.0))
 
 func _draw_medal(world_pos: Vector2) -> void:
 	# Medalha de latão cenografica, consistente com a arte retro do palco.
+	if PremiumLighting.visible(world_pos.x, 24.0, camera_x, SCREEN_WIDTH):
+		PremiumLighting.draw_collectible(self, world_pos, PremiumLighting.GOLD, scene_ambience_clock, 34.0)
 	draw_circle(world_pos + Vector2(1.0, 2.0), 10.0, Color("#49362f"))
 	draw_circle(world_pos, 9.0, Color("#e4ac4f"))
 	draw_circle(world_pos, 6.5, Color("#f6d47b"))
@@ -4416,6 +4420,9 @@ func _draw_checkpoint() -> void:
 func _draw_checkpoint_marker(mark: Vector2, active: bool, index: int = 0) -> void:
 	var height: float = STAND_HEIGHT * (1.04 if index % 2 == 0 else 1.08)
 	var actor_pos: Vector2 = CheckpointLove.girl_feet(mark)
+	if PremiumLighting.visible(mark.x, 55.0, camera_x, SCREEN_WIDTH):
+		PremiumLighting.draw_shadow(self, actor_pos, 41.0, 8.0, 0.66)
+		PremiumLighting.draw_collectible(self, mark + Vector2(0.0, -height - 15.0), PremiumLighting.GOLD if active else PremiumLighting.ROSE, scene_ambience_clock, 50.0)
 	var look: float = -float(facing) if absf(hero_pos.x - mark.x) < 1.0 else (-1.0 if hero_pos.x < mark.x else 1.0)
 	if _checkpoint_love_visible() and index == int(checkpoint_love_state.get("visit", -1)):
 		var time: float = CheckpointLove.elapsed(float(checkpoint_love_state["remaining"]))
@@ -4445,6 +4452,8 @@ func _draw_exit_door() -> void:
 	if not _studio_visible(door.position.x, door.size.x):
 		return
 	var ready: bool = _tutorial_exit_ready()
+	if ready:
+		PremiumLighting.draw_glow(self, door.position + Vector2(door.size.x * 0.5, -10.0), 78.0, PremiumLighting.READY, 0.55)
 	PremiumTiles.draw_exit(self, door, ready)
 	draw_rect(Rect2(door.position.x - 4.0, door.position.y - 18.0, door.size.x + 8.0, 15.0), Color("#352e39"))
 	draw_rect(Rect2(door.position.x - 2.0, door.position.y - 16.0, door.size.x + 4.0, 11.0), Color("#91af89") if ready else Color("#bd8b6c"))
@@ -4521,6 +4530,8 @@ func _draw_low_beam(beam: Rect2) -> void:
 
 func _draw_rescue_npc() -> void:
 	var npc: Vector2 = Stage.rescue_npc()
+	if PremiumLighting.visible(npc.x, 45.0, camera_x, SCREEN_WIDTH):
+		PremiumLighting.draw_shadow(self, npc, 41.0, 8.0, 0.65)
 	TutorialCast.draw_actor(self, TutorialCast.CHECKPOINT_PURPLE, npc, STAND_HEIGHT * 1.08, -1.0, absf(sin(scene_ambience_clock * 3.0)) * 1.5, Color(0.91, 1.0, 0.92))
 	draw_string(ThemeDB.fallback_font, npc + Vector2(-30.0, -STAND_HEIGHT * 1.08 - 14.0), "SOCORRO!" if not rescue_complete else "OBRIGADA!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f4d7b3"))
 
@@ -4899,6 +4910,8 @@ func _draw_lever(index: int) -> void:
 	draw_circle(base + Vector2(handle_direction * 14.0, -43.0), 6.0, Color("#70ba7c") if activated else Color("#e3a960"))
 	# A alavanca usa luz de estado; HUD contextual continua exibindo USAR.
 	var status_color := Color("#7fc38d") if activated else Color("#d6aa75")
+	if PremiumLighting.visible(base.x, 20.0, camera_x, SCREEN_WIDTH):
+		PremiumLighting.draw_glow(self, base + Vector2(0.0, -16.0), 28.0, status_color, 0.65)
 	draw_circle(base + Vector2(0.0, -16.0), 5.0, Color(status_color.r, status_color.g, status_color.b, 0.16))
 	draw_circle(base + Vector2(0.0, -16.0), 3.0, status_color)
 	draw_rect(Rect2(base.x - 6.0, base.y - 7.0, 2.0, 2.0), Color("#d1b69a"))
@@ -4936,6 +4949,8 @@ func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> 
 	PremiumTiles.draw_moving_deck(self, platform)
 	FinalEnvironment.draw_metal_rim(self, platform)
 	# Luz informa de imediato se a plataforma esta ligada ou aguardando alavanca.
+	if PremiumLighting.visible(center_x, 25.0, camera_x, SCREEN_WIDTH):
+		PremiumLighting.draw_glow(self, Vector2(center_x, rail_y), 26.0, PremiumLighting.READY if powered else PremiumLighting.WARN, 0.66)
 	draw_circle(Vector2(center_x, rail_y), 5.0, Color("#7ac88f") if powered else Color("#c77b68"))
 
 
