@@ -73,8 +73,8 @@ static func draw_layer(canvas: CanvasItem, index: int, camera_x: float, view_wid
 	var first: int = floori((camera_x - view_width) / width)
 	var last: int = ceili((camera_x + view_width * 2.0) / width)
 	for i in range(first, last + 1):
-		# Alterna a orientacao das faixas para uma emenda continua.
-		canvas.draw_texture_rect_region(PARALLAX, Rect2(float(i) * width + (width if posmod(i, 2) == 1 else 0.0), y, -width if posmod(i, 2) == 1 else width, height), src, tint, false, true)
+		# Faixas repetidas em coordenadas do mundo, sem modificar a camera.
+		canvas.draw_texture_rect_region(PARALLAX, Rect2(float(i) * width, y, width, height), src, tint, false, true)
 
 static func draw_surface(canvas: CanvasItem, surface: Rect2, is_floor: bool, camera_x: float, view_width: float) -> void:
 	var step: float = 48.0 if is_floor else 64.0
