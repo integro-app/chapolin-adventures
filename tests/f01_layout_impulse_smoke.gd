@@ -3,7 +3,7 @@ const Stage = preload("res://scripts/stage_test.gd")
 const Impulse = preload("res://scripts/platform_impulse.gd")
 func _initialize() -> void:
 	var pads := Stage.impulse_pads()
-	var ok := pads.size() == 3 and Stage.platforms().size() == 6
+	var ok := pads.size() == 3 and Stage.platforms().size() == 8
 	for i in range(pads.size()):
 		var rect: Rect2 = pads[i]["rect"]
 		var x: float = rect.get_center().x

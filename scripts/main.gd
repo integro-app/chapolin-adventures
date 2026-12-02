@@ -230,6 +230,9 @@ var camera_y: float = 0.0
 var ground_segments: Array[Rect2] = []
 var raised_platforms: Array[Rect2] = []
 var impulse_pads: Array[Dictionary] = []
+var comic_cues: Array[Dictionary] = []
+var comic_seen: Array[bool] = []
+var bonus_routes: Array[Dictionary] = []
 var impulse_visual_index := -1
 var impulse_visual_time := 0.0
 var impulse_protect_time := 0.0
@@ -424,6 +427,10 @@ func _ready() -> void:
 	ground_segments = Stage.ground()
 	raised_platforms = Stage.platforms()
 	impulse_pads = Stage.impulse_pads()
+	bonus_routes = Stage.bonus_routes()
+	comic_cues = Stage.comic_cues()
+	comic_seen.resize(comic_cues.size())
+	comic_seen.fill(false)
 	moving_platform_specs = Stage.moving_platforms()
 	_setup_moving_platforms()
 	ledge_grab_points = Stage.ledge_grab_points()
@@ -3165,7 +3172,21 @@ func _update_checkpoint_love(delta: float, direction: int, desired: String) -> v
 func _checkpoint_love_visible() -> bool:
 	return float(checkpoint_love_state.get("remaining", 0.0)) > 0.0 and current_animation == "idle" and _checkpoint_love_safe() and _checkpoint_love_nearby() == int(checkpoint_love_state.get("visit", -1)) and hero_animation_textures.has("love")
 
+func _update_comic_cues() -> void:
+	if not grounded or story_active or stage_complete or game_over or _ability_pose_locked() or hurt_animation_timer > 0.0:
+		return
+	for i in range(comic_cues.size()):
+		if comic_seen[i]:
+			continue
+		var cue: Dictionary = comic_cues[i]
+		var x: float = float(cue["x"])
+		if absf(hero_pos.x - x) <= 22.0 and absf(hero_pos.y - Stage.FLOOR_Y) < 5.0:
+			comic_seen[i] = true
+			feedback.burst(Vector2(x, Stage.FLOOR_Y - 115.0), "land", String(cue["text"]))
+			break
+
 func _update_level_progress() -> void:
+	_update_comic_cues()
 	_collect_golden_hearts()
 	_collect_combat_pickups()
 	_collect_nano_pickups()
@@ -3227,6 +3248,7 @@ func _restart_stage() -> void:
 	# Recomeca a fase inteira; cair ou levar dano nao apaga o progresso.
 	_clear_gameplay_input()
 	feedback.reset()
+	comic_seen.fill(false)
 	title_active = false
 	stage_banner_timer = 0.0
 	pause_menu_open = false
@@ -3456,6 +3478,7 @@ func _draw() -> void:
 		_draw_stone(surface, false)
 	for i in range(impulse_pads.size()):
 		_draw_impulse_pad(i)
+	_draw_bonus_route_markers()
 	# Edge markings belong to solid floor, not the chasm.
 	for i in range(ground_segments.size() - 1):
 		var left_edge: float = ground_segments[i].end.x
@@ -3591,7 +3614,7 @@ func _draw() -> void:
 		_draw_story_scene()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), ("F01 HD | LAYOUT 004" if premium_rebuild.ready else "F01: ARTE BASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), ("F01 HD | GAMEPLAY 001" if premium_rebuild.ready else "F01: ARTE BASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
 
 func _tutorial_objective() -> String:
 	if stage_complete:
@@ -3621,10 +3644,14 @@ func _tutorial_hint() -> String:
 		return "CIMA ou BAIXO; PULO para soltar."
 	if _nearby_lever_index() >= 0:
 		return "ATAQUE / USAR ativa a alavanca."
+	for route in bonus_routes:
+		var spring: Rect2 = impulse_pads[int(route["pad"])]["rect"]
+		if absf(hero_pos.x - spring.get_center().x) < 65.0 and absf(hero_pos.y - spring.position.y) < 90.0:
+			return String(route["hint"])
 	for pad in impulse_pads:
 		var spring: Rect2 = pad["rect"]
 		if absf(hero_pos.x - spring.get_center().x) < 65.0 and absf(hero_pos.y - spring.position.y) < 90.0:
-			return "Pule sobre a gangorra para ganhar impulso!" if pad["kind"] == "seesaw" else "Segure PULO e caia no toldo para quicar!"
+			return "Segure PULO e caia no toldo para quicar!"
 	for i in range(enemy_positions.size()):
 		if not enemy_active[i] or absf(hero_pos.x - enemy_positions[i].x) > 135.0 or absf(hero_pos.y - enemy_positions[i].y) > 55.0:
 			continue
@@ -4116,6 +4143,16 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 		if not is_floor:
 			PremiumTiles.draw_support(self, surface)
 		PremiumTiles.draw_surface(self, surface, is_floor, camera_x, SCREEN_WIDTH)
+
+func _draw_bonus_route_markers() -> void:
+	for route in bonus_routes:
+		var surface: Rect2 = raised_platforms[int(route["platform"])]
+		if not _studio_visible(surface.position.x, surface.size.x):
+			continue
+		var p := Vector2(surface.get_center().x - 35.0, surface.position.y - 37.0)
+		draw_rect(Rect2(p, Vector2(70, 13)), Color("#543d34"))
+		draw_rect(Rect2(p + Vector2(1,1), Vector2(68,11)), Color("#a57449"))
+		_draw_retro_text(p + Vector2(4,10), "BONUS", 9, Color("#ffe3a0"))
 
 func _draw_impulse_pad(index: int) -> void:
 	var pad: Dictionary = impulse_pads[index]

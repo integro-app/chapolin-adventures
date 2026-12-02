@@ -26,7 +26,7 @@ const CORE := [
 const BUILDINGS := [
 	[0, 164, 195, "wall_ochre", "door_green", "shutters_red", "roof_a"],
 	[164, 154, 157, "wall_rose", "door_wood", "window_red", "roof_b"],
-	[318, 194, 220, "wall_blue", "door_blue", "shutters_gold", "roof_b"],
+	[318, 194, 220, "wall_blue", "door_blue", "window_small", "roof_b"],
 	[640, 172, 185, "wall_purple", "door_blue", "balcony_iron", "roof_a"],
 	[817, 245, 239, "wall_ochre", "door_green", "balcony_double", "roof_b"],
 	[1080, 105, 187, "wall_blue", "door_blue", "window_red", "roof_a"],
@@ -43,7 +43,7 @@ const BUILDINGS := [
 	[3532, 228, 100, "wall_ochre", "door_green", "shutters_red", "flat"],
 	[3760, 155, 176, "wall_blue", "door_blue", "window_red", "roof_a"],
 	[3918, 220, 222, "wall_purple", "door_wood", "balcony_iron", "roof_b"],
-	[4142, 194, 176, "wall_green", "door_green", "window_yellow", "roof_a"],
+	[4142, 194, 232, "wall_green", "door_green", "window_yellow", "roof_a"],
 	[4340, 190, 220, "wall_rose", "door_blue", "balcony_double", "roof_b"],
 	[4534, 260, 250, "wall_ochre", "door_wood", "balcony_rail", "roof_b"]
 ]

@@ -47,12 +47,14 @@ static func platforms() -> Array[Rect2]:
 		Rect2(2300.0, 245.0, 116.0, 18.0),
 		Rect2(2465.0, 210.0, 90.0, 18.0),
 		Rect2(3532.0, 200.0, 228.0, 18.0),
-		Rect2(3760.0, 251.0, 155.0, 18.0)
+		Rect2(3760.0, 251.0, 155.0, 18.0),
+		Rect2(318.0, 160.0, 132.0, 18.0),
+		Rect2(4142.0, 168.0, 134.0, 18.0)
 	]
 
 static func platform_kind(surface: Rect2) -> String:
 	match int(surface.position.x):
-		1185, 3760: return "balcony"
+		1185, 3760, 318, 4142: return "balcony"
 		3532: return "terrace"
 		2300, 2465: return "loading"
 	return "scaffold"
@@ -63,6 +65,22 @@ static func impulse_pads() -> Array[Dictionary]:
 		{"rect": Rect2(200, 250, 66, 16), "kind": "awning_red", "speed": 490.0},
 		{"rect": Rect2(1136, 250, 48, 16), "kind": "awning_yellow", "speed": 510.0},
 		{"rect": Rect2(3934, 264, 108, 12), "kind": "seesaw", "speed": 530.0}
+	]
+
+# Optional bonus balconies are reached via the existing bounce props.
+# Their geometry is one-way, so the street stays open and no new ledge grabs
+# are introduced in these spring routes.
+static func bonus_routes() -> Array[Dictionary]:
+	return [
+		{"pad": 0, "platform": 6, "label": "SACADA BONUS", "hint": "Use o toldo e segure DIREITA para a sacada!"},
+		{"pad": 2, "platform": 7, "label": "VARANDA BONUS", "hint": "Quicar na gangorra leva a varanda!"}
+	]
+
+# Non-blocking studio jokes, once per attempt, no damage or rewards.
+static func comic_cues() -> Array[Dictionary]:
+	return [
+		{"x": 680.0, "text": "CORTA! ... ERA PRA PULAR?"},
+		{"x": 4580.0, "text": "NINGUEM SE AFOBE!"}
 	]
 
 static func crates() -> Array[Rect2]:
@@ -105,20 +123,20 @@ static func puzzle_gates() -> Array[Rect2]:
 
 static func medals() -> Array[Vector2]:
 	return [
-		Vector2(460.0, 262.0),
+		Vector2(382.0, 126.0),
 		Vector2(990.0, 150.0),
 		Vector2(1220.0, 176.0),
 		Vector2(2490.0, 180.0),
-		Vector2(3530.0, 270.0),
+		Vector2(4205.0, 135.0),
 		Vector2(3730.0, 172.0)
 	]
 
 static func golden_hearts() -> Array[Vector2]:
 	return [
 		Vector2(190.0, 270.0),
-		Vector2(260.0, 270.0),
-		Vector2(340.0, 270.0),
-		Vector2(420.0, 270.0),
+		Vector2(265.0, 169.0),
+		Vector2(335.0, 128.0),
+		Vector2(426.0, 128.0),
 		Vector2(490.0, 255.0),
 		Vector2(574.0, 235.0),
 		Vector2(650.0, 270.0),
@@ -126,8 +144,8 @@ static func golden_hearts() -> Array[Vector2]:
 		Vector2(815.0, 274.0),
 		Vector2(895.0, 270.0),
 		Vector2(970.0, 152.0),
-		Vector2(1090.0, 150.0),
-		Vector2(1240.0, 177.0),
+		Vector2(1090.0, 155.0),
+		Vector2(1205.0, 165.0),
 		Vector2(1330.0, 177.0),
 		Vector2(1515.0, 270.0),
 		Vector2(1580.0, 270.0),
@@ -138,7 +156,7 @@ static func golden_hearts() -> Array[Vector2]:
 		Vector2(2300.0, 270.0),
 		Vector2(2350.0, 215.0),
 		Vector2(2490.0, 180.0),
-		Vector2(2590.0, 270.0),
+		Vector2(2530.0, 180.0),
 		Vector2(2680.0, 270.0),
 		Vector2(2770.0, 278.0),
 		Vector2(2860.0, 270.0),
@@ -150,9 +168,9 @@ static func golden_hearts() -> Array[Vector2]:
 		Vector2(3635.0, 170.0),
 		Vector2(3750.0, 170.0),
 		Vector2(3860.0, 222.0),
-		Vector2(3950.0, 270.0),
-		Vector2(4130.0, 270.0),
-		Vector2(4610.0, 270.0),
+		Vector2(4005.0, 178.0),
+		Vector2(4150.0, 137.0),
+		Vector2(4255.0, 135.0),
 		Vector2(4670.0, 270.0)
 	]
 
@@ -164,10 +182,10 @@ static func exit_door() -> Rect2:
 
 static func enemy_patrols() -> Array[Vector3]:
 	return [
-		Vector3(2180.0, 2290.0, 300.0),
-		Vector3(2510.0, 2600.0, 300.0),
-		Vector3(3480.0, 3550.0, 300.0),
-		Vector3(4270.0, 4530.0, 300.0)
+		Vector3(2200.0, 2280.0, 300.0),
+		Vector3(2480.0, 2540.0, 210.0),
+		Vector3(3565.0, 3695.0, 300.0),
+		Vector3(4385.0, 4510.0, 300.0)
 	]
 
 static func enemy_types() -> Array[String]:
@@ -180,8 +198,8 @@ static func enemy_types() -> Array[String]:
 
 static func moving_obstacles() -> Array[Vector3]:
 	return [
-		Vector3(2620.0, 2640.0, 300.0),
-		Vector3(3820.0, 3880.0, 300.0)
+		Vector3(2600.0, 2630.0, 300.0),
+		Vector3(3805.0, 3885.0, 300.0)
 	]
 
 static func combat_pickups() -> Array[Vector3]:
@@ -190,8 +208,8 @@ static func combat_pickups() -> Array[Vector3]:
 		Vector3(2320.0, 270.0, 2.0),
 		Vector3(2300.0, 270.0, 4.0),
 		Vector3(3380.0, 270.0, 3.0),
-		Vector3(3915.0, 270.0, 5.0),
-		Vector3(4000.0, 270.0, 1.0)
+		Vector3(4100.0, 270.0, 5.0),
+		Vector3(4305.0, 270.0, 1.0)
 	]
 
 static func nano_pickups() -> Array[Vector2]:
@@ -211,6 +229,8 @@ static func ledge_grab_points() -> Array[Vector3]:
 	# completa atravessaria o piso.
 	var points: Array[Vector3] = []
 	for platform in platforms():
+		if int(platform.position.x) in [318, 4142]:
+			continue
 		if FLOOR_Y - platform.position.y < 90.0 or platform.size.x < 80.0:
 			continue
 		points.append(Vector3(platform.position.x, platform.position.y, 1.0))
@@ -297,7 +317,7 @@ static func lessons() -> Array[Dictionary]:
 		{"x": 2650.0,"title":"NANICOLINA","touch":"Use a Nanicolina para cruzar o tunel.","keys":"N: Nanicolina. Atravesse o tunel."},
 		{"x": 2880.0,"title":"ALAVANCAS","touch":"Aproxime-se e toque em ATAQUE / USAR.","keys":"E/F perto da alavanca."},
 		{"x": 3020.0,"title":"PLATAFORMA MOVEL","touch":"Ligue a plataforma, salte e espere a travessia.","keys":"Ligue com E/F; salte com Espaco."},
-		{"x": 3320.0,"title":"PROVA FINAL","touch":"Combine os comandos; busque os segredos.","keys":"Combine comandos e explore."},
+		{"x": 3320.0,"title":"PROVA FINAL","touch":"Suba ao terraco ou siga pela rua.","keys":"Suba ao terraco ou siga pela rua."},
 		{"x": 3950.0,"title":"RESGATE FINAL","touch":"Desvie dos capangas e encontre a moradora.","keys":"Passe pelos capangas e chegue a saida."}
 	]
 
