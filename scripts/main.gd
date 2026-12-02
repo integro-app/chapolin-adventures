@@ -3360,6 +3360,17 @@ func _world_draw_transform(position: Vector2, angle: float, scale: Vector2, vert
 	var offset := AnimCatalog.nano_camera_offset(zoom, pivot, camera_x, Stage.WORLD_WIDTH, Vector2(SCREEN_WIDTH, 360.0))
 	draw_set_transform((position - Vector2(0.0, camera_y * vertical_parallax)) * zoom + offset, angle, scale * zoom)
 
+# CA-NANO-HD-001: a escala fisica e o zoom do heroi continuam intactos.
+# Somente fundos recebem uma fracao do zoom. O offset usa a mesma origem
+# do plano principal para evitar saltos de camera ao encolher e crescer.
+func _nano_background_transform(position: Vector2, vertical_parallax: float, depth: float) -> void:
+	var world_zoom := AnimCatalog.nano_zoom(nano_body_scale, nano_scale)
+	var pivot := Vector2(hero_pos.x - camera_x, hero_pos.y - camera_y - STAND_HEIGHT * nano_body_scale * 0.5)
+	var world_offset := AnimCatalog.nano_camera_offset(world_zoom, pivot, camera_x, Stage.WORLD_WIDTH, Vector2(SCREEN_WIDTH, 360.0))
+	var weight := clampf(depth, 0.0, 1.0)
+	var layer_zoom := AnimCatalog.nano_parallax_zoom(world_zoom, weight)
+	draw_set_transform((position - Vector2(0.0, camera_y * vertical_parallax)) * layer_zoom + world_offset * weight, 0.0, Vector2.ONE * layer_zoom)
+
 func _draw() -> void:
 	# Sincroniza ambos os eixos com a pose desenhada, inclusive nos retornos
 	# antecipados da fisica, sem alterar a posicao real do heroi.
@@ -3816,14 +3827,14 @@ func _draw_world01_background(shake_offset: Vector2) -> void:
 			_world_draw_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE, 0.52)
 			_draw_near_buildings()
 		return
-	_world_draw_transform(Vector2(-camera_x * 0.08, 0.0) + shake_offset * 0.15, 0.0, Vector2.ONE, 0.08)
+	_nano_background_transform(Vector2(-camera_x * 0.08, 0.0) + shake_offset * 0.15, 0.08, 0.08)
 	draw_rect(Rect2(-2000.0,-360.0,Stage.WORLD_WIDTH+4000.0,720.0), Color("#688ab8"))
 	premium_rebuild.band(self,"sky",camera_x*0.08,SCREEN_WIDTH,-90.0,390.0,Color(0.94,0.95,1.0))
-	_world_draw_transform(Vector2(-camera_x * 0.22, 0.0) + shake_offset * 0.30, 0.0, Vector2.ONE, 0.22)
+	_nano_background_transform(Vector2(-camera_x * 0.22, 0.0) + shake_offset * 0.30, 0.22, 0.22)
 	premium_rebuild.band(self,"skyline",camera_x*0.22,SCREEN_WIDTH,86.0,170.0,Color(0.84,0.83,0.96))
-	_world_draw_transform(Vector2(-camera_x * 0.40, 0.0) + shake_offset * 0.5, 0.0, Vector2.ONE, 0.40)
+	_nano_background_transform(Vector2(-camera_x * 0.40, 0.0) + shake_offset * 0.5, 0.40, 0.40)
 	premium_rebuild.band(self,"trees",camera_x*0.40,SCREEN_WIDTH,150.0,132.0,Color(0.85,0.88,0.86))
-	_world_draw_transform(Vector2(-camera_x * 0.57, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE, 0.57)
+	_nano_background_transform(Vector2(-camera_x * 0.57, 0.0) + shake_offset * 0.7, 0.57, 0.57)
 	premium_rebuild.band(self,"houses",camera_x*0.57,SCREEN_WIDTH,203.0,97.0,Color(0.85,0.79,0.87))
 
 func _draw_ca_env_003_background(shake_offset: Vector2) -> void:
