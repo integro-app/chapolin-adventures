@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Stage = preload("res://scripts/stage_test.gd")
+const RopePhysics = preload("res://scripts/rope_physics.gd")
 const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const FinalEnvironment = preload("res://scripts/final_environment.gd")
@@ -75,6 +76,7 @@ func _init() -> void:
 	_check_ladder_exit_animation()
 	_check_ladder_enter_animation()
 	_check_rope_animation()
+	_check_rope_physics()
 	_check_feedback_limits()
 	_check_centered_camera_and_combat_notice()
 	_check_vertical_camera()
@@ -1280,3 +1282,38 @@ func _check_premium_hazards() -> void:
 	_expect(PremiumHazards.barrel_frame(0.0) == "barrel" and PremiumHazards.barrel_frame(0.2) == "barrel_roll", "HAZARD: quadros do barril")
 	_expect(Stage.ladders().size() == 4 and Stage.ropes().size() == 2 and Stage.moving_platforms().size() == 2, "HAZARD: estrutura original")
 	_expect(Stage.crates().size() == 3 and Stage.fragile_walls().size() == 2 and Stage.puzzle_gates().size() == 1, "HAZARD: mecanismos originais")
+
+func _check_rope_physics() -> void:
+	var slow := RopePhysics.capture_omega(Vector2(100.0, 0.0), 0.0, 100.0, 0.0)
+	var fast := RopePhysics.capture_omega(Vector2(290.0, 0.0), 0.0, 100.0, 0.0)
+	_expect(fast > slow * 2.0, "corda: corrida transfere mais impulso que caminhada")
+	_expect(is_equal_approx(-fast, RopePhysics.capture_omega(Vector2(-290.0, 0.0), 0.0, 100.0, 0.0)), "corda: captura simetrica")
+	_expect(is_zero_approx(RopePhysics.capture_omega(Vector2(0.0, 300.0), 0.0, 100.0, 0.0)), "corda: impacto radial nao cria velocidade lateral")
+	_expect(RopePhysics.capture_omega(Vector2(0.0, 300.0), 0.45, 100.0, 0.0) < 0.0, "corda: queda inclinada transfere componente tangencial")
+	_expect(RopePhysics.change_grip(1.0, 100.0, 80.0) > 1.0, "corda: subir acelera o pendulo")
+	_expect(RopePhysics.change_grip(1.0, 80.0, 100.0) < 1.0, "corda: descer desacelera o pendulo")
+	var rising := RopePhysics.launch(0.55, 2.0, 100.0)
+	var falling := RopePhysics.launch(-0.55, 2.0, 100.0)
+	_expect(rising.x > 0.0 and rising.y < falling.y, "corda: soltar na subida ganha altura")
+	_expect(RopePhysics.launch(-0.55, -2.0, 100.0).x < 0.0, "corda: impulso de soltura para esquerda")
+	var state := Vector2(0.0, fast)
+	var peak := 0.0
+	for i in range(120):
+		state = RopePhysics.step(state, 100.0, 0.0, 1.0 / 60.0, true)
+		peak = maxf(peak, absf(state.x))
+	_expect(peak > 0.35 and peak <= RopePhysics.MAX_ANGLE, "corda: impulso inicial balanca sem joystick")
+	var powered := RopePhysics.step(Vector2.ZERO, 100.0, 1.0, 0.1, true)
+	var braking := RopePhysics.step(Vector2(0.0, 1.0), 100.0, -1.0, 0.1, true)
+	_expect(powered.y > 0.0 and braking.y < 1.0, "corda: comando acelera e freia")
+	var free := RopePhysics.step(Vector2(0.65, 0.8), 146.0, 0.0, 1.0 / 60.0, false)
+	_expect(absf(free.x) > 0.5, "corda: nao volta ao centro instantaneamente ao soltar")
+	for i in range(720):
+		free = RopePhysics.step(free, 146.0, 0.0, 1.0 / 60.0, false)
+	_expect(free.length() < 0.03, "corda: amortecimento livre converge ao repouso")
+	var a := Vector2(0.1, fast)
+	var b := a
+	for i in range(30):
+		a = RopePhysics.step(a, 100.0, 0.35, 1.0 / 30.0, true)
+	for i in range(60):
+		b = RopePhysics.step(b, 100.0, 0.35, 1.0 / 60.0, true)
+	_expect(a.distance_to(b) < 0.01, "corda: integracao equivalente a 30 e 60 FPS")

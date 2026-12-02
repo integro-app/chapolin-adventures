@@ -2,6 +2,7 @@ extends Node2D
 
 # Cenário de testes horizontal. Toda a arte oficial do Chapolin segue intacta.
 const Stage = preload("res://scripts/stage_test.gd")
+const RopePhysics = preload("res://scripts/rope_physics.gd")
 const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const FinalEnvironment = preload("res://scripts/final_environment.gd")
@@ -56,11 +57,8 @@ const ROPE_FOOT_OFFSET := 82.0
 const ROPE_GRAB_DISTANCE := 18.0
 const ROPE_MIN_GRIP := 12.0
 const ROPE_CLIMB_SPEED := 95.0
-const ROPE_SWING_ACCEL := 8.4
-const ROPE_MAX_ANGLE := 0.78
-const ROPE_LAUNCH_MULTIPLIER := 1.55
-const ROPE_LAUNCH_MAX_SPEED := 460.0
-const ROPE_LAUNCH_UPWARD_BOOST := 185.0
+const ROPE_MAX_ANGLE := RopePhysics.MAX_ANGLE
+const ROPE_APPROACH_DISTANCE := 230.0
 const ROPE_AIR_MOMENTUM_DRAG := 45.0
 const ROPE_AIR_STEERING := 85.0
 const ENEMY_SPEED := 46.0
@@ -166,6 +164,9 @@ var rope_angle := 0.0
 var rope_angular_velocity := 0.0
 var rope_release_vx := 0.0
 var rope_regrab_delay := 0.0
+var rope_free_motion: Dictionary = {}
+var rope_radial_speed := 0.0
+var rope_launch_active := false
 var climb_ladder := Rect2()
 var ladder_cycle_phase := 0.25
 var ladder_enter_elapsed := -1.0
@@ -681,6 +682,7 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 	rope_regrab_delay = maxf(0.0, rope_regrab_delay - delta)
+	_advance_free_ropes(delta)
 	ledge_cooldown = maxf(0.0, ledge_cooldown - delta)
 	# Depois de soltar, so libera a mesma borda quando o heroi se afasta.
 	if ledge_blocked_edge.x > -900.0:
@@ -758,6 +760,9 @@ func _physics_process(delta: float) -> void:
 		var ground_rate: float = GROUND_ACCEL if absf(axis) > 0.1 else GROUND_DECEL
 		horizontal_velocity = move_toward(horizontal_velocity, target_velocity_x, ground_rate * delta)
 	else:
+		# Uma corrida rumo a corda conserva sua velocidade de chegada no ar.
+		if absf(axis) > 0.55 and axis * horizontal_velocity > 0.0 and absf(horizontal_velocity) > absf(target_velocity_x) and _rope_ahead(direction):
+			target_velocity_x = horizontal_velocity
 		horizontal_velocity = move_toward(horizontal_velocity, target_velocity_x, AIR_ACCEL * delta)
 	var travel := horizontal_velocity * delta
 	if not grounded and absf(rope_release_vx) > 0.1:
@@ -768,6 +773,7 @@ func _physics_process(delta: float) -> void:
 		rope_release_vx = move_toward(rope_release_vx, 0.0, ROPE_AIR_MOMENTUM_DRAG * delta)
 	elif grounded:
 		rope_release_vx = 0.0
+		rope_launch_active = false
 	if absf(damage_knockback_vx) > 0.1:
 		# Um golpe recua o heroi por pouco tempo; depois o joystick retoma.
 		travel = damage_knockback_vx * delta
@@ -818,7 +824,7 @@ func _physics_process(delta: float) -> void:
 		jump_cut_requested = false
 		if jump_buffer_timer > 0.0:
 			buffered_short_jump = true
-		if hurt_animation_timer <= 0.0 and not grounded and vertical_speed < -JUMP_CUT_MIN_SPEED:
+		if hurt_animation_timer <= 0.0 and not grounded and not rope_launch_active and vertical_speed < -JUMP_CUT_MIN_SPEED:
 			vertical_speed *= JUMP_CUT_FACTOR
 
 	if not grounded:
@@ -1043,100 +1049,151 @@ func _update_camera(_delta: float) -> void:
 		framing_y = minf(framing_y, climb_ladder.position.y)
 	camera_y = AnimCatalog.vertical_camera_y(framing_y, 360.0)
 
-func _rope_near(x: float, y: float) -> Vector3:
-	# Colisao real com o corpo: pode agarrar no meio da corda ou na ponta.
-	var hero_top := y - STAND_HEIGHT
+func _rope_ahead(direction: int) -> bool:
+	if direction == 0:
+		return false
 	for rope in ropes:
-		var rope_bottom := rope.y + rope.z
-		if absf(x - rope.x) <= ROPE_GRAB_DISTANCE and hero_top <= rope_bottom + 6.0 and y >= rope.y - 4.0:
-			return rope
-	return Vector3.ZERO
+		var dx := (rope.x - hero_pos.x) * float(direction)
+		if dx >= 0.0 and dx <= ROPE_APPROACH_DISTANCE and hero_pos.y >= rope.y and hero_pos.y - STAND_HEIGHT <= rope.y + rope.z + 30.0:
+			return true
+	return false
+
+func _advance_free_ropes(delta: float) -> void:
+	for rope in ropes:
+		if swinging and is_equal_approx(rope_anchor.x, rope.x):
+			continue
+		var motion: Vector2 = rope_free_motion.get(rope.x, Vector2.ZERO)
+		if motion != Vector2.ZERO:
+			rope_free_motion[rope.x] = RopePhysics.step(motion, rope.z, 0.0, delta, false)
+
+func _remember_rope_motion() -> void:
+	if swinging:
+		rope_free_motion[rope_anchor.x] = Vector2(rope_angle, rope_angular_velocity)
+
+func _rope_near(x: float, y: float) -> Vector3:
+	# O segmento real acompanha a inclinacao, inclusive depois de soltar.
+	var body_top := Vector2(x, y - STAND_HEIGHT)
+	var body_bottom := Vector2(x, y - 8.0)
+	var best := Vector3.ZERO
+	var best_distance := ROPE_GRAB_DISTANCE + 0.01
+	for rope in ropes:
+		var motion: Vector2 = rope_free_motion.get(rope.x, Vector2.ZERO)
+		var anchor := Vector2(rope.x, rope.y)
+		var tip := anchor + RopePhysics.direction(motion.x) * rope.z
+		var points := Geometry2D.get_closest_points_between_segments(body_top, body_bottom, anchor, tip)
+		var distance := points[0].distance_to(points[1])
+		if distance < best_distance:
+			best_distance = distance
+			best = rope
+	return best
 
 func _handle_rope(delta: float) -> bool:
+	var just_grabbed := false
 	if not swinging:
-		# Uma plataforma movel e uma rota valida, nao uma armadilha de captura.
+		# A rota por plataforma movel e as escadas mantem sua prioridade.
 		if grounded:
 			for platform in moving_platform_rects:
 				if _on_surface(hero_pos.x, hero_pos.y, platform):
 					return false
 		var nearby := _rope_near(hero_pos.x, hero_pos.y)
-		# Ao soltar, o Chapolin deve se afastar antes de agarrar a mesma corda.
 		if rope_blocked_anchor_x >= 0.0 and (nearby.z <= 0.0 or absf(nearby.x - rope_blocked_anchor_x) > 1.0):
 			rope_blocked_anchor_x = -1.0
 		if rope_regrab_delay > 0.0 or climbing or nearby.z <= 0.0 or rope_blocked_anchor_x >= 0.0:
 			return false
-		# Escadas continuam com prioridade se o Chapolin tocar nos dois objetos.
 		if _ladder_near(hero_pos.x, hero_pos.y).size.x > 0.0:
 			return false
-		# Agarra automaticamente; dispensa apertar CIMA.
-		swinging = true
-		horizontal_velocity = 0.0
-		jump_buffer_timer = 0.0
-		coyote_timer = 0.0
+		var incoming := Vector2(horizontal_velocity, vertical_speed)
+		var free_motion: Vector2 = rope_free_motion.get(nearby.x, Vector2.ZERO)
 		rope_anchor = Vector2(nearby.x, nearby.y)
 		rope_length = nearby.z
-		rope_grip_distance = clampf(hero_pos.y - ROPE_FOOT_OFFSET - nearby.y, ROPE_MIN_GRIP, rope_length)
-		rope_angle = clampf((hero_pos.x - nearby.x) / maxf(rope_grip_distance, 1.0), -0.30, 0.30)
-		rope_angular_velocity = 0.0
+		var hand := hero_pos - Vector2(0.0, ROPE_FOOT_OFFSET) - rope_anchor
+		var hand_angle := atan2(hand.x, maxf(hand.y, ROPE_MIN_GRIP))
+		rope_angle = clampf(clampf(hand_angle, free_motion.x - 0.28, free_motion.x + 0.28), -ROPE_MAX_ANGLE, ROPE_MAX_ANGLE)
+		rope_grip_distance = clampf(hand.dot(RopePhysics.direction(rope_angle)), ROPE_MIN_GRIP, rope_length)
+		rope_angular_velocity = RopePhysics.capture_omega(incoming, rope_angle, rope_grip_distance, free_motion.y)
+		rope_radial_speed = 0.0
+		swinging = true
+		just_grabbed = true
+		rope_launch_active = false
 		rope_release_vx = 0.0
+		jump_buffer_timer = 0.0
+		coyote_timer = 0.0
 		grounded = false
 		climbing = false
 		running = false
 		is_crouching = false
 		_reset_crouch_visuals()
-		vertical_speed = 0.0
 		run_hold_time = 0.0
 		landing_timer = 0.0
 
-	if Input.is_action_just_pressed("ui_accept") or jump_requested:
-		# A velocidade real de soltura e tangente ao circulo descrito pela
-		# pegada. Transfere tanto o componente horizontal quanto o vertical.
-		var tangent := Vector2(cos(rope_angle), -sin(rope_angle))
-		var tangential_speed := rope_angular_velocity * rope_grip_distance
-		var launch_velocity := tangent * tangential_speed * ROPE_LAUNCH_MULTIPLIER
+	if not just_grabbed and (Input.is_action_just_pressed("ui_accept") or jump_requested):
+		var launch_velocity := RopePhysics.launch(rope_angle, rope_angular_velocity, rope_grip_distance, rope_radial_speed)
+		_remember_rope_motion()
 		swinging = false
 		rope_blocked_anchor_x = rope_anchor.x
-		rope_regrab_delay = 0.85
-		rope_release_vx = clampf(launch_velocity.x, -ROPE_LAUNCH_MAX_SPEED, ROPE_LAUNCH_MAX_SPEED)
-		# O botao PULO acrescenta impulso para cima mesmo no ponto mais baixo.
-		vertical_speed = maxf(-390.0, minf(-125.0, launch_velocity.y - ROPE_LAUNCH_UPWARD_BOOST))
+		rope_regrab_delay = 0.40
+		rope_release_vx = launch_velocity.x
+		rope_launch_active = true
+		horizontal_velocity = launch_velocity.x
+		vertical_speed = launch_velocity.y
 		grounded = false
 		air_time = 0.0
 		jump_requested = false
+		jump_cut_requested = false
+		buffered_short_jump = false
 		_update_climb_visuals(delta, "jump")
 		return true
+	if just_grabbed:
+		# O mesmo toque que iniciou o salto nao solta a corda no instante da captura.
+		jump_requested = false
 
-	# Joystick vertical desloca as maos ao longo de toda a corda.
-	# Diagonais permitem escalar enquanto o corpo balanca.
 	var climb_axis := Input.get_axis("ui_up", "ui_down")
 	if absf(climb_axis) < 0.1 and absf(gamepad_vertical_axis) > 0.35:
 		climb_axis = gamepad_vertical_axis
 	if joystick_touch_id != -1 and absf(joystick_offset.y) > JOYSTICK_DEADZONE:
 		climb_axis = clampf(joystick_offset.y / JOYSTICK_RADIUS, -1.0, 1.0)
-	rope_grip_distance = clampf(rope_grip_distance + climb_axis * ROPE_CLIMB_SPEED * delta, ROPE_MIN_GRIP, rope_length)
+	var old_grip := rope_grip_distance
+	rope_grip_distance = clampf(old_grip + climb_axis * ROPE_CLIMB_SPEED * delta, ROPE_MIN_GRIP, rope_length)
+	rope_radial_speed = (rope_grip_distance - old_grip) / maxf(delta, 0.0001)
+	rope_angular_velocity = RopePhysics.change_grip(rope_angular_velocity, old_grip, rope_grip_distance)
 
 	var axis := Input.get_axis("ui_left", "ui_right")
 	if absf(axis) < 0.1:
 		axis = move_axis
 	if absf(axis) < 0.1:
 		axis = gamepad_move_axis
-	rope_angular_velocity += (-sin(rope_angle) * 5.0 + axis * ROPE_SWING_ACCEL) * delta
-	rope_angular_velocity *= maxf(0.0, 1.0 - 1.1 * delta)
-	rope_angle += rope_angular_velocity * delta
-	if rope_angle >= ROPE_MAX_ANGLE:
-		rope_angle = ROPE_MAX_ANGLE
-		rope_angular_velocity = minf(0.0, rope_angular_velocity)
-	elif rope_angle <= -ROPE_MAX_ANGLE:
-		rope_angle = -ROPE_MAX_ANGLE
-		rope_angular_velocity = maxf(0.0, rope_angular_velocity)
-
-	var rope_direction := Vector2(sin(rope_angle), cos(rope_angle))
-	hero_pos = rope_anchor + rope_direction * rope_grip_distance + Vector2(0.0, ROPE_FOOT_OFFSET)
-	hero_pos.x = clampf(hero_pos.x, HERO_HALF_WIDTH, Stage.WORLD_WIDTH - HERO_HALF_WIDTH)
-	vertical_speed = 0.0
+	var motion := RopePhysics.step(Vector2(rope_angle, rope_angular_velocity), rope_grip_distance, axis, delta, true)
+	rope_angle = motion.x
+	rope_angular_velocity = motion.y
+	var rope_direction := RopePhysics.direction(rope_angle)
+	var old_position := hero_pos
+	var next_position := rope_anchor + rope_direction * rope_grip_distance + Vector2(0.0, ROPE_FOOT_OFFSET)
+	next_position.x = clampf(next_position.x, HERO_HALF_WIDTH, Stage.WORLD_WIDTH - HERO_HALF_WIDTH)
+	var tangent_velocity := RopePhysics.tangent(rope_angle) * rope_angular_velocity * rope_grip_distance + rope_direction * rope_radial_speed
+	horizontal_velocity = tangent_velocity.x
+	vertical_speed = tangent_velocity.y
+	# Se a trajetoria descer sobre uma plataforma, pousa em vez de atravessar o piso.
+	if next_position.y >= old_position.y:
+		var landing := _find_landing_surface(old_position.y, next_position.y, next_position.x)
+		if landing < INF:
+			_remember_rope_motion()
+			swinging = false
+			rope_blocked_anchor_x = rope_anchor.x
+			rope_regrab_delay = 0.40
+			rope_release_vx = 0.0
+			rope_launch_active = false
+			hero_pos = Vector2(next_position.x, landing)
+			grounded = true
+			vertical_speed = 0.0
+			landing_timer = LAND_DURATION
+			_update_climb_visuals(delta, "land")
+			return true
+	hero_pos = next_position
 	air_time = 0.0
 	if absf(axis) > 0.1:
 		facing = 1 if axis > 0.0 else -1
+	elif absf(horizontal_velocity) > 15.0:
+		facing = 1 if horizontal_velocity > 0.0 else -1
 	_update_climb_visuals(delta, "rope")
 	return true
 
@@ -1234,6 +1291,7 @@ func _try_grab_ledge(previous: Vector2, direction: int) -> bool:
 	grounded = false
 	vertical_speed = 0.0
 	rope_release_vx = 0.0
+	rope_launch_active = false
 	damage_knockback_vx = 0.0
 	running = false
 	is_crouching = false
@@ -2167,9 +2225,11 @@ func _take_damage(source_x: float, heavy: bool = false) -> void:
 	jump_cut_requested = false
 	buffered_short_jump = false
 	grounded = false
+	_remember_rope_motion()
 	swinging = false
 	climbing = false
 	rope_release_vx = 0.0
+	rope_launch_active = false
 	running = false
 	is_crouching = false
 	_reset_crouch_visuals()
@@ -2232,7 +2292,9 @@ func _lose_life(void_fall: bool = false) -> void:
 	ledge_hanging = false
 	ledge_climbing = false
 	running = false
+	_remember_rope_motion()
 	swinging = false
+	rope_launch_active = false
 	climbing = false
 	is_crouching = false
 	_reset_crouch_visuals()
@@ -3341,6 +3403,9 @@ func _respawn() -> void:
 	rope_angular_velocity = 0.0
 	rope_release_vx = 0.0
 	rope_regrab_delay = 0.0
+	rope_free_motion.clear()
+	rope_radial_speed = 0.0
+	rope_launch_active = false
 	climbing = false
 	climb_ladder = Rect2()
 	ladder_cycle_phase = 0.25
@@ -4520,9 +4585,9 @@ func _draw_crate(block: Rect2) -> void:
 
 func _draw_rope(rope: Vector3) -> void:
 	var top := Vector2(rope.x, rope.y)
-	var end_point := Vector2(rope.x, rope.y + rope.z)
-	if swinging and absf(rope_anchor.x - rope.x) < 1.0:
-		end_point = rope_anchor + Vector2(sin(rope_angle), cos(rope_angle)) * rope_length
+	var motion: Vector2 = rope_free_motion.get(rope.x, Vector2.ZERO)
+	var angle := rope_angle if swinging and absf(rope_anchor.x - rope.x) < 1.0 else motion.x
+	var end_point := top + RopePhysics.direction(angle) * rope.z
 	if not _studio_visible(minf(top.x, end_point.x) - 10.0, absf(end_point.x - top.x) + 20.0):
 		return
 	draw_line(Vector2(rope.x, 20.0), top, Color("#3f3235"), 2.0)
