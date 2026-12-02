@@ -3801,11 +3801,11 @@ func _draw_world01_background(shake_offset: Vector2) -> void:
 	# Tres planos com a mesma camera/nanicolina do jogo original.
 	_world_draw_transform(Vector2(-camera_x * 0.08, 0.0) + shake_offset * 0.15, 0.0, Vector2.ONE, 0.08)
 	draw_rect(Rect2(-2000.0, -360.0, Stage.WORLD_WIDTH + 4000.0, 720.0), Color("#688ab8"))
-	World01Environment.draw_layer(self, 0, camera_x * 0.08, SCREEN_WIDTH, -90.0, 640.0, 430.0, Color(0.91, 0.94, 1.0))
+	World01Environment.draw_layer(self, 0, camera_x * 0.08, SCREEN_WIDTH, -72.0, 1440.0, 372.0, Color(0.91, 0.94, 1.0))
 	_world_draw_transform(Vector2(-camera_x * 0.22, 0.0) + shake_offset * 0.30, 0.0, Vector2.ONE, 0.22)
-	World01Environment.draw_layer(self, 1, camera_x * 0.22, SCREEN_WIDTH, 145.0, 760.0, 155.0, Color(0.86, 0.84, 0.95))
+	World01Environment.draw_layer(self, 1, camera_x * 0.22, SCREEN_WIDTH, 174.0, 1072.0, 126.0, Color(0.86, 0.84, 0.95))
 	_world_draw_transform(Vector2(-camera_x * 0.48, 0.0) + shake_offset * 0.60, 0.0, Vector2.ONE, 0.48)
-	World01Environment.draw_layer(self, 2, camera_x * 0.48, SCREEN_WIDTH, 218.0, 570.0, 82.0, Color(0.82, 0.86, 0.78))
+	World01Environment.draw_layer(self, 2, camera_x * 0.48, SCREEN_WIDTH, 240.0, 960.0, 60.0, Color(0.82, 0.86, 0.78))
 
 func _draw_ca_env_003_background(shake_offset: Vector2) -> void:
 	# Fundo aprovado: panorama composto, espelhado em segmentos adjacentes
