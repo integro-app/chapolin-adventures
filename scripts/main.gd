@@ -7,6 +7,8 @@ const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const PremiumTiles = preload("res://scripts/premium_tiles.gd")
 const World01Environment = preload("res://scripts/world01_environment.gd")
+const PremiumRebuild = preload("res://scripts/f01_premium_rebuild.gd")
+var premium_rebuild = PremiumRebuild.new()
 const PremiumHud = preload("res://scripts/premium_hud.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
@@ -410,6 +412,7 @@ func _ready() -> void:
 	# Pixel-art filtering prevents neighboring atlas pixels bleeding into frames.
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	TutorialCast.prepare_checkpoint_textures()
+	premium_rebuild.load_pack()
 	stage_metadata = Stage.metadata()
 	stage_sections = Stage.sections()
 	ground_segments = Stage.ground()
@@ -3373,11 +3376,13 @@ func _draw() -> void:
 	# Decoracao em coordenadas do mundo: respeita a camera e o zoom nano.
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	_draw_studio_ceiling()
-	_draw_studio_sets()
 	_draw_studio_wings()
 	_draw_studio_pit_depth()
-	# CA-ART-TILE-001: os novos recortes substituem a cenografia vetorial.
-	World01Environment.draw_facades(self, camera_x, SCREEN_WIDTH)
+	if premium_rebuild.ready:
+		premium_rebuild.draw_set(self, camera_x, SCREEN_WIDTH, scene_ambience_clock)
+	else:
+		_draw_studio_sets()
+		PremiumTiles.draw_set(self, camera_x, SCREEN_WIDTH)
 	FinalEnvironment.draw_lighting(self, camera_x, SCREEN_WIDTH, scene_ambience_clock)
 	if ca_env_003_ready:
 		_draw_ca_env_003_rig()
@@ -3501,7 +3506,11 @@ func _draw() -> void:
 		_draw_hammer_special_flight()
 	feedback.draw_on(self)
 	if ca_env_003_ready:
-		_draw_ca_env_003_foreground(shake_offset)
+		if not premium_rebuild.ready:
+			_draw_ca_env_003_foreground(shake_offset)
+	if premium_rebuild.ready:
+		_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
+		premium_rebuild.draw_curtains(self, camera_x, SCREEN_WIDTH, Stage.WORLD_WIDTH)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if city_lights_art != null and not ca_env_003_ready:
 		# O pano dos refletores vem depois dos personagens mas antes do HUD:
@@ -3524,7 +3533,7 @@ func _draw() -> void:
 		_draw_story_scene()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), "CA-W01-ENV-001", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), ("F01 PREMIUM HD" if premium_rebuild.ready else "F01: ARTE BASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
 
 func _tutorial_objective() -> String:
 	if stage_complete:
@@ -3798,14 +3807,24 @@ func _draw_ca_env_003_repeat(texture: Texture2D, factor: float, y: float, art_sc
 		draw_texture_rect(texture, Rect2(Vector2(x, y), size), false, tint)
 
 func _draw_world01_background(shake_offset: Vector2) -> void:
-	# Tres planos com a mesma camera/nanicolina do jogo original.
+	if not premium_rebuild.ready:
+		if ca_env_003_ready:
+			_draw_ca_env_003_background(shake_offset)
+		else:
+			_world_draw_transform(Vector2(-camera_x * 0.15, 0.0) + shake_offset * 0.4, 0.0, Vector2.ONE, 0.15)
+			_draw_far_buildings()
+			_world_draw_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE, 0.52)
+			_draw_near_buildings()
+		return
 	_world_draw_transform(Vector2(-camera_x * 0.08, 0.0) + shake_offset * 0.15, 0.0, Vector2.ONE, 0.08)
-	draw_rect(Rect2(-2000.0, -360.0, Stage.WORLD_WIDTH + 4000.0, 720.0), Color("#688ab8"))
-	World01Environment.draw_layer(self, 0, camera_x * 0.08, SCREEN_WIDTH, -72.0, 1440.0, 372.0, Color(0.91, 0.94, 1.0))
+	draw_rect(Rect2(-2000.0,-360.0,Stage.WORLD_WIDTH+4000.0,720.0), Color("#688ab8"))
+	premium_rebuild.band(self,"sky",camera_x*0.08,SCREEN_WIDTH,-90.0,390.0,Color(0.94,0.95,1.0))
 	_world_draw_transform(Vector2(-camera_x * 0.22, 0.0) + shake_offset * 0.30, 0.0, Vector2.ONE, 0.22)
-	World01Environment.draw_layer(self, 1, camera_x * 0.22, SCREEN_WIDTH, 174.0, 1072.0, 126.0, Color(0.86, 0.84, 0.95))
-	_world_draw_transform(Vector2(-camera_x * 0.48, 0.0) + shake_offset * 0.60, 0.0, Vector2.ONE, 0.48)
-	World01Environment.draw_layer(self, 2, camera_x * 0.48, SCREEN_WIDTH, 240.0, 960.0, 60.0, Color(0.82, 0.86, 0.78))
+	premium_rebuild.band(self,"skyline",camera_x*0.22,SCREEN_WIDTH,86.0,170.0,Color(0.84,0.83,0.96))
+	_world_draw_transform(Vector2(-camera_x * 0.40, 0.0) + shake_offset * 0.5, 0.0, Vector2.ONE, 0.40)
+	premium_rebuild.band(self,"trees",camera_x*0.40,SCREEN_WIDTH,150.0,132.0,Color(0.85,0.88,0.86))
+	_world_draw_transform(Vector2(-camera_x * 0.57, 0.0) + shake_offset * 0.7, 0.0, Vector2.ONE, 0.57)
+	premium_rebuild.band(self,"houses",camera_x*0.57,SCREEN_WIDTH,203.0,97.0,Color(0.85,0.79,0.87))
 
 func _draw_ca_env_003_background(shake_offset: Vector2) -> void:
 	# Fundo aprovado: panorama composto, espelhado em segmentos adjacentes
@@ -4026,9 +4045,14 @@ func _draw_art_platform_top(surface: Rect2) -> void:
 func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 	if not _studio_visible(surface.position.x, surface.size.x):
 		return
-	if not is_floor:
-		PremiumTiles.draw_support(self, surface)
-	World01Environment.draw_surface(self, surface, is_floor, camera_x, SCREEN_WIDTH)
+	if premium_rebuild.ready:
+		if not is_floor:
+			premium_rebuild.draw_support(self, surface)
+		premium_rebuild.draw_surface(self, surface, is_floor, camera_x, SCREEN_WIDTH)
+	else:
+		if not is_floor:
+			PremiumTiles.draw_support(self, surface)
+		PremiumTiles.draw_surface(self, surface, is_floor, camera_x, SCREEN_WIDTH)
 
 func _draw_pressure_plate(plate: Rect2) -> void:
 	var pressed := _is_plate_pressed()
@@ -4373,12 +4397,17 @@ func _draw_respawn_shield() -> void:
 	draw_arc(hero_pos + Vector2(0.0, -48.0), 31.0, 0.0, TAU, 32, Color(0.95, 0.84, 0.59, 0.42), 2.0)
 
 func _draw_golden_heart(world_pos: Vector2) -> void:
+	if not _studio_visible(world_pos.x - 24.0, 48.0):
+		return
 	# Reutiliza o icone pixel-art oficial de vida em escala de colecionavel.
 	if hud_v4_status_icons == null:
 		return
 	var bob := sin(scene_ambience_clock * 3.2 + world_pos.x * 0.015) * 2.0
 	var region := Rect2(0.0, 0.0, 96.0, 96.0)
 	var dest := Rect2(world_pos + Vector2(-9.0, -9.0 + bob), Vector2(18.0, 18.0))
+	if premium_rebuild.ready:
+		var pulse: float = 0.65 + 0.16 * sin(scene_ambience_clock * 3.2 + world_pos.x * 0.015)
+		premium_rebuild.piece(self, "glow", Rect2(dest.get_center() - Vector2(22,22), Vector2(44,44)), Color(1,1,1,pulse))
 	draw_texture_rect_region(hud_v4_status_icons, dest, region, Color(1.0, 0.84, 0.36, 1.0))
 
 func _draw_medal(world_pos: Vector2) -> void:
@@ -4423,6 +4452,9 @@ func _draw_checkpoint() -> void:
 func _draw_checkpoint_marker(mark: Vector2, active: bool, index: int = 0) -> void:
 	var height: float = STAND_HEIGHT * (1.04 if index % 2 == 0 else 1.08)
 	var actor_pos: Vector2 = CheckpointLove.girl_feet(mark)
+	if premium_rebuild.ready and _studio_visible(mark.x - 75.0, 150.0):
+		var intensity: float = 0.72 if active else 0.32
+		premium_rebuild.piece(self, "glow", Rect2(actor_pos - Vector2(58,38), Vector2(116,48)), Color(1,1,1,intensity))
 	var look: float = -float(facing) if absf(hero_pos.x - mark.x) < 1.0 else (-1.0 if hero_pos.x < mark.x else 1.0)
 	if _checkpoint_love_visible() and index == int(checkpoint_love_state.get("visit", -1)):
 		var time: float = CheckpointLove.elapsed(float(checkpoint_love_state["remaining"]))
@@ -4452,7 +4484,10 @@ func _draw_exit_door() -> void:
 	if not _studio_visible(door.position.x, door.size.x):
 		return
 	var ready: bool = _tutorial_exit_ready()
-	PremiumTiles.draw_exit(self, door, ready)
+	if premium_rebuild.ready:
+		premium_rebuild.draw_exit(self, door, ready)
+	else:
+		PremiumTiles.draw_exit(self, door, ready)
 	draw_rect(Rect2(door.position.x - 4.0, door.position.y - 18.0, door.size.x + 8.0, 15.0), Color("#352e39"))
 	draw_rect(Rect2(door.position.x - 2.0, door.position.y - 16.0, door.size.x + 4.0, 11.0), Color("#91af89") if ready else Color("#bd8b6c"))
 	draw_string(ThemeDB.fallback_font, door.position + Vector2(6.0, -7.0), "SAIDA" if ready else "FECHADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#292a33"))
@@ -4484,7 +4519,10 @@ func _draw_finish_screen() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(519.0, 329.0), "REINICIAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
 
 func _draw_crate(block: Rect2) -> void:
-	World01Environment.draw_piece(self, "crate", block)
+	if premium_rebuild.ready:
+		premium_rebuild.piece(self, "crate", block)
+	else:
+		PremiumTiles.draw_piece(self, "crate", block)
 
 func _draw_rope(rope: Vector3) -> void:
 	var top := Vector2(rope.x, rope.y)
@@ -4940,7 +4978,10 @@ func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> 
 	for i in range(3):
 		var bolt_x: float = platform.position.x + 10.0 + float(i) * (platform.size.x - 20.0) / 2.0
 		draw_circle(Vector2(bolt_x, platform.position.y + 8.0), 1.5, Color("#564449"))
-	PremiumTiles.draw_moving_deck(self, platform)
+	if premium_rebuild.ready:
+		premium_rebuild.draw_surface(self, platform, false, camera_x, SCREEN_WIDTH)
+	else:
+		PremiumTiles.draw_moving_deck(self, platform)
 	FinalEnvironment.draw_metal_rim(self, platform)
 	# Luz informa de imediato se a plataforma esta ligada ou aguardando alavanca.
 	draw_circle(Vector2(center_x, rail_y), 5.0, Color("#7ac88f") if powered else Color("#c77b68"))
