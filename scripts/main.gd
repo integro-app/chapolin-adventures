@@ -4841,20 +4841,20 @@ func _draw_story_scene() -> void:
 	draw_rect(Rect2(0,0,640,220),Color(0.04,0.04,0.09,0.20))
 	draw_rect(Rect2(0,216,640,8),Color("#624d42"))
 	var feet := 219.0
-	var hero_x := 385.0
-	var girl_x := 245.0
+	var hero_x := 245.0
+	var girl_x := 385.0
 	var hero_h := 130.0
 	if shot == "woman":
 		girl_x = 320.0
 	if shot == "entrance":
-		hero_x += StoryDirector.entrance_offset(story_page_age)
+		hero_x -= StoryDirector.entrance_offset(story_page_age)
 		hero_h = 142.0
 	if shot == "celebrate":
-		hero_x = 365.0
+		hero_x = 260.0
 		feet -= absf(sin(minf(story_page_age,0.6)/0.6*PI))*10.0
 	if shot != "wide" and shot != "teaser":
 		if speaker != "CHAPOLIN" and shot != "entrance" or shot in ["two","celebrate"]:
-			TutorialCast.draw_checkpoint_idle(self,1,Vector2(girl_x,219),hero_h*1.08,1.0)
+			TutorialCast.draw_checkpoint_idle(self,1,Vector2(girl_x,219),hero_h*1.08,-1.0)
 		if shot != "woman":
 			_draw_story_hero(hero_x,feet,hero_h,story_page_age,shot=="entrance")
 	if shot == "celebrate":
@@ -4880,7 +4880,7 @@ func _draw_story_scene() -> void:
 	var second: String = line2 if story_reveal_all else StoryDirector.visible_line(line2,story_page_age,line1.length())
 	draw_string(font,Vector2(24,267),first,HORIZONTAL_ALIGNMENT_LEFT,590,15,Color("#fff5e5"))
 	draw_string(font,Vector2(24,286),second,HORIZONTAL_ALIGNMENT_LEFT,590,15,Color("#fff5e5"))
-	# Preserve original touch areas, shift the rendered buttons to their lower band.
+	# Touch hitboxes and visible buttons share the lower action band.
 	draw_rect(Rect2(63,298,157,28),Color("#514556"))
 	draw_rect(Rect2(403,298,169,28),Color("#a47b4b"))
 	draw_string(font,Vector2(93,317),"PULAR CENA",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)
@@ -4893,6 +4893,9 @@ func _draw_story_scene() -> void:
 	if curtain>0.0:
 		draw_rect(Rect2(0,29,curtain,195),Color("#662f3a"))
 		draw_rect(Rect2(640-curtain,29,curtain,195),Color("#662f3a"))
+		if premium_rebuild.ready:
+			premium_rebuild.piece(self,"curtain_l",Rect2(0,29,curtain,195))
+			premium_rebuild.piece(self,"curtain_r",Rect2(640-curtain,29,curtain,195))
 
 
 func _reset_crouch_visuals() -> void:
