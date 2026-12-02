@@ -9,6 +9,7 @@ const PremiumTiles = preload("res://scripts/premium_tiles.gd")
 const World01Environment = preload("res://scripts/world01_environment.gd")
 const PremiumRebuild = preload("res://scripts/f01_premium_rebuild.gd")
 const Living = preload("res://scripts/f01_living.gd")
+const Cinematic = preload("res://scripts/f01_cinematic.gd")
 const PlatformImpulse = preload("res://scripts/platform_impulse.gd")
 var premium_rebuild = PremiumRebuild.new()
 const PremiumHud = preload("res://scripts/premium_hud.gd")
@@ -1570,7 +1571,7 @@ func _launch_from_pad(index: int) -> void:
 	jump_cut_requested = false
 	air_attack_used = false
 	rope_release_vx = 0.0
-	feedback.burst(hero_pos + Vector2(0.0, -3.0), "jump")
+	feedback.burst(hero_pos + Vector2(0.0, -3.0), "spring")
 	_play_sfx("jump")
 
 func _has_support(x: float, y: float) -> bool:
@@ -3463,7 +3464,12 @@ func _draw() -> void:
 	else:
 		_draw_studio_sets()
 		PremiumTiles.draw_set(self, camera_x, SCREEN_WIDTH)
-	FinalEnvironment.draw_lighting(self, camera_x, SCREEN_WIDTH, scene_ambience_clock)
+	if premium_rebuild.ready:
+		for x in Cinematic.LIGHTS:
+			if _studio_visible(float(x)-100.0,200.0):
+				Cinematic.beam(self,float(x),scene_ambience_clock,float(x)>=2040.0 and float(x)<3320.0)
+	else:
+		FinalEnvironment.draw_lighting(self, camera_x, SCREEN_WIDTH, scene_ambience_clock)
 	if ca_env_003_ready:
 		_draw_ca_env_003_rig()
 
@@ -3556,6 +3562,8 @@ func _draw() -> void:
 	if ledge_hanging and not hero_animation_textures.has("ledge"):
 		_draw_ledge_grip()
 
+	if premium_rebuild.ready:
+		_draw_cinematic_contact()
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.
 	var hero_scale: float = nano_body_scale
 	var visual_facing: int = 1 if climbing and hero_animation_textures.has("ladder") else (combat_facing if hammer_swing_time > 0.0 else facing)
@@ -3588,6 +3596,9 @@ func _draw() -> void:
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	if _hammer_special_active():
 		_draw_hammer_special_flight()
+	if premium_rebuild.ready and (_nano_shrinking() or _nano_growing()):
+		var resize_elapsed: float = nano_shrink_elapsed if _nano_shrinking() else nano_grow_elapsed
+		Cinematic.resize_aura(self,hero_pos,STAND_HEIGHT*nano_body_scale,resize_elapsed/AnimCatalog.NANO_RESIZE_SECONDS)
 	feedback.draw_on(self)
 	if ca_env_003_ready:
 		if not premium_rebuild.ready:
@@ -3617,7 +3628,7 @@ func _draw() -> void:
 		_draw_story_scene()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), ("F01 HD | LIVING 001" if premium_rebuild.ready else "F01: ARTE BASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), ("F01 HD | CINEMA 001" if premium_rebuild.ready else "F01: ARTE BASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
 
 func _tutorial_objective() -> String:
 	if stage_complete:
@@ -4206,6 +4217,10 @@ func _draw_nano_tunnel(tunnel: Rect2) -> void:
 	# Passagem sem etiqueta; colisao e dimensoes originais mantidas.
 
 func _draw_nano_pickup(pos: Vector2) -> void:
+	if not _studio_visible(pos.x-30.0,60.0):
+		return
+	if premium_rebuild.ready:
+		premium_rebuild.piece(self,"glow",Rect2(pos-Vector2(23,23),Vector2(46,46)),Color(0.64,1.0,0.73,0.48+0.12*sin(scene_ambience_clock*3.0)))
 	draw_circle(pos + Vector2(1.0, 2.0), 13.0, Color("#443841"))
 	draw_circle(pos, 11.0, Color("#c6d99c"))
 	draw_circle(pos, 8.0, Color("#547d5c"))
@@ -4217,9 +4232,13 @@ func _draw_fragile_wall(wall: Rect2) -> void:
 	PremiumTiles.draw_piece(self, "fragile", wall)
 
 func _draw_paper_debris(wall: Rect2, time_left: float) -> void:
+	if not _studio_visible(wall.position.x-70.0,wall.size.x+140.0):
+		return
 	var progress: float = clampf(1.0 - time_left / BREAK_EFFECT_SECONDS, 0.0, 1.0)
 	var center: Vector2 = wall.get_center()
 	var effect_size: float = 30.0 + progress * 28.0
+	if premium_rebuild.ready:
+		premium_rebuild.piece(self,"glow",Rect2(center-Vector2(effect_size,effect_size)*0.5,Vector2(effect_size,effect_size)),Color(1.0,0.83,0.60,(1.0-progress)*0.38))
 	PremiumTiles.draw_piece(self, "dust", Rect2(center - Vector2(effect_size * 0.5, effect_size * 0.25), Vector2(effect_size, effect_size * 0.5)), Color(1.0, 0.94, 0.86, (1.0 - progress) * 0.45))
 	for i in range(12):
 		var angle: float = float(i) * TAU / 12.0
@@ -4511,6 +4530,19 @@ func _draw_rolling_obstacle(center: Vector2) -> void:
 		draw_line(center, spoke_end, Color("#6d4541"), 2.0)
 	draw_circle(center, 2.0, Color("#efcb9b"))
 
+func _draw_cinematic_contact() -> void:
+	if swinging or climbing or ledge_hanging or ledge_climbing:
+		return
+	var nearest := Rect2()
+	var nearest_y := INF
+	# Only physical surfaces below the feet; the shadow never bridges a pit.
+	for surface in ground_segments + raised_platforms + moving_platform_rects + crates:
+		if hero_pos.x >= surface.position.x and hero_pos.x <= surface.end.x and surface.position.y >= hero_pos.y-1.0 and surface.position.y < nearest_y:
+			nearest = surface
+			nearest_y = surface.position.y
+	if nearest_y < INF:
+		Cinematic.contact(self,hero_pos,nearest,58.0*nano_body_scale)
+
 func _draw_respawn_shield() -> void:
 	# Escudo temporario apos dano ou retorno ao checkpoint.
 	draw_arc(hero_pos + Vector2(0.0, -48.0), 31.0, 0.0, TAU, 32, Color(0.95, 0.84, 0.59, 0.42), 2.0)
@@ -4530,6 +4562,12 @@ func _draw_golden_heart(world_pos: Vector2) -> void:
 	draw_texture_rect_region(hud_v4_status_icons, dest, region, Color(1.0, 0.84, 0.36, 1.0))
 
 func _draw_medal(world_pos: Vector2) -> void:
+	if not _studio_visible(world_pos.x-25.0,50.0):
+		return
+	if premium_rebuild.ready:
+		var glint: float = 0.5+0.25*sin(scene_ambience_clock*2.8+world_pos.x*0.013)
+		premium_rebuild.piece(self,"glow",Rect2(world_pos-Vector2(20,20),Vector2(40,40)),Color(1,0.94,0.65,glint))
+		Cinematic.spark(self,world_pos+Vector2(7,-7),3.0,Color(1,0.93,0.65,glint))
 	# Medalha de latão cenografica, consistente com a arte retro do palco.
 	draw_circle(world_pos + Vector2(1.0, 2.0), 10.0, Color("#49362f"))
 	draw_circle(world_pos, 9.0, Color("#e4ac4f"))
