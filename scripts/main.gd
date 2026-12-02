@@ -13,6 +13,10 @@ const Cinematic = preload("res://scripts/f01_cinematic.gd")
 const AudioDirector = preload("res://scripts/f01_audio.gd")
 const StoryDirector = preload("res://scripts/f01_story.gd")
 const SaveGuard = preload("res://scripts/f01_save_guard.gd")
+const CastPreview = preload("res://scripts/f02_cast_preview.gd")
+const CAST_PREVIEW_RECT := Rect2(505,299,126,34)
+var cast_preview = CastPreview.new()
+var cast_preview_open := false
 const PlatformImpulse = preload("res://scripts/platform_impulse.gd")
 var premium_rebuild = PremiumRebuild.new()
 const PremiumHud = preload("res://scripts/premium_hud.gd")
@@ -3501,6 +3505,10 @@ func _nano_background_transform(position: Vector2, vertical_parallax: float, dep
 	draw_set_transform((position - Vector2(0.0, camera_y * vertical_parallax)) * layer_zoom + world_offset * weight, 0.0, Vector2.ONE * layer_zoom)
 
 func _draw() -> void:
+	if title_active and cast_preview_open:
+		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+		cast_preview.draw_on(self,title_clock,idle_texture)
+		return
 	if story_active and not title_active:
 		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 		_draw_story_scene()
@@ -3824,6 +3832,8 @@ func _draw_title_screen() -> void:
 	draw_rect(Rect2(64.0, 249.0, 203.0, 46.0), Color("#754735"))
 	draw_rect(TITLE_NEW_RECT, Color("#554551"))
 	draw_rect(Rect2(290.0, 249.0, 203.0, 46.0), Color("#302f40"))
+	draw_rect(CAST_PREVIEW_RECT,Color("#554551"))
+	draw_string(ThemeDB.fallback_font,Vector2(505,321),"ELENCO F02",HORIZONTAL_ALIGNMENT_CENTER,126,12,Color("#f5d6a5"))
 	var main_label := "CONTINUAR" if title_has_save else "JOGAR"
 	draw_string(ThemeDB.fallback_font, Vector2(100.0, 280.0), main_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color("#fff2dc"))
 	draw_string(ThemeDB.fallback_font, Vector2(314.0, 280.0), "NOVO JOGO", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#f0d7bb"))
@@ -5677,7 +5687,30 @@ func _notification(what: int) -> void:
 		if is_node_ready() and save_dirty:
 			_save_game()
 
+func _open_cast_preview() -> void:
+	if not cast_preview.loaded:
+		cast_preview.prepare()
+	cast_preview.set_mode(0,title_clock)
+	cast_preview_open = true
+	queue_redraw()
+
 func _input(event: InputEvent) -> void:
+	if title_active and event is InputEventKey and event.pressed and not event.echo:
+		if cast_preview_open:
+			if event.keycode == KEY_ESCAPE:
+				cast_preview_open = false
+			elif event.keycode >= KEY_1 and event.keycode <= KEY_4:
+				cast_preview.set_mode(event.keycode-KEY_1,title_clock)
+			queue_redraw()
+			return
+		elif event.keycode == KEY_C:
+			_open_cast_preview()
+			return
+	if title_active and cast_preview_open and event is InputEventJoypadButton:
+		if event.pressed and event.button_index == JOY_BUTTON_B:
+			cast_preview_open = false
+			queue_redraw()
+		return
 	if _defeat_active() or _get_up_active():
 		return
 	if _hammer_special_active():
@@ -5806,7 +5839,14 @@ func _input(event: InputEvent) -> void:
 			_pointer_moved(motion_event.position, MOUSE_POINTER_ID)
 
 func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
+	if title_active and cast_preview_open:
+		cast_preview_open = cast_preview.handle(pos,title_clock)
+		queue_redraw()
+		return
 	if title_active:
+		if CAST_PREVIEW_RECT.has_point(pos):
+			_open_cast_preview()
+			return
 		if TITLE_PLAY_RECT.has_point(pos):
 			_begin_from_title(not title_has_save)
 		elif TITLE_NEW_RECT.has_point(pos):
