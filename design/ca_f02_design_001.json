@@ -159,6 +159,41 @@
       "actor": "Florinda Meza",
       "role": "atriz/figurante de checkpoint",
       "classification": "proposta de adaptação; papel e figurino a confirmar"
+    },
+    {
+      "actor": "Édgar Vivar",
+      "role": "Gordo",
+      "classification": "escolha do responsável; figurino a validar",
+      "height_m": 1.7,
+      "guest_id": "gordo"
+    },
+    {
+      "actor": "Roberto Gómez Bolaños (Chespirito)",
+      "role": "Magro",
+      "classification": "escolha do responsável; figurino a validar",
+      "height_m": 1.55,
+      "guest_id": "magro"
+    },
+    {
+      "actor": "Ramón Valdés",
+      "role": "Pantera",
+      "classification": "escolha do responsável; figurino a validar",
+      "height_m": 1.77,
+      "guest_id": "pantera"
+    },
+    {
+      "actor": "Carlos Villagrán",
+      "role": "Professor Aloprado",
+      "classification": "escolha do responsável; figurino a validar",
+      "height_m": 1.8,
+      "guest_id": "professor_aloprado"
+    },
+    {
+      "actor": "Rubén Aguirre",
+      "role": "Frankenstein",
+      "classification": "escolha do responsável; figurino a validar",
+      "height_m": 1.95,
+      "guest_id": "frankenstein"
     }
   ],
   "assets": {
@@ -182,5 +217,7 @@
       "chuva de estúdio",
       "sprites do antigo empregado"
     ]
-  }
+  },
+  "guest_cast_pack": "CA-F02-CAST-001",
+  "guest_cast_manifest": "design/ca_f02_cast_001.json"
 }

@@ -1,0 +1,242 @@
+{
+  "id": "CA-F02-CAST-001",
+  "stage": "world_01/f02",
+  "status": "especificacao_para_producao",
+  "cast_assignment": "definido pelo responsável; não verificado independentemente como créditos históricos",
+  "art": "CA-16 / CA-ART-DIRECTION-001 / CA-F01-GOLD-001",
+  "frame_format": {
+    "rgba": true,
+    "padding_px": 4,
+    "anchor": "sola central dos pés",
+    "frame_cell": "mesma dimensão por ator; dimensionar pelo maior gesto antes de recortar",
+    "filter": "nearest",
+    "native_resolution": true,
+    "body_height_excludes": [
+      "chapéu",
+      "antenas",
+      "cabelo",
+      "orelhas da fantasia"
+    ],
+    "scale": "scripts/character_scale.gd; preservar proporções e medir corpo real do sprite, não a altura da célula"
+  },
+  "runtime_contract": {
+    "decorative": true,
+    "damage": false,
+    "collision": false,
+    "mandatory": false,
+    "save_mutation": false,
+    "trigger_radius": 100,
+    "activation": "uma gag por passagem, somente dentro da área visível; cooldown visual 5 s e rearme após afastamento",
+    "max_simultaneous_gags": 1,
+    "freeze_during_pause": true,
+    "mirror": "preparar uma vez; nunca recortar/decodificar por frame",
+    "synchronized_groups": [
+      "dupla_cofre"
+    ],
+    "shared_character_rule": "Chespirito como Magro é outro figurante, sem substituir o jogador"
+  },
+  "guests": [
+    {
+      "id": "gordo",
+      "actor_id": "edgar_vivar",
+      "actor": "Édgar Vivar",
+      "role": "Gordo",
+      "height_m": 1.7,
+      "act": 2,
+      "x": 1120,
+      "category": "gag",
+      "group": "dupla_cofre",
+      "priority": 1,
+      "wardrobe": "terno escuro, gravata, chapéu-coco; volume corporal do ator; detalhes sujeitos à conferência",
+      "animations": [
+        {
+          "id": "idle",
+          "frames": 8,
+          "fps": 6,
+          "loop": true
+        },
+        {
+          "id": "walk",
+          "frames": 8,
+          "fps": 9,
+          "loop": true
+        },
+        {
+          "id": "cofre_esforco",
+          "frames": 8,
+          "fps": 8,
+          "loop": false
+        },
+        {
+          "id": "reacao_magro",
+          "frames": 8,
+          "fps": 8,
+          "loop": false
+        }
+      ],
+      "event": "Tenta mover um cofre de papelão e olha indignado para o Magro.",
+      "scale_vs_chapolin": 1.096774193548387
+    },
+    {
+      "id": "magro",
+      "actor_id": "chapolin",
+      "actor": "Roberto Gómez Bolaños (Chespirito)",
+      "role": "Magro",
+      "height_m": 1.55,
+      "act": 2,
+      "x": 1230,
+      "category": "gag",
+      "group": "dupla_cofre",
+      "priority": 2,
+      "wardrobe": "terno estreito, chapéu-coco, gravata; rosto do ator-base, sem uniforme CH",
+      "animations": [
+        {
+          "id": "idle",
+          "frames": 8,
+          "fps": 6,
+          "loop": true
+        },
+        {
+          "id": "walk",
+          "frames": 8,
+          "fps": 9,
+          "loop": true
+        },
+        {
+          "id": "cofre_ajuda",
+          "frames": 8,
+          "fps": 8,
+          "loop": false
+        },
+        {
+          "id": "cofre_reacao",
+          "frames": 8,
+          "fps": 8,
+          "loop": false
+        }
+      ],
+      "event": "Ajuda do lado errado; os dois olham para Chapolin. O cofre se desloca apenas na camada decorativa.",
+      "scale_vs_chapolin": 1
+    },
+    {
+      "id": "pantera",
+      "actor_id": "ramon_valdes",
+      "actor": "Ramón Valdés",
+      "role": "Pantera",
+      "height_m": 1.77,
+      "act": 3,
+      "x": 1850,
+      "category": "gag",
+      "priority": 3,
+      "wardrobe": "fantasia felina rosa de ator de estúdio, rosto humano visível; desenho final condicionado à referência audiovisual",
+      "animations": [
+        {
+          "id": "idle",
+          "frames": 8,
+          "fps": 6,
+          "loop": true
+        },
+        {
+          "id": "walk_furtivo",
+          "frames": 8,
+          "fps": 8,
+          "loop": true
+        },
+        {
+          "id": "olhar_lados",
+          "frames": 8,
+          "fps": 6,
+          "loop": false
+        },
+        {
+          "id": "esconder_cortina",
+          "frames": 8,
+          "fps": 8,
+          "loop": false
+        }
+      ],
+      "event": "Atravessa o fundo silenciosamente, olha para Chapolin e desaparece atrás de uma cortina; reaparição decorativa opcional em x=2380.",
+      "scale_vs_chapolin": 1.1419354838709677
+    },
+    {
+      "id": "professor_aloprado",
+      "actor_id": "carlos_villagran",
+      "actor": "Carlos Villagrán",
+      "role": "Professor Aloprado",
+      "height_m": 1.8,
+      "act": 4,
+      "x": 2790,
+      "category": "gag",
+      "priority": 4,
+      "wardrobe": "figurino de cientista cômico, jaleco, óculos e adereços conforme revisão audiovisual",
+      "animations": [
+        {
+          "id": "idle",
+          "frames": 8,
+          "fps": 6,
+          "loop": true
+        },
+        {
+          "id": "walk",
+          "frames": 8,
+          "fps": 9,
+          "loop": true
+        },
+        {
+          "id": "experimento",
+          "frames": 8,
+          "fps": 8,
+          "loop": false
+        },
+        {
+          "id": "susto",
+          "frames": 8,
+          "fps": 8,
+          "loop": false
+        }
+      ],
+      "event": "Mistura líquidos cenográficos e se assusta com fumaça inofensiva; nenhuma colisão ou dano.",
+      "scale_vs_chapolin": 1.1612903225806452
+    },
+    {
+      "id": "frankenstein",
+      "actor_id": "ruben_aguirre",
+      "actor": "Rubén Aguirre",
+      "role": "Frankenstein",
+      "height_m": 1.95,
+      "act": 4,
+      "x": 3370,
+      "category": "gag",
+      "priority": 5,
+      "wardrobe": "maquiagem e traje de monstro de cinema em ator humano; altura do Rubén, sem alongar artificialmente",
+      "animations": [
+        {
+          "id": "idle",
+          "frames": 8,
+          "fps": 5,
+          "loop": true
+        },
+        {
+          "id": "walk_rigido",
+          "frames": 8,
+          "fps": 6,
+          "loop": true
+        },
+        {
+          "id": "despertar",
+          "frames": 8,
+          "fps": 7,
+          "loop": false
+        },
+        {
+          "id": "susto_e_aceno",
+          "frames": 8,
+          "fps": 7,
+          "loop": false
+        }
+      ],
+      "event": "Desperta como monstro cenográfico, assusta Chapolin em uma gag visual e acena; nunca ataca.",
+      "scale_vs_chapolin": 1.2580645161290323
+    }
+  ]
+}
