@@ -7,6 +7,7 @@ const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const PremiumTiles = preload("res://scripts/premium_tiles.gd")
 const PremiumParallax = preload("res://scripts/premium_parallax.gd")
 const PremiumLighting = preload("res://scripts/premium_lighting.gd")
+const PremiumVfx = preload("res://scripts/premium_vfx.gd")
 const PremiumHud = preload("res://scripts/premium_hud.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
@@ -32,6 +33,7 @@ func _init() -> void:
 	_check_premium_tiles()
 	_check_premium_parallax()
 	_check_premium_lighting()
+	_check_premium_vfx()
 	_check_premium_hud()
 	_check_combat()
 	_check_combat_geometry()
@@ -1227,3 +1229,25 @@ func _check_premium_lighting() -> void:
 	_expect(partial.is_equal_approx(Rect2(64, 64, 64, 64)), "LIGHT: recorte no piso")
 	_expect(PremiumLighting.clipped_region(src, dest, Rect2(110, 0, 20, 20)).size == Vector2.ZERO, "LIGHT: nao iluminar vao")
 	_expect(PremiumLighting.visible(100.0, 50.0, 0.0, 640.0) and not PremiumLighting.visible(4000.0, 50.0, 0.0, 640.0), "LIGHT: culling")
+
+func _check_premium_vfx() -> void:
+	_expect(PremiumVfx.ATLAS.get_size() == Vector2(768, 576), "VFX: atlas 48 quadros")
+	var bounds := Rect2(Vector2.ZERO, PremiumVfx.ATLAS.get_size())
+	for i in range(PremiumVfx.FRAME_NAMES.size()):
+		_expect(bounds.encloses(PremiumVfx.region(i)) and bounds.encloses(PremiumVfx.region(i, true)), "VFX: recorte normal/espelho")
+	for key in PremiumVfx.SPECS:
+		var data: Dictionary = PremiumVfx.spec(String(key))
+		_expect(float(data["duration"]) > 0.0, "VFX: duracao")
+		for frame in data["frames"]:
+			_expect(int(frame) >= 0 and int(frame) < PremiumVfx.FRAME_NAMES.size(), "VFX: frame existente")
+		_expect(PremiumVfx.frame_at(String(key), 0.0) == int(data["frames"][0]), "VFX: quadro inicial")
+		_expect(PremiumVfx.frame_at(String(key), 1.0) == int(data["frames"][-1]), "VFX: quadro final")
+	var fx = Feedback.new()
+	for i in range(100):
+		fx.visual("punch", Vector2.ZERO)
+	_expect(fx.visuals.size() == Feedback.VISUAL_LIMIT, "VFX: limite")
+	fx.tick(2.0)
+	_expect(fx.visuals.is_empty(), "VFX: expiracao")
+	fx.visual("horn", Vector2.ZERO)
+	fx.reset()
+	_expect(fx.visuals.is_empty(), "VFX: reset")

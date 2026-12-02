@@ -8,6 +8,7 @@ const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const PremiumTiles = preload("res://scripts/premium_tiles.gd")
 const PremiumParallax = preload("res://scripts/premium_parallax.gd")
 const PremiumLighting = preload("res://scripts/premium_lighting.gd")
+const PremiumVfx = preload("res://scripts/premium_vfx.gd")
 const PremiumHud = preload("res://scripts/premium_hud.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
@@ -793,6 +794,7 @@ func _physics_process(delta: float) -> void:
 	var is_jumping := jump_buffer_timer > 0.0 and (grounded or coyote_timer > 0.0) and not is_crouching
 	if is_jumping:
 		feedback.burst(hero_pos + Vector2(0.0, -3.0), "jump")
+		feedback.visual("land", hero_pos + Vector2(0.0, -3.0), 1.0, 0.72 * nano_body_scale)
 		_play_sfx("jump")
 		grounded = false
 		vertical_speed = JUMP_SPEED * (JUMP_CUT_FACTOR if buffered_short_jump else 1.0)
@@ -1959,6 +1961,7 @@ func _update_tripa_volley(index: int, dx: float, sees_hero: bool) -> bool:
 				var direction: float = float(volley["direction"])
 				var origin: Vector2 = TripaShots.muzzle(feet, direction, _tripa_scale_factor())
 				tripa_projectiles.append(TripaShots.projectile(origin, feet.y, direction, float(volley["target_x"]), bool(volley["low"])))
+				feedback.visual("muzzle", origin + Vector2(direction * 14.0, 0.0), direction)
 				_play_sfx("enemy")
 				_set_enemy_state(index, "attack")
 		"attack":
@@ -2016,6 +2019,7 @@ func _tick_tripa_projectiles(delta: float) -> bool:
 				hit_hero = true
 			continue
 		if first_solid <= 1.0:
+			feedback.visual("ricochet", start.lerp(finish, first_solid))
 			tripa_projectiles.remove_at(i)
 			continue
 		shot["pos"] = finish
@@ -2361,6 +2365,7 @@ func _update_nano_timer(delta: float) -> void:
 		nano_body_scale = nano_scale
 		return
 	if not _nano_growing():
+		feedback.visual("grow", hero_pos + Vector2(0.0, -31.0))
 		nano_grow_elapsed = 0.0
 		nano_body_scale = nano_scale
 		horizontal_velocity = 0.0
@@ -2428,7 +2433,7 @@ func _collect_nano_pickups() -> void:
 			feedback.burst(pickup, "pickup", "NANICOLINA +3")
 			_play_sfx("pickup")
 
-func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float, caption: String) -> bool:
+func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float, caption: String, visual_kind: String = "punch") -> bool:
 	if index < 0 or index >= enemy_positions.size() or not enemy_active[index]:
 		return false
 	_cancel_tripa_volley(index)
@@ -2440,6 +2445,7 @@ func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float
 	_set_enemy_state(index, "hurt")
 	var enemy_pos: Vector2 = enemy_positions[index]
 	feedback.burst(enemy_pos + Vector2(0.0, -32.0), "enemy")
+	feedback.visual(visual_kind, enemy_pos + Vector2(0.0, -32.0), float(combat_facing if hammer_swing_time > 0.0 else facing))
 	feedback.show_combat_caption(caption)
 	if enemy_health[index] <= 0:
 		enemy_active[index] = false
@@ -2452,6 +2458,7 @@ func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float
 		var profile: Dictionary = CombatProfiles.enemy(kind)
 		enemy_death_timer[index] = float(profile.get("death_duration", ENEMY_DEATH_DURATION))
 		feedback.burst(enemy_pos + Vector2(0.0, -48.0), "enemy")
+		feedback.visual("defeat", enemy_pos + Vector2(0.0, -25.0), 1.0, 0.80)
 		feedback.show_combat_caption("DERROTADO!")
 		hitstop_time = maxf(hitstop_time, HITSTOP_HEAVY)
 		_add_camera_shake(5.2 if _is_demo_villain(index) else 3.2, 0.22)
@@ -2500,7 +2507,8 @@ func _resolve_combo_hit() -> void:
 			int(attack_profile.get("damage", 1)),
 			float(attack_profile.get("knockback", COMBO_KNOCKBACK)),
 			float(attack_profile.get("stun", COMBO_HIT_STUN)),
-			String(attack_profile.get("caption", "HIT!"))
+			String(attack_profile.get("caption", "HIT!")),
+			"kick" if attack_state == "attack_2" or attack_state == "air_attack" else "punch"
 		)
 		break
 
@@ -2620,6 +2628,7 @@ func _update_hammer_special(delta: float) -> void:
 	camera_shake_strength = move_toward(camera_shake_strength, 0.0, CAMERA_SHAKE_DECAY * delta)
 	if AnimCatalog.hammer_crossed(previous, hammer_special_elapsed, AnimCatalog.HAMMER_WHISTLE_AT):
 		_play_sfx("hammer_whistle")
+		feedback.visual("summon", hero_pos + Vector2(float(combat_facing) * 28.0, -77.0))
 	if AnimCatalog.hammer_crossed(previous, hammer_special_elapsed, AnimCatalog.HAMMER_IMPACT_AT):
 		_resolve_hammer_special_impact()
 	current_animation = AnimCatalog.hammer_special_state(hammer_special_elapsed)
@@ -2633,6 +2642,7 @@ func _update_hammer_special(delta: float) -> void:
 	queue_redraw()
 
 func _resolve_hammer_special_impact() -> void:
+	feedback.visual("hammer", hero_pos + Vector2(float(combat_facing) * 47.0, -8.0), float(combat_facing))
 	_play_sfx("hammer")
 	var hammer_profile: Dictionary = CombatProfiles.hero_attack("hammer")
 	var hammer_box: Rect2 = CombatGeometry.melee_hitbox(
@@ -2660,7 +2670,8 @@ func _resolve_hammer_special_impact() -> void:
 			int(hammer_profile.get("damage", 2)),
 			float(hammer_profile.get("knockback", COMBO_FINISH_KNOCKBACK)),
 			float(hammer_profile.get("stun", COMBO_FINISH_STUN)),
-			String(hammer_profile.get("caption", "MARRETA!"))
+			String(hammer_profile.get("caption", "MARRETA!")),
+			"spark"
 		)
 		# Impacto confirmado: tremor forte e curto, inclusive contra o chefe.
 		_add_camera_shake(7.5, 0.28)
@@ -2720,6 +2731,7 @@ func _resolve_horn_press() -> void:
 	_mark_save_dirty()
 	horn_blast_origin = AnimCatalog.horn_bell_position(hero_pos, horn_blast_facing)
 	feedback.burst(horn_blast_origin, "horn")
+	feedback.visual("horn", horn_blast_origin + Vector2(float(horn_blast_facing) * 20.0, 0.0), float(horn_blast_facing))
 	_play_sfx("horn")
 	horn_effect_time = HORN_EFFECT_DURATION
 	# Corneta nao elimina inimigos: paralisa os que estiverem na frente.
@@ -2861,6 +2873,8 @@ func _resolve_sandwich_bite() -> void:
 	health = ItemProfiles.heal_amount(kind, health, MAX_HEALTH)
 	var caption := "ENERGIA COMPLETA" if kind == "sandwich_rare" else ("+%d CORACAO" % (health - previous) if health > previous else "ENERGIA CHEIA")
 	feedback.burst(reward, "secret" if secret else "pickup", caption)
+	if health > previous:
+		feedback.visual("heal", hero_pos + Vector2(0.0, -35.0))
 	_play_sfx("pickup")
 	_mark_save_dirty()
 	queue_redraw()
@@ -3518,7 +3532,7 @@ func _draw() -> void:
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	if _hammer_special_active():
 		_draw_hammer_special_flight()
-	feedback.draw_on(self)
+	feedback.draw_on(self, camera_x, SCREEN_WIDTH)
 	# Equipamentos escuros em primeiro plano, abaixo da faixa jogavel.
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	PremiumParallax.draw_foreground(self, camera_x, SCREEN_WIDTH)
@@ -4249,6 +4263,9 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 	var profile: Dictionary = CombatProfiles.enemy(kind)
 	var alert_range: float = float(profile.get("alert_range", ENEMY_ALERT_RANGE))
 	var alerting: bool = absf(hero_pos.x - pos.x) <= alert_range and absf(hero_pos.y - pos.y) <= 54.0 and not stunned
+	if stunned and PremiumLighting.visible(pos.x, 45.0, camera_x, SCREEN_WIDTH):
+		var star_frame: int = 29 + posmod(floori(scene_ambience_clock * 7.0), 2)
+		PremiumVfx.draw_frame(self, star_frame, pos + Vector2(0.0, -_enemy_collision_height(enemy_index) - 8.0), 37.0, 0.85)
 	if alerting:
 		var alert_y: float = -_enemy_collision_height(enemy_index) - (21.0 if _is_demo_villain(enemy_index) else 16.0)
 		var pulse := 1.0 + sin(scene_ambience_clock * 10.0) * 0.08
@@ -4433,6 +4450,7 @@ func _draw_checkpoint_marker(mark: Vector2, active: bool, index: int = 0) -> voi
 			var progress: float = (time - CheckpointLove.KISS_AT) / 0.25
 			var cheek := hero_pos + Vector2(float(checkpoint_love_facing) * 12.0, -STAND_HEIGHT * 0.80 - progress * 12.0)
 			TutorialCast.draw_heart(self, cheek, 1.4, Color(1.0, 0.35, 0.54, 1.0 - progress * 0.65))
+			PremiumVfx.draw_effect(self, "love", cheek + Vector2(0.0, -8.0), progress, 0.8)
 	else:
 		TutorialCast.draw_checkpoint_idle(self, index, actor_pos, height, look)
 	var color := Color("#ffd56f") if active else Color("#f496b5")

@@ -87,6 +87,8 @@ env_assets=(
   scripts/premium_tiles.gd
   scripts/premium_parallax.gd
   scripts/premium_lighting.gd
+  scripts/premium_vfx.gd
+  assets/stage/ca_art_vfx_001/effects.webp
   assets/stage/ca_art_light_001/lighting.webp
   assets/stage/ca_art_parallax_001/layers.webp
   assets/stage/ca_art_tile_001/atlas.webp

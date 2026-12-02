@@ -124,3 +124,6 @@ Seis planos de fundo independentes extraídos do panorama aprovado; nuvens em de
 
 ## CA-ART-LIGHT-001 — iluminação cinematográfica
 Atlas raster de refletor/feixe/halo/sombra/cintilação, 16 refletores e quatro atmosferas, luz de superfície recortada, sombras de atores e caixas, brilho funcional de itens e mecanismos. Composição CanvasItem sem render targets extras. Validação em Godot Android pendente. Ver docs/ca-art-light-001.md.
+
+## CA-ART-VFX-001 — efeitos cinematográficos
+48 recortes raster das duas pranchas, efeitos conectados a eventos reais, limite e expiração de instâncias, integração com feedback existente. Validação Godot Android pendente. Ver docs/ca-art-vfx-001.md.
