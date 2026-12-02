@@ -48,6 +48,7 @@ static func validate(stage, enemy_types: Array[String]) -> Array[String]:
 		"res://assets/stage/ca_final_env_001/fragile.svg",
 		"res://assets/stage/ca_art_tile_001/atlas.webp",
 		"res://assets/stage/ca_art_tile_001/panorama.webp",
+		"res://assets/stage/ca_art_parallax_001/layers.webp",
 		"res://assets/stage/ca_final_env_001a/floor_variants.svg",
 		"res://assets/stage/ca_final_env_001a/platform_variants.svg",
 		"res://assets/stage/ca_final_env_001a/horizon.svg",

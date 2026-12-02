@@ -6,6 +6,7 @@ const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
 const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const PremiumTiles = preload("res://scripts/premium_tiles.gd")
+const PremiumParallax = preload("res://scripts/premium_parallax.gd")
 const PremiumHud = preload("res://scripts/premium_hud.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
 const AnimCatalog = preload("res://scripts/animation_catalog.gd")
@@ -3510,6 +3511,9 @@ func _draw() -> void:
 	if _hammer_special_active():
 		_draw_hammer_special_flight()
 	feedback.draw_on(self)
+	# Equipamentos escuros em primeiro plano, abaixo da faixa jogavel.
+	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
+	PremiumParallax.draw_foreground(self, camera_x, SCREEN_WIDTH)
 	if ca_env_003_ready:
 		_draw_ca_env_003_foreground(shake_offset)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -3811,34 +3815,20 @@ func _draw_ca_env_003_repeat(texture: Texture2D, factor: float, y: float, art_sc
 		draw_texture_rect(texture, Rect2(Vector2(x, y), size), false, tint)
 
 func _draw_ca_env_003_background(shake_offset: Vector2) -> void:
-	# Fundo aprovado: panorama composto, espelhado em segmentos adjacentes
-	# para manter continuidade horizontal sem deslocamento abrupto.
+	# Seis camadas raster independentes, com velocidades progressivas.
+	# A transformacao ja aprovada preserva camera vertical e zoom Nano.
 	_world_draw_transform(Vector2(-camera_x * 0.08, 0.0) + shake_offset * 0.15, 0.0, Vector2.ONE, 0.08)
-	draw_rect(Rect2(-2000.0, -360.0, Stage.WORLD_WIDTH + 4000.0, 660.0), Color("#20294d"))
-	_draw_ca_env_003_repeat(ca_env_003_sky, 0.08, -10.0, 5.0, -960.0, Color(0.80, 0.80, 0.95))
-	var width: float = 1058.0
-	var view: float = camera_x * 0.22
-	var first: int = floori((view - SCREEN_WIDTH) / width)
-	var last: int = ceili((view + SCREEN_WIDTH * 2.0) / width)
-	for panel in range(first, last + 1):
-		var x: float = float(panel) * width
-		var flip: bool = posmod(panel, 2) == 1
-		if flip:
-			x += width
-		_world_draw_transform(Vector2(x - view, 0.0) + shake_offset * 0.30, 0.0, Vector2(-1.0 if flip else 1.0, 1.0), 0.22)
-		draw_texture_rect(PremiumTiles.PANORAMA, Rect2(0.0, -28.0, width, 328.0), false, Color.WHITE)
-	# Fachadas distantes independentes: o recorte raster fica em profundidade
-	# intermediaria, sem desenhar piso ou obstaculo novo.
-	_world_draw_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.6, 0.0, Vector2.ONE, 0.52)
-	var near_x: float = camera_x * 0.52
-	var start: int = floori((near_x - SCREEN_WIDTH) / 310.0)
-	var stop: int = ceili((near_x + SCREEN_WIDTH * 2.0) / 310.0)
-	for i in range(start, stop + 1):
-		var key: String = "facade_arch" if posmod(i, 3) == 0 else ("wall" if posmod(i, 3) == 1 else "facade_door")
-		var src: Rect2 = PremiumTiles.region(key)
-		var height: float = 125.0 + float(posmod(i, 3)) * 15.0
-		var w: float = height * src.size.x / src.size.y
-		PremiumTiles.draw_piece(self, key, Rect2(float(i) * 310.0, 300.0 - height, w, height), Color(0.55, 0.49, 0.72, 0.65))
+	draw_rect(Rect2(-2000.0, -600.0, Stage.WORLD_WIDTH + 4000.0, 1000.0), Color("#20294d"))
+	for layer in range(PremiumParallax.NAMES.size()):
+		var depth: float = PremiumParallax.factor(layer)
+		var view_x: float = PremiumParallax.view_offset(layer, camera_x, scene_ambience_clock)
+		var panels: Vector2i = PremiumParallax.panel_range(view_x, SCREEN_WIDTH)
+		for panel in range(panels.x, panels.y + 1):
+			var x: float = PremiumParallax.panel_origin(panel, view_x)
+			var mirror: bool = PremiumParallax.panel_mirrored(panel)
+			var shake_weight: float = lerpf(0.15, 0.85, depth)
+			_world_draw_transform(Vector2(x, 0.0) + shake_offset * shake_weight, 0.0, Vector2(-1.0 if mirror else 1.0, 1.0), depth)
+			PremiumParallax.draw_panel(self, layer)
 
 func _draw_ca_env_003_rig() -> void:
 	PremiumTiles.draw_rig(self, camera_x, SCREEN_WIDTH)

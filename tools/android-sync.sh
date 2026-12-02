@@ -85,6 +85,8 @@ env_assets=(
   assets/stage/ca_final_env_001/fragile.svg
   scripts/final_environment.gd
   scripts/premium_tiles.gd
+  scripts/premium_parallax.gd
+  assets/stage/ca_art_parallax_001/layers.webp
   assets/stage/ca_art_tile_001/atlas.webp
   assets/stage/ca_art_tile_001/panorama.webp
   assets/stage/ca_final_env_001a/floor_variants.svg
