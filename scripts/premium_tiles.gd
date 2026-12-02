@@ -3,6 +3,7 @@ extends RefCounted
 # Renderizacao independente de fisica, inputs e save.
 const ATLAS = preload("res://assets/stage/ca_art_tile_001/atlas.webp")
 const PANORAMA = preload("res://assets/stage/ca_art_tile_001/panorama.webp")
+const SafeDraw = preload("res://scripts/premium_hazards.gd")
 const REGIONS := {
 	"floor_a": Rect2(2, 2, 78, 103),
 	"floor_b": Rect2(84, 2, 74, 103),
@@ -118,13 +119,13 @@ static func draw_surface(canvas: CanvasItem, surface: Rect2, floor_tile: bool, c
 	var right: float = minf(surface.end.x, camera_x + view_width + 240.0)
 	if right <= left:
 		return
-	var offset: float = floorf((left - surface.position.x) / tile_width) * tile_width
-	while surface.position.x + offset < right:
+	var first_offset: float = floorf((left - surface.position.x) / tile_width) * tile_width
+	for tile in range(SafeDraw.segment_count(right - surface.position.x - first_offset, tile_width)):
+		var offset := first_offset + float(tile) * tile_width
 		var width: float = minf(tile_width, surface.size.x - offset)
 		var x: float = surface.position.x + offset
 		var src: Rect2 = surface_region(floor_tile, floori(x / tile_width), width, tile_width)
 		canvas.draw_texture_rect_region(ATLAS, Rect2(x, surface.position.y, width, surface.size.y), src, Color.WHITE, false, true)
-		offset += tile_width
 	# A linha superior indica a superficie de colisao original, sem espessura falsa.
 	canvas.draw_line(Vector2(left, surface.position.y), Vector2(right, surface.position.y), Color("#e9c28e"), 1.0)
 
@@ -169,13 +170,12 @@ static func draw_rig(canvas: CanvasItem, camera_x: float, view_width: float) -> 
 
 static func draw_pit(canvas: CanvasItem, left: float, right: float) -> void:
 	# Decoracao abaixo do piso, dentro do vao mortal existente. Nao e nova armadilha.
-	var x: float = left + 7.0
-	while x < right - 7.0:
+	for tile in range(SafeDraw.segment_count(right - left - 14.0, 64.0)):
+		var x := left + 7.0 + float(tile) * 64.0
 		var width: float = minf(64.0, right - 7.0 - x)
 		var src: Rect2 = region("spikes")
 		src.size.x *= width / 64.0
 		canvas.draw_texture_rect_region(ATLAS, Rect2(x, 337.0, width, 23.0), src, Color(0.68, 0.64, 0.76, 0.82), false, true)
-		x += width
 
 static func draw_exit(canvas: CanvasItem, door: Rect2, ready: bool) -> void:
 	draw_piece(canvas, "facade_arch" if ready else "door", door)
@@ -189,8 +189,7 @@ static func draw_ladder(canvas: CanvasItem, ladder: Rect2, spacing: float) -> vo
 	var wood_src := Rect2(538.0, 130.0, 27.0, 7.0)
 	for x in [ladder.position.x, ladder.end.x - 4.0]:
 		canvas.draw_texture_rect_region(ATLAS, Rect2(float(x), ladder.position.y, 4.0, ladder.size.y), Rect2(539.0, 130.0, 5.0, 7.0), Color(0.82, 0.70, 0.65), false, true)
-	var offset: float = 0.0
-	while offset < ladder.size.y:
+	for tile in range(SafeDraw.segment_count(ladder.size.y, spacing)):
+		var offset := float(tile) * spacing
 		var rung_y: float = ladder.position.y + offset
 		canvas.draw_texture_rect_region(ATLAS, Rect2(ladder.position.x + 3.0, rung_y, ladder.size.x - 6.0, minf(3.0, ladder.end.y - rung_y)), wood_src, Color.WHITE, false, true)
-		offset += spacing

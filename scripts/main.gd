@@ -347,6 +347,7 @@ var save_dirty := false
 var save_delay := 0.0
 var save_notice_time := 0.0
 var installed_build := "SEM MARCADOR"
+var freeze_trace_seen: Dictionary = {}
 var sound_enabled := true
 var sfx_players: Dictionary = {}
 var low_beams: Array[Rect2] = []
@@ -524,9 +525,10 @@ func _ready() -> void:
 		run_texture = load("res://assets/chapolin/run.png")
 	if ResourceLoader.exists("res://assets/chapolin/jump.png"):
 		jump_texture = load("res://assets/chapolin/jump.png")
-	# Atlas de combate: 8 quadros, mesma altura oficial do Chapolin.
-	if ResourceLoader.exists("res://assets/chapolin/combat.webp"):
-		combat_texture = load("res://assets/chapolin/combat.webp")
+	# CA-FIX-FREEZE-002: atlas legado truncado foi retirado de circulacao.
+	# Combos e Marreta usam os atlas dedicados aprovados; fallback vetorial permanece.
+	combat_texture = null
+	print("CA-FIX-FREEZE-002 ATIVO | BUILD ", installed_build)
 	hammer_flight_texture = load("res://assets/chapolin/hammer_flight.webp") as Texture2D if ResourceLoader.exists("res://assets/chapolin/hammer_flight.webp") else null
 	hero_animation_textures.clear()
 	for state in AnimCatalog.chapolin_states():
@@ -649,6 +651,11 @@ func _physics_process(delta: float) -> void:
 		return
 	var previous_foot_y: float = hero_pos.y
 	var previous_ledge_position: Vector2 = hero_pos
+	# Marcos unicos para localizar eventual congelamento sem spam por frame.
+	for marker in [1000, 1080, 1100, 1150, 1200, 1300, 1400, 1650]:
+		if hero_pos.x >= float(marker) and not freeze_trace_seen.has(marker):
+			freeze_trace_seen[marker] = true
+			print("FREEZE_TRACE PHYSICS x=", hero_pos.x, " marker=", marker)
 	for i in range(break_effects.size()):
 		break_effects[i] = maxf(0.0, break_effects[i] - delta)
 	_update_nano_timer(delta)
@@ -3628,6 +3635,11 @@ func _draw() -> void:
 		_draw_story_scene()
 	if title_active:
 		_draw_title_screen()
+		# Marcador de codigo (independente do arquivo de versao do instalador).
+		draw_string(ThemeDB.fallback_font, Vector2(455.0, 325.0), "FIX 002", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
+	if hero_pos.x >= 1080.0 and not freeze_trace_seen.has("frame_1080"):
+		freeze_trace_seen["frame_1080"] = true
+		print("FREEZE_TRACE DRAW_END x=", hero_pos.x)
 
 func _tutorial_objective() -> String:
 	if stage_complete:
@@ -3858,12 +3870,12 @@ func _draw_studio_floor_trim() -> void:
 		# Filete de contato e sombra: a linha clara marca o topo colidivel.
 		draw_line(Vector2(left, surface.position.y), Vector2(right, surface.position.y), Color("#d6b48b"), 1.0)
 		draw_line(Vector2(left, surface.position.y + 4.0), Vector2(right, surface.position.y + 4.0), Color(0.16, 0.10, 0.12, 0.38), 1.0)
-		var x := surface.position.x + floorf((left - surface.position.x) / 36.0) * 36.0 + 8.0
-		while x < right - 2.0:
+		var first_x := surface.position.x + floorf((left - surface.position.x) / 36.0) * 36.0 + 8.0
+		for tile in range(PremiumHazards.segment_count(right - 2.0 - first_x, 36.0)):
+			var x := first_x + float(tile) * 36.0
 			if x >= left:
 				draw_rect(Rect2(x, surface.position.y + 8.0, 2.0, 2.0), Color("#4a3536"))
 				draw_rect(Rect2(x, surface.position.y + 7.0, 1.0, 1.0), Color("#e5c39a"))
-			x += 36.0
 
 func _draw_studio_direction_markers() -> void:
 	# Somente marcas de aprendizado; sem texto flutuando sobre a HUD.
@@ -4054,16 +4066,15 @@ func _draw_stage_lighting() -> void:
 		draw_circle(Vector2(x, 53.0), 15.0, Color(1.0, 0.78, 0.45, 0.12))
 
 func _draw_ca_env_strip(surface: Rect2, texture: Texture2D, tile_width: float) -> bool:
-	if texture == null:
+	if texture == null or tile_width <= 0.0 or not is_finite(tile_width):
 		return false
-	var offset: float = 0.0
 	var source_size: Vector2 = texture.get_size()
-	while offset < surface.size.x:
+	for tile in range(PremiumHazards.segment_count(surface.size.x, tile_width)):
+		var offset := float(tile) * tile_width
 		var step: float = minf(tile_width, surface.size.x - offset)
 		var dest := Rect2(surface.position.x + offset, surface.position.y, step, surface.size.y)
 		var src := Rect2(0.0, 0.0, source_size.x * step / tile_width, source_size.y)
 		draw_texture_rect_region(texture, dest, src)
-		offset += step
 	return true
 
 func _draw_art_floor(surface: Rect2) -> void:
@@ -4073,26 +4084,24 @@ func _draw_art_floor(surface: Rect2) -> void:
 	# O original inteiro NAO e colado sobre a fase (evita pisos falsos).
 	if city_set_art == null:
 		return
-	var offset: float = 0.0
-	while offset < surface.size.x:
+	for tile in range(PremiumHazards.segment_count(surface.size.x, 125.0)):
+		var offset := float(tile) * 125.0
 		var step: float = minf(125.0, surface.size.x - offset)
 		var dest := Rect2(surface.position.x + offset, surface.position.y - 6.0, step, 68.0)
 		var src := Rect2(423.0, 287.0, step, 68.0)
 		draw_texture_rect_region(city_set_art, dest, src)
-		offset += step
 
 func _draw_art_platform_top(surface: Rect2) -> void:
 	if _draw_ca_env_strip(surface, ca_env_platform, 100.0):
 		return
 	if city_set_art == null:
 		return
-	var offset: float = 0.0
-	while offset < surface.size.x:
+	for tile in range(PremiumHazards.segment_count(surface.size.x, 112.0)):
+		var offset := float(tile) * 112.0
 		var step: float = minf(112.0, surface.size.x - offset)
 		var dest := Rect2(surface.position.x + offset, surface.position.y - 6.0, step, 20.0)
 		var src := Rect2(517.0, 129.0, step, 22.0)
 		draw_texture_rect_region(city_set_art, dest, src)
-		offset += step
 
 func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 	if not _studio_visible(surface.position.x, surface.size.x):
@@ -4111,7 +4120,13 @@ func _draw_pressure_plate(plate: Rect2) -> void:
 
 func _draw_puzzle_gate(gate: Rect2) -> void:
 	if _studio_visible(gate.position.x - 4.0, gate.size.x + 8.0):
+		var first_draw := not freeze_trace_seen.has("gate_draw")
+		if first_draw:
+			print("FREEZE_TRACE GATE_BEGIN x=", hero_pos.x, " camera=", camera_x)
 		PremiumHazards.draw_gate(self, gate, puzzle_gate_open)
+		if first_draw:
+			freeze_trace_seen["gate_draw"] = true
+			print("FREEZE_TRACE GATE_END")
 
 func _draw_nano_tunnel(tunnel: Rect2) -> void:
 	if not _studio_visible(tunnel.position.x, tunnel.size.x):
@@ -4539,6 +4554,8 @@ func _draw_studio_extras() -> void:
 	var extras := TutorialCast.extras()
 	for i in range(extras.size()):
 		var pos: Vector2 = extras[i]
+		if not _studio_visible(pos.x - 70.0, 140.0):
+			continue
 		var tint := Color(0.83, 0.83, 0.9, 0.92) if i % 2 == 0 else Color(0.72, 0.82, 0.93, 0.92)
 		TutorialCast.draw_actor(self, TutorialCast.WORKER, pos, STAND_HEIGHT * 1.1, -1.0 if i % 2 == 0 else 1.0, absf(sin(scene_ambience_clock * 1.9 + float(i))), tint)
 
@@ -4618,6 +4635,8 @@ func _draw_low_beam(beam: Rect2) -> void:
 
 func _draw_rescue_npc() -> void:
 	var npc: Vector2 = Stage.rescue_npc()
+	if not _studio_visible(npc.x - 70.0, 140.0):
+		return
 	if PremiumLighting.visible(npc.x, 45.0, camera_x, SCREEN_WIDTH):
 		PremiumLighting.draw_shadow(self, npc, 41.0, 8.0, 0.65)
 	TutorialCast.draw_actor(self, TutorialCast.CHECKPOINT_PURPLE, npc, STAND_HEIGHT * 1.08, -1.0, absf(sin(scene_ambience_clock * 3.0)) * 1.5, Color(0.91, 1.0, 0.92))

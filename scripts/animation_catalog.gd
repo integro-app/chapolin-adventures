@@ -121,7 +121,7 @@ const CHAPOLIN := {
 	"hammer_call": {"path": "res://assets/chapolin/hammer_call.webp", "first": 0, "frames": 12, "atlas_frames": 12, "fps": 12.5, "loop": false},
 	"hammer_attack": {"path": "res://assets/chapolin/hammer_attack.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 12.5, "loop": false},
 	"hammer_release": {"path": "res://assets/chapolin/hammer_release.webp", "first": 0, "frames": 12, "atlas_frames": 12, "fps": 12.5, "loop": false},
-	"hammer": {"path": "res://assets/chapolin/combat.webp", "first": 6, "frames": 2, "atlas_frames": 8, "fps": 8.7, "loop": false},
+	"hammer": {"path": "res://assets/chapolin/hammer_attack.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 12.5, "loop": false},
 	"air_attack": {"path": "res://assets/chapolin/air_attack.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
 
 	# Estes estados exigem artes proprias. Enquanto os arquivos nao existirem,

@@ -90,6 +90,8 @@ env_assets=(
   scripts/premium_vfx.gd
   scripts/premium_enemies.gd
   scripts/premium_hazards.gd
+  scripts/rope_physics.gd
+  scripts/animation_catalog.gd
   assets/stage/ca_art_hazard_001/mechanisms.webp
   assets/enemies/ca_art_enemy_001/capangas.webp
   assets/stage/ca_art_vfx_001/effects.webp
@@ -163,18 +165,8 @@ done
 echo "Tripa Seca oficial validado: idle (6), walk (8), run (8), draw (6), attack (6); WebP lossless."
 echo "Elenco CA16 e rotinas Tripa Seca validados byte a byte."
 
-COMBAT_ASSET="$DEST_DIR/assets/chapolin/combat.webp"
-if [[ ! -s "$COMBAT_ASSET" ]]; then
-  echo "ERRO: atlas de combate do Chapolin nao foi copiado para o projeto Godot." >&2
-  exit 1
-fi
-COMBAT_RIFF="$(dd if="$COMBAT_ASSET" bs=1 count=4 status=none)"
-COMBAT_WEBP="$(dd if="$COMBAT_ASSET" bs=1 skip=8 count=4 status=none)"
-if [[ "$COMBAT_RIFF" != "RIFF" || "$COMBAT_WEBP" != "WEBP" ]]; then
-  echo "ERRO: assets/chapolin/combat.webp nao e um WebP valido." >&2
-  exit 1
-fi
-echo "Atlas legado da Marreta validado."
+# Atlas legado combat.webp estava truncado; a Marreta e os combos dedicados sao oficiais.
+echo "CA-FIX-FREEZE-002: atlas legado retirado; combate dedicado preservado."
 for combo_asset in attack_1 attack_2 attack_3; do
   asset="$DEST_DIR/assets/chapolin/$combo_asset.webp"
   if [[ ! -s "$asset" ]] || [[ "$(dd if="$asset" bs=1 count=4 status=none)" != "RIFF" ]] || [[ "$(dd if="$asset" bs=1 skip=8 count=4 status=none)" != "WEBP" ]]; then
@@ -428,6 +420,7 @@ fi
 
 echo
 echo "SINCRONIZACAO CONFIRMADA: commit $SHORT_REV"
+echo "Confira FIX 002 na tela inicial e CA-FIX-FREEZE-002 ATIVO na Saida do Godot."
 echo "Versao registrada em: $DEST_DIR/CHAPOLIN_VERSAO.txt"
 echo "IMPORTANTE: feche e reabra o editor Godot Android."
 echo "Abra ESTE projeto: $DEST_DIR/project.godot"
