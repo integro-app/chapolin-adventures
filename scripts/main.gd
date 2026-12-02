@@ -10,6 +10,7 @@ const PremiumParallax = preload("res://scripts/premium_parallax.gd")
 const PremiumLighting = preload("res://scripts/premium_lighting.gd")
 const PremiumVfx = preload("res://scripts/premium_vfx.gd")
 const PremiumEnemies = preload("res://scripts/premium_enemies.gd")
+const PremiumHazards = preload("res://scripts/premium_hazards.gd")
 var premium_enemy_mirror: Texture2D
 const PremiumHud = preload("res://scripts/premium_hud.gd")
 const Feedback = preload("res://scripts/game_feedback.gd")
@@ -3779,7 +3780,7 @@ func _draw_studio_pit_depth() -> void:
 		draw_rect(Rect2(right - 7.0, 300.0, 7.0, 60.0), Color("#49383a"))
 		draw_line(Vector2(left + 7.0, 307.0), Vector2(right - 7.0, 352.0), Color("#302735"), 3.0)
 		draw_line(Vector2(left + 7.0, 352.0), Vector2(right - 7.0, 307.0), Color("#302735"), 3.0)
-		PremiumTiles.draw_pit(self, left, right)
+		PremiumHazards.draw_pit(self, left, right)
 
 func _draw_studio_floor_trim() -> void:
 	for surface in ground_segments + raised_platforms:
@@ -4036,38 +4037,23 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 	PremiumTiles.draw_surface(self, surface, is_floor, camera_x, SCREEN_WIDTH)
 
 func _draw_pressure_plate(plate: Rect2) -> void:
-	var pressed := _is_plate_pressed()
-	var plate_color := Color("#79bc83") if pressed else Color("#d8a75a")
-	if PremiumLighting.visible(plate.get_center().x, 35.0, camera_x, SCREEN_WIDTH):
-		PremiumLighting.draw_glow(self, plate.get_center(), 36.0, plate_color, 0.30)
-	draw_rect(Rect2(plate.position.x - 3.0, plate.position.y + 1.0, plate.size.x + 6.0, 5.0), Color("#4b3940"))
-	draw_rect(plate, plate_color)
-	draw_line(Vector2(plate.position.x, plate.position.y), Vector2(plate.end.x, plate.position.y), Color("#f9e5b7"), 2.0)
-	draw_circle(Vector2(plate.position.x + 5.0, plate.position.y), 2.0, plate_color)
-	draw_circle(Vector2(plate.end.x - 5.0, plate.position.y), 2.0, plate_color)
+	if not _studio_visible(plate.position.x, plate.size.x):
+		return
+	var pressed: bool = _is_plate_pressed()
+	var plate_color: Color = PremiumHazards.READY if pressed else PremiumHazards.WAITING
+	PremiumLighting.draw_glow(self, plate.get_center(), 36.0, plate_color, 0.30)
+	PremiumHazards.draw_plate(self, plate, pressed)
 
 func _draw_puzzle_gate(gate: Rect2) -> void:
-	# Grade de bastidor: o arco fica visivel quando o mecanismo e liberado.
-	draw_rect(Rect2(gate.position.x - 4.0, gate.position.y - 5.0, gate.size.x + 8.0, 8.0), Color("#4c3433"))
-	draw_rect(Rect2(gate.position.x - 4.0, gate.position.y - 5.0, 5.0, gate.size.y + 5.0), Color("#856650"))
-	draw_rect(Rect2(gate.end.x - 1.0, gate.position.y - 5.0, 5.0, gate.size.y + 5.0), Color("#856650"))
-	if not puzzle_gate_open:
-		draw_rect(Rect2(gate.position.x, gate.position.y, gate.size.x, gate.size.y), Color("#513a39"))
-		for i in range(3):
-			var bar_x := gate.position.x + 3.0 + float(i) * 6.0
-			draw_line(Vector2(bar_x, gate.position.y + 2.0), Vector2(bar_x, gate.end.y), Color("#baa27e"), 3.0)
-		draw_line(Vector2(gate.position.x, gate.position.y + 40.0), Vector2(gate.end.x, gate.position.y + 40.0), Color("#76564c"), 5.0)
-	var light := Color("#7fca8b") if puzzle_gate_open else Color("#e2a26d")
-	draw_circle(Vector2(gate.position.x + gate.size.x / 2.0, gate.position.y - 10.0), 5.0, light)
+	if _studio_visible(gate.position.x - 4.0, gate.size.x + 8.0):
+		PremiumHazards.draw_gate(self, gate, puzzle_gate_open)
 
 func _draw_nano_tunnel(tunnel: Rect2) -> void:
-	# Pequena passagem por baixo do painel, deixando apenas 36px de altura.
-	draw_rect(tunnel, Color("#49363a"))
-	draw_rect(Rect2(tunnel.position.x + 3.0, tunnel.position.y + 2.0, tunnel.size.x - 6.0, tunnel.size.y - 5.0), Color("#bd926d"))
-	draw_line(Vector2(tunnel.position.x, tunnel.end.y - 2.0), Vector2(tunnel.end.x, tunnel.end.y - 2.0), Color("#f0c79d"), 3.0)
-	draw_line(tunnel.position + Vector2(5.0, 2.0), tunnel.end - Vector2(5.0, 2.0), Color("#795356"), 2.0)
+	if not _studio_visible(tunnel.position.x, tunnel.size.x):
+		return
+	# A passagem inferior continua exatamente com a altura original.
+	PremiumHazards.draw_panel(self, tunnel)
 	FinalEnvironment.draw_metal_rim(self, tunnel)
-	# Passagem sem etiqueta; colisao e dimensoes originais mantidas.
 
 func _draw_nano_pickup(pos: Vector2) -> void:
 	if PremiumLighting.visible(pos.x, 28.0, camera_x, SCREEN_WIDTH):
@@ -4080,12 +4066,14 @@ func _draw_nano_pickup(pos: Vector2) -> void:
 	draw_line(pos + Vector2(-3.0, -2.0), pos + Vector2(3.0, -2.0), Color("#d7f2cc"), 2.0)
 
 func _draw_fragile_wall(wall: Rect2) -> void:
-	PremiumTiles.draw_piece(self, "fragile", wall)
+	# Painel de papelao pintado como alvenaria, com a mesma fragilidade.
+	PremiumHazards.draw_piece(self, "fragile", wall, Color(1.0, 0.90, 0.80))
 
 func _draw_paper_debris(wall: Rect2, time_left: float) -> void:
 	var progress: float = clampf(1.0 - time_left / BREAK_EFFECT_SECONDS, 0.0, 1.0)
 	var center: Vector2 = wall.get_center()
 	var effect_size: float = 30.0 + progress * 28.0
+	PremiumHazards.draw_piece(self, "fragment", Rect2(center - Vector2.ONE * effect_size * 0.5, Vector2.ONE * effect_size), Color(1.0, 0.92, 0.80, (1.0 - progress) * 0.65))
 	PremiumTiles.draw_piece(self, "dust", Rect2(center - Vector2(effect_size * 0.5, effect_size * 0.25), Vector2(effect_size, effect_size * 0.5)), Color(1.0, 0.94, 0.86, (1.0 - progress) * 0.45))
 	for i in range(12):
 		var angle: float = float(i) * TAU / 12.0
@@ -4368,20 +4356,10 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 
 
 func _draw_rolling_obstacle(center: Vector2) -> void:
-	# Rolo giratorio de cenografia, sem violencia grafica.
-	if PremiumLighting.visible(center.x, 35.0, camera_x, SCREEN_WIDTH):
-		PremiumLighting.draw_glow(self, center, OBSTACLE_RADIUS * 3.2, PremiumLighting.WARN, 0.25)
-	draw_circle(center + Vector2(1.0, 2.0), OBSTACLE_RADIUS + 1.0, Color("#352f3a"))
-	draw_circle(center, OBSTACLE_RADIUS, Color("#bb6d52"))
-	draw_circle(center, OBSTACLE_RADIUS - 2.0, Color("#68454a"))
-	draw_circle(center, OBSTACLE_RADIUS - 4.0, Color("#dca475"))
-	draw_arc(center, OBSTACLE_RADIUS - 5.0, PI, TAU, 16, Color("#edc49a"), 1.0)
-	draw_circle(center, 5.0, Color("#66505a"))
-	for i in range(4):
-		var angle: float = hazard_clock * 3.0 + float(i) * PI * 0.5
-		var spoke_end := center + Vector2(cos(angle), sin(angle)) * 10.0
-		draw_line(center, spoke_end, Color("#6d4541"), 2.0)
-	draw_circle(center, 2.0, Color("#efcb9b"))
+	if not PremiumLighting.visible(center.x, 35.0, camera_x, SCREEN_WIDTH):
+		return
+	PremiumLighting.draw_glow(self, center, OBSTACLE_RADIUS * 3.2, PremiumLighting.WARN, 0.25)
+	PremiumHazards.draw_barrel(self, center, OBSTACLE_RADIUS, hazard_clock)
 
 func _draw_respawn_shield() -> void:
 	# Escudo temporario apos dano ou retorno ao checkpoint.
@@ -4506,7 +4484,7 @@ func _draw_exit_door() -> void:
 	var ready: bool = _tutorial_exit_ready()
 	if ready:
 		PremiumLighting.draw_glow(self, door.position + Vector2(door.size.x * 0.5, -10.0), 78.0, PremiumLighting.READY, 0.55)
-	PremiumTiles.draw_exit(self, door, ready)
+	PremiumHazards.draw_piece(self, "wood_door_open" if ready else "wood_door_closed", door)
 	draw_rect(Rect2(door.position.x - 4.0, door.position.y - 18.0, door.size.x + 8.0, 15.0), Color("#352e39"))
 	draw_rect(Rect2(door.position.x - 2.0, door.position.y - 16.0, door.size.x + 4.0, 11.0), Color("#91af89") if ready else Color("#bd8b6c"))
 	draw_string(ThemeDB.fallback_font, door.position + Vector2(6.0, -7.0), "SAIDA" if ready else "FECHADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#292a33"))
@@ -4538,47 +4516,40 @@ func _draw_finish_screen() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(519.0, 329.0), "REINICIAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
 
 func _draw_crate(block: Rect2) -> void:
-	PremiumTiles.draw_piece(self, "crate", block)
+	PremiumHazards.draw_piece(self, "crate", block)
 
 func _draw_rope(rope: Vector3) -> void:
 	var top := Vector2(rope.x, rope.y)
 	var end_point := Vector2(rope.x, rope.y + rope.z)
 	if swinging and absf(rope_anchor.x - rope.x) < 1.0:
 		end_point = rope_anchor + Vector2(sin(rope_angle), cos(rope_angle)) * rope_length
-	# Cabo de cenario sustentado no teto, com cordame e no inferior.
+	if not _studio_visible(minf(top.x, end_point.x) - 10.0, absf(end_point.x - top.x) + 20.0):
+		return
 	draw_line(Vector2(rope.x, 20.0), top, Color("#3f3235"), 2.0)
-	draw_rect(Rect2(rope.x - 9.0, rope.y - 5.0, 18.0, 9.0), Color("#6d524b"))
-	draw_circle(top, 4.0, Color("#e4be89"))
-	draw_line(top, end_point, Color("#513e35"), 6.0)
-	draw_line(top, end_point, Color("#d1aa78"), 3.0)
-	var stripes := 9
-	for i in range(1, stripes):
-		var t := float(i) / float(stripes)
-		var p := top.lerp(end_point, t)
-		draw_circle(p, 2.4, Color("#e6c79f"))
-	if ca_env_002_rope_knot != null:
-		draw_texture_rect(ca_env_002_rope_knot, Rect2(end_point - Vector2(6.0, 7.0), Vector2(12.0, 14.0)), false)
-	else:
-		draw_circle(end_point, 5.0, Color("#8f6143"))
+	PremiumHazards.draw_piece(self, "gate_header", Rect2(top.x - 9.0, top.y - 5.0, 18.0, 9.0))
+	var delta_rope: Vector2 = end_point - top
+	var length: float = delta_rope.length()
+	if length > 0.1:
+		var shake_offset := _camera_shake_offset()
+		_world_draw_transform(top - Vector2(camera_x, 0.0) + shake_offset, Vector2.DOWN.angle_to(delta_rope), Vector2.ONE)
+		PremiumHazards.draw_piece(self, "rope", Rect2(-3.0, 0.0, 6.0, length))
+		PremiumHazards.draw_piece(self, "rope_knot", Rect2(-6.0, length - 7.0, 12.0, 14.0))
+		_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
 	if swinging and absf(rope_anchor.x - rope.x) < 1.0:
 		var grip_point := rope_anchor + Vector2(sin(rope_angle), cos(rope_angle)) * rope_grip_distance
 		draw_circle(grip_point, 4.0, Color("#f0cf9e"))
 
 func _draw_ladder(ladder: Rect2) -> void:
 	if _studio_visible(ladder.position.x, ladder.size.x):
-		PremiumTiles.draw_ladder(self, ladder, AnimCatalog.LADDER_RUNG_SPACING)
+		PremiumHazards.draw_ladder(self, ladder, AnimCatalog.LADDER_RUNG_SPACING)
 
 func _draw_low_beam(beam: Rect2) -> void:
-	# Viga decorativa com colisao de jogo preservada.
-	draw_line(Vector2(beam.position.x + 6.0, 111.0), Vector2(beam.position.x + 6.0, beam.position.y), Color("#d1b597"), 2.0)
-	draw_line(Vector2(beam.end.x - 6.0, 111.0), Vector2(beam.end.x - 6.0, beam.position.y), Color("#d1b597"), 2.0)
-	draw_rect(beam, Color("#553a34"))
-	draw_rect(Rect2(beam.position.x + 3.0, beam.position.y + 3.0, beam.size.x - 6.0, beam.size.y - 7.0), Color("#b48c69"))
-	draw_line(Vector2(beam.position.x, beam.end.y - 3.0), Vector2(beam.end.x, beam.end.y - 3.0), Color("#e1c393"), 3.0)
-	draw_circle(Vector2(beam.position.x + 6.0, beam.position.y + 7.0), 2.0, Color("#e4cda6"))
-	draw_circle(Vector2(beam.end.x - 6.0, beam.position.y + 7.0), 2.0, Color("#e4cda6"))
+	if not _studio_visible(beam.position.x, beam.size.x):
+		return
+	for x in [beam.position.x + 6.0, beam.end.x - 6.0]:
+		PremiumHazards.draw_piece(self, "chain", Rect2(float(x) - 2.0, 111.0, 4.0, maxf(1.0, beam.position.y - 111.0)))
+	PremiumHazards.draw_panel(self, beam)
 	FinalEnvironment.draw_metal_rim(self, beam)
-	# Sem etiqueta do prototipo sobre a viga.
 
 func _draw_rescue_npc() -> void:
 	var npc: Vector2 = Stage.rescue_npc()
@@ -4952,59 +4923,31 @@ func _draw_pause_inventory() -> void:
 func _draw_lever(index: int) -> void:
 	var lever: Vector3 = lever_points[index]
 	var base := Vector2(lever.x, lever.y)
+	if not _studio_visible(base.x - 20.0, 40.0):
+		return
 	var activated: bool = lever_states[index]
-	# Pedestal de metal da cenografia e cabo colorido.
-	draw_rect(Rect2(base.x - 12.0, base.y - 6.0, 24.0, 6.0), Color("#49353b"))
-	draw_rect(Rect2(base.x - 8.0, base.y - 27.0, 16.0, 22.0), Color("#776269"))
-	draw_rect(Rect2(base.x - 5.0, base.y - 24.0, 10.0, 15.0), Color("#b2a29b"))
-	var handle_direction: float = 1.0 if activated else -1.0
-	draw_line(base + Vector2(0.0, -24.0), base + Vector2(handle_direction * 14.0, -43.0), Color("#c2a58a"), 4.0)
-	draw_circle(base + Vector2(handle_direction * 14.0, -43.0), 6.0, Color("#70ba7c") if activated else Color("#e3a960"))
-	# A alavanca usa luz de estado; HUD contextual continua exibindo USAR.
-	var status_color := Color("#7fc38d") if activated else Color("#d6aa75")
-	if PremiumLighting.visible(base.x, 20.0, camera_x, SCREEN_WIDTH):
-		PremiumLighting.draw_glow(self, base + Vector2(0.0, -16.0), 28.0, status_color, 0.65)
-	draw_circle(base + Vector2(0.0, -16.0), 5.0, Color(status_color.r, status_color.g, status_color.b, 0.16))
-	draw_circle(base + Vector2(0.0, -16.0), 3.0, status_color)
-	draw_rect(Rect2(base.x - 6.0, base.y - 7.0, 2.0, 2.0), Color("#d1b69a"))
-	draw_rect(Rect2(base.x + 4.0, base.y - 7.0, 2.0, 2.0), Color("#d1b69a"))
+	PremiumLighting.draw_glow(self, base + Vector2(0.0, -12.0), 28.0, PremiumHazards.READY if activated else PremiumHazards.WAITING, 0.48)
+	PremiumHazards.draw_lever(self, base, activated)
 
 func _draw_lever_gate() -> void:
 	var gate: Rect2 = lever_gate
-	var opened: bool = _lever_gate_open()
-	# Estrutura permanece visivel mesmo apos abrir.
-	draw_rect(Rect2(gate.position.x - 4.0, gate.position.y - 5.0, gate.size.x + 8.0, gate.size.y + 5.0), Color("#493a42"), false, 3.0)
-	if opened:
-		draw_rect(Rect2(gate.position.x + 4.0, gate.position.y - 4.0, gate.size.x - 8.0, 6.0), Color("#82be92"))
-	else:
-		draw_rect(gate, Color("#534850"))
-		draw_rect(Rect2(gate.position.x + 4.0, gate.position.y, gate.size.x - 8.0, gate.size.y), Color("#b27f60"))
-		for i in range(6):
-			var y: float = gate.position.y + 15.0 + float(i) * 24.0
-			draw_line(Vector2(gate.position.x + 1.0, y), Vector2(gate.end.x - 1.0, y), Color("#e3bf8c"), 3.0)
+	if _studio_visible(gate.position.x - 4.0, gate.size.x + 8.0):
+		PremiumHazards.draw_gate(self, gate, _lever_gate_open())
 
 func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> void:
-	# Trilho de estúdio com uma plataforma deslizante de madeira e ferro.
 	var min_center: float = float(spec["min_x"]) + platform.size.x * 0.5
 	var max_center: float = float(spec["max_x"]) + platform.size.x * 0.5
+	if not _studio_visible(min_center - platform.size.x, max_center - min_center + platform.size.x * 2.0):
+		return
 	var rail_y: float = platform.position.y - 29.0
 	draw_line(Vector2(min_center, rail_y), Vector2(max_center, rail_y), Color("#4a4145"), 5.0)
 	draw_line(Vector2(min_center, rail_y - 2.0), Vector2(max_center, rail_y - 2.0), Color("#b9a082"), 2.0)
-	var center_x: float = platform.position.x + platform.size.x * 0.5
-	draw_line(Vector2(center_x, rail_y), Vector2(center_x, platform.position.y), Color("#b9a082"), 3.0)
-	draw_rect(platform, Color("#443841"))
-	draw_rect(Rect2(platform.position.x + 3.0, platform.position.y + 2.0, platform.size.x - 6.0, platform.size.y - 5.0), Color("#ad7a58"))
-	draw_line(platform.position + Vector2(3.0, 2.0), Vector2(platform.end.x - 3.0, platform.position.y + 2.0), Color("#e5bf8b"), 2.0)
-	for i in range(3):
-		var bolt_x: float = platform.position.x + 10.0 + float(i) * (platform.size.x - 20.0) / 2.0
-		draw_circle(Vector2(bolt_x, platform.position.y + 8.0), 1.5, Color("#564449"))
-	PremiumTiles.draw_moving_deck(self, platform)
+	var center_x: float = platform.get_center().x
+	PremiumHazards.draw_piece(self, "chain", Rect2(center_x - 3.0, rail_y, 6.0, platform.position.y - rail_y))
+	PremiumHazards.draw_piece(self, "deck" if platform.size.x < 80.0 else "rail_cart", platform)
 	FinalEnvironment.draw_metal_rim(self, platform)
-	# Luz informa de imediato se a plataforma esta ligada ou aguardando alavanca.
-	if PremiumLighting.visible(center_x, 25.0, camera_x, SCREEN_WIDTH):
-		PremiumLighting.draw_glow(self, Vector2(center_x, rail_y), 26.0, PremiumLighting.READY if powered else PremiumLighting.WARN, 0.66)
-	draw_circle(Vector2(center_x, rail_y), 5.0, Color("#7ac88f") if powered else Color("#c77b68"))
-
+	PremiumLighting.draw_glow(self, Vector2(center_x, rail_y), 26.0, PremiumLighting.READY if powered else PremiumLighting.WARN, 0.66)
+	draw_circle(Vector2(center_x, rail_y), 4.0, PremiumHazards.READY if powered else PremiumHazards.WAITING)
 
 func _draw_ledge_grip() -> void:
 	# Marcador discreto do ponto onde as maos seguram o canto.

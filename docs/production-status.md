@@ -130,3 +130,6 @@ Atlas raster de refletor/feixe/halo/sombra/cintilação, 16 refletores e quatro 
 
 ## CA-ART-ENEMY-001 — capangas premium
 Dois figurinos raster, 30 poses em atlas, animação por estados existentes dos três capangas do tutorial. Tripa Seca, mapa e regras preservados. Validação Android pendente. Ver docs/ca-art-enemy-001.md.
+
+## CA-ART-HAZARD-001 — mecanismos cinematográficos
+Atlas raster de 40 recortes das duas pranchas, integrado a plataformas, escadas, cordas, caixas, grades, alavancas, placas de pressão, vigas, painéis frágeis, barris e saída. Mapa e regras preservados. Novos tipos de armadilha ficam reservados; validação Android pendente. Ver docs/ca-art-hazard-001.md.

@@ -89,6 +89,8 @@ env_assets=(
   scripts/premium_lighting.gd
   scripts/premium_vfx.gd
   scripts/premium_enemies.gd
+  scripts/premium_hazards.gd
+  assets/stage/ca_art_hazard_001/mechanisms.webp
   assets/enemies/ca_art_enemy_001/capangas.webp
   assets/stage/ca_art_vfx_001/effects.webp
   assets/stage/ca_art_light_001/lighting.webp
