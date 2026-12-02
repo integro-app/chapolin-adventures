@@ -4397,12 +4397,17 @@ func _draw_respawn_shield() -> void:
 	draw_arc(hero_pos + Vector2(0.0, -48.0), 31.0, 0.0, TAU, 32, Color(0.95, 0.84, 0.59, 0.42), 2.0)
 
 func _draw_golden_heart(world_pos: Vector2) -> void:
+	if not _studio_visible(world_pos.x - 24.0, 48.0):
+		return
 	# Reutiliza o icone pixel-art oficial de vida em escala de colecionavel.
 	if hud_v4_status_icons == null:
 		return
 	var bob := sin(scene_ambience_clock * 3.2 + world_pos.x * 0.015) * 2.0
 	var region := Rect2(0.0, 0.0, 96.0, 96.0)
 	var dest := Rect2(world_pos + Vector2(-9.0, -9.0 + bob), Vector2(18.0, 18.0))
+	if premium_rebuild.ready:
+		var pulse: float = 0.65 + 0.16 * sin(scene_ambience_clock * 3.2 + world_pos.x * 0.015)
+		premium_rebuild.piece(self, "glow", Rect2(dest.get_center() - Vector2(22,22), Vector2(44,44)), Color(1,1,1,pulse))
 	draw_texture_rect_region(hud_v4_status_icons, dest, region, Color(1.0, 0.84, 0.36, 1.0))
 
 func _draw_medal(world_pos: Vector2) -> void:
@@ -4447,6 +4452,9 @@ func _draw_checkpoint() -> void:
 func _draw_checkpoint_marker(mark: Vector2, active: bool, index: int = 0) -> void:
 	var height: float = STAND_HEIGHT * (1.04 if index % 2 == 0 else 1.08)
 	var actor_pos: Vector2 = CheckpointLove.girl_feet(mark)
+	if premium_rebuild.ready and _studio_visible(mark.x - 75.0, 150.0):
+		var intensity: float = 0.72 if active else 0.32
+		premium_rebuild.piece(self, "glow", Rect2(actor_pos - Vector2(58,38), Vector2(116,48)), Color(1,1,1,intensity))
 	var look: float = -float(facing) if absf(hero_pos.x - mark.x) < 1.0 else (-1.0 if hero_pos.x < mark.x else 1.0)
 	if _checkpoint_love_visible() and index == int(checkpoint_love_state.get("visit", -1)):
 		var time: float = CheckpointLove.elapsed(float(checkpoint_love_state["remaining"]))
