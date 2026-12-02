@@ -3586,7 +3586,7 @@ func _draw() -> void:
 	var shake_offset := _camera_shake_offset()
 	if stage_data.number==2:
 		_world_draw_transform(Vector2(-camera_x,0)+shake_offset,0.0,Vector2.ONE)
-		f02_env.background(self,premium_rebuild,camera_x,scene_ambience_clock)
+		F02Env.background(self,premium_rebuild,camera_x,scene_ambience_clock)
 	else:
 		_draw_world01_background(shake_offset)
 
@@ -3669,7 +3669,7 @@ func _draw() -> void:
 	if stage_data.number==2:
 		for i in range(F02.REELS.size()):
 			if not film_reels[i] and _studio_visible(F02.REELS[i].x-25,50):
-				f02_env.draw_reel(self,F02.REELS[i],scene_ambience_clock)
+				F02Env.draw_reel(self,F02.REELS[i],scene_ambience_clock)
 	_draw_checkpoint()
 	_draw_rescue_npc()
 	_draw_exit_door()
@@ -4946,7 +4946,7 @@ func _draw_story_scene() -> void:
 	if stage_data.number==2:
 		origin = 0.0 if story_scene_id=="intro" else (2200.0 if story_scene_id=="checkpoint" else 4760.0)
 		draw_set_transform(Vector2(-origin,-80),0.0,Vector2.ONE)
-		f02_env.background(self,premium_rebuild,origin,story_age)
+		F02Env.background(self,premium_rebuild,origin,story_age)
 		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 	elif premium_rebuild.ready:
 		premium_rebuild.piece(self,"sky",Rect2(0,0,640,220),Color("#a6a9c5"))
@@ -5811,7 +5811,10 @@ func _select_test_phase(stage: int) -> void:
 		golden_heart_bank = 0
 		stage_records = {}
 		_restart_stage()
-	elif StageSelector.kind(stage) == "play" and stage == 2:
+	elif StageSelector.kind(stage) == "play" and stage == 2 and not test_exit_pending:
+		test_exit_pending = true
+		phase_selector_open = false
+		_clear_gameplay_input()
 		get_tree().set_meta("ca_start_test_stage",2)
 		get_tree().call_deferred("reload_current_scene")
 	queue_redraw()
