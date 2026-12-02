@@ -13,7 +13,7 @@ func _initialize() -> void:
 		errors.append("Patrulhas e tipos divergentes")
 	if Stage.lessons().size() != 16 or Stage.checkpoints().size() != 1:
 		errors.append("Tutorial perdeu licoes/checkpoint")
-	if Stage.ground().size() != 4 or Stage.platforms().size() != 6:
+	if Stage.ground().size() != 4 or Stage.platforms().size() != 8:
 		errors.append("Geometria original alterada")
 	if Stage.golden_hearts().size() != 39 or Stage.medals().size() != 6:
 		errors.append("Coletaveis alterados")

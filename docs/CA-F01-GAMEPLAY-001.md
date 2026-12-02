@@ -1,0 +1,4 @@
+# CA-F01-GAMEPLAY-001 — Premium Level Design
+Two optional balconies linked to the first awning and the final seesaw. Added on safe ground; one-way and excluded from ledge grabbing. Main route, ropes, mandatory gates and checkpoint unchanged.
+39 hearts, 6 medals, 4 enemies, 2 secrets and pickup counts preserved for old save indices; some coordinates changed, so replay via new game to see all collectibles. One medium enemy patrols the existing elevated loading platform; the street remains an alternative. Ground hazards separated from power pickups. Final recovery sandwich and mallet placed after the seesaw. Two one-shot comic captions (non-blocking; reset on restart or reload).
+Existing HD art reused, no extra download. Analytic trajectory and geometry verification only; Godot runtime and mobile playtest required.
