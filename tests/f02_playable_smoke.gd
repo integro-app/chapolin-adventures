@@ -6,8 +6,8 @@ func _initialize() -> void:
 func _run() -> void:
 	var rt = Runtime.new()
 	rt.select_stage(2)
-	var ok: bool = rt.WORLD_WIDTH==5400.0 and rt.golden_hearts().size()==42 and rt.medals().size()==6 and rt.secret_rewards().size()==2 and rt.checkpoints().size()==1 and rt.levers().size()==5 and rt.enemy_types().is_empty()
-	ok = ok and Stage.REELS.size()==2 and Stage.ground()[0].end.x==5400.0
+	var ok: bool = rt.WORLD_WIDTH==5400.0 and rt.golden_hearts().size()==77 and rt.medals().size()==9 and rt.secret_rewards().size()==2 and rt.checkpoints().size()==2 and rt.levers().size()==5 and rt.enemy_types().size()==13
+	ok = ok and Stage.REELS.size()==2 and Stage.ground().back().end.x==5400.0 and Stage.ground().size()==7
 	for ladder in Stage.ladders():
 		var supported := false
 		for platform in Stage.platforms():
@@ -23,7 +23,7 @@ func _run() -> void:
 		root.add_child(game)
 		game.set_physics_process(false)
 		game.set_process(false)
-		ok=ok and game.audio_director.get_parent()==game and game.lever_states.size()==5 and game.enemy_types.is_empty()
+		ok=ok and game.audio_director.get_parent()==game and game.lever_states.size()==5 and game.enemy_types.size()==13
 		ok=ok and game.test_run and game.stage_data.number==2 and game.story_active and not game._tutorial_exit_ready()
 		game._finish_story()
 		game._physics_process(1.0/60.0)

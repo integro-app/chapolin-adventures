@@ -31,7 +31,7 @@
     7,
     10
   ],
-  "difficulty": 2,
+  "difficulty": 3,
   "boss_required": false,
   "design_units": {
     "width": 5400,
@@ -122,12 +122,12 @@
     }
   ],
   "collectibles": {
-    "golden_hearts": 42,
-    "medals": 6,
+    "golden_hearts": 77,
+    "medals": 9,
     "secret_rewards": 2,
     "film_reels_required": 2,
-    "checkpoint_count": 1,
-    "enemy_count_max": 2
+    "checkpoint_count": 2,
+    "enemy_count": 13
   },
   "exit_requires": [
     "film_reel_1",
@@ -224,7 +224,7 @@
     "id": "CA-F02-PLAYABLE-001",
     "runtime": "isolated test via stage selector",
     "art": "CA-F02-ENV-001 native PNG modules integrated, existing fallback if absent",
-    "enemy_count": 0,
+    "enemy_count": 13,
     "employee": "temporary approved studio worker art",
     "progression": "no campaign transition yet",
     "piano_sequence": [
@@ -232,6 +232,10 @@
       2,
       3
     ],
-    "launch": "in-place stage swap and incremental loading; no scene reload entering F02"
+    "launch": "in-place stage swap and incremental loading; no scene reload entering F02",
+    "gameplay": "CA-F02-ACTION-001",
+    "falling_props": 8,
+    "rolling_props": 8,
+    "pit_count": 6
   }
 }
