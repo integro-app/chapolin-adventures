@@ -118,3 +118,8 @@ HERO_B_LOG="$QA_DIR/hero-motion-002b.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/hero_motion_002b_smoke.gd" 2>&1 | tee "$HERO_B_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|HERO002B:' "$HERO_B_LOG"; then exit 1; fi
 grep -F "CA-HERO-MOTION-002B: OK" "$HERO_B_LOG"
+
+IDLE001_LOG="$QA_DIR/hero-rebuild-001.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/hero_rebuild_001_smoke.gd" 2>&1 | tee "$IDLE001_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|IDLE001:' "$IDLE001_LOG"; then exit 1; fi
+grep -F "CA-HERO-REBUILD-001: OK" "$IDLE001_LOG"
