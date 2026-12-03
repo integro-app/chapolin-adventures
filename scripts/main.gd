@@ -638,9 +638,12 @@ func _ready() -> void:
 	missing_animation_assets = AnimCatalog.missing_planned_assets()
 	if not missing_animation_assets.is_empty():
 		print("Chapolin Adventures: %d animacoes planejadas ainda aguardam arte definitiva." % missing_animation_assets.size())
-	var regression_errors: Array[String] = RegressionGuard.validate(Stage, enemy_types) if stage_data.number==1 else []
-	for regression_error in regression_errors:
-		push_error("REGRESSION_GUARD: %s" % regression_error)
+	# Never assign an untyped [] from a conditional to Array[String].
+	# Godot 4.7 rejects that assignment during direct F02 initialization.
+	if stage_data.number==1:
+		var regression_errors: Array[String] = RegressionGuard.validate(Stage, enemy_types)
+		for regression_error in regression_errors:
+			push_error("REGRESSION_GUARD: %s" % regression_error)
 	_setup_sfx()
 	add_child(audio_director)
 	# A tela inicial deixa o jogador escolher continuar ou iniciar a aventura.
@@ -3802,7 +3805,7 @@ func _draw() -> void:
 		_draw_game_over()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "CA-F02-ENV-001 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 R3 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 HD" if f02_art.ready else "F02 FALLBACK")+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
@@ -5895,7 +5898,7 @@ func _enter_f02_test() -> void:
 	_restart_stage()
 	stage_loading=false
 	stage_loading_progress=1.0
-	print("CA-F02-BOOT | OK | cenário ",f02_art.textures.size(),"/22; elenco ",cast_preview.actors.size(),"/5")
+	print("CA-F02-BOOT | OK | R3 TIPAGEM | cenário ",f02_art.textures.size(),"/22; elenco ",cast_preview.actors.size(),"/5")
 	queue_redraw()
 
 func _leave_test_phase() -> void:

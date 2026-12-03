@@ -23,8 +23,11 @@ func _run() -> void:
 		root.add_child(game)
 		game.set_physics_process(false)
 		game.set_process(false)
+		ok=ok and game.audio_director.get_parent()==game and game.lever_states.size()==5 and game.enemy_types.is_empty()
 		ok=ok and game.test_run and game.stage_data.number==2 and game.story_active and not game._tutorial_exit_ready()
 		game._finish_story()
+		game._physics_process(1.0/60.0)
+		await process_frame
 		game.film_reels.fill(true)
 		game.lever_states[0]=true
 		game.lever_states[1]=true
