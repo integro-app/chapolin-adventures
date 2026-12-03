@@ -6,6 +6,8 @@ const StageRuntime = preload("res://scripts/stage_runtime.gd")
 const F02 = preload("res://scripts/stage_f02.gd")
 const F02Env = preload("res://scripts/f02_environment.gd")
 const F02Art = preload("res://scripts/f02_art.gd")
+const F02Hazard = preload("res://scripts/f02_hazards.gd")
+var f02_falling_props: Array[Vector4] = []
 var f02_art = F02Art.new()
 var stage_loading := false
 var stage_loading_text := ""
@@ -445,6 +447,9 @@ func _configure_stage_geometry() -> void:
 	golden_heart_collected.clear()
 	pickup_collected.clear()
 	nano_pickup_collected.clear()
+	f02_falling_props.clear()
+	if stage_data.number==2:
+		f02_falling_props.assign(F02.falling_props())
 	stage_metadata = stage_data.metadata()
 	stage_sections = stage_data.sections()
 	ground_segments = stage_data.ground()
@@ -2238,6 +2243,11 @@ func _check_threat_collisions(previous_foot_y: float, delta: float) -> bool:
 			air_time = 0.0
 			landing_timer = 0.0
 			return false
+	if stage_data.number==2:
+		for spec in f02_falling_props:
+			if absf(hero_pos.x-spec.x)<55.0 and F02Hazard.hits(spec,hazard_clock,hero_box):
+				_take_damage(spec.x,false)
+				return true
 	for i in range(moving_obstacles.size()):
 		var center: Vector2 = _obstacle_position(moving_obstacles[i], i)
 		var obstacle_box := Rect2(center.x - OBSTACLE_RADIUS, center.y - OBSTACLE_RADIUS, OBSTACLE_RADIUS * 2.0, OBSTACLE_RADIUS * 2.0)
@@ -3641,6 +3651,7 @@ func _draw() -> void:
 			_draw_ca_env_003_rig()
 
 	else:
+		_draw_studio_pit_depth()
 		f02_env.draw_guests(self,cast_preview,camera_x,scene_ambience_clock,STAND_HEIGHT)
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -3730,6 +3741,10 @@ func _draw() -> void:
 	_draw_tripa_projectiles()
 	for i in range(moving_obstacles.size()):
 		_draw_rolling_obstacle(_obstacle_position(moving_obstacles[i], i))
+	if stage_data.number==2:
+		for spec in f02_falling_props:
+			if _studio_visible(spec.x-30.0,60.0):
+				F02Hazard.draw_prop(self,spec,hazard_clock)
 	if hurt_grace > 0.0 and not _hammer_special_active():
 		_draw_respawn_shield()
 	if hammer_tool_swinging and hammer_swing_time > 0.0 and combat_texture == null:
@@ -3805,9 +3820,9 @@ func _draw() -> void:
 		_draw_game_over()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 R3 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 ACTION 001 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 HD" if f02_art.ready else "F02 FALLBACK")+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 ACTION HD" if f02_art.ready else "F02 ACTION BASE")+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:

@@ -33,3 +33,8 @@ if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|REGRESSION_GUARD:' "$
   exit 1
 fi
 grep -F "CA-F02-PLAYABLE-001: OK" "$BOOT_LOG"
+
+ACTION_LOG="$QA_DIR/f02-action.log"
+timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_action_smoke.gd" 2>&1 | tee "$ACTION_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' "$ACTION_LOG"; then exit 1; fi
+grep -F "CA-F02-ACTION-001: OK" "$ACTION_LOG"
