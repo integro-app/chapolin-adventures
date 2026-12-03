@@ -125,6 +125,14 @@ static func checkpoint_pose(time: float) -> Vector2i:
 		return Vector2i(1,fraction_frame(8,(time-0.30)/0.55))
 	return Vector2i(2,0)
 
+# UVs are normalized within the atlas. Only UV order changes when facing left.
+static func frame_uv(index: int,count: int,left: bool) -> PackedVector2Array:
+	var u0: float = float(clampi(index,0,count-1))/float(count)
+	var u1: float = float(clampi(index,0,count-1)+1)/float(count)
+	if left:
+		return PackedVector2Array([Vector2(u1,0),Vector2(u0,0),Vector2(u0,1),Vector2(u1,1)])
+	return PackedVector2Array([Vector2(u0,0),Vector2(u1,0),Vector2(u1,1),Vector2(u0,1)])
+
 func frame(canvas: CanvasItem,key: String,index: int,feet: Vector2,height: float,direction: float,tint: Color=Color.WHITE) -> void:
 	var tex: Texture2D = textures[key]
 	var scale_factor: float = height/BODY
@@ -133,9 +141,11 @@ func frame(canvas: CanvasItem,key: String,index: int,feet: Vector2,height: float
 	var shift: float = -root_offset(key,index)*scale_factor*(1.0 if direction>=0.0 else -1.0)
 	var dest := Rect2(feet-PIVOT*scale_factor+Vector2(shift,0),size)
 	if direction<0.0:
-		dest.position.x+=dest.size.x
-		dest.size.x=-dest.size.x
-	canvas.draw_texture_rect_region(tex,dest,Rect2(clampi(index,0,frame_count(key)-1)*CELL,0,CELL,CELL),tint,false,true)
+		# Positive world-space rectangle; preserve the caller's camera/zoom transform.
+		var corners := PackedVector2Array([dest.position,Vector2(dest.end.x,dest.position.y),dest.end,Vector2(dest.position.x,dest.end.y)])
+		canvas.draw_polygon(corners,PackedColorArray([tint]),frame_uv(index,frame_count(key),true),tex)
+	else:
+		canvas.draw_texture_rect_region(tex,dest,Rect2(clampi(index,0,frame_count(key)-1)*CELL,0,CELL,CELL),tint,false,true)
 
 func enemy(canvas: CanvasItem,index: int,kind: String,state: String,feet: Vector2,height: float,direction: float,age: float,windup: float,total_windup: float,recovery: float,total_recovery: float,death: float,total_death: float,drop: float,drop_warning: float,drop_duration: float,flash: float,stride_phase: float=0.0,landing: float=0.0) -> void:
 	var actor: String = actor_for(index,kind)
