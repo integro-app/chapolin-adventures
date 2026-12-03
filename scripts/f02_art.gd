@@ -306,8 +306,8 @@ func draw_cinematic_background(canvas: CanvasItem,camera: float,clock: float) ->
 			continue
 		var key: String = ["cin_theater_band","cin_gallery_band","cin_steel_wall","cin_sets_band","cin_theater_band"][i]
 		canvas.draw_rect(Rect2(left,15,right-left,285),Color(["#342c39","#342d3a","#303643","#382f37","#392d3b"][i]))
-		_band(canvas,key,left,right,35,265,camera,0.72,Color(0.67,0.65,0.70))
-		_band(canvas,"cin_rig_band",left,right,-38,94,camera,0.90,Color(0.76,0.72,0.72))
+		_band(canvas,key,left,right,35,265,camera,0.24,Color(0.67,0.65,0.70))
+		_band(canvas,"cin_rig_band",left,right,-38,94,camera,0.36,Color(0.76,0.72,0.72))
 		if i>0:
 			canvas.draw_rect(Rect2(left-5,0,10,300),Color("#53414b"))
 	# Fixed decorative props, deliberately dimmer than interactive pickups and surfaces.
@@ -315,7 +315,7 @@ func draw_cinematic_background(canvas: CanvasItem,camera: float,clock: float) ->
 		if visible(float(p[0])-110.0,220.0,camera):
 			at_feet(canvas,String(p[1]),float(p[0]),300.0,float(p[2]),Color(0.76,0.72,0.73))
 	# Distinct overhead layer. Lights are decorative and not walkable.
-	_band(canvas,"cin_foreground_band",0,5400,-65,115,camera,0.96,Color(0.85,0.76,0.67,0.86))
+	_band(canvas,"cin_foreground_band",0,5400,-65,115,camera,0.48,Color(0.85,0.76,0.67,0.86))
 	for i in range(24):
 		var xx: float = camera-40.0+fposmod(float(i)*57.0+clock*4.0,780.0)
 		var yy: float = 65.0+fposmod(float(i)*43.0-clock*5.0,212.0)
@@ -328,7 +328,7 @@ func draw_cinematic_depth(canvas: CanvasItem,camera: float) -> void:
 		var top: float = float(room[2])
 		var bottom: float = float(room[3])
 		if visible(l,rr-l,camera):
-			_band(canvas,String(room[4]),l,rr,top,bottom-top,camera,0.82,Color(0.68,0.68,0.75))
+			_band(canvas,String(room[4]),l,rr,top,bottom-top,camera,0.24,Color(0.68,0.68,0.75))
 			for x in [l,rr-6.0]:
 				canvas.draw_rect(Rect2(x,top,6,bottom-top),Color("#51434d"))
 

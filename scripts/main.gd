@@ -1349,7 +1349,7 @@ func _try_grab_ledge(previous: Vector2, direction: int) -> bool:
 		# Intencao: comando em direcao a borda ou inercia na mesma direcao.
 		var toward: bool = direction == side or (direction == 0 and facing == side and horizontal_velocity * float(side) > 5.0)
 		# On touch release, a falling hero still catches a nearby edge in the direction faced.
-		if stage_data.number==2 and direction==0 and facing==side and vertical_speed>20.0 and absf(hero_pos.x-edge.x)<=22.0 and horizontal_velocity*float(side)>=-1.0:
+		if stage_data.number==2 and not F02Vertical.in_lower_bay(hero_pos.x) and direction==0 and facing==side and vertical_speed>20.0 and absf(hero_pos.x-edge.x)<=22.0 and horizontal_velocity*float(side)>=-1.0:
 			toward=true
 		if not AnimCatalog.ledge_capture_swept(previous, hero_pos, edge, side, vertical_speed, GRAVITY, toward):
 			continue
