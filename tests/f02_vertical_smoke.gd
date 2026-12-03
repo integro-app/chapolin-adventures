@@ -44,7 +44,7 @@ func _run() -> void:
 		game.grounded=true
 		for tick in range(285):
 			game.hazard_clock=float(tick+1)/60.0
-			game._advance_f02_machines(1.0/60.0)
+			game._advance_f02_machines()
 		ok=ok and absf(game.hero_pos.y-300.0)<1.0
 		game.hero_pos=Vector2(1900,-56)
 		game.grounded=true
