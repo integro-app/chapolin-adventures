@@ -4,6 +4,34 @@ const ROOT := "res://assets/characters/f02_cast_002/"
 const CELL := 192
 const PIVOT := Vector2(96,176)
 const BODY := 100.0
+# Frame-local hip/root registration. Feet line remains y=176; no rescaling
+# by pose, no changes to physical coordinates. Values are source texels.
+const ROOT_X := {
+	"assistant_walk":[-4,-8,-9,17,12,14,12,-4],
+	"assistant_run":[-5,13,25,-17,-20,-14,22,13],
+	"technician_walk":[-5,-11,-12,-4,10,7,6,9],
+	"technician_run":[20,15,18,17,12,13,18,-19],
+	"hatch_walk":[-7,-8,17,0,12,10,9,6],
+	"hatch_run":[24,20,24,23,20,-32,-15,-16]}
+# Distance travelled per complete gait in source texels. Walking and running
+# use the same normalized phase, rather than restarting on every chase.
+const STRIDES := {"assistant":[44.0,60.0],"technician":[42.0,56.0],"hatch":[46.0,62.0]}
+const LAND_TIME := 0.24
+
+static func root_offset(key: String,index: int) -> float:
+	var values: Array = ROOT_X.get(key,[])
+	return float(values[clampi(index,0,values.size()-1)]) if not values.is_empty() else 0.0
+
+static func advance_stride(phase: float,distance: float,actor: String,running: bool,height: float) -> float:
+	var sizes: Array = STRIDES[actor]
+	var stride: float = float(sizes[1 if running else 0])*height/BODY
+	return fposmod(phase+absf(distance)/maxf(1.0,stride),1.0)
+
+static func gait_frame(phase: float,count: int) -> int:
+	return fraction_frame(count,fposmod(phase,1.0))
+
+static func landing_frame(remaining: float) -> int:
+	return 1+fraction_frame(3,1.0-remaining/LAND_TIME)
 const COUNTS := {
 	"assistant":{"idle":6,"walk":8,"run":8,"alert":4,"attack":6,"recover":4,"hurt":4,"death":6},
 	"technician":{"idle":6,"walk":8,"run":8,"alert":4,"attack":6,"recover":4,"hurt":4,"death":6},
@@ -77,13 +105,15 @@ static func frame_for(state: String,count: int,age: float,windup: float,total_wi
 			# Impact poses 2/3 at the end of the real damage timer.
 			return fraction_frame(4,1.0-windup/maxf(0.01,total_windup*0.48))
 		"follow":
-			return mini(count-1,3+fraction_frame(3,1.0-recovery/maxf(0.01,total_recovery)))
+			return mini(count-1,3+fraction_frame(3,(1.0-recovery/maxf(0.01,total_recovery))/0.45))
 		"recover":
-			return fraction_frame(count,1.0-recovery/maxf(0.01,total_recovery))
+			return fraction_frame(count,1.0-recovery/maxf(0.01,total_recovery*0.55))
 		"death":
 			return fraction_frame(count,1.0-death/maxf(0.01,total_death))
-		"hurt","stun":
+		"hurt":
 			return mini(count-1,int(maxf(0.0,age)*12.0))
+		"stun":
+			return count-1
 		_:
 			return posmod(int(maxf(0.0,age)*(8.0 if state=="idle" else 10.0)),count)
 
@@ -99,29 +129,31 @@ func frame(canvas: CanvasItem,key: String,index: int,feet: Vector2,height: float
 	var tex: Texture2D = textures[key]
 	var scale_factor: float = height/BODY
 	var size: Vector2 = Vector2.ONE*CELL*scale_factor
-	var dest := Rect2(feet-PIVOT*scale_factor,size)
+	# Source registration is reflected along with the sprite.
+	var shift: float = -root_offset(key,index)*scale_factor*(1.0 if direction>=0.0 else -1.0)
+	var dest := Rect2(feet-PIVOT*scale_factor+Vector2(shift,0),size)
 	if direction<0.0:
 		dest.position.x+=dest.size.x
 		dest.size.x=-dest.size.x
 	canvas.draw_texture_rect_region(tex,dest,Rect2(clampi(index,0,frame_count(key)-1)*CELL,0,CELL,CELL),tint,false,true)
 
-func enemy(canvas: CanvasItem,index: int,kind: String,state: String,feet: Vector2,height: float,direction: float,age: float,windup: float,total_windup: float,recovery: float,total_recovery: float,death: float,total_death: float,drop: float,drop_warning: float,drop_duration: float,flash: float) -> void:
+func enemy(canvas: CanvasItem,index: int,kind: String,state: String,feet: Vector2,height: float,direction: float,age: float,windup: float,total_windup: float,recovery: float,total_recovery: float,death: float,total_death: float,drop: float,drop_warning: float,drop_duration: float,flash: float,stride_phase: float=0.0,landing: float=0.0) -> void:
 	var actor: String = actor_for(index,kind)
 	var pose: String = state
 	if actor=="hatch" and drop>=drop_warning:
 		# The actual hatch is overhead. Do not use the ground-hatch concept poses.
 		frame(canvas,actor+"_drop",0,feet,height,direction)
 		return
-	if actor=="hatch" and state=="idle" and drop==-2.0 and recovery>0.0 and age<0.3:
-		# The general recovery animation remains the attack recovery below.
-		pass
+	if actor=="hatch" and landing>0.0 and state not in ["hurt","stun","death"]:
+		frame(canvas,actor+"_drop",landing_frame(landing),feet,height,direction)
+		return
 	if pose=="idle" and recovery>0.0:
 		pose="follow" if recovery>total_recovery*0.55 else "recover"
 	var key: String = actor+"_"+("attack" if pose=="follow" else ("hurt" if pose=="stun" else pose))
 	if not textures.has(key):
 		key=actor+"_idle"
 	var n: int = frame_count(key)
-	var i: int = frame_for(pose,n,age,windup,total_windup,recovery,total_recovery,death,total_death)
+	var i: int = gait_frame(stride_phase,n) if pose in ["walk","run"] else frame_for(pose,n,age,windup,total_windup,recovery,total_recovery,death,total_death)
 	var tint := Color(1,0.68,0.68) if flash>0.0 else Color.WHITE
 	frame(canvas,key,i,feet,height,direction,tint)
 
@@ -135,7 +167,7 @@ func girl(canvas: CanvasItem,index: int,feet: Vector2,height: float,direction: f
 		i=pose.y if pose.x!=2 else fraction_frame(frame_count(actor+"_recover"),(love_time-0.85)/0.25)
 	elif reacting:
 		state="react"
-		i=mini(frame_count(actor+"_react")-1,int(maxf(0.0,age)*8.0))
+		i=fraction_frame(frame_count(actor+"_react"),age/0.55)
 	else:
-		i=posmod(int(maxf(0.0,age)*8.0),frame_count(actor+"_idle"))
+		i=posmod(int(maxf(0.0,age)*6.0),frame_count(actor+"_idle"))
 	frame(canvas,actor+"_"+state,i,feet,height,direction)
