@@ -98,3 +98,8 @@ MASTER_LOG="$QA_DIR/f02-master-art.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_master_art_smoke.gd" 2>&1 | tee "$MASTER_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|MASTER:' "$MASTER_LOG"; then exit 1; fi
 grep -F "CA-F02-MASTER-ART-001: OK" "$MASTER_LOG"
+
+CAST002_LOG="$QA_DIR/f02-cast-002.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_cast_002_smoke.gd" 2>&1 | tee "$CAST002_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|CAST002: (active|enemy|impact|kiss|real|fallback|original)' "$CAST002_LOG"; then exit 1; fi
+grep -F "CA-F02-CAST-002: OK" "$CAST002_LOG"
