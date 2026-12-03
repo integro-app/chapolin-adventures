@@ -2327,29 +2327,7 @@ func _take_damage(source_x: float, heavy: bool = false) -> void:
 		_cancel_pending_sandwich()
 		ability_animation_timer = 0.0
 		ability_animation_state = ""
-	# Regra oficial: a Marreta Bionica absorve um dano e e perdida.
-	if hammer_unlocked:
-		hammer_unlocked = false
-		hammer_tool_swinging = false
-		hammer_swing_time = 0.0
-		combo_step = 0
-		combo_timer = 0.0
-		combo_display_timer = 0.0
-		combat_attack_step = 0
-		combat_attack_state = ""
-		combat_facing = facing
-		combat_hit_pending = false
-		combat_input_lock = 0.0
-		combat_input_buffer = 0.0
-		hurt_grace = DAMAGE_GRACE
-		hitstop_time = maxf(hitstop_time, HITSTOP_HEAVY)
-		damage_knockback_vx = -DAMAGE_KNOCKBACK * 0.55 if hero_pos.x < source_x else DAMAGE_KNOCKBACK * 0.55
-		feedback.burst(hero_pos + Vector2(0.0, -48.0), "hurt", "MARRETA PROTEGEU!")
-		_play_sfx("hammer")
-		_add_camera_shake(4.0, 0.18)
-		_mark_save_dirty()
-		queue_redraw()
-		return
+	# A marreta adquirida permanece no inventário. Dano afeta a energia normalmente.
 	health -= 1
 	damage_taken_count += 1
 	strong_knockback_active = heavy and hero_animation_textures.has("knockback")
@@ -3039,6 +3017,8 @@ func _collect_secret_rewards() -> void:
 
 # A coleta fica reservada ate a mordida: a cura e a flag sao gravadas juntas.
 func _begin_sandwich(index: int, secret: bool, kind: String) -> void:
+	if stage_data.number==2 and health>=MAX_HEALTH:
+		return
 	if sandwich_pending_index >= 0 or _ability_pose_locked() or _hammer_special_active() or hammer_swing_time > 0.0 or combat_hit_pending or hurt_animation_timer > 0.0 or absf(damage_knockback_vx) > 0.1:
 		return
 	if not grounded or swinging or climbing or ledge_hanging or ledge_climbing or _nano_active() or _under_low_beam(hero_pos.x, hero_pos.y):
@@ -3700,6 +3680,8 @@ func _draw() -> void:
 		F02Env.background(self,premium_rebuild,camera_x,scene_ambience_clock,f02_art)
 		F02Vertical.draw_depth(self,f02_art,camera_x)
 		F02AAA.draw_architecture(self,f02_art,camera_x,scene_ambience_clock)
+		if f02_art.cinematic_ready:
+			f02_art.draw_cinematic_depth(self,camera_x)
 	else:
 		_draw_world01_background(shake_offset)
 
@@ -3796,7 +3778,7 @@ func _draw() -> void:
 	if stage_data.number==2:
 		for i in range(F02.REELS.size()):
 			if not film_reels[i] and _studio_visible(F02.REELS[i].x-25,50):
-				F02Env.draw_reel(self,F02.REELS[i],scene_ambience_clock)
+				F02Env.draw_reel(self,F02.REELS[i],scene_ambience_clock,f02_art)
 	_draw_checkpoint()
 	_draw_rescue_npc()
 	_draw_exit_door()
@@ -3834,13 +3816,14 @@ func _draw() -> void:
 		var rolling_center: Vector2 = _obstacle_position(moving_obstacles[i], i)
 		if stage_data.number==2:
 			if _studio_visible(rolling_center.x-28.0,56.0):
-				F02Env.draw_rolling_reel(self,rolling_center,rolling_center.x/OBSTACLE_RADIUS,i)
+				if i==0 or not f02_art.cinematic_ready or not f02_art.draw_rotating(self,"cin_reel",rolling_center,Vector2.ONE*OBSTACLE_RADIUS*2.0,rolling_center.x/OBSTACLE_RADIUS):
+					F02Env.draw_rolling_reel(self,rolling_center,rolling_center.x/OBSTACLE_RADIUS,i)
 		else:
 			_draw_rolling_obstacle(rolling_center)
 	if stage_data.number==2:
 		for spec in f02_falling_props:
 			if _studio_visible(spec.x-30.0,60.0):
-				F02Hazard.draw_prop(self,spec,hazard_clock)
+				F02Hazard.draw_prop(self,spec,hazard_clock,f02_art)
 	if hurt_grace > 0.0 and not _hammer_special_active():
 		_draw_respawn_shield()
 	if hammer_tool_swinging and hammer_swing_time > 0.0 and combat_texture == null:
@@ -3916,9 +3899,9 @@ func _draw() -> void:
 		_draw_game_over()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 AAA 001 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 CINEMATIC 001 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 AAA HD" if f02_art.ready else "F02 AAA BASE")+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 CINEMATIC HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE"))+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
@@ -4503,7 +4486,10 @@ func _draw_impulse_pad(index: int) -> void:
 	if not _studio_visible(surface.position.x, surface.size.x):
 		return
 	var pulse: float = sin(clampf(impulse_visual_time / 0.24, 0.0, 1.0) * PI) if index == impulse_visual_index else 0.0
-	if premium_rebuild.ready:
+	if stage_data.number==2 and f02_art.cinematic_ready:
+		var h: float = maxf(18.0,300.0-surface.position.y)
+		f02_art.piece(self,"cin_spring" if String(pad["kind"])=="seesaw" else "cin_awning",Rect2(surface.position,Vector2(surface.size.x,h)))
+	elif premium_rebuild.ready:
 		premium_rebuild.draw_impulse(self, surface, String(pad["kind"]), pulse, impulse_contact_side)
 	else:
 		draw_rect(Rect2(surface.get_center().x - 4.0, surface.end.y, 8.0, stage_data.FLOOR_Y - surface.end.y), Color("#79503d"))
@@ -4515,6 +4501,8 @@ func _draw_impulse_pad(index: int) -> void:
 
 func _draw_pressure_plate(plate: Rect2) -> void:
 	var pressed := _is_plate_pressed()
+	if stage_data.number==2 and f02_art.cinematic_ready and f02_art.piece(self,"cin_plate_down" if pressed else "cin_plate_up",Rect2(plate.position-Vector2(0,6),plate.size+Vector2(0,6))):
+		return
 	var plate_color := Color("#79bc83") if pressed else Color("#d8a75a")
 	draw_rect(Rect2(plate.position.x - 3.0, plate.position.y + 1.0, plate.size.x + 6.0, 5.0), Color("#4b3940"))
 	draw_rect(plate, plate_color)
@@ -4562,6 +4550,8 @@ func _draw_nano_pickup(pos: Vector2) -> void:
 func _draw_fragile_wall(wall: Rect2) -> void:
 	if not _studio_visible(wall.position.x,wall.size.x):
 		return
+	if stage_data.number==2 and f02_art.cinematic_ready and f02_art.piece(self,"cin_brick_break",wall):
+		return
 	PremiumTiles.draw_piece(self, "fragile", wall)
 
 func _draw_paper_debris(wall: Rect2, time_left: float) -> void:
@@ -4594,6 +4584,10 @@ func _draw_secret_medal(pos: Vector2) -> void:
 
 # Icone pixelado provisório do item; atlas oficial de consumo e independente.
 func _draw_sandwich_pickup(pos: Vector2, rare: bool) -> void:
+	if stage_data.number==2 and f02_art.cinematic_ready:
+		var c: Vector2 = pos+Vector2(0,sin(scene_ambience_clock*4.0)*2.0)
+		if f02_art.piece(self,"cin_sandwich_rare" if rare else "cin_sandwich",Rect2(c-Vector2(15,12),Vector2(30,24))):
+			return
 	var x := roundf(pos.x)
 	var y := roundf(pos.y + sin(scene_ambience_clock * 4.0) * 2.0)
 	if rare:
@@ -4913,6 +4907,8 @@ func _draw_medal(world_pos: Vector2) -> void:
 		var glint: float = 0.5+0.25*sin(scene_ambience_clock*2.8+world_pos.x*0.013)
 		premium_rebuild.piece(self,"glow",Rect2(world_pos-Vector2(20,20),Vector2(40,40)),Color(1,0.94,0.65,glint))
 		Cinematic.spark(self,world_pos+Vector2(7,-7),3.0,Color(1,0.93,0.65,glint))
+	if stage_data.number==2 and f02_art.cinematic_ready and f02_art.piece(self,"cin_medal",Rect2(world_pos-Vector2(10,13),Vector2(20,26))):
+		return
 	# Medalha de latão cenografica, consistente com a arte retro do palco.
 	draw_circle(world_pos + Vector2(1.0, 2.0), 10.0, Color("#49362f"))
 	draw_circle(world_pos, 9.0, Color("#e4ac4f"))
@@ -4954,6 +4950,8 @@ func _draw_checkpoint() -> void:
 func _draw_checkpoint_marker(mark: Vector2, active: bool, index: int = 0) -> void:
 	if not _studio_visible(mark.x-120.0,240.0):
 		return
+	if stage_data.number==2 and f02_art.cinematic_ready:
+		f02_art.at_feet(self,"cin_flag",mark.x-30.0,mark.y,54.0,Color.WHITE if active else Color(0.78,0.73,0.74))
 	var height: float = STAND_HEIGHT * (1.04 if index % 2 == 0 else 1.08)
 	var actor_pos: Vector2 = CheckpointLove.girl_feet(mark)
 	if premium_rebuild.ready and _studio_visible(mark.x - 75.0, 150.0):
@@ -5033,6 +5031,8 @@ func _draw_finish_screen() -> void:
 
 
 func _draw_crate(block: Rect2) -> void:
+	if stage_data.number==2 and f02_art.cinematic_ready and f02_art.piece(self,"cin_crate",block):
+		return
 	if premium_rebuild.ready:
 		premium_rebuild.piece(self, "crate", block)
 	else:
@@ -5554,6 +5554,8 @@ func _draw_lever(index: int) -> void:
 			return
 		var name: String = "ACESSO" if index==0 else "PROJETOR"
 		draw_string(ThemeDB.fallback_font,base+Vector2(-38,-57),name,HORIZONTAL_ALIGNMENT_CENTER,76,10,Color("#efc894"))
+		if f02_art.cinematic_ready and f02_art.piece(self,"cin_lever",Rect2(base-Vector2(20,48),Vector2(40,48)),Color(0.8,1.0,0.8) if activated else Color.WHITE):
+			return
 	# Pedestal de metal da cenografia e cabo colorido.
 	draw_rect(Rect2(base.x - 12.0, base.y - 6.0, 24.0, 6.0), Color("#49353b"))
 	draw_rect(Rect2(base.x - 8.0, base.y - 27.0, 16.0, 22.0), Color("#776269"))
@@ -6011,15 +6013,15 @@ func _enter_f02_test() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	print("CA-F02-BOOT | 1: carregando cenário")
-	if f02_art.attempted<F02Art.KEYS.size():
+	if f02_art.attempted<F02Art.total_keys():
 		f02_art.begin_load()
-		for i in range(F02Art.KEYS.size()):
+		for i in range(F02Art.total_keys()):
 			f02_art.load_next()
-			stage_loading_progress=0.65*float(i+1)/float(F02Art.KEYS.size())
+			stage_loading_progress=0.65*float(i+1)/float(F02Art.total_keys())
 			queue_redraw()
 			await get_tree().process_frame
 	stage_loading_text="CARREGANDO ELENCO"
-	print("CA-F02-BOOT | 2: elenco; assets cenário ", f02_art.textures.size(), "/22")
+	print("CA-F02-BOOT | 2: elenco; assets cenário ", f02_art.textures.size(), "/"+str(F02Art.total_keys()))
 	if not cast_preview.loaded:
 		cast_preview.begin_prepare()
 		for i in range(CastPreview.IDS.size()):
@@ -6045,7 +6047,7 @@ func _enter_f02_test() -> void:
 	_restart_stage()
 	stage_loading=false
 	stage_loading_progress=1.0
-	print("CA-F02-BOOT | OK | AAA 001 | cenário ",f02_art.textures.size(),"/22; elenco ",cast_preview.actors.size(),"/5")
+	print("CA-F02-BOOT | OK | CINEMATIC 001 | cenário ",f02_art.textures.size(),"/"+str(F02Art.total_keys())+"; elenco ",cast_preview.actors.size(),"/5")
 	queue_redraw()
 
 func _leave_test_phase() -> void:

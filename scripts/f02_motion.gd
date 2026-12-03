@@ -40,6 +40,12 @@ static func draw_machine(canvas: CanvasItem,rect: Rect2,spec: Dictionary,art) ->
 		for dx in [-22.0,22.0]:
 			canvas.draw_circle(Vector2(x+dx,rail_y),5,Color("#9a8071"))
 			canvas.draw_line(Vector2(x+dx,rail_y+3),Vector2(x+dx,rect.position.y),Color("#bda58c"),2)
+	if art.cinematic_ready:
+		if vertical:
+			# Cage is decorative; boardable floor remains exactly rect.position.y.
+			art.piece(canvas,"cin_lift",Rect2(rect.position-Vector2(0,108),Vector2(rect.size.x,122)),Color(0.88,0.84,0.84))
+		else:
+			art.piece(canvas,"cin_carrier",Rect2(rect.position-Vector2(0,29),Vector2(rect.size.x,43)),Color(0.88,0.85,0.85))
 	canvas.draw_rect(rect,Color("#3d303b"))
 	if not art.draw_moving(canvas,rect):
 		canvas.draw_rect(rect.grow(-2),Color("#a67953"))

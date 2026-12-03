@@ -6,9 +6,9 @@ func _initialize() -> void:
 func _run() -> void:
 	var art = Art.new()
 	art.begin_load()
-	for _i in range(Art.KEYS.size()):
+	for _i in range(Art.total_keys()):
 		art.load_next()
-	var ok: bool = Art.KEYS.size()==22 and art.attempted==22 and art.textures.size()+art.missing.size()==22
+	var ok: bool = Art.total_keys()==84 and art.attempted==84 and art.textures.size()+art.missing.size()==84
 	ok=ok and not art.load_next()
 	if OS.get_environment("CA_QA_ISOLATED")=="1":
 		var packed := load("res://scenes/main.tscn") as PackedScene
@@ -18,7 +18,7 @@ func _run() -> void:
 		game.set_process(false)
 		var old_save: String = FileAccess.get_file_as_string(game.SAVE_PATH) if FileAccess.file_exists(game.SAVE_PATH) else ""
 		game._select_test_phase(2)
-		for _i in range(48):
+		for _i in range(Art.total_keys()+32):
 			await process_frame
 			if not game.stage_loading:
 				break
