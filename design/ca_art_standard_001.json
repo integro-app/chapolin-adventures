@@ -1,6 +1,6 @@
 {
   "id": "CA-ART-STANDARD-001",
-  "status": "proposed_pending_director_approval",
+  "status": "mandatory_production_standard_visual_calibration_pending",
   "base_commit": "5d34ab72cf94d54fb65fffc5fbc8d66177181838",
   "viewport": [
     640,
@@ -51,6 +51,30 @@
     "background_tall": [
       1536,
       512
+    ],
+    "lift_deck": [
+      80,
+      14
+    ],
+    "lift_cabin": [
+      80,
+      132
+    ],
+    "heart": [
+      16,
+      16
+    ],
+    "medal": [
+      20,
+      26
+    ],
+    "sandwich": [
+      30,
+      24
+    ],
+    "nano": [
+      20,
+      28
     ]
   },
   "required_asset_metadata": [
@@ -69,13 +93,116 @@
     "frames",
     "fps",
     "source_license",
-    "approval"
+    "approval",
+    "standard_revision",
+    "reference",
+    "palette_family",
+    "light_direction",
+    "evidence",
+    "exception"
   ],
   "approval": {
     "minimum_each": 9,
     "requires_real_assets": true,
     "requires_android_playtest": true,
-    "requires_director": true
+    "requires_director": true,
+    "master_scene_required_before_batch": true,
+    "master_scene_id": "CA-ART-REFERENCE-001",
+    "status": "pending"
   },
-  "runtime_changed": false
+  "runtime_changed": false,
+  "revision": "1.0",
+  "scope": {
+    "worlds": 15,
+    "stages": 100,
+    "includes": [
+      "characters",
+      "enemies",
+      "bosses",
+      "npc",
+      "checkpoints",
+      "tiles",
+      "structures",
+      "ladders",
+      "machines",
+      "props",
+      "collectibles",
+      "backgrounds",
+      "vfx",
+      "ui"
+    ]
+  },
+  "style": {
+    "id": "CA-16",
+    "direction": "CA-ART-DIRECTION-001",
+    "aesthetic": "Modern Retro Cinematic",
+    "projection": "side_orthographic",
+    "light_key": "upper_left",
+    "pixel_outline_px": [
+      1,
+      2
+    ],
+    "native_scale_default": 1,
+    "no_artificial_upscale": true,
+    "no_baked_black_background": true,
+    "approved_hero_and_hud_locked": true
+  },
+  "palettes": {
+    "wood": [
+      "#302329",
+      "#523a32",
+      "#79543c",
+      "#a67a51",
+      "#cfab7b",
+      "#ead3aa"
+    ],
+    "metal": [
+      "#222632",
+      "#373f4d",
+      "#56616e",
+      "#798795",
+      "#a4b1bd",
+      "#cbd1d5"
+    ],
+    "masonry": [
+      "#282831",
+      "#41404a",
+      "#62606a",
+      "#827d80",
+      "#a69b91",
+      "#c7b9a3"
+    ],
+    "light": [
+      "#704239",
+      "#ad693d",
+      "#d59750",
+      "#efbd72",
+      "#ffdda0",
+      "#fff0d0"
+    ],
+    "depth": [
+      "#181e30",
+      "#28344b",
+      "#384b63",
+      "#52677b",
+      "#738696",
+      "#99a8b3"
+    ],
+    "interactive": [
+      "#a82c29",
+      "#e94b37",
+      "#f3b63d",
+      "#f5db7d",
+      "#599879",
+      "#79b9cb"
+    ]
+  },
+  "status_values": [
+    "planned",
+    "produced",
+    "technical_qa",
+    "visual_qa",
+    "approved",
+    "rejected"
+  ]
 }

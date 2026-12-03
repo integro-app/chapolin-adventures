@@ -1,0 +1,41 @@
+{
+  "standard": "CA-ART-STANDARD-001",
+  "standard_revision": "1.0",
+  "id": null,
+  "version": "1",
+  "family": null,
+  "stage_or_global": null,
+  "reference": {
+    "master_scene": "CA-ART-REFERENCE-001",
+    "approved_character_or_material": null
+  },
+  "source_license": null,
+  "source_master_path": null,
+  "png_path": null,
+  "png_size": null,
+  "logical_size": null,
+  "pivot": null,
+  "alpha": null,
+  "layer": null,
+  "parallax": null,
+  "palette_family": null,
+  "light_direction": "upper_left",
+  "collision_or_decorative_only": null,
+  "placement": null,
+  "states": [],
+  "frames": null,
+  "fps": null,
+  "evidence": {
+    "file_qa": null,
+    "game_screenshot": null,
+    "android_playtest": null,
+    "frame_time_ms": null,
+    "visual_review": null
+  },
+  "approval": {
+    "status": "planned",
+    "director": null,
+    "notes": null
+  },
+  "exception": null
+}
