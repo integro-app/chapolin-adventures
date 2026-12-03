@@ -7,6 +7,7 @@ const F02 = preload("res://scripts/stage_f02.gd")
 const F02Env = preload("res://scripts/f02_environment.gd")
 const F02Art = preload("res://scripts/f02_art.gd")
 const F02Living = preload("res://scripts/f02_living.gd")
+const F02Details = preload("res://scripts/f02_details.gd")
 var f02_foley_after := 0.0
 const F02Hazard = preload("res://scripts/f02_hazards.gd")
 const F02Motion = preload("res://scripts/f02_motion.gd")
@@ -3723,6 +3724,8 @@ func _draw() -> void:
 		F02AAA.draw_architecture(self,f02_art,camera_x,scene_ambience_clock)
 		if f02_art.cinematic_ready:
 			f02_art.draw_cinematic_depth(self,camera_x)
+		F02Details.draw_portals(self,f02_art,camera_x,camera_y)
+		F02Details.draw_depth(self,f02_art,camera_x,camera_y,scene_ambience_clock)
 		F02Living.draw_background(self,f02_art,camera_x,camera_y,scene_ambience_clock,lever_states)
 	else:
 		_draw_world01_background(shake_offset)
@@ -3763,8 +3766,12 @@ func _draw() -> void:
 		_draw_studio_direction_markers()
 	for surface in ground_segments:
 		_draw_stone(surface, true)
+		if stage_data.number==2:
+			F02Details.trim(self,surface,true,camera_x,camera_y,scene_ambience_clock)
 	for surface in raised_platforms:
 		_draw_stone(surface, false)
+		if stage_data.number==2:
+			F02Details.trim(self,surface,false,camera_x,camera_y,scene_ambience_clock)
 	for i in range(impulse_pads.size()):
 		_draw_impulse_pad(i)
 	_draw_bonus_route_markers()
@@ -3807,7 +3814,11 @@ func _draw() -> void:
 			_draw_paper_debris(fragile_walls[i], break_effects[i])
 	for block in crates:
 		if _studio_visible(block.position.x, block.size.x):
-			FinalEnvironment.draw_contact(self, Vector2(block.get_center().x, block.end.y), block.size.x + 12.0)
+			if stage_data.number==2:
+				var feet := Vector2(block.get_center().x,block.end.y)
+				F02Details.contact(self,feet,F02Details.shadow_surface(feet,[ground_segments,raised_platforms,moving_platform_rects]),block.size.x+14.0)
+			else:
+				FinalEnvironment.draw_contact(self, Vector2(block.get_center().x, block.end.y), block.size.x + 12.0)
 			_draw_crate(block)
 	for beam in low_beams:
 		_draw_low_beam(beam)
@@ -3852,12 +3863,16 @@ func _draw() -> void:
 		if _f02_drop_pending(i) and f02_drop_elapsed[i]<F02AAA.DROP_WARNING:
 			continue
 		if enemy_active[i] or (i < enemy_death_timer.size() and enemy_death_timer[i] > 0.0):
+			if stage_data.number==2 and F02Details.visible(Rect2(enemy_positions[i]-Vector2(35,120),Vector2(70,125)),camera_x,camera_y):
+				F02Details.contact(self,enemy_positions[i],F02Details.shadow_surface(enemy_positions[i],[ground_segments,raised_platforms,moving_platform_rects]),44.0)
 			_draw_paper_enemy(enemy_positions[i], enemy_directions[i], enemy_stun[i] > 0.0, i)
 	_draw_tripa_projectiles()
 	for i in range(moving_obstacles.size()):
 		var rolling_center: Vector2 = _obstacle_position(moving_obstacles[i], i)
 		if stage_data.number==2:
 			if _studio_visible(rolling_center.x-28.0,56.0):
+				var feet := rolling_center+Vector2(0,OBSTACLE_RADIUS)
+				F02Details.contact(self,feet,F02Details.shadow_surface(feet,[ground_segments,raised_platforms]),32.0)
 				if i==0 or not f02_art.cinematic_ready or not f02_art.draw_rotating(self,"cin_reel",rolling_center,Vector2.ONE*OBSTACLE_RADIUS*2.0,rolling_center.x/OBSTACLE_RADIUS):
 					F02Env.draw_rolling_reel(self,rolling_center,rolling_center.x/OBSTACLE_RADIUS,i)
 		else:
@@ -3873,7 +3888,10 @@ func _draw() -> void:
 	if ledge_hanging and not hero_animation_textures.has("ledge"):
 		_draw_ledge_grip()
 
-	if premium_rebuild.ready:
+	if stage_data.number==2:
+		if not swinging and not climbing and not ledge_hanging and not ledge_climbing:
+			F02Details.contact(self,hero_pos,F02Details.shadow_surface(hero_pos,[ground_segments,raised_platforms,moving_platform_rects,crates]),48.0*nano_body_scale)
+	elif premium_rebuild.ready:
 		_draw_cinematic_contact()
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.
 	var hero_scale: float = nano_body_scale
@@ -3941,9 +3959,9 @@ func _draw() -> void:
 		_draw_game_over()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 LIVING 002 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 DETAILS 003 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 LIVING HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE"))+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE"))+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
@@ -5631,6 +5649,7 @@ func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> 
 		if _studio_visible(float(spec["min_x"])-40.0,float(spec["max_x"])-float(spec["min_x"])+platform.size.x+80.0):
 			F02Premium.draw_dock(self,platform,spec,scene_ambience_clock)
 			F02Motion.draw_machine(self,platform,spec,f02_art,hazard_clock)
+			F02Details.machine_glint(self,platform,scene_ambience_clock)
 		return
 	# Trilho de estúdio com uma plataforma deslizante de madeira e ferro.
 	var min_center: float = float(spec["min_x"]) + platform.size.x * 0.5
@@ -6089,7 +6108,7 @@ func _enter_f02_test() -> void:
 	_restart_stage()
 	stage_loading=false
 	stage_loading_progress=1.0
-	print("CA-F02-BOOT | OK | LIVING 002 | cenário ",f02_art.textures.size(),"/"+str(F02Art.total_keys())+"; elenco ",cast_preview.actors.size(),"/5")
+	print("CA-F02-BOOT | OK | DETAILS 003 | cenário ",f02_art.textures.size(),"/"+str(F02Art.total_keys())+"; elenco ",cast_preview.actors.size(),"/5")
 	queue_redraw()
 
 func _leave_test_phase() -> void:

@@ -68,3 +68,8 @@ LIVING_LOG="$QA_DIR/f02-living.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_living_smoke.gd" 2>&1 | tee "$LIVING_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|LIVING:' "$LIVING_LOG"; then exit 1; fi
 grep -F "CA-F02-CINEMATIC-002: OK" "$LIVING_LOG"
+
+DETAILS_LOG="$QA_DIR/f02-details.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_details_smoke.gd" 2>&1 | tee "$DETAILS_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|DETAILS:' "$DETAILS_LOG"; then exit 1; fi
+grep -F "CA-F02-CINEMATIC-003: OK" "$DETAILS_LOG"
