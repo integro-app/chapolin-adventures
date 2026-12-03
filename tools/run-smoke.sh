@@ -108,3 +108,8 @@ ANIMLAB_LOG="$QA_DIR/animation-lab.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/animation_lab_smoke.gd" 2>&1 | tee "$ANIMLAB_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|ANIMLAB:' "$ANIMLAB_LOG"; then exit 1; fi
 grep -F "CA-ANIMATION-LAB-001: OK" "$ANIMLAB_LOG"
+
+HERO_MOTION_LOG="$QA_DIR/hero-motion-002.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/hero_motion_002_smoke.gd" 2>&1 | tee "$HERO_MOTION_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|HEROMOTION:' "$HERO_MOTION_LOG"; then exit 1; fi
+grep -F "CA-HERO-MOTION-002: OK" "$HERO_MOTION_LOG"

@@ -1,6 +1,9 @@
 extends RefCounted
 # Independent inspection tool. Never changes gameplay, save, or source art.
 const Catalog = preload("res://scripts/animation_catalog.gd")
+const Motion = preload("res://scripts/hero_motion_002.gd")
+const COMPARE := Rect2(500,78,120,32)
+var refined := true
 const Cast = preload("res://scripts/f02_cast_002.gd")
 const Tripa = preload("res://scripts/tripa_seca_frames.gd")
 const ACTORS := ["chapolin","assistant","technician","hatch","rubi","violeta","tripa_seca"]
@@ -76,7 +79,8 @@ func count() -> int:
 	return maxi(1,int(spec.get("frames",1)))
 
 func fps() -> float:
-	return float(spec.get("fps",1.0))
+	var original: float = float(spec.get("fps",1.0))
+	return Motion.preview_fps(state(),original) if actor()=="chapolin" and refined else original
 
 func enter(hero: Dictionary,tripa: Dictionary,scale: float) -> void:
 	hero_textures=hero
@@ -86,6 +90,7 @@ func enter(hero: Dictionary,tripa: Dictionary,scale: float) -> void:
 	speed_index=3
 	direction=1.0
 	show_grid=true
+	refined=true
 	last_press_ms=-1000
 	change_actor(0)
 
@@ -188,6 +193,7 @@ func key(code: int) -> bool:
 		KEY_D: change_actor(1)
 		KEY_F: direction=-direction
 		KEY_G: show_grid=not show_grid
+		KEY_B: refined=not refined
 		KEY_L: looping=not looping
 		KEY_MINUS: speed_index=maxi(0,speed_index-1)
 		KEY_EQUAL: speed_index=mini(SPEEDS.size()-1,speed_index+1)
@@ -214,6 +220,7 @@ func pointer(pos: Vector2) -> bool:
 	elif FAST.has_point(pos): speed_index=mini(SPEEDS.size()-1,speed_index+1)
 	elif MIRROR.has_point(pos): direction=-direction
 	elif LOOP.has_point(pos): looping=not looping
+	elif COMPARE.has_point(pos) and actor()=="chapolin": refined=not refined
 	elif GRID.has_point(pos): show_grid=not show_grid
 	elif RESET.has_point(pos): seek(0)
 	elif Rect2(268,274,358,27).has_point(pos):
@@ -261,11 +268,14 @@ func preview(canvas: CanvasItem,feet: Vector2) -> void:
 			anchor.x=Catalog.COMBO_FOOT_ANCHOR_X
 		elif state()=="love":
 			anchor=Vector2(56,108)
-		elif state()=="run":
+		elif state()=="run" and not (refined and Motion.matches(state(),cell,atlas)):
 			anchor.y-=4.0/scale_factor
 	var size: Vector2 = cell*scale_factor
 	var offset: Vector2 = anchor*scale_factor
 	var dest := Rect2(feet-Vector2(offset.x if direction>0 else size.x-offset.x,offset.y),size)
+	if actor()=="chapolin" and refined and Motion.matches(state(),cell,atlas):
+		var correction: Vector2 = Motion.offset(state(),frame_index,cell,101.0)
+		dest.position+=Vector2(correction.x*direction,correction.y)
 	var corners := PackedVector2Array([dest.position,Vector2(dest.end.x,dest.position.y),dest.end,Vector2(dest.position.x,dest.end.y)])
 	canvas.draw_polygon(corners,PackedColorArray([Color.WHITE]),Cast.frame_uv(index,atlas,direction<0),tex)
 
@@ -304,6 +314,8 @@ func draw_on(canvas: CanvasItem) -> void:
 		canvas.draw_line(Vector2(feet.x,51),Vector2(feet.x,269),Color(0.86,0.70,0.45,0.42))
 		canvas.draw_circle(feet,2.5,Color("#f0cd91"))
 	label(canvas,Vector2(268,64),"PRÉVIA DE ATLAS • "+("DIREITA" if direction>0 else "ESQUERDA"),354,10,Color("#e0c09c"))
+	if actor()=="chapolin" and state() in ["idle","walk","run"]:
+		button(canvas,COMPARE,"HERO 002" if refined else "ORIGINAL",refined)
 	var slot: float = 358.0/float(count())
 	for i in range(count()):
 		var rect := Rect2(268+float(i)*slot,274,slot-2,27)
