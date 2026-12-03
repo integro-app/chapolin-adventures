@@ -32,7 +32,7 @@ static func comic_cues() -> Array[Dictionary]:
 	return [{"x":960.0,"text":"CUIDADO COM O COFRE!"},{"x":1720.0,"text":"QUE COMÉDIA MUSICAL!"},{"x":2670.0,"text":"ISSO É CENOGRAFIA... NÃO É?"},{"x":4350.0,"text":"CHUVA DE MENTIRINHA!"}]
 
 static func crates() -> Array[Rect2]:
-	return [Rect2(195,266,34,34),Rect2(970,266,34,34),Rect2(2210,266,34,34),Rect2(2630,266,34,34),Rect2(4340,266,34,34),Rect2(4880,266,34,34)]
+	return [Rect2(195,266,34,34),Rect2(2010,266,34,34),Rect2(4880,266,34,34)]
 
 static func low_beams() -> Array[Rect2]:
 	return []
@@ -80,7 +80,7 @@ static func nano_pickups() -> Array[Vector2]:
 	return [Vector2(2150,270),Vector2(4460,270)]
 
 static func nano_tunnels() -> Array[Rect2]:
-	return [Rect2(4625,238,112,28)]
+	return [Rect2(4625,238,112,22)]
 
 static func ledge_grab_points() -> Array[Vector3]:
 	var points: Array[Vector3] = []

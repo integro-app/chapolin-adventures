@@ -69,9 +69,11 @@ static func draw_dock(canvas: CanvasItem,rect: Rect2,spec: Dictionary,clock: flo
 	var vertical: bool = String(spec.get("axis","x"))=="y"
 	var docks: Array[Vector2] = []
 	if vertical:
-		docks=[Vector2(rect.position.x,float(spec["min_y"])),Vector2(rect.position.x,float(spec["max_y"]))]
+		docks.append(Vector2(rect.position.x,float(spec["min_y"])))
+		docks.append(Vector2(rect.position.x,float(spec["max_y"])))
 	else:
-		docks=[Vector2(float(spec["min_x"]),rect.position.y),Vector2(float(spec["max_x"]),rect.position.y)]
+		docks.append(Vector2(float(spec["min_x"]),rect.position.y))
+		docks.append(Vector2(float(spec["max_x"]),rect.position.y))
 	for dock in docks:
 		var arrived: bool = rect.position.distance_to(dock)<1.0
 		var tint: Color = Color("#97ce94") if arrived else Color("#d3ac72")

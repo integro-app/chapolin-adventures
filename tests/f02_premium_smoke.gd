@@ -52,6 +52,10 @@ func _run() -> void:
 		ok=ok and game._move_x_with_crates(140.0)<4625.0
 		game.hero_pos=Vector2(4610,238)
 		ok=ok and game._move_x_with_crates(120.0)>4700.0
+		game.hero_pos=Vector2(4600,300)
+		game.nano_remaining=5.0
+		game.nano_body_scale=0.34
+		ok=ok and game._move_x_with_crates(140.0)>4737.0
 		game.queue_free()
 		await process_frame
 	print("CA-F02-PREMIUM-001: ","OK" if ok else "FALHA")

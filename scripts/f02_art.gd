@@ -113,10 +113,14 @@ func draw_platform(canvas: CanvasItem,surface: Rect2,moving: bool=false,suspende
 	var key := "deck_metal" if moving or (surface.position.x>=2600.0 and surface.position.x<3800.0) else "deck_wood"
 	if not has(key):
 		return false
-	if not moving and not suspended and has("scaffold"):
+	if not moving and not suspended and has("scaffold") and int(surface.position.x)!=4590:
 		var available: float = maxf(0.0,300.0-surface.position.y-surface.size.y)
 		for x in [surface.position.x+surface.size.x*0.24,surface.position.x+surface.size.x*0.76]:
 			at_feet(canvas,"scaffold",float(x),300.0,available,Color(0.79,0.75,0.75))
+	if int(surface.position.x)==4590 and not moving:
+		# Scenic low passage: supports at the ends, clear visible opening beneath the deck.
+		for px in [surface.position.x+5.0,surface.end.x-9.0]:
+			canvas.draw_rect(Rect2(px,surface.end.y,4,300.0-surface.end.y),Color("#77606a"))
 	if suspended:
 		for anchor_x in [surface.position.x+12.0,surface.end.x-12.0]:
 			canvas.draw_line(Vector2(anchor_x,28),Vector2(anchor_x,surface.position.y),Color("#66505a"),4)
