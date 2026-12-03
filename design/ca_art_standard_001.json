@@ -1,6 +1,6 @@
 {
   "id": "CA-ART-STANDARD-001",
-  "status": "mandatory_production_standard_visual_calibration_pending",
+  "status": "mandatory_visual_direction_approved_runtime_calibration_pending",
   "base_commit": "5d34ab72cf94d54fb65fffc5fbc8d66177181838",
   "viewport": [
     640,
@@ -108,10 +108,10 @@
     "requires_director": true,
     "master_scene_required_before_batch": true,
     "master_scene_id": "CA-ART-REFERENCE-001",
-    "status": "pending"
+    "status": "concept_approved_playable_reference_pending"
   },
   "runtime_changed": false,
-  "revision": "1.0",
+  "revision": "1.1",
   "scope": {
     "worlds": 15,
     "stages": 100,
@@ -145,7 +145,11 @@
     "native_scale_default": 1,
     "no_artificial_upscale": true,
     "no_baked_black_background": true,
-    "approved_hero_and_hud_locked": true
+    "approved_hero_and_hud_locked": true,
+    "contextual_platforms": true,
+    "material_detail_required": true,
+    "warm_local_lighting_cool_depth": true,
+    "secrets_integrated_into_architecture": true
   },
   "palettes": {
     "wood": [
@@ -204,5 +208,16 @@
     "visual_qa",
     "approved",
     "rejected"
-  ]
+  ],
+  "visual_master": {
+    "id": "CA-ART-MASTER-001",
+    "approval": "approved_by_director",
+    "date": "2026-12-03",
+    "scope": "tutorial_to_final_stage_all_15_worlds_100_stages",
+    "library_path": "/Chapolin Adventures/CA-ART-MASTER-001.png",
+    "library_file_id": "libfile_846dd7e4f7708191acc37666ce99a0c4",
+    "rules_doc": "docs/CA-ART-MASTER-001.md",
+    "runtime_approved": false,
+    "theme_adaptive": true
+  }
 }
