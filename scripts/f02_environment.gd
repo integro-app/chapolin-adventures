@@ -36,7 +36,7 @@ static func label_at(canvas: CanvasItem, text: String, x: float, y: float, width
 	canvas.draw_rect(Rect2(x+2,y+2,width-4,18),Color("#6e5142"))
 	canvas.draw_string(ThemeDB.fallback_font,Vector2(x,y+15),text,HORIZONTAL_ALIGNMENT_CENTER,width,12,Color("#f0d4a5"))
 
-static func background(canvas: CanvasItem, art, camera: float, clock: float) -> void:
+static func background(canvas: CanvasItem, art, camera: float, clock: float, hd) -> void:
 	# Interior modular bays, not a repeat of the cardboard street.
 	canvas.draw_rect(Rect2(camera-850,-360,2350,800),Color("#252839"))
 	for i in range(BOUNDS.size()-1):
@@ -69,6 +69,8 @@ static func background(canvas: CanvasItem, art, camera: float, clock: float) -> 
 		canvas.draw_rect(Rect2(left,28,right-left,14),Color("#483b47"))
 		if visible(left+20,220,camera):
 			label_at(canvas,LABELS[i],left+20,54,220)
+	if hd!=null:
+		hd.draw_bays(canvas,camera,clock)
 	# Fixed rig and hanging cables, bounded by viewport.
 	for i in range(maxi(0,floori((camera-220)/180)),mini(31,ceili((camera+860)/180))):
 		var x: float = float(i)*180.0
@@ -78,6 +80,10 @@ static func background(canvas: CanvasItem, art, camera: float, clock: float) -> 
 		canvas.draw_rect(Rect2(x+83,26,14,12),Color("#302d3a"))
 		canvas.draw_rect(Rect2(x+85,36,10,3),Color("#d6ad72"))
 		canvas.draw_colored_polygon(PackedVector2Array([Vector2(x+85,39),Vector2(x+95,39),Vector2(x+155,292),Vector2(x+25,292)]),Color(1,0.79,0.48,0.035))
+	for i in range(BOUNDS.size()-1):
+		var left: float = BOUNDS[i]
+		if visible(left+20,220,camera):
+			label_at(canvas,LABELS[i],left+20,54,220)
 	# Set dressing using existing HD camera, carts, curtains and crates.
 	if art.ready:
 		for p in [[430,"camera",86],[630,"case",42],[900,"camera_small",74],[1430,"cart",56],[1680,"spotlight",82],[2530,"case_medium",42],[2690,"table",70],[2950,"cardboard_stack",65],[3420,"spotlight_front",74],[3820,"curtain_l",245],[4100,"handcart",60],[4810,"curtain_r",245],[5110,"spotlight",82]]:

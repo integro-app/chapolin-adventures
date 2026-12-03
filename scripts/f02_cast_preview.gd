@@ -13,44 +13,74 @@ var loaded := false
 var mode := 0
 var started_at := 0.0
 
-func prepare() -> void:
+var pending_entries: Array = []
+var pending_index := 0
+
+func begin_prepare() -> void:
 	actors.clear()
-	loaded = true
+	loaded=false
+	pending_entries.clear()
+	pending_index=0
 	var f := FileAccess.open(ROOT+"manifest.json",FileAccess.READ)
-	if f == null:
+	if f==null:
+		loaded=true
 		return
 	var parsed: Variant = JSON.parse_string(f.get_as_text())
 	f.close()
 	if not parsed is Dictionary:
+		loaded=true
 		return
-	for entry in parsed.get("actors",[]):
-		if not entry is Dictionary:
+	var entries: Variant = parsed.get("actors",[])
+	if entries is Array:
+		pending_entries=entries
+	loaded=pending_entries.is_empty()
+
+func prepare_next_actor() -> void:
+	if pending_index>=pending_entries.size():
+		loaded=true
+		return
+	var entry: Variant = pending_entries[pending_index]
+	pending_index+=1
+	_prepare_actor(entry)
+	loaded=pending_index>=pending_entries.size()
+
+func prepare() -> void:
+	begin_prepare()
+	for _i in range(pending_entries.size()):
+		prepare_next_actor()
+
+func _prepare_actor(entry: Variant) -> void:
+	if not entry is Dictionary:
+		return
+	var id: String = String(entry.get("id",""))
+	if not id in IDS:
+		return
+	var body_px: float = float(entry.get("idle_body_px",0))
+	if body_px<1.0:
+		return
+	var animations: Dictionary = {}
+	for spec in entry.get("anims",[]):
+		var key: String = String(spec.get("id",""))
+		if not key in MODES:
 			continue
-		var id: String = String(entry.get("id",""))
-		if not id in IDS:
+		var path: String = ROOT+id+"/"+key+".png"
+		var tex: Texture2D = null
+		if ResourceLoader.exists(path,"Texture2D"):
+			tex=load(path) as Texture2D
+		elif FileAccess.file_exists(path):
+			var img := Image.load_from_file(path)
+			if img!=null and not img.is_empty():
+				tex=ImageTexture.create_from_image(img)
+		var cell: Array = spec.get("cell",[])
+		var anchor: Array = spec.get("anchor",[])
+		if tex == null or cell.size()!=2 or anchor.size()!=2:
 			continue
-		var body_px: float = float(entry.get("idle_body_px",0))
-		if body_px<1.0:
+		var size := Vector2(float(cell[0]),float(cell[1]))
+		if size.x<=0 or size.y<=0 or tex.get_width()!=int(size.x)*8 or tex.get_height()!=int(size.y):
 			continue
-		var animations: Dictionary = {}
-		for spec in entry.get("anims",[]):
-			var key: String = String(spec.get("id",""))
-			if not key in MODES:
-				continue
-			var path: String = ROOT+id+"/"+key+".png"
-			if not ResourceLoader.exists(path):
-				continue
-			var tex := load(path) as Texture2D
-			var cell: Array = spec.get("cell",[])
-			var anchor: Array = spec.get("anchor",[])
-			if tex == null or cell.size()!=2 or anchor.size()!=2:
-				continue
-			var size := Vector2(float(cell[0]),float(cell[1]))
-			if size.x<=0 or size.y<=0 or tex.get_width()!=int(size.x)*8 or tex.get_height()!=int(size.y):
-				continue
-			animations[key] = {"tex":tex,"size":size,"anchor":Vector2(float(anchor[0]),float(anchor[1])),"fps":clampf(float(spec.get("fps",6)),1,20),"scale":clampf(float(spec.get("scale_correction",1)),0.5,2)}
-		if animations.has("idle"):
-			actors[id] = {"body_px":body_px,"animations":animations}
+		animations[key] = {"tex":tex,"size":size,"anchor":Vector2(float(anchor[0]),float(anchor[1])),"fps":clampf(float(spec.get("fps",6)),1,20),"scale":clampf(float(spec.get("scale_correction",1)),0.5,2)}
+	if animations.has("idle"):
+		actors[id] = {"body_px":body_px,"animations":animations}
 
 func set_mode(index: int, clock: float) -> void:
 	mode = clampi(index,0,MODES.size()-1)
