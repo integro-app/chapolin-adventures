@@ -8,7 +8,7 @@ const CHECKPOINT_LAYOUT_VERSION := 1
 const REELS := [Vector2(1290,78),Vector2(5000,8)]
 
 static func metadata() -> Dictionary:
-	return {"id":"f02_o_show_deve_continuar","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":2,"stage_title":"O SHOW DEVE CONTINUAR","environment":"CA-F02-CINEMATIC-004","boss_required":false,"checkpoint_girl_id":"CA-CP-GIRL-BASE-001","checkpoint_variant":"red"}
+	return {"id":"f02_o_show_deve_continuar","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":2,"stage_title":"O SHOW DEVE CONTINUAR","environment":"CA-F02-POLISH-005","boss_required":false,"checkpoint_girl_id":"CA-CP-GIRL-BASE-001","checkpoint_variant":"red"}
 
 static func sections() -> Array[Dictionary]:
 	return [{"x":0.0,"title":"ATO I","subtitle":"O ANTIGO ESTÚDIO"},{"x":750.0,"title":"ATO II","subtitle":"CINEMA MUDO"},{"x":1650.0,"title":"ATO III","subtitle":"SALA DE SOM"},{"x":2600.0,"title":"ATO IV","subtitle":"GALPÃO DE CENÁRIOS"},{"x":3800.0,"title":"ATO V","subtitle":"A ÚLTIMA SESSÃO"}]
@@ -84,9 +84,10 @@ static func nano_tunnels() -> Array[Rect2]:
 
 static func ledge_grab_points() -> Array[Vector3]:
 	var points: Array[Vector3] = []
-	for platform in platforms():
-		if FLOOR_Y-platform.position.y>=90.0:
+	for platform in platforms()+ground():
+		if platform.position.x>12.0:
 			points.append(Vector3(platform.position.x,platform.position.y,1))
+		if platform.end.x<WORLD_WIDTH-12.0:
 			points.append(Vector3(platform.end.x,platform.position.y,-1))
 	return points
 

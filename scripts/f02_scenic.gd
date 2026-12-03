@@ -1,5 +1,6 @@
 extends RefCounted
 # One backdrop per bay. The room limits are presentation-only.
+const Polish = preload("res://scripts/f02_polish.gd")
 const BOUNDS := [0.0,750.0,1650.0,2600.0,3800.0,5400.0]
 const WALLS := ["sc_wall_backstage","sc_wall_noir","sc_wall_sound","sc_wall_storage","sc_wall_theater"]
 const FLOORS := ["sc_floor_wood","sc_floor_stone","sc_floor_metal","sc_floor_wood","sc_floor_dark"]
@@ -32,7 +33,7 @@ static func panel(canvas: CanvasItem,art,key: String,rect: Rect2,camera: float,f
 	var tex: Texture2D = art.textures.get(key) as Texture2D
 	if tex==null or rect.size.x<=0.0 or rect.size.y<=0.0:
 		return
-	var pan: float = clampf(0.5+(camera-rect.get_center().x+320.0)*0.0008,0.0,1.0) if feature else 0.5
+	var pan: float = clampf(0.5-(camera-rect.get_center().x+320.0)*0.00012,0.0,1.0) if feature else 0.5
 	var src: Rect2 = fit_source(tex.get_size(),rect.size,pan)
 	# Background contrast is deliberately lower than the solid platforms and characters.
 	var tint := Color(0.68,0.66,0.72) if feature else Color(0.61,0.59,0.66)
@@ -44,13 +45,19 @@ static func wall_run(canvas: CanvasItem,art,key: String,l: float,r: float,top: f
 	var tex: Texture2D = art.textures.get(key) as Texture2D
 	if tex==null:
 		return
-	var step: float = clampf((bottom-top)*float(tex.get_width())/float(tex.get_height()),128.0,380.0)
-	var count: int = maxi(1,ceili((r-l)/step))
-	step=(r-l)/float(count)
-	for i in range(count):
-		var x: float = l+float(i)*step
-		if art.visible(x,step,camera):
-			panel(canvas,art,key,Rect2(x,top,step,bottom-top),camera)
+	var height: float = bottom-top
+	var step: float = maxf(96.0,height*float(tex.get_width())/float(tex.get_height()))
+	var start: float = maxf(l,camera-220.0)
+	var end: float = minf(r,camera+860.0)
+	var origin: float = l+(camera-l)*(1.0-Polish.WALL_SPEED)
+	var x: float = origin+floorf((start-origin)/step)*step
+	for i in range(ceili((end-x)/step)+1):
+		var left: float = maxf(start,x)
+		var right: float = minf(end,x+step)
+		if right>left:
+			var src := Rect2((left-x)*tex.get_width()/step,0,(right-left)*tex.get_width()/step,tex.get_height())
+			canvas.draw_texture_rect_region(tex,Rect2(left,top,right-left,height),src,Color(0.72,0.70,0.77),false,true)
+		x+=step
 
 static func background(canvas: CanvasItem,art,camera: float) -> void:
 	canvas.draw_rect(Rect2(camera-300,-360,1300,1080),Color("#242532"))
