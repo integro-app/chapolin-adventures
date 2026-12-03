@@ -16,6 +16,16 @@ func _run() -> void:
 	check(Cast.actor_for(2,"capanga_leve")=="hatch" and Cast.actor_for(3,"capanga")=="technician" and Cast.actor_for(0,"capanga_leve")=="assistant","enemy mapping")
 	check(Cast.frame_for("attack",6,0,0,0.5,0,0.45,0,0.55)==3,"impact pose")
 	check(Cast.checkpoint_pose(0.29).x==0 and Cast.checkpoint_pose(0.30).x==1 and Cast.checkpoint_pose(1.0).x==2,"kiss sync")
+	for key in Cast.ROOT_X:
+		check(Cast.ROOT_X[key].size()==Cast.frame_count(key),"one registration per locomotion frame")
+		for i in range(Cast.frame_count(key)):
+			check(absf(Cast.root_offset(key,i))<=32.0,"bounded source correction")
+	check(is_equal_approx(Cast.advance_stride(0.25,0.0,"assistant",false,100),0.25),"stationary gait")
+	check(is_equal_approx(Cast.advance_stride(0.25,44.0,"assistant",false,100),0.25),"one complete gait distance")
+	check(is_equal_approx(Cast.advance_stride(0.25,-15.0,"assistant",true,100),0.5),"mirrored gait distance")
+	check(Cast.gait_frame(0.5,8)==4,"phase frame")
+	check(Cast.landing_frame(0.24)==1 and Cast.landing_frame(0.0)==3,"landing sequence")
+	check(Cast.frame_for("recover",4,0,0,0.5,0.45*0.55,0.45,0,0.55)==0,"recovery begins at first pose")
 	var art=Cast.new()
 	art.load_all()
 	if Cast.pack_present():

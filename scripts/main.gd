@@ -10,6 +10,10 @@ const ArtReference = preload("res://scripts/art_reference_001.gd")
 const F02Master = preload("res://scripts/f02_master_art.gd")
 const F02Cast = preload("res://scripts/f02_cast_002.gd")
 var f02_cast = F02Cast.new()
+var f02_cast_stride: Array[float] = []
+var f02_cast_running: Array[bool] = []
+var f02_cast_landing: Array[float] = []
+var f02_cast_react: Array[float] = []
 var f02_master = F02Master.new()
 var art_reference = ArtReference.new()
 var art_reference_mode := false
@@ -1986,6 +1990,11 @@ func _reset_enemies() -> void:
 	enemy_state_time.clear()
 	enemy_death_timer.clear()
 	f02_drop_elapsed.clear()
+	f02_cast_stride.clear()
+	f02_cast_running.clear()
+	f02_cast_landing.clear()
+	f02_cast_react.resize(stage_data.checkpoints().size())
+	f02_cast_react.fill(0.0)
 	for i in range(enemy_patrols.size()):
 		var patrol: Vector3 = enemy_patrols[i]
 		enemy_positions.append(Vector2(patrol.x, patrol.z))
@@ -2008,6 +2017,9 @@ func _reset_enemies() -> void:
 		enemy_state_time.append(0.0)
 		enemy_death_timer.append(0.0)
 		f02_drop_elapsed.append(-1.0 if stage_data.number==2 and i in F02.drop_enemy_indices() else -2.0)
+		f02_cast_stride.append(0.0)
+		f02_cast_running.append(false)
+		f02_cast_landing.append(0.0)
 
 # Primeiro inimigo da fase demo: Tripa Seca oficial.
 # O corpo usa a escala de Ramon Valdes (1,77 m) contra Chapolin (1,55 m).
@@ -2058,6 +2070,9 @@ func _tick_f02_drop(index: int,delta: float) -> bool:
 	f02_drop_elapsed[index]+=delta
 	if f02_drop_elapsed[index]>=F02AAA.DROP_WARNING+F02AAA.DROP_DURATION:
 		f02_drop_elapsed[index]=-2.0
+		if f02_cast.ready and not art_reference_mode:
+			f02_cast_landing[index]=F02Cast.LAND_TIME
+			enemy_state_time[index]=0.0
 		enemy_positions[index]=Vector2(patrol.x,patrol.z)
 		enemy_attack_cooldown[index]=0.8
 		feedback.burst(enemy_positions[index],"land")
@@ -2081,6 +2096,11 @@ func _update_enemy_patrols(delta: float) -> void:
 		enemy_hit_flash[i] = maxf(0.0, enemy_hit_flash[i] - delta)
 		enemy_attack_cooldown[i] = maxf(0.0, enemy_attack_cooldown[i] - delta)
 		enemy_recovery[i] = maxf(0.0, enemy_recovery[i] - delta)
+		if stage_data.number==2 and f02_cast_landing[i]>0.0:
+			f02_cast_landing[i]=maxf(0.0,f02_cast_landing[i]-delta)
+			if enemy_hit_flash[i]<=0.0 and enemy_stun[i]<=0.0 and f02_cast_landing[i]>0.0:
+				_set_enemy_state(i,"idle")
+				continue
 
 		if absf(enemy_knockback[i]) > 0.1:
 			var patrol_knock: Vector3 = enemy_patrols[i]
@@ -2156,7 +2176,7 @@ func _update_enemy_patrols(delta: float) -> void:
 
 		# Tripa Seca nao fica colado no jogador depois de atacar. Ele recupera
 		# espaco dentro do proprio trecho de patrulha, criando ritmo de duelo.
-		if enemy_recovery[i] > 0.0 and same_floor:
+		if enemy_recovery[i] > 0.0 and (same_floor or stage_data.number==2):
 			if stage_data.number==2:
 				_set_enemy_state(i,"idle")
 				continue # clear recovery window; do not moonwalk or hit twice
@@ -2221,6 +2241,7 @@ func _update_enemy_patrols(delta: float) -> void:
 		if sees_hero:
 			direction = 1.0 if dx > 0.0 else -1.0
 			speed = float(profile.get("chase_speed", ENEMY_CHASE_SPEED)) * chase_speed_mult
+		var old_x: float = enemy_pos.x
 		enemy_pos.x += direction * speed * delta
 		if enemy_pos.x >= patrol.y:
 			enemy_pos.x = patrol.y
@@ -2228,6 +2249,9 @@ func _update_enemy_patrols(delta: float) -> void:
 		elif enemy_pos.x <= patrol.x:
 			enemy_pos.x = patrol.x
 			direction = 1.0
+		if stage_data.number==2:
+			f02_cast_running[i]=sees_hero
+			f02_cast_stride[i]=F02Cast.advance_stride(f02_cast_stride[i],enemy_pos.x-old_x,F02Cast.actor_for(i,kind),sees_hero,_enemy_collision_height(i))
 		enemy_positions[i] = enemy_pos
 		enemy_directions[i] = direction
 
@@ -3430,6 +3454,12 @@ func _checkpoint_love_safe() -> bool:
 	return grounded and not running and not is_crouching and not crawling and not climbing and not swinging and not ledge_hanging and not ledge_climbing and not _nano_active() and not _ability_pose_locked() and not _hammer_special_active() and not _defeat_active() and not _get_up_active() and hurt_animation_timer <= 0.0 and hammer_swing_time <= 0.0 and not story_active and not game_over and not stage_complete and absf(horizontal_velocity) < CheckpointLove.STILL_SPEED
 
 func _update_checkpoint_love(delta: float, direction: int, desired: String) -> void:
+	if stage_data.number==2 and f02_cast.ready and not art_reference_mode:
+		var marks := stage_data.checkpoints()
+		for i in range(marks.size()):
+			var point: Vector2 = marks[i]
+			var close: bool = absf(hero_pos.x-point.x)<48.0 and absf(hero_pos.y-point.y)<12.0
+			f02_cast_react[i]=minf(0.55,f02_cast_react[i]+delta) if close else 0.0
 	var nearby: int = _checkpoint_love_nearby()
 	var eligible: bool = direction == 0 and desired == "idle" and _checkpoint_love_safe() and hero_animation_textures.has("love")
 	var was_playing: bool = float(checkpoint_love_state.get("remaining", 0.0)) > 0.0
@@ -4026,7 +4056,7 @@ func _draw() -> void:
 	elif art_reference_mode and not stage_complete and not game_over and not pause_menu_open:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),"ART REFERENCE 001 | "+("13 PNGs REAIS" if art_reference.ready else "ASSETS AUSENTES"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE")))))+ (" | CAST 002" if f02_cast.ready and not art_reference_mode else " | TESTE") if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE")))))+ (" | MOTION 003" if f02_cast.ready and not art_reference_mode else " | TESTE") if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
@@ -4930,9 +4960,9 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 	var flash: float = enemy_hit_flash[enemy_index]
 	if stage_data.number==2 and not art_reference_mode and f02_cast.ready and kind in ["capanga","capanga_leve"]:
 		var visual_state: String = state
-		if state=="walk" and alerting:
+		if state=="walk" and f02_cast_running[enemy_index]:
 			visual_state="run"
-		f02_cast.enemy(self,enemy_index,kind,visual_state,pos,_enemy_collision_height(enemy_index),direction,age,enemy_attack_windup[enemy_index],float(profile["attack_windup"]),enemy_recovery[enemy_index],float(profile["post_attack_recovery"]),enemy_death_timer[enemy_index],float(profile["death_duration"]),f02_drop_elapsed[enemy_index],F02AAA.DROP_WARNING,F02AAA.DROP_DURATION,flash)
+		f02_cast.enemy(self,enemy_index,kind,visual_state,pos,_enemy_collision_height(enemy_index),direction,age,enemy_attack_windup[enemy_index],float(profile["attack_windup"]),enemy_recovery[enemy_index],float(profile["post_attack_recovery"]),enemy_death_timer[enemy_index],float(profile["death_duration"]),f02_drop_elapsed[enemy_index],F02AAA.DROP_WARNING,F02AAA.DROP_DURATION,flash,f02_cast_stride[enemy_index],f02_cast_landing[enemy_index])
 		if stunned:
 			_draw_retro_text(pos+Vector2(-8,-_enemy_collision_height(enemy_index)-8),"ZZ",10,Color("#d1f7ff"))
 		if enemy_attack_windup[enemy_index]>0.0:
@@ -5135,7 +5165,7 @@ func _draw_checkpoint_marker(mark: Vector2, active: bool, index: int = 0) -> voi
 	else:
 		if stage_data.number==2 and not art_reference_mode and f02_cast.ready:
 			var reacting: bool = absf(hero_pos.x-mark.x)<48.0 and absf(hero_pos.y-mark.y)<12.0
-			var react_age: float = float(checkpoint_love_state.get("hold",0.0)) if reacting else 0.0
+			var react_age: float = f02_cast_react[index] if reacting else 0.0
 			f02_cast.girl(self,index,actor_pos,height,look,react_age if reacting else scene_ambience_clock+float(index),reacting)
 		elif stage_data.number==2:
 			TutorialCast.draw_f02_actor(self,TutorialCast.checkpoint_texture(index),actor_pos,height,look,0.0,Color.WHITE,"idle",scene_ambience_clock+float(index))
