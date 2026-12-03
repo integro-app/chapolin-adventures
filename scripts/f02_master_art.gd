@@ -13,13 +13,13 @@ const Motion = preload("res://scripts/f02_motion.gd")
 # Explicit niches: only one object occupies each reserved scenic bay.
 const PROPS := [
 	[82.0,300.0,86.0,"chair"],[195.0,300.0,95.0,"scenic_house"],[370.0,300.0,64.0,"camera"],
-	[575.0,160.0,58.0,"case"],[690.0,160.0,94.0,"scenic_city"],
-	[960.0,300.0,76.0,"camera"],[1150.0,230.0,67.0,"film_stack"],
+	[575.0,160.0,58.0,"case"],[780.0,160.0,94.0,"scenic_city"],
+	[960.0,300.0,76.0,"camera"],[1250.0,230.0,67.0,"film_stack"],
 	[1690.0,300.0,60.0,"rack"],[1840.0,300.0,61.0,"console"],[2190.0,300.0,61.0,"sound_console"],
 	[1930.0,-56.0,64.0,"rack"],[2165.0,-28.0,58.0,"console"],[2365.0,300.0,82.0,"screen"],
-	[2660.0,300.0,106.0,"facade_arch"],[3060.0,170.0,104.0,"scenic_village"],[3395.0,300.0,106.0,"scenic_city"],
-	[3560.0,300.0,48.0,"barrel"],[3730.0,235.0,56.0,"case"],
-	[4360.0,300.0,73.0,"archive_shelf"],[4660.0,238.0,50.0,"film_stack"],[5270.0,300.0,55.0,"case"]]
+	[2660.0,300.0,106.0,"facade_arch"],[2900.0,170.0,104.0,"scenic_village"],[3395.0,300.0,106.0,"scenic_city"],
+	[3560.0,300.0,48.0,"barrel"],[3830.0,235.0,56.0,"case"],
+	[4360.0,300.0,73.0,"archive_shelf"],[4580.0,300.0,60.0,"theater_arch"],[4660.0,238.0,50.0,"film_stack"],[5270.0,300.0,55.0,"case"]]
 var textures: Dictionary = {}
 var missing: Array[String] = []
 var attempted := 0
@@ -44,7 +44,7 @@ func load_next() -> bool:
 		var img := Image.load_from_file(path)
 		if img!=null and not img.is_empty():
 			tex=ImageTexture.create_from_image(img)
-	if tex!=null and tex.get_width()>0 and tex.get_height()>0:
+	if tex!=null and tex.get_width()>0 and tex.get_height()>0 and valid_size(key,tex.get_size()):
 		textures[key]=tex
 	else:
 		missing.append(key)
@@ -55,6 +55,23 @@ func load_all() -> void:
 	begin_load()
 	for _i in range(KEYS.size()):
 		load_next()
+
+static func valid_size(key: String,size: Vector2) -> bool:
+	if key=="studio_far":
+		return size.x>=1536 and size.y>=512
+	if key.begins_with("floor_"):
+		return size==Vector2(64,60)
+	if key.begins_with("deck_"):
+		return size==Vector2(64,18)
+	if key in ["lift_deck","carrier_deck"]:
+		return size==Vector2(80,14)
+	if key=="ladder_unit":
+		return size==Vector2(22,12)
+	return size.x>0.0 and size.y>0.0
+
+static func pack_present() -> bool:
+	var path: String = ROOT+"studio_far.png"
+	return FileAccess.file_exists(path) or ResourceLoader.exists(path,"Texture2D")
 
 static func sector(x: float) -> int:
 	for i in range(BOUNDS.size()-1):
@@ -173,7 +190,7 @@ func architecture(canvas: CanvasItem,camera: float,camera_y: float,clock: float,
 				nearest=minf(nearest,floor.position.y-bottom)
 		if nearest>=18.0 and nearest<=82.0:
 			for x in [rect.position.x+15.0,rect.end.x-15.0]:
-				feet(canvas,"support",Vector2(x,bottom+nearest),minf(42.0,nearest),Color(0.73,0.66,0.69))
+				feet(canvas,"support",Vector2(x,bottom+minf(42.0,nearest)),minf(42.0,nearest),Color(0.73,0.66,0.69))
 		elif rect.position.y<210.0:
 			# Thin suspended chains in the background, not fake ladders.
 			for x in [rect.position.x+11.0,rect.end.x-11.0]:
@@ -203,7 +220,7 @@ func surface(canvas: CanvasItem,rect: Rect2,is_floor: bool,camera: float,camera_
 			var key: String = ["floor_a","floor_b","floor_c"][i%3]
 			clipped(canvas,key,Rect2(x,rect.position.y,64,60),rect,Color.WHITE if rect.position.y<=300 else Color(0.82,0.76,0.82))
 	else:
-		var key: String = "deck_metal" if rect.position.y<235.0 or sector(rect.position.x)==2 else "deck_wood"
+		var key: String = "deck_hazard" if rect.position.x in [2820.0,3750.0] else ("deck_metal" if rect.position.y<235.0 or sector(rect.position.x)==2 else "deck_wood")
 		tile(canvas,key,rect,Vector2(64,18),camera,camera_y)
 	# The visual top is the actual collision top.
 	canvas.draw_line(rect.position,Vector2(rect.end.x,rect.position.y),Color("#e2bd85") if is_floor else Color("#b7a5a2"),1.0)

@@ -524,7 +524,8 @@ func _ready() -> void:
 		test_run=true
 		cast_preview.prepare()
 		f02_art.load_all()
-		f02_master.load_all()
+		if F02Master.pack_present():
+			f02_master.load_all()
 		respawn_point=stage_data.RESPAWN
 	var horn_rules: Dictionary = ItemProfiles.profile("horn")
 	var nano_rules: Dictionary = ItemProfiles.profile("nanicolina")
@@ -6193,7 +6194,7 @@ func _enter_f02_test() -> void:
 			stage_loading_progress=0.65*float(i+1)/float(F02Art.total_keys())
 			queue_redraw()
 			await get_tree().process_frame
-	if not art_reference_mode and f02_master.attempted<F02Master.KEYS.size():
+	if not art_reference_mode and F02Master.pack_present() and f02_master.attempted<F02Master.KEYS.size():
 		stage_loading_text="CARREGANDO ARTE MASTER"
 		f02_master.begin_load()
 		for i in range(F02Master.KEYS.size()):

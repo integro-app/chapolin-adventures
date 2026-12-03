@@ -10,6 +10,8 @@ func _initialize() -> void:
 	call_deferred("_run")
 func _run() -> void:
 	check(Master.KEYS.size()==54,"catalog")
+	check(Master.valid_size("ladder_unit",Vector2(22,12)) and not Master.valid_size("ladder_unit",Vector2(22,13)),"native ladder module")
+	check(not Master.valid_size("studio_far",Vector2(1000,134)),"reject undersized backdrop")
 	for x in range(0,5401,60):
 		var src: Rect2 = Master.source_window(Vector2(2172,724),float(x),-360)
 		check(src.position.x>=0 and src.position.y>=0 and src.end.x<=2172 and src.end.y<=724 and src.size==Vector2(640,360),"native source bounds")
