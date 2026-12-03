@@ -24,6 +24,8 @@ const WORLDS_BUTTON := Rect2(126,312,116,36)
 const PREV := Rect2(392,312,112,36)
 const NEXT := Rect2(512,312,114,36)
 const ART_REFERENCE := 101
+const ANIMATION_LAB := 102
+const LAB_BUTTON := Rect2(444,31,182,25)
 const ART_BUTTON := Rect2(250,312,134,36)
 const NO_ACTION := -2
 const CLOSE := -1
@@ -67,6 +69,7 @@ func draw_on(canvas: CanvasItem, record: Dictionary) -> void:
 	canvas.draw_string(font,Vector2(15,24),"SELECIONAR FASE",HORIZONTAL_ALIGNMENT_LEFT,-1,21,Color("#f7d6a1"))
 	canvas.draw_string(font,Vector2(15,43),"MODO DE TESTE  •  15 MUNDOS  /  100 FASES",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#d4bca5"))
 	canvas.draw_string(font,Vector2(381,25),"TESTES NÃO ALTERAM O SAVE",HORIZONTAL_ALIGNMENT_LEFT,244,11,Color("#a8d3b8"))
+	button(canvas,LAB_BUTTON,"LAB. ANIMAÇÕES")
 	if overview:
 		for i in range(WORLDS.size()):
 			var w: Dictionary = WORLDS[i]
@@ -100,6 +103,8 @@ func draw_on(canvas: CanvasItem, record: Dictionary) -> void:
 	button(canvas,NEXT,"PRÓXIMO >",world<WORLDS.size()-1)
 
 func handle(pos: Vector2) -> int:
+	if LAB_BUTTON.has_point(pos):
+		return ANIMATION_LAB
 	if BACK.has_point(pos):
 		if overview:
 			choose_world(world)

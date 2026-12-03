@@ -1,0 +1,33 @@
+{
+  "standard": "CA-ANIMATION-STANDARD-001",
+  "revision": "1.0",
+  "actor_id": null,
+  "actor_reference": null,
+  "action": null,
+  "body_height_px": null,
+  "cell_px": [
+    192,
+    192
+  ],
+  "pivot_px": [
+    96,
+    176
+  ],
+  "pivot_kind": "feet",
+  "frames": [],
+  "cycle_distance_units": null,
+  "loop": false,
+  "transitions": [],
+  "events": [],
+  "collision_reference": null,
+  "mirror": "positive_destination_reversed_uv",
+  "source_path": null,
+  "atlas_path": null,
+  "evidence": {
+    "frame_review": null,
+    "slow_motion": null,
+    "gameplay": null,
+    "android_frame_time": null
+  },
+  "approval": "planned"
+}
