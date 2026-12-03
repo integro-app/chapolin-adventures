@@ -253,7 +253,7 @@ func draw_cinematic_background(canvas: CanvasItem,camera: float,clock: float) ->
 	canvas.draw_rect(Rect2(camera-300.0,-360.0,1300.0,1080.0),Color("#252535"))
 	# Distant backdrop behind stage wall; middle scenery and overhead rig move at different rates.
 	_band(canvas,"cin_sky_band",0,5400,-250,220,camera,0.18,Color(0.62,0.66,0.83))
-	_band(canvas,"cin_cloud_band",0,5400,-130,92,camera,0.30,Color(0.75,0.78,0.92,0.65))
+	_band(canvas,"cin_cloud_band",0,5400,-130,92,camera+sin(clock*0.17)*12.0,0.30,Color(0.75,0.78,0.92,0.65))
 	for i in range(BOUNDS.size()-1):
 		var left: float = BOUNDS[i]
 		var right: float = BOUNDS[i+1]
@@ -266,7 +266,7 @@ func draw_cinematic_background(canvas: CanvasItem,camera: float,clock: float) ->
 		if i>0:
 			canvas.draw_rect(Rect2(left-5,0,10,300),Color("#53414b"))
 	# Fixed decorative props, deliberately dimmer than interactive pickups and surfaces.
-	for p in [[180.0,"cin_dressing",105.0],[330.0,"cin_case",38.0],[930.0,"cin_camera",88.0],[1140.0,"cin_reel_stack",36.0],[1680.0,"cin_spotlight",84.0],[2370.0,"cin_light_bank",60.0],[2665.0,"cin_column",90.0],[2720.0,"cin_bust",62.0],[3360.0,"cin_cactus",85.0],[3480.0,"cin_barrel",58.0],[4330.0,"cin_moon_panel",125.0],[4500.0,"cin_rocket_panel",110.0],[4800.0,"cin_projector",80.0],[5220.0,"cin_spotlight",82.0]]:
+	for p in [[180.0,"cin_dressing",105.0],[330.0,"cin_case",38.0],[930.0,"cin_camera",88.0],[1140.0,"cin_reel_stack",36.0],[1680.0,"cin_spotlight",84.0],[2370.0,"cin_light_bank",60.0],[2665.0,"cin_column",90.0],[2720.0,"cin_bust",62.0],[3360.0,"cin_cactus",85.0],[3480.0,"cin_barrel",58.0],[4330.0,"cin_moon_panel",125.0],[4500.0,"cin_rocket_panel",110.0],[5220.0,"cin_spotlight",82.0]]:
 		if visible(float(p[0])-110.0,220.0,camera):
 			at_feet(canvas,String(p[1]),float(p[0]),300.0,float(p[2]),Color(0.76,0.72,0.73))
 	# Distinct overhead layer. Lights are decorative and not walkable.
