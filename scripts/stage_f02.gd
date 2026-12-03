@@ -8,7 +8,7 @@ const CHECKPOINT_LAYOUT_VERSION := 1
 const REELS := [Vector2(1290,78),Vector2(5000,8)]
 
 static func metadata() -> Dictionary:
-	return {"id":"f02_o_show_deve_continuar","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":2,"stage_title":"O SHOW DEVE CONTINUAR","environment":"CA-F02-AAA-001","boss_required":false,"checkpoint_girl_id":"CA-CP-GIRL-BASE-001","checkpoint_variant":"red"}
+	return {"id":"f02_o_show_deve_continuar","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":2,"stage_title":"O SHOW DEVE CONTINUAR","environment":"CA-F02-CINEMATIC-001","boss_required":false,"checkpoint_girl_id":"CA-CP-GIRL-BASE-001","checkpoint_variant":"red"}
 
 static func sections() -> Array[Dictionary]:
 	return [{"x":0.0,"title":"ATO I","subtitle":"O ANTIGO ESTÚDIO"},{"x":750.0,"title":"ATO II","subtitle":"CINEMA MUDO"},{"x":1650.0,"title":"ATO III","subtitle":"SALA DE SOM"},{"x":2600.0,"title":"ATO IV","subtitle":"GALPÃO DE CENÁRIOS"},{"x":3800.0,"title":"ATO V","subtitle":"A ÚLTIMA SESSÃO"}]
@@ -74,7 +74,7 @@ static func moving_obstacles() -> Array[Vector3]:
 	return [Vector3(1005,1140,300),Vector3(1870,1935,300),Vector3(2190,2240,300),Vector3(3105,3170,600),Vector3(3490,3550,300),Vector3(4330,4380,300),Vector3(5125,5160,300),Vector3(1505,1525,540)]
 
 static func combat_pickups() -> Array[Vector3]:
-	return [Vector3(130,270,1),Vector3(900,270,4),Vector3(1650,198,2),Vector3(2490,270,4),Vector3(2605,270,1),Vector3(3550,270,3),Vector3(4435,270,5),Vector3(4905,270,4),Vector3(1535,508,5)]
+	return [Vector3(130,270,1),Vector3(1650,198,2),Vector3(2445,270,4),Vector3(3550,270,3),Vector3(4435,270,4)]
 
 static func nano_pickups() -> Array[Vector2]:
 	return [Vector2(2150,270),Vector2(4460,270)]

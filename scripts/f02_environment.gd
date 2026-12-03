@@ -37,6 +37,11 @@ static func label_at(canvas: CanvasItem, text: String, x: float, y: float, width
 	canvas.draw_string(ThemeDB.fallback_font,Vector2(x,y+15),text,HORIZONTAL_ALIGNMENT_CENTER,width,12,Color("#f0d4a5"))
 
 static func background(canvas: CanvasItem, art, camera: float, clock: float, hd) -> void:
+	if hd!=null and hd.cinematic_ready:
+		hd.draw_cinematic_background(canvas,camera,clock)
+		# Preserve the piano, comic safe and final screen in the old scene below.
+		_draw_story_props(canvas,camera,clock)
+		return
 	# Interior modular bays, not a repeat of the cardboard street.
 	canvas.draw_rect(Rect2(camera-850,-360,2350,800),Color("#252839"))
 	for i in range(BOUNDS.size()-1):
@@ -89,6 +94,9 @@ static func background(canvas: CanvasItem, art, camera: float, clock: float, hd)
 		for p in [[430,"camera",86],[630,"case",42],[900,"camera_small",74],[1430,"cart",56],[1680,"spotlight",82],[2530,"case_medium",42],[2690,"table",70],[2950,"cardboard_stack",65],[3420,"spotlight_front",74],[3820,"curtain_l",245],[4100,"handcart",60],[4810,"curtain_r",245],[5110,"spotlight",82]]:
 			if visible(float(p[0])-100,200,camera):
 				art.at_feet(canvas,String(p[1]),float(p[0]),300.0,float(p[2]))
+	_draw_story_props(canvas,camera,clock)
+
+static func _draw_story_props(canvas: CanvasItem,camera: float,clock: float) -> void:
 	# Art-specific props: cofre, piano, projector, movie sets, rain, screen.
 	if visible(970,210,camera):
 		var safe := Rect2(1050,221,48,79)
@@ -161,8 +169,11 @@ func draw_guests(canvas: CanvasItem, cast, camera: float, clock: float, body_hei
 			frame=clampi(floori(fposmod(elapsed,1.2)*float(spec["fps"])),0,7)
 		canvas.draw_texture_rect_region(tex,Rect2(Vector2(x,300)-anchor*scale_factor,size*scale_factor),Rect2(Vector2(float(frame)*size.x,0),size),Color.WHITE,false,true)
 
-static func draw_reel(canvas: CanvasItem, pos: Vector2, clock: float) -> void:
+static func draw_reel(canvas: CanvasItem, pos: Vector2, clock: float, art=null) -> void:
 	var center: Vector2 = pos+Vector2(0,roundf(sin(clock*3.0)*3.0))
+	if art!=null and art.cinematic_ready and art.piece(canvas,"cin_reel",Rect2(center-Vector2(14,14),Vector2(28,28))):
+		canvas.draw_string(ThemeDB.fallback_font,center+Vector2(-23,-21),"FILME",HORIZONTAL_ALIGNMENT_CENTER,46,10,Color("#ffe0a0"))
+		return
 	canvas.draw_circle(center,14,Color("#453948"))
 	canvas.draw_circle(center,12,Color("#d8b479"))
 	for i in range(5):

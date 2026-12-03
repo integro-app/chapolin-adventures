@@ -58,3 +58,8 @@ AAA_LOG="$QA_DIR/f02-aaa.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_aaa_smoke.gd" 2>&1 | tee "$AAA_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|AAA:' "$AAA_LOG"; then exit 1; fi
 grep -F "CA-F02-AAA-001: OK" "$AAA_LOG"
+
+CIN_LOG="$QA_DIR/f02-cinematic.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_cinematic_smoke.gd" 2>&1 | tee "$CIN_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|CINEMATIC:' "$CIN_LOG"; then exit 1; fi
+grep -F "CA-F02-CINEMATIC-001: OK" "$CIN_LOG"
