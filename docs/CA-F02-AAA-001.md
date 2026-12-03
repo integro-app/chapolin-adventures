@@ -1,0 +1,15 @@
+# CA-F02-AAA-001 — revisão de arquitetura, gameplay e acabamento
+Base main 39358381c3750e8c6967413e56f584894ce7468a (VERTICAL 001), não PREMIUM 001. Campanha e padrões CA-16, CA-ART-DIRECTION-001, CA-BOSS-DESIGN-001 e CA-NPC-UNIVERSE-001 preservados no escopo. Fonte: temporada 1978 episódios 22–27, 02/08–06/09, antigo empregado Ramón Valdés e revisita aos estúdios; paródias e figurinos do elenco mantidos, fidelidade de figurino não comprovada por vídeo. A arquitetura e puzzles são expansões originais do jogo. Referências de design: DKC e Mario (mecânica por trecho, coletáveis que guiam, ramificações, recuperação), sem copiar mapas ou arte.
+## Percurso
+1. Início central, elevador, salto de 70 unidades, galeria superior opcional com painel frágil e recompensa.
+2. Primeiro filme no mezanino a y110; escolha carro suspenso ou depósito inferior y540 com duas máquinas reversíveis e puzzle opcional de caixa/placa/grade. Escada até plataforma y400 como alternativa. O piso inferior não é morte.
+3. Cabine de refletores superior, três contatos, projetor. 
+4. Subsolo y600 obrigatório para abrir acesso, recuperação por elevador. Travessia por cima opcional, sem remover requisito.
+5. Ponte, Nanicolina e cabine final y40 com último filme; descer até saída.
+## Blockout e física
+JUMP_SPEED=-350, GRAVITY=900, SPEED=190: altura teórica 68,1 u, alcance em mesmo nível ~147,8 u com velocidade estabilizada; a travessia obrigatória de 70 u tem folga teórica, demais desníveis grandes usam escadas ou máquinas. Modelo não substitui teste de toque. 7 pisos, 33 decks, 30 escadas, 10 máquinas, 143 corações, 11 medalhas, 3 segredos, 4 checkpoints, 12 inimigos. Dois capangas leves entram com aviso de 1s e queda de .65s, sem dano de contato durante entrada; depois usam IA original. Paredes laterais dos dois depósitos coerentes com limites de queda e câmera.
+## Arte e som
+Assets HD anteriores reutilizados, novas composições verticais, pilares, luzes, poeira determinística e marca de escotilha. Não foram produzidos PNGs novos nem trilha nova. SFX de pouso reaproveitado quando disponível. Nenhuma alteração aos sprites, HUD, física base, controle mobile ou cena F01. O palco, atores e textura HD devem ser homologados no Android.
+## QA
+Verificação estática de apoio de escadas, patrulhas, rolos, contrapesos e caixas. Correção do teste vertical que chamava _advance_f02_machines com argumento indevido. Testes novos de queda real no depósito, puzzle, transporte, anúncio/queda de capanga, coleta e câmera. Testes parciais não equivalem a partida contínua; avaliação de diversão, acabamento, 60fps, áudio e licenças pendentes. Mapa SVG e dados JSON gerados a partir da mesma geometria. Não declarar GOLD/AAA final sem homologação.
+O mapa inclui cordas, impulsos, cápsulas, túnel, recompensas, placas e restrições de acesso. A avaliação de qualidade permanece aberta, não há notas 9/10 sem playtest.

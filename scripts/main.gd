@@ -10,6 +10,8 @@ const F02Hazard = preload("res://scripts/f02_hazards.gd")
 const F02Motion = preload("res://scripts/f02_motion.gd")
 const F02Premium = preload("res://scripts/f02_premium.gd")
 const F02Vertical = preload("res://scripts/f02_vertical.gd")
+const F02AAA = preload("res://scripts/f02_aaa.gd")
+var f02_drop_elapsed: Array[float] = []
 var f02_route_gates: Array[Dictionary] = []
 var f02_falling_props: Array[Vector4] = []
 var f02_art = F02Art.new()
@@ -1822,6 +1824,7 @@ func _move_x_with_crates(distance: float, push_direction: int = 0) -> float:
 	var half_width: float = _hero_collision_half_width()
 	var next_x: float = clampf(hero_pos.x + distance, half_width, stage_data.WORLD_WIDTH - half_width)
 	if stage_data.number==2:
+		next_x=F02Vertical.clamp_lower_x(hero_pos.x,hero_pos.y,next_x,half_width)
 		next_x=F02Premium.clamp_x(f02_route_gates,film_reels,lever_states,hero_pos.x,next_x,half_width)
 	for i in range(crates.size()):
 		var block: Rect2 = crates[i]
@@ -1900,6 +1903,7 @@ func _reset_enemies() -> void:
 	enemy_states.clear()
 	enemy_state_time.clear()
 	enemy_death_timer.clear()
+	f02_drop_elapsed.clear()
 	for i in range(enemy_patrols.size()):
 		var patrol: Vector3 = enemy_patrols[i]
 		enemy_positions.append(Vector2(patrol.x, patrol.z))
@@ -1921,6 +1925,7 @@ func _reset_enemies() -> void:
 		enemy_states.append("idle" if kind == "tripa_seca" else "walk")
 		enemy_state_time.append(0.0)
 		enemy_death_timer.append(0.0)
+		f02_drop_elapsed.append(-1.0 if stage_data.number==2 and i in F02.drop_enemy_indices() else -2.0)
 
 # Primeiro inimigo da fase demo: Tripa Seca oficial.
 # O corpo usa a escala de Ramon Valdes (1,77 m) contra Chapolin (1,55 m).
@@ -1956,6 +1961,30 @@ func _enemy_collision_half_width(index: int) -> float:
 		width *= CharacterScale.VISUAL_CALIBRATION
 	return width
 
+func _f02_drop_pending(index: int) -> bool:
+	return stage_data.number==2 and index<f02_drop_elapsed.size() and f02_drop_elapsed[index]>=-1.0
+
+func _tick_f02_drop(index: int,delta: float) -> bool:
+	if not _f02_drop_pending(index):
+		return false
+	var patrol: Vector3 = enemy_patrols[index]
+	if f02_drop_elapsed[index]<0.0:
+		if absf(hero_pos.x-patrol.x)>165.0 or absf(hero_pos.y-patrol.z)>115.0:
+			return true
+		f02_drop_elapsed[index]=0.0
+		feedback.burst(Vector2(patrol.x,patrol.z-30.0),"land","CUIDADO!")
+	f02_drop_elapsed[index]+=delta
+	if f02_drop_elapsed[index]>=F02AAA.DROP_WARNING+F02AAA.DROP_DURATION:
+		f02_drop_elapsed[index]=-2.0
+		enemy_positions[index]=Vector2(patrol.x,patrol.z)
+		enemy_attack_cooldown[index]=0.8
+		feedback.burst(enemy_positions[index],"land")
+		_play_sfx("land")
+		return true
+	enemy_positions[index]=Vector2(patrol.x,F02AAA.drop_y(patrol.z,f02_drop_elapsed[index]))
+	_set_enemy_state(index,"idle")
+	return true
+
 func _update_enemy_patrols(delta: float) -> void:
 	for i in range(enemy_positions.size()):
 		if i < enemy_state_time.size():
@@ -1965,6 +1994,8 @@ func _update_enemy_patrols(delta: float) -> void:
 				enemy_death_timer[i] = maxf(0.0, enemy_death_timer[i] - delta)
 			continue
 
+		if _tick_f02_drop(i,delta):
+			continue
 		enemy_hit_flash[i] = maxf(0.0, enemy_hit_flash[i] - delta)
 		enemy_attack_cooldown[i] = maxf(0.0, enemy_attack_cooldown[i] - delta)
 		enemy_recovery[i] = maxf(0.0, enemy_recovery[i] - delta)
@@ -2245,7 +2276,7 @@ func _check_threat_collisions(previous_foot_y: float, delta: float) -> bool:
 	var hero_width: float = _hero_collision_half_width()
 	var hero_box: Rect2 = CombatGeometry.hurtbox(hero_pos, hero_width, hero_height)
 	for i in range(enemy_positions.size()):
-		if not enemy_active[i]:
+		if not enemy_active[i] or _f02_drop_pending(i):
 			continue
 		if enemy_stun[i] > 0.0:
 			# Figurantes paralisados nao causam dano por contato.
@@ -2628,7 +2659,7 @@ func _collect_nano_pickups() -> void:
 			_play_sfx("pickup")
 
 func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float, caption: String) -> bool:
-	if index < 0 or index >= enemy_positions.size() or not enemy_active[index]:
+	if index < 0 or index >= enemy_positions.size() or not enemy_active[index] or _f02_drop_pending(index):
 		return false
 	_cancel_tripa_volley(index)
 	enemy_health[index] = maxi(0, enemy_health[index] - damage)
@@ -3666,6 +3697,7 @@ func _draw() -> void:
 		_world_draw_transform(Vector2(-camera_x,0)+shake_offset,0.0,Vector2.ONE)
 		F02Env.background(self,premium_rebuild,camera_x,scene_ambience_clock,f02_art)
 		F02Vertical.draw_depth(self,f02_art,camera_x)
+		F02AAA.draw_architecture(self,f02_art,camera_x,scene_ambience_clock)
 	else:
 		_draw_world01_background(shake_offset)
 
@@ -3733,7 +3765,13 @@ func _draw() -> void:
 	if stage_data.number==2:
 		for route_gate in f02_route_gates:
 			if _studio_visible(float(route_gate["x"])-65,90):
-				F02Premium.draw_gate(self,route_gate,F02Premium.unlocked(route_gate,film_reels,lever_states),scene_ambience_clock)
+				var opened: bool = F02Premium.unlocked(route_gate,film_reels,lever_states)
+				F02Premium.draw_gate(self,route_gate,opened,scene_ambience_clock)
+				if String(route_gate["id"])=="film":
+					var lower_gate: Dictionary = route_gate.duplicate()
+					lower_gate["top"]=230.0
+					lower_gate["floor"]=540.0
+					F02Premium.draw_gate(self,lower_gate,opened,scene_ambience_clock)
 	for lever_index in range(lever_points.size()):
 		_draw_lever(lever_index)
 	for i in range(fragile_walls.size()):
@@ -3783,6 +3821,10 @@ func _draw() -> void:
 	if horn_effect_time > 0.0:
 		_draw_horn_wave()
 	for i in range(enemy_positions.size()):
+		if stage_data.number==2 and i in F02.drop_enemy_indices() and _studio_visible(enemy_patrols[i].x-40,80):
+			F02AAA.draw_hatch(self,enemy_patrols[i],f02_drop_elapsed[i])
+		if _f02_drop_pending(i) and f02_drop_elapsed[i]<F02AAA.DROP_WARNING:
+			continue
 		if enemy_active[i] or (i < enemy_death_timer.size() and enemy_death_timer[i] > 0.0):
 			_draw_paper_enemy(enemy_positions[i], enemy_directions[i], enemy_stun[i] > 0.0, i)
 	_draw_tripa_projectiles()
@@ -3872,9 +3914,9 @@ func _draw() -> void:
 		_draw_game_over()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 VERTICAL 001 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 AAA 001 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 VERTICAL HD" if f02_art.ready else "F02 VERTICAL BASE")+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 AAA HD" if f02_art.ready else "F02 AAA BASE")+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
@@ -3924,6 +3966,8 @@ func _tutorial_hint() -> String:
 		if enemy_recovery[i] > 0.0:
 			return "Agora! Contra-ataque."
 	if stage_data.number==2:
+		if hero_pos.y>330.0 and hero_pos.x>=1248.0 and hero_pos.x<=1642.0:
+			return "Empurre a caixa sobre a placa; ou suba pela escada."
 		if hero_pos.y>385.0 and F02Vertical.in_lower_bay(hero_pos.x):
 			return "Acione o acesso; suba no elevador à direita." if not lever_states[0] else "Acesso aberto! Elevador à direita."
 		if hero_pos.y<=62.0 and hero_pos.x>=1700.0 and hero_pos.x<=2220.0:
@@ -4426,7 +4470,7 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 			var support_y: float = 300.0 if surface.position.y<=300.0 else 600.0
 			for floor_surface in ground_segments:
 				if surface.position.x>=floor_surface.position.x and surface.end.x<=floor_surface.end.x and floor_surface.position.y>=surface.end.y:
-					suspended=surface.position.y<100.0
+					suspended=surface.position.y<150.0
 					support_y=floor_surface.position.y
 					break
 			if f02_art.draw_platform(self,surface,false,suspended,support_y):
@@ -5999,7 +6043,7 @@ func _enter_f02_test() -> void:
 	_restart_stage()
 	stage_loading=false
 	stage_loading_progress=1.0
-	print("CA-F02-BOOT | OK | VERTICAL 001 | cenário ",f02_art.textures.size(),"/22; elenco ",cast_preview.actors.size(),"/5")
+	print("CA-F02-BOOT | OK | AAA 001 | cenário ",f02_art.textures.size(),"/22; elenco ",cast_preview.actors.size(),"/5")
 	queue_redraw()
 
 func _leave_test_phase() -> void:

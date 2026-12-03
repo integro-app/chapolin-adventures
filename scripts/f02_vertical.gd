@@ -5,11 +5,25 @@ const LOWER_LEFT := 2830.0
 const LOWER_RIGHT := 3290.0
 const LOWER_FLOOR := 600.0
 
+static func bay_at(x: float) -> Vector3:
+	if x>=1248.0 and x<=1642.0:
+		return Vector3(1260,1630,540)
+	if x>=LOWER_LEFT-12.0 and x<=LOWER_RIGHT+12.0:
+		return Vector3(LOWER_LEFT,LOWER_RIGHT,LOWER_FLOOR)
+	return Vector3.ZERO
+
 static func in_lower_bay(x: float) -> bool:
-	return x>=LOWER_LEFT-12.0 and x<=LOWER_RIGHT+12.0
+	return bay_at(x).z>0.0
 
 static func fall_limit(x: float) -> float:
-	return 735.0 if in_lower_bay(x) else 435.0
+	var bay: Vector3 = bay_at(x)
+	return bay.z+135.0 if bay.z>0.0 else 435.0
+
+static func clamp_lower_x(x: float,feet: float,next_x: float,half: float) -> float:
+	var bay: Vector3 = bay_at(x)
+	if bay.z>0.0 and feet>330.0:
+		return clampf(next_x,bay.x+half,bay.y-half)
+	return next_x
 
 static func camera_offset(x: float,feet: float,legacy_y: float) -> float:
 	if feet>300.0 and in_lower_bay(x):
@@ -63,10 +77,11 @@ static func draw_pits(canvas: CanvasItem,grounds: Array[Rect2],camera: float) ->
 		var rr: float = middle[i+1].position.x
 		if rr<camera-240.0 or l>camera+880.0:
 			continue
-		if l>=LOWER_LEFT-1.0 and rr<=LOWER_RIGHT+1.0:
+		var bay: Vector3 = bay_at((l+rr)*0.5)
+		if bay.z>0.0:
 			# The shaft is real space, not a kill pit at the middle floor.
-			canvas.draw_line(Vector2(l,300),Vector2(l,600),Color("#786452"),4)
-			canvas.draw_line(Vector2(rr,300),Vector2(rr,600),Color("#786452"),4)
+			canvas.draw_line(Vector2(l,300),Vector2(l,bay.z),Color("#786452"),4)
+			canvas.draw_line(Vector2(rr,300),Vector2(rr,bay.z),Color("#786452"),4)
 			continue
 		canvas.draw_rect(Rect2(l,300,rr-l,145),Color("#171722"))
 		canvas.draw_line(Vector2(l,300),Vector2(l,435),Color("#59474a"),6)

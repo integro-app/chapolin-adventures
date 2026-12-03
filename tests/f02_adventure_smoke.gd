@@ -6,7 +6,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var ok := true
 	var specs := Stage.moving_platforms()
-	ok=ok and specs.size()==8
+	ok=ok and specs.size()==10
 	for spec in specs:
 		var first: Rect2 = Motion.rect_at(spec,0.0)
 		var vertical: bool = String(spec["axis"])=="y"

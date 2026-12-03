@@ -1,6 +1,6 @@
 {
   "id": "CA-F02-DESIGN-001",
-  "status": "vertical_001_para_homologacao",
+  "status": "aaa_001_para_homologacao",
   "world": 1,
   "stage": 2,
   "title": "O show deve continuar",
@@ -66,11 +66,10 @@
       "reference": "parte 1: cinema mudo e cofre",
       "objective": "Recuperar a primeira lata de filme",
       "gameplay": [
-        "carrinho de câmera",
-        "caixas",
-        "toldo elástico de tecido",
-        "plataforma baixa",
-        "painel frágil opcional"
+        "mezanino obrigatório com filme",
+        "carro suspenso ou depósito inferior",
+        "caixa e placa de pressão opcionais",
+        "elevadores de retorno"
       ]
     },
     {
@@ -82,10 +81,9 @@
       "reference": "parte 2: pianista e bolo",
       "objective": "Acionar o projetor",
       "gameplay": [
-        "teclas cenográficas em sequência",
-        "escada e passarela",
-        "plataforma móvel",
-        "checkpoint em área segura"
+        "três refletores por contato em qualquer ordem",
+        "cabine superior",
+        "projetor"
       ]
     },
     {
@@ -97,11 +95,9 @@
       "reference": "partes 3 e 4: aventura de época e faroeste",
       "objective": "Restabelecer o acesso ao último palco",
       "gameplay": [
-        "corda",
-        "cenários móveis",
-        "alavanca",
-        "passarela suspensa",
-        "rota de rua segura fora dos obstáculos"
+        "subsolo obrigatório com alavanca",
+        "transporte suspenso ou corda",
+        "elevadores de retorno"
       ]
     },
     {
@@ -113,18 +109,17 @@
       "reference": "partes 5 e 6: chuva, filmes históricos e despedida",
       "objective": "Recuperar a última lata e realizar a sessão de despedida",
       "gameplay": [
-        "chuva cenográfica",
-        "plataformas apoiadas",
-        "gangorra opcional",
-        "sala de projeção",
-        "saída"
+        "ponte móvel",
+        "Nanicolina opcional",
+        "cabine de projeção elevada",
+        "descida para saída"
       ]
     }
   ],
   "collectibles": {
-    "golden_hearts": 115,
-    "medals": 10,
-    "secret_rewards": 2,
+    "golden_hearts": 143,
+    "medals": 11,
+    "secret_rewards": 3,
     "film_reels_required": 2,
     "checkpoint_count": 4,
     "enemy_count": 12
@@ -229,18 +224,22 @@
     "progression": "no campaign transition yet",
     "piano_sequence": "3 luzes ativadas por contato, qualquer ordem",
     "launch": "in-place stage swap and incremental loading; no scene reload entering F02",
-    "gameplay": "CA-F02-VERTICAL-001",
+    "gameplay": "CA-F02-AAA-001",
     "falling_props": 10,
-    "rolling_props": 7,
+    "rolling_props": 8,
     "pit_count": 4,
-    "elevators": 5,
+    "elevators": 7,
     "horizontal_carriers": 3,
     "local_route_gates": 2,
     "nano_optional_route": true,
-    "platforms": 28,
+    "platforms": 33,
     "vertical_bands": 3,
     "world_height": 1080,
     "upper_lights": true,
-    "basement_access_lever": true
+    "basement_access_lever": true,
+    "lower_bays": 2,
+    "drop_enemies": 2,
+    "optional_crate_puzzle": true,
+    "upper_reels": true
   }
 }
