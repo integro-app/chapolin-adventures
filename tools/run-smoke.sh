@@ -103,3 +103,8 @@ CAST002_LOG="$QA_DIR/f02-cast-002.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_cast_002_smoke.gd" 2>&1 | tee "$CAST002_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|CAST002: (active|enemy|impact|kiss|real|fallback|original)' "$CAST002_LOG"; then exit 1; fi
 grep -F "CA-F02-CAST-002: OK" "$CAST002_LOG"
+
+ANIMLAB_LOG="$QA_DIR/animation-lab.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/animation_lab_smoke.gd" 2>&1 | tee "$ANIMLAB_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|ANIMLAB:' "$ANIMLAB_LOG"; then exit 1; fi
+grep -F "CA-ANIMATION-LAB-001: OK" "$ANIMLAB_LOG"

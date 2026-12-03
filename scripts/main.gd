@@ -50,6 +50,9 @@ const StoryDirector = preload("res://scripts/f01_story.gd")
 const SaveGuard = preload("res://scripts/f01_save_guard.gd")
 const CastPreview = preload("res://scripts/f02_cast_preview.gd")
 const StageSelector = preload("res://scripts/stage_selector.gd")
+const AnimationLab = preload("res://scripts/animation_lab_001.gd")
+var animation_lab = AnimationLab.new()
+var animation_lab_open := false
 const TEST_EXIT_RECT := Rect2(140,310,358,39)
 var phase_selector = StageSelector.new()
 var phase_selector_open := false
@@ -720,6 +723,8 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if title_active:
 		title_clock += delta
+		if animation_lab_open:
+			animation_lab.tick(delta)
 		queue_redraw()
 		return
 	if save_dirty:
@@ -3773,6 +3778,9 @@ func _draw() -> void:
 		draw_rect(Rect2(90,190,460*stage_loading_progress,12),Color("#d3a064"))
 		draw_string(ThemeDB.fallback_font,Vector2(40,230),"%d%%" % roundi(stage_loading_progress*100),HORIZONTAL_ALIGNMENT_CENTER,560,15,Color.WHITE)
 		return
+	if title_active and animation_lab_open:
+		animation_lab.draw_on(self)
+		return
 	if title_active and phase_selector_open and not cast_preview_open:
 		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 		var record: Dictionary = stage_records.get(String(stage_metadata.get("id","prologo_cidade_papelao")),{})
@@ -6216,7 +6224,11 @@ func _open_phase_selector() -> void:
 	queue_redraw()
 
 func _select_test_phase(stage: int) -> void:
-	if stage == StageSelector.CLOSE:
+	if stage == StageSelector.ANIMATION_LAB:
+		_clear_gameplay_input()
+		animation_lab.enter(hero_animation_textures,tripa_frame_textures,_tripa_scale_factor())
+		animation_lab_open=true
+	elif stage == StageSelector.CLOSE:
 		phase_selector_open = false
 	elif StageSelector.kind(stage) == "play" and stage == 1:
 		# Set guard BEFORE restart; restart immediately attempts a save.
@@ -6315,6 +6327,29 @@ func _open_cast_preview() -> void:
 func _input(event: InputEvent) -> void:
 	if stage_loading or test_exit_pending:
 		return
+	if title_active and animation_lab_open:
+		var keep_open: bool = true
+		if event is InputEventKey and event.pressed and not event.echo:
+			keep_open=animation_lab.key(event.keycode)
+		elif event is InputEventScreenTouch and event.pressed:
+			var touch: InputEventScreenTouch = make_input_local(event) as InputEventScreenTouch
+			keep_open=animation_lab.pointer(touch.position)
+		elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+			var mouse: InputEventMouseButton = make_input_local(event) as InputEventMouseButton
+			keep_open=animation_lab.pointer(mouse.position)
+		elif event is InputEventJoypadButton and event.pressed:
+			match event.button_index:
+				JOY_BUTTON_B: keep_open=false
+				JOY_BUTTON_A: animation_lab.toggle_play()
+				JOY_BUTTON_DPAD_LEFT: animation_lab.step(-1)
+				JOY_BUTTON_DPAD_RIGHT: animation_lab.step(1)
+				JOY_BUTTON_DPAD_UP: animation_lab.change_state(-1)
+				JOY_BUTTON_DPAD_DOWN: animation_lab.change_state(1)
+		if not keep_open:
+			animation_lab_open=false
+			animation_lab.close()
+		queue_redraw()
+		return
 	if test_run and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F2:
 		_leave_test_phase()
 		return
@@ -6329,6 +6364,7 @@ func _input(event: InputEvent) -> void:
 					KEY_ENTER, KEY_SPACE: _select_test_phase(phase_selector.activate())
 					KEY_ESCAPE: _select_test_phase(phase_selector.back())
 					KEY_R: _select_test_phase(StageSelector.ART_REFERENCE)
+					KEY_L: _select_test_phase(StageSelector.ANIMATION_LAB)
 					KEY_M:
 						phase_selector.overview = true
 						phase_selector.focus = phase_selector.world
