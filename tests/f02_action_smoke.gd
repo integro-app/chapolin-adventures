@@ -4,13 +4,17 @@ const Hazard = preload("res://scripts/f02_hazards.gd")
 func _initialize() -> void:
 	var ok := true
 	var floor := Stage.ground()
-	for i in range(floor.size()-1):
-		var gap: float = floor[i+1].position.x-floor[i].end.x
+	var middle: Array[Rect2]=[]
+	for surface in floor:
+		if surface.position.y==300.0:
+			middle.append(surface)
+	for i in range(middle.size()-1):
+		var gap: float = middle[i+1].position.x-middle[i].end.x
 		ok=ok and gap>=300.0 and gap<=460.0
 	for checkpoint in Stage.checkpoints():
 		var supported := false
 		for surface in floor:
-			if checkpoint.x>=surface.position.x+18.0 and checkpoint.x<=surface.end.x-18.0:
+			if checkpoint.y==surface.position.y and checkpoint.x>=surface.position.x+18.0 and checkpoint.x<=surface.end.x-18.0:
 				supported=true
 		ok=ok and supported
 	var surfaces: Array[Rect2] = Stage.ground()

@@ -172,7 +172,7 @@ static func draw_reel(canvas: CanvasItem, pos: Vector2, clock: float) -> void:
 	canvas.draw_string(ThemeDB.fallback_font,center+Vector2(-23,-21),"FILME",HORIZONTAL_ALIGNMENT_CENTER,46,10,Color("#ffe0a0"))
 
 static func draw_route_signs(canvas: CanvasItem,camera: float) -> void:
-	for sign in [[390.0,260.0,"SUBA NO ELEVADOR"],[1290.0,188.0,"EMBARQUE →"],[2730.0,260.0,"ELEVADOR ↑"],[2890.0,128.0,"CORDA OU CARRO"],[3790.0,193.0,"PONTE MÓVEL →"],[4620.0,272.0,"NANICOLINA"],[4740.0,260.0,"ELEVADOR ↑"]]:
+	for sign in [[390.0,260.0,"SUBA NO ELEVADOR"],[1290.0,188.0,"EMBARQUE →"],[1795.0,141.0,"CABINE ↑"],[2075.0,-68.0,"REFLETORES"],[2790.0,260.0,"SUBSOLO ↓"],[3075.0,550.0,"ACESSO"],[3250.0,550.0,"RETORNO ↑"],[3790.0,193.0,"PONTE MÓVEL →"],[4620.0,272.0,"NANICOLINA"],[4740.0,260.0,"ELEVADOR ↑"]]:
 		if visible(float(sign[0])-70,140,camera):
 			var x: float = float(sign[0])
 			var y: float = float(sign[1])

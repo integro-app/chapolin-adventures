@@ -9,6 +9,7 @@ const F02Art = preload("res://scripts/f02_art.gd")
 const F02Hazard = preload("res://scripts/f02_hazards.gd")
 const F02Motion = preload("res://scripts/f02_motion.gd")
 const F02Premium = preload("res://scripts/f02_premium.gd")
+const F02Vertical = preload("res://scripts/f02_vertical.gd")
 var f02_route_gates: Array[Dictionary] = []
 var f02_falling_props: Array[Vector4] = []
 var f02_art = F02Art.new()
@@ -988,7 +989,7 @@ func _physics_process(delta: float) -> void:
 		air_time += delta
 
 	# Cair num vao consome uma vida (sem apagar o checkpoint ou medalhas).
-	if hero_pos.y > 435.0:
+	if hero_pos.y > (F02Vertical.fall_limit(hero_pos.x) if stage_data.number==2 else 435.0):
 		_lose_life(true)
 		queue_redraw()
 		return
@@ -1174,6 +1175,8 @@ func _update_camera(_delta: float) -> void:
 	if climbing and (ladder_enter_elapsed >= 0.0 or ladder_exit_elapsed >= 0.0):
 		framing_y = minf(framing_y, climb_ladder.position.y)
 	camera_y = AnimCatalog.vertical_camera_y(framing_y, 360.0)
+	if stage_data.number==2:
+		camera_y=F02Vertical.camera_offset(hero_pos.x,hero_pos.y,camera_y)
 
 func _rope_near(x: float, y: float) -> Vector3:
 	# Colisao real com o corpo: pode agarrar no meio da corda ou na ponta.
@@ -2453,7 +2456,7 @@ func _update_defeat(delta: float) -> void:
 			grounded = true
 		else:
 			hero_pos.y = next_y
-		if hero_pos.y > 435.0:
+		if hero_pos.y > (F02Vertical.fall_limit(hero_pos.x) if stage_data.number==2 else 435.0):
 			_finish_defeat()
 			return
 	var previous := defeat_elapsed
@@ -3243,6 +3246,8 @@ func _load_game() -> void:
 	hero_pos = respawn_point
 	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, stage_data.WORLD_WIDTH)
 	camera_y = AnimCatalog.vertical_camera_y(hero_pos.y, 360.0)
+	if stage_data.number==2:
+		camera_y=F02Vertical.camera_offset(hero_pos.x,hero_pos.y,camera_y)
 	hurt_grace = DAMAGE_GRACE
 
 func _exit_tree() -> void:
@@ -3536,6 +3541,8 @@ func _respawn() -> void:
 	hero_pos = respawn_point
 	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, stage_data.WORLD_WIDTH)
 	camera_y = AnimCatalog.vertical_camera_y(hero_pos.y, 360.0)
+	if stage_data.number==2:
+		camera_y=F02Vertical.camera_offset(hero_pos.x,hero_pos.y,camera_y)
 	feedback.clear_combat_caption()
 	nano_remaining = 0.0
 	nano_body_scale = 1.0
@@ -3658,6 +3665,7 @@ func _draw() -> void:
 	if stage_data.number==2:
 		_world_draw_transform(Vector2(-camera_x,0)+shake_offset,0.0,Vector2.ONE)
 		F02Env.background(self,premium_rebuild,camera_x,scene_ambience_clock,f02_art)
+		F02Vertical.draw_depth(self,f02_art,camera_x)
 	else:
 		_draw_world01_background(shake_offset)
 
@@ -3683,7 +3691,7 @@ func _draw() -> void:
 			_draw_ca_env_003_rig()
 
 	else:
-		_draw_studio_pit_depth()
+		F02Vertical.draw_pits(self,ground_segments,camera_x)
 		f02_env.draw_guests(self,cast_preview,camera_x,scene_ambience_clock,STAND_HEIGHT)
 		F02Env.draw_route_signs(self,camera_x)
 
@@ -3704,6 +3712,8 @@ func _draw() -> void:
 	_draw_bonus_route_markers()
 	# Edge markings belong to solid floor, not the chasm.
 	for i in range(ground_segments.size() - 1):
+		if stage_data.number==2 and (ground_segments[i].position.y!=300.0 or ground_segments[i+1].position.y!=300.0):
+			continue
 		var left_edge: float = ground_segments[i].end.x
 		var right_edge: float = ground_segments[i + 1].position.x
 		if _studio_visible(left_edge, right_edge - left_edge):
@@ -3862,9 +3872,9 @@ func _draw() -> void:
 		_draw_game_over()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 PREMIUM 001 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 VERTICAL 001 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 PREMIUM HD" if f02_art.ready else "F02 PREMIUM BASE")+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 VERTICAL HD" if f02_art.ready else "F02 VERTICAL BASE")+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
@@ -3914,6 +3924,12 @@ func _tutorial_hint() -> String:
 		if enemy_recovery[i] > 0.0:
 			return "Agora! Contra-ataque."
 	if stage_data.number==2:
+		if hero_pos.y>385.0 and F02Vertical.in_lower_bay(hero_pos.x):
+			return "Acione o acesso; suba no elevador à direita." if not lever_states[0] else "Acesso aberto! Elevador à direita."
+		if hero_pos.y<=62.0 and hero_pos.x>=1700.0 and hero_pos.x<=2220.0:
+			return "Acenda os refletores da cabine; desça pelo outro lado."
+		if hero_pos.x>=2700.0 and hero_pos.x<3290.0 and not lever_states[0]:
+			return "Desça ao subsolo. O acesso está no andar inferior."
 		var gate_hint: String = F02Premium.near_locked(f02_route_gates,film_reels,lever_states,hero_pos.x)
 		if not gate_hint.is_empty():
 			return gate_hint
@@ -3935,6 +3951,8 @@ func _draw_tutorial_hint() -> void:
 		return
 	var lesson := stage_data.lesson_at(hero_pos.x)
 	var heading := "TRECHO %02d/%02d  %s" % [int(lesson["number"]), int(lesson["total"]), String(lesson["title"])]
+	if stage_data.number==2:
+		heading=F02Vertical.band(hero_pos.y)+"  •  "+String(lesson["title"])
 	var font := ThemeDB.fallback_font
 	var width := maxf(font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, font.get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x) + 24.0
 	var left := (SCREEN_WIDTH - width) * 0.5
@@ -4405,11 +4423,13 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 			return
 		if not is_floor:
 			var suspended := true
+			var support_y: float = 300.0 if surface.position.y<=300.0 else 600.0
 			for floor_surface in ground_segments:
-				if surface.position.x>=floor_surface.position.x and surface.end.x<=floor_surface.end.x:
-					suspended=false
+				if surface.position.x>=floor_surface.position.x and surface.end.x<=floor_surface.end.x and floor_surface.position.y>=surface.end.y:
+					suspended=surface.position.y<100.0
+					support_y=floor_surface.position.y
 					break
-			if f02_art.draw_platform(self,surface,false,suspended):
+			if f02_art.draw_platform(self,surface,false,suspended,support_y):
 				return
 	if premium_rebuild.ready:
 		if not is_floor:
@@ -5979,7 +5999,7 @@ func _enter_f02_test() -> void:
 	_restart_stage()
 	stage_loading=false
 	stage_loading_progress=1.0
-	print("CA-F02-BOOT | OK | PREMIUM 001 | cenário ",f02_art.textures.size(),"/22; elenco ",cast_preview.actors.size(),"/5")
+	print("CA-F02-BOOT | OK | VERTICAL 001 | cenário ",f02_art.textures.size(),"/22; elenco ",cast_preview.actors.size(),"/5")
 	queue_redraw()
 
 func _leave_test_phase() -> void:

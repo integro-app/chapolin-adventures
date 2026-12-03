@@ -23,7 +23,7 @@ func _run() -> void:
 			if not game.stage_loading:
 				break
 		ok=ok and not game.stage_loading and game.stage_data.number==2 and game.test_run and game.story_active
-		ok=ok and game.lever_states.size()==5 and game.medal_collected.size()==10 and game.golden_heart_collected.size()==95 and game.enemy_active.size()==12
+		ok=ok and game.lever_states.size()==5 and game.medal_collected.size()==10 and game.golden_heart_collected.size()==115 and game.enemy_active.size()==12
 		game._finish_story()
 		game._physics_process(1.0/60.0)
 		await process_frame
