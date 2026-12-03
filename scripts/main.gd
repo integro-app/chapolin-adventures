@@ -5,6 +5,11 @@ const Stage = preload("res://scripts/stage_test.gd")
 const StageRuntime = preload("res://scripts/stage_runtime.gd")
 const F02 = preload("res://scripts/stage_f02.gd")
 const F02Env = preload("res://scripts/f02_environment.gd")
+const F02Art = preload("res://scripts/f02_art.gd")
+var f02_art = F02Art.new()
+var stage_loading := false
+var stage_loading_text := ""
+var stage_loading_progress := 0.0
 var stage_data: StageRuntime = StageRuntime.new()
 var f02_env = F02Env.new()
 var film_reels: Array[bool] = [false,false]
@@ -431,35 +436,15 @@ var tripa_volleys: Dictionary = {}
 var tripa_projectiles: Array[Dictionary] = []
 var missing_animation_assets: Array[String] = []
 
-func _ready() -> void:
-	var start_stage: int = int(get_tree().get_meta("ca_start_test_stage",1))
-	if get_tree().has_meta("ca_start_test_stage"):
-		get_tree().remove_meta("ca_start_test_stage")
-	stage_data.select_stage(start_stage)
-	if stage_data.number==2:
-		test_run=true
-		cast_preview.prepare()
-		respawn_point=stage_data.RESPAWN
-	var horn_rules: Dictionary = ItemProfiles.profile("horn")
-	var nano_rules: Dictionary = ItemProfiles.profile("nanicolina")
-	horn_max_charges = int(horn_rules.get("max_charges", horn_max_charges))
-	horn_stun_seconds = float(horn_rules.get("base_stun_seconds", horn_stun_seconds))
-	nano_max_charges = int(nano_rules.get("max_charges", nano_max_charges))
-	nano_duration = float(nano_rules.get("duration_seconds", nano_duration))
-	nano_scale = float(nano_rules.get("visual_scale", nano_scale))
-	golden_hearts_per_life = ItemProfiles.golden_hearts_per_life()
-	# A revisao mostrada no menu identifica QUAL copia foi aberta no Godot.
-	# O sincronizador grava o arquivo na pasta do projeto depois do download.
-	var build_file: FileAccess = FileAccess.open("res://CHAPOLIN_VERSAO.txt", FileAccess.READ)
-	if build_file != null:
-		for build_line in build_file.get_as_text().split("\n"):
-			if build_line.begins_with("Commit: "):
-				installed_build = build_line.substr(8, 12)
-				break
-	# Pixel-art filtering prevents neighboring atlas pixels bleeding into frames.
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	TutorialCast.prepare_checkpoint_textures()
-	premium_rebuild.load_pack()
+func _configure_stage_geometry() -> void:
+	lever_states.clear()
+	fragile_broken.clear()
+	break_effects.clear()
+	secret_collected.clear()
+	medal_collected.clear()
+	golden_heart_collected.clear()
+	pickup_collected.clear()
+	nano_pickup_collected.clear()
 	stage_metadata = stage_data.metadata()
 	stage_sections = stage_data.sections()
 	ground_segments = stage_data.ground()
@@ -506,6 +491,38 @@ func _ready() -> void:
 	for _nano_pickup in nano_pickups:
 		nano_pickup_collected.append(false)
 	_reset_enemies()
+
+func _ready() -> void:
+	var start_stage: int = int(get_tree().get_meta("ca_start_test_stage",1))
+	if get_tree().has_meta("ca_start_test_stage"):
+		get_tree().remove_meta("ca_start_test_stage")
+	stage_data.select_stage(start_stage)
+	if stage_data.number==2:
+		test_run=true
+		cast_preview.prepare()
+		f02_art.load_all()
+		respawn_point=stage_data.RESPAWN
+	var horn_rules: Dictionary = ItemProfiles.profile("horn")
+	var nano_rules: Dictionary = ItemProfiles.profile("nanicolina")
+	horn_max_charges = int(horn_rules.get("max_charges", horn_max_charges))
+	horn_stun_seconds = float(horn_rules.get("base_stun_seconds", horn_stun_seconds))
+	nano_max_charges = int(nano_rules.get("max_charges", nano_max_charges))
+	nano_duration = float(nano_rules.get("duration_seconds", nano_duration))
+	nano_scale = float(nano_rules.get("visual_scale", nano_scale))
+	golden_hearts_per_life = ItemProfiles.golden_hearts_per_life()
+	# A revisao mostrada no menu identifica QUAL copia foi aberta no Godot.
+	# O sincronizador grava o arquivo na pasta do projeto depois do download.
+	var build_file: FileAccess = FileAccess.open("res://CHAPOLIN_VERSAO.txt", FileAccess.READ)
+	if build_file != null:
+		for build_line in build_file.get_as_text().split("\n"):
+			if build_line.begins_with("Commit: "):
+				installed_build = build_line.substr(8, 12)
+				break
+	# Pixel-art filtering prevents neighboring atlas pixels bleeding into frames.
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	TutorialCast.prepare_checkpoint_textures()
+	premium_rebuild.load_pack()
+	_configure_stage_geometry()
 
 	# Os quatro PNGs correspondem as imagens aprovadas. A cenografia
 	# anterior permanece como fallback para problemas de importacao.
@@ -3561,6 +3578,15 @@ func _nano_background_transform(position: Vector2, vertical_parallax: float, dep
 	draw_set_transform((position - Vector2(0.0, camera_y * vertical_parallax)) * layer_zoom + world_offset * weight, 0.0, Vector2.ONE * layer_zoom)
 
 func _draw() -> void:
+	if stage_loading:
+		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+		draw_rect(Rect2(0,0,640,360),Color("#1b1927"))
+		draw_string(ThemeDB.fallback_font,Vector2(40,118),"O SHOW DEVE CONTINUAR",HORIZONTAL_ALIGNMENT_CENTER,560,24,Color("#f4d2a2"))
+		draw_string(ThemeDB.fallback_font,Vector2(40,151),stage_loading_text,HORIZONTAL_ALIGNMENT_CENTER,560,14,Color("#ddbea2"))
+		draw_rect(Rect2(90,190,460,12),Color("#423a46"))
+		draw_rect(Rect2(90,190,460*stage_loading_progress,12),Color("#d3a064"))
+		draw_string(ThemeDB.fallback_font,Vector2(40,230),"%d%%" % roundi(stage_loading_progress*100),HORIZONTAL_ALIGNMENT_CENTER,560,15,Color.WHITE)
+		return
 	if title_active and phase_selector_open and not cast_preview_open:
 		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 		var record: Dictionary = stage_records.get(String(stage_metadata.get("id","prologo_cidade_papelao")),{})
@@ -3586,7 +3612,7 @@ func _draw() -> void:
 	var shake_offset := _camera_shake_offset()
 	if stage_data.number==2:
 		_world_draw_transform(Vector2(-camera_x,0)+shake_offset,0.0,Vector2.ONE)
-		F02Env.background(self,premium_rebuild,camera_x,scene_ambience_clock)
+		F02Env.background(self,premium_rebuild,camera_x,scene_ambience_clock,f02_art)
 	else:
 		_draw_world01_background(shake_offset)
 
@@ -3776,9 +3802,9 @@ func _draw() -> void:
 		_draw_game_over()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "CA-STAGE-SELECTOR-001", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "CA-F02-ENV-001 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),("F02 • TESTE • SEM SALVAR" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 HD" if f02_art.ready else "F02 FALLBACK")+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
@@ -4309,6 +4335,11 @@ func _draw_art_platform_top(surface: Rect2) -> void:
 func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 	if not _studio_visible(surface.position.x, surface.size.x):
 		return
+	if stage_data.number==2:
+		if is_floor and f02_art.draw_floor(self,surface,camera_x):
+			return
+		if not is_floor and f02_art.draw_platform(self,surface):
+			return
 	if premium_rebuild.ready:
 		if not is_floor:
 			premium_rebuild.draw_attached_platform(self, surface, stage_data.platform_kind(surface), camera_x, SCREEN_WIDTH)
@@ -4824,7 +4855,9 @@ func _draw_exit_door() -> void:
 	if not _studio_visible(door.position.x, door.size.x):
 		return
 	var ready: bool = _tutorial_exit_ready()
-	if premium_rebuild.ready:
+	if stage_data.number==2 and f02_art.piece(self,"door_double",door,Color.WHITE if ready else Color(0.65,0.58,0.60)):
+		pass
+	elif premium_rebuild.ready:
 		premium_rebuild.draw_exit(self, door, ready)
 	else:
 		PremiumTiles.draw_exit(self, door, ready)
@@ -4896,6 +4929,8 @@ func _draw_rope(rope: Vector3) -> void:
 
 func _draw_ladder(ladder: Rect2) -> void:
 	if _studio_visible(ladder.position.x, ladder.size.x):
+		if stage_data.number==2 and f02_art.draw_ladder(self,ladder):
+			return
 		PremiumTiles.draw_ladder(self, ladder, AnimCatalog.LADDER_RUNG_SPACING)
 
 func _draw_low_beam(beam: Rect2) -> void:
@@ -4946,7 +4981,7 @@ func _draw_story_scene() -> void:
 	if stage_data.number==2:
 		origin = 0.0 if story_scene_id=="intro" else (2200.0 if story_scene_id=="checkpoint" else 4760.0)
 		draw_set_transform(Vector2(-origin,-80),0.0,Vector2.ONE)
-		F02Env.background(self,premium_rebuild,origin,story_age)
+		F02Env.background(self,premium_rebuild,origin,story_age,f02_art)
 		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 	elif premium_rebuild.ready:
 		premium_rebuild.piece(self,"sky",Rect2(0,0,640,220),Color("#a6a9c5"))
@@ -5417,7 +5452,9 @@ func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> 
 	for i in range(3):
 		var bolt_x: float = platform.position.x + 10.0 + float(i) * (platform.size.x - 20.0) / 2.0
 		draw_circle(Vector2(bolt_x, platform.position.y + 8.0), 1.5, Color("#564449"))
-	if premium_rebuild.ready:
+	if stage_data.number==2 and f02_art.draw_moving(self,platform):
+		pass
+	elif premium_rebuild.ready:
 		premium_rebuild.draw_surface(self, platform, false, camera_x, SCREEN_WIDTH)
 	else:
 		PremiumTiles.draw_moving_deck(self, platform)
@@ -5811,12 +5848,54 @@ func _select_test_phase(stage: int) -> void:
 		golden_heart_bank = 0
 		stage_records = {}
 		_restart_stage()
-	elif StageSelector.kind(stage) == "play" and stage == 2 and not test_exit_pending:
-		test_exit_pending = true
-		phase_selector_open = false
+	elif StageSelector.kind(stage) == "play" and stage == 2 and not stage_loading:
+		stage_loading = true
+		stage_loading_text = "PREPARANDO ESTÚDIOS"
+		stage_loading_progress = 0.0
 		_clear_gameplay_input()
-		get_tree().set_meta("ca_start_test_stage",2)
-		get_tree().call_deferred("reload_current_scene")
+		call_deferred("_enter_f02_test")
+	queue_redraw()
+
+func _enter_f02_test() -> void:
+	# Keep the original scene, hero textures and audio players. No reload.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	print("CA-F02-BOOT | 1: carregando cenário")
+	if f02_art.attempted<F02Art.KEYS.size():
+		f02_art.begin_load()
+		for i in range(F02Art.KEYS.size()):
+			f02_art.load_next()
+			stage_loading_progress=0.65*float(i+1)/float(F02Art.KEYS.size())
+			queue_redraw()
+			await get_tree().process_frame
+	stage_loading_text="CARREGANDO ELENCO"
+	print("CA-F02-BOOT | 2: elenco; assets cenário ", f02_art.textures.size(), "/22")
+	if not cast_preview.loaded:
+		cast_preview.begin_prepare()
+		for i in range(CastPreview.IDS.size()):
+			cast_preview.prepare_next_actor()
+			stage_loading_progress=0.65+0.27*float(i+1)/float(CastPreview.IDS.size())
+			queue_redraw()
+			await get_tree().process_frame
+	stage_loading_text="MONTANDO FASE"
+	stage_loading_progress=0.96
+	queue_redraw()
+	await get_tree().process_frame
+	# Enable save guard before touching stage state.
+	if save_dirty and not test_run:
+		_save_game()
+	test_run=true
+	stage_data.select_stage(2)
+	_configure_stage_geometry()
+	golden_heart_bank=0
+	stage_records={}
+	phase_selector_open=false
+	cast_preview_open=false
+	print("CA-F02-BOOT | 3: geometria pronta; iniciando roteiro")
+	_restart_stage()
+	stage_loading=false
+	stage_loading_progress=1.0
+	print("CA-F02-BOOT | OK | cenário ",f02_art.textures.size(),"/22; elenco ",cast_preview.actors.size(),"/5")
 	queue_redraw()
 
 func _leave_test_phase() -> void:
@@ -5836,6 +5915,8 @@ func _open_cast_preview() -> void:
 	queue_redraw()
 
 func _input(event: InputEvent) -> void:
+	if stage_loading or test_exit_pending:
+		return
 	if test_run and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F2:
 		_leave_test_phase()
 		return
@@ -6017,6 +6098,8 @@ func _input(event: InputEvent) -> void:
 			_pointer_moved(motion_event.position, MOUSE_POINTER_ID)
 
 func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
+	if stage_loading or test_exit_pending:
+		return
 	if title_active and cast_preview_open:
 		cast_preview_open = cast_preview.handle(pos,title_clock)
 		queue_redraw()

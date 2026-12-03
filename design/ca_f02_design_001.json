@@ -223,7 +223,7 @@
   "implementation": {
     "id": "CA-F02-PLAYABLE-001",
     "runtime": "isolated test via stage selector",
-    "art": "procedural interior with reused F01 HD props; dedicated HD art pending",
+    "art": "CA-F02-ENV-001 native PNG modules integrated, existing fallback if absent",
     "enemy_count": 0,
     "employee": "temporary approved studio worker art",
     "progression": "no campaign transition yet",
@@ -231,6 +231,7 @@
       1,
       2,
       3
-    ]
+    ],
+    "launch": "in-place stage swap and incremental loading; no scene reload entering F02"
   }
 }
