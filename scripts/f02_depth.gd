@@ -56,7 +56,7 @@ static func far_window(room: Rect2,size: Vector2,camera: float) -> Dictionary:
 	# narrow texture is substituted, center a single panel rather than tile it.
 	width=minf(width,max_width)
 	var mid: float = (camera-room.position.x)*FAR_SPEED+left-camera
-	var sx: float = clampf(mid+48.0,0.0,maxf(0.0,max_width-width))
+	var sx: float = clampf(mid+100.0,0.0,maxf(0.0,max_width-width))
 	return {"dest":Rect2(left,room.end.y-h,width,h),"src":Rect2(sx/scale,0,width/scale,size.y),"scale":scale}
 
 static func room_background(canvas: CanvasItem,art,room: Rect2,index: int,camera: float,clock: float) -> void:
@@ -101,13 +101,24 @@ static func room_background(canvas: CanvasItem,art,room: Rect2,index: int,camera
 					canvas.draw_rect(rim,Color(0.66,0.56,0.47,0.25))
 		# Single curated mid-layer feature per room. The alpha arches and trusses
 		# preserve their openings; opaque sound/archive inserts occupy their own bay.
-		var middle_x: float = room.get_center().x+offset(camera,room.position.x,MID_SPEED)-room.size.x*0.35
-		var h: float = minf(upper.size.y-20.0,112.0)
-		if h>12.0:
-			art_at(canvas,art,MID[index],Vector2(middle_x,seam-3.0),h,upper_clip,Color(0.78,0.75,0.76))
-		# Smaller secondary framing, at separate positions, not overlapping the inset.
-		if index==1 or index==4:
-			art_at(canvas,art,"mid_column" if index==1 else "mid_theater",Vector2(middle_x+200.0,seam),minf(upper.size.y-8.0,96.0),upper_clip,Color(0.63,0.60,0.66))
+		var count: int = maxi(1,floori(room.size.x/280.0))
+		var slot: float = room.size.x/float(count)
+		var shift: float = offset(camera,room.get_center().x-320.0,MID_SPEED)
+		if count==1:
+			shift=clampf(shift,-room.size.x*0.18,room.size.x*0.18)
+		for j in range(count):
+			var key: String = MID[index]
+			if j%3==1:
+				key="mid_theater" if index==4 else "mid_column"
+			elif j%3==2 and index<5:
+				key="mid_truss" if index!=4 else "mid_theater"
+			var detail: Texture2D = art.textures.get(key) as Texture2D
+			if detail==null:
+				continue
+			var h: float = minf(minf(upper.size.y-20.0,112.0),(slot-18.0)*float(detail.get_height())/float(detail.get_width()))
+			var middle_x: float = room.position.x+slot*(float(j)+0.5)+shift
+			if h>12.0:
+				art_at(canvas,art,key,Vector2(middle_x,seam-3.0),h,upper_clip,Color(0.78,0.75,0.76))
 		# Near layer only in the ceiling strip, outside the intermediate insert.
 		var near_x: float = room.position.x+offset(camera,room.position.x,NEAR_SPEED)
 		var near_clip := Rect2(upper_clip.position.x,top,upper_clip.size.x,minf(19.0,upper.size.y))
@@ -124,9 +135,11 @@ static func room_background(canvas: CanvasItem,art,room: Rect2,index: int,camera
 	# Clip to the room so no object crosses an adjoining set.
 	var niche_x: float = room.position.x+90.0+offset(camera,room.position.x,NEAR_SPEED)
 	var key: String = ["near_camera","near_chain","near_grille","near_case","near_curtain","near_case","near_grille"][index]
-	var niche_y: float = seam+48.0
-	var niche_clip: Rect2 = Rect2(clip.position.x,seam,clip.size.x,minf(70.0,mural.size.y))
-	art_at(canvas,art,key,Vector2(niche_x,niche_y),minf(44.0,mural.size.y*0.3),niche_clip,Color(0.74,0.71,0.74))
+	var niche_height: float = minf(44.0,mural.size.y*0.3)
+	var hanging: bool = key=="near_chain" or key=="near_curtain" or key=="near_grille"
+	var niche_y: float = seam+niche_height if hanging else room.end.y-2.0
+	var niche_clip: Rect2 = Rect2(clip.position.x,seam,clip.size.x,mural.size.y)
+	art_at(canvas,art,key,Vector2(niche_x,niche_y),niche_height,niche_clip,Color(0.74,0.71,0.74))
 	# Atmospheric sprites have transparent, feathered edges and remain behind actors.
 	var fx: String = "fx_haze" if index>=5 else ("fx_cool" if index==1 or index==2 else "fx_warm")
 	var fx_x: float = room.position.x+room.size.x*0.75+offset(camera,room.position.x,NEAR_SPEED)
