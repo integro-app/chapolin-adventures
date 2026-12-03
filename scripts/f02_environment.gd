@@ -181,6 +181,17 @@ static func draw_route_signs(canvas: CanvasItem,camera: float) -> void:
 			canvas.draw_string(ThemeDB.fallback_font,Vector2(x-65,y-3),String(sign[2]),HORIZONTAL_ALIGNMENT_CENTER,130,9,Color("#f3d69e"))
 
 static func draw_rolling_reel(canvas: CanvasItem,c: Vector2,clock: float,index: int) -> void:
+	if index==0:
+		# Small wheeled safe prop, same collision footprint as the reel.
+		canvas.draw_rect(Rect2(c-Vector2(14,14),Vector2(28,24)),Color("#403642"))
+		canvas.draw_rect(Rect2(c-Vector2(11,11),Vector2(22,18)),Color("#81787a"))
+		canvas.draw_rect(Rect2(c-Vector2(8,8),Vector2(16,12)),Color("#514752"))
+		canvas.draw_circle(c-Vector2(0,2),5,Color("#b9a17c"))
+		canvas.draw_line(c+Vector2(-4,-2),c+Vector2(4,-2),Color("#403642"),2)
+		for dx in [-8.0,8.0]:
+			canvas.draw_circle(c+Vector2(dx,10),4,Color("#282733"))
+			canvas.draw_circle(c+Vector2(dx,10),2,Color("#b9a17c"))
+		return
 	canvas.draw_circle(c+Vector2(0,2),15,Color("#312b37"))
 	canvas.draw_circle(c,14,Color("#a87d55"))
 	canvas.draw_circle(c,12,Color("#d0ad7d"))

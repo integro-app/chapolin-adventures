@@ -230,7 +230,7 @@
     "piano_sequence": "3 luzes ativadas por contato, qualquer ordem",
     "launch": "in-place stage swap and incremental loading; no scene reload entering F02",
     "gameplay": "CA-F02-ADVENTURE-001",
-    "falling_props": 7,
+    "falling_props": 8,
     "rolling_props": 7,
     "pit_count": 4,
     "elevators": 3,

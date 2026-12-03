@@ -35,6 +35,18 @@ func _run() -> void:
 			game.hazard_clock=float(tick+1)/60.0
 			game._advance_moving_platforms(1.0/60.0)
 		ok=ok and absf(game.hero_pos.y-160.0)<1.0 and game._has_support(game.hero_pos.x,game.hero_pos.y)
+		# Exercise actual jump physics over the elevated 70-unit gap.
+		game._clear_gameplay_input()
+		game.hero_pos=Vector2(620,160)
+		game.grounded=true
+		game.horizontal_velocity=190.0
+		game.move_axis=1.0
+		game.jump_requested=true
+		game.hurt_grace=3.0
+		for tick in range(42):
+			game._physics_process(1.0/60.0)
+		ok=ok and game.hero_pos.x>710.0 and game.hero_pos.y<=161.0
+		game._clear_gameplay_input()
 		game.hazard_clock=0.0
 		game._setup_moving_platforms()
 		game.hero_pos=Vector2(1410,230)
