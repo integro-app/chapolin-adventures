@@ -7,6 +7,7 @@ const CIN_KEYS := ["cin_wood_tile","cin_stone_tile","cin_metal_tile","cin_hazard
 const SCENIC_ROOT := "res://assets/stage/ca_f02_cinematic_004/"
 const SCENIC_KEYS := ["sc_wall_backstage","sc_wall_noir","sc_wall_sound","sc_wall_storage","sc_wall_theater","sc_wall_depot","sc_wall_service","sc_set_day","sc_set_night","sc_set_lab","sc_set_archive","sc_set_blue","sc_floor_stone","sc_floor_wood","sc_floor_metal","sc_floor_brick","sc_floor_dark","sc_deck_stone","sc_deck_wood","sc_deck_metal","sc_deck_hazard","sc_deck_stage","sc_ladder","sc_crate","sc_camera","sc_chair","sc_case","sc_projector_reel","sc_pipe_valve"]
 const Scenic = preload("res://scripts/f02_scenic.gd")
+const Polish = preload("res://scripts/f02_polish.gd")
 const BACKGROUNDS := ["bg_reception","bg_silent_film","bg_sound_room","bg_prop_storage","bg_theater"]
 const BOUNDS := [0.0,750.0,1650.0,2600.0,3800.0,5400.0]
 var textures: Dictionary = {}
@@ -212,6 +213,10 @@ func draw_platform(canvas: CanvasItem,surface: Rect2,moving: bool=false,suspende
 	return true
 
 func draw_ladder(canvas: CanvasItem,rect: Rect2) -> bool:
+	Polish.ladder(canvas,rect)
+	return true
+
+func draw_legacy_ladder(canvas: CanvasItem,rect: Rect2) -> bool:
 	if scenic_ready or cinematic_ready:
 		var tex: Texture2D = textures["sc_ladder" if scenic_ready else "cin_ladder_unit"]
 		var step: float = float(tex.get_height())*rect.size.x/float(tex.get_width())

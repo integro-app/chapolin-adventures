@@ -8,6 +8,8 @@ const F02Env = preload("res://scripts/f02_environment.gd")
 const F02Art = preload("res://scripts/f02_art.gd")
 const F02Living = preload("res://scripts/f02_living.gd")
 const F02Details = preload("res://scripts/f02_details.gd")
+const F02Polish = preload("res://scripts/f02_polish.gd")
+var f02_ledge_machine := -1
 var f02_foley_after := 0.0
 const F02Hazard = preload("res://scripts/f02_hazards.gd")
 const F02Motion = preload("res://scripts/f02_motion.gd")
@@ -1337,11 +1339,18 @@ func _try_grab_ledge(previous: Vector2, direction: int) -> bool:
 	var best_score := INF
 	var candidate_edge := Vector2.ZERO
 	var candidate_side := 0
-	for grip in ledge_grab_points:
+	var candidates: Array[Vector3] = ledge_grab_points
+	if stage_data.number==2:
+		candidates=ledge_grab_points.duplicate()
+		candidates.append_array(F02Polish.ledge_points(moving_platform_rects,stage_data.WORLD_WIDTH))
+	for grip in candidates:
 		var edge := Vector2(grip.x, grip.y)
 		var side: int = int(grip.z)
 		# Intencao: comando em direcao a borda ou inercia na mesma direcao.
 		var toward: bool = direction == side or (direction == 0 and facing == side and horizontal_velocity * float(side) > 5.0)
+		# On touch release, a falling hero still catches a nearby edge in the direction faced.
+		if stage_data.number==2 and direction==0 and facing==side and vertical_speed>20.0 and absf(hero_pos.x-edge.x)<=22.0 and horizontal_velocity*float(side)>=-1.0:
+			toward=true
 		if not AnimCatalog.ledge_capture_swept(previous, hero_pos, edge, side, vertical_speed, GRAVITY, toward):
 			continue
 		var target_x: float = edge.x - float(side) * LEDGE_HANG_SIDE_OFFSET
@@ -1351,6 +1360,12 @@ func _try_grab_ledge(previous: Vector2, direction: int) -> bool:
 		if edge.distance_to(ledge_blocked_edge) < 2.0:
 			continue
 		var landing := _ledge_climb_landing(edge, side)
+		if stage_data.number==2:
+			# Never use a rescue grip to cross a locked story gate or a basement wall.
+			var safe_x: float = F02Premium.clamp_x(f02_route_gates,film_reels,lever_states,hero_pos.x,landing.x,HERO_HALF_WIDTH)
+			safe_x=F02Vertical.clamp_lower_x(hero_pos.x,hero_pos.y,safe_x,HERO_HALF_WIDTH)
+			if absf(safe_x-landing.x)>0.1:
+				continue
 		if not _has_support(landing.x, landing.y) or not _ledge_destination_is_clear(landing):
 			continue
 		var hanging := Vector2(target_x, edge.y + LEDGE_HANG_DEPTH)
@@ -1379,6 +1394,7 @@ func _try_grab_ledge(previous: Vector2, direction: int) -> bool:
 	combat_attack_state = ""
 	horizontal_velocity = 0.0
 	ledge_edge = candidate_edge
+	f02_ledge_machine=F02Polish.lift_grip_index(candidate_edge,side,moving_platform_rects) if stage_data.number==2 else -1
 	ledge_side = side
 	hero_pos = candidate_edge + Vector2(-float(side) * LEDGE_HANG_SIDE_OFFSET, LEDGE_HANG_DEPTH)
 	grounded = false
@@ -1410,6 +1426,7 @@ func _handle_ledge(delta: float) -> void:
 		facing = ledge_side
 		if fraction >= 1.0:
 			ledge_climbing = false
+			f02_ledge_machine=-1
 			hero_pos = ledge_climb_to
 			grounded = _has_support(hero_pos.x, hero_pos.y)
 			vertical_speed = 0.0
@@ -1440,6 +1457,7 @@ func _handle_ledge(delta: float) -> void:
 	elif down:
 		ledge_hanging = false
 		ledge_blocked_edge = ledge_edge
+		f02_ledge_machine=-1
 		ledge_cooldown = LEDGE_RELEASE_DELAY
 		vertical_speed = 38.0
 		grounded = false
@@ -1539,6 +1557,16 @@ func _advance_f02_machines() -> void:
 		var displacement: Vector2 = next.position-previous.position
 		var riding: bool = not carried and grounded and not climbing and not swinging and _on_surface(hero_pos.x,hero_pos.y,previous) and hero_pos.x>=previous.position.x+2.0 and hero_pos.x<=previous.end.x-2.0
 		moving_platform_rects[i]=next
+		if i==f02_ledge_machine and (ledge_hanging or ledge_climbing):
+			ledge_edge+=displacement
+			ledge_climb_from+=displacement
+			ledge_climb_to+=displacement
+			hero_pos+=displacement
+			if not _ledge_hang_space_clear(ledge_edge+Vector2(-float(ledge_side)*LEDGE_HANG_SIDE_OFFSET,LEDGE_HANG_DEPTH)) or not _ledge_destination_is_clear(_ledge_climb_landing(ledge_edge,ledge_side)):
+				ledge_hanging=false
+				ledge_climbing=false
+				f02_ledge_machine=-1
+				vertical_speed=38.0
 		if riding:
 			hero_pos.x=_move_x_with_crates(displacement.x)
 			hero_pos.y+=displacement.y
@@ -2069,6 +2097,8 @@ func _update_enemy_patrols(delta: float) -> void:
 		var direction: float = enemy_directions[i]
 		var kind: String = enemy_types[i] if i < enemy_types.size() else "capanga"
 		var profile: Dictionary = CombatProfiles.enemy(kind)
+		if stage_data.number==2:
+			profile=F02Polish.profile(profile,kind,i)
 		var alert_range: float = float(profile.get("alert_range", ENEMY_ALERT_RANGE))
 		var attack_range: float = float(profile.get("attack_range", TRIPA_ATTACK_RANGE))
 		var attack_windup: float = float(profile.get("attack_windup", TRIPA_ATTACK_WINDUP))
@@ -2089,6 +2119,10 @@ func _update_enemy_patrols(delta: float) -> void:
 				retreat_speed_mult = float(profile.get("phase_two_retreat_mult", 1.0))
 		var dx: float = hero_pos.x - enemy_pos.x
 		var same_floor: bool = absf(hero_pos.y - enemy_pos.y) <= 54.0
+		if stage_data.number==2:
+			same_floor=F02Polish.same_lane(hero_pos,enemy_pos)
+			var clear_x: float = F02Premium.clamp_x(f02_route_gates,film_reels,lever_states,enemy_pos.x,hero_pos.x,13.0)
+			same_floor=same_floor and absf(clear_x-hero_pos.x)<0.1
 		var sees_hero: bool = absf(dx) <= alert_range and same_floor
 		if _is_demo_villain(i) and sees_hero and not enemy_engaged[i]:
 			enemy_engaged[i] = true
@@ -2112,6 +2146,9 @@ func _update_enemy_patrols(delta: float) -> void:
 		# Tripa Seca nao fica colado no jogador depois de atacar. Ele recupera
 		# espaco dentro do proprio trecho de patrulha, criando ritmo de duelo.
 		if enemy_recovery[i] > 0.0 and same_floor:
+			if stage_data.number==2:
+				_set_enemy_state(i,"idle")
+				continue # clear recovery window; do not moonwalk or hit twice
 			_set_enemy_state(i, "walk")
 			direction = -1.0 if dx > 0.0 else 1.0
 			enemy_pos.x = clampf(enemy_pos.x + direction * retreat_speed * delta, patrol.x, patrol.y)
@@ -2152,7 +2189,7 @@ func _update_enemy_patrols(delta: float) -> void:
 						_hero_collision_half_width(),
 						_hero_collision_height()
 					)
-					if CombatGeometry.overlaps(enemy_attack_box, hero_hurtbox):
+					if CombatGeometry.overlaps(enemy_attack_box, hero_hurtbox) and (stage_data.number!=2 or absf(hero_pos.y-enemy_pos.y)<=52.0):
 						_take_damage(enemy_pos.x, _is_demo_villain(i))
 						feedback.burst(enemy_pos + Vector2(float(direction) * 28.0, -72.0), "enemy")
 						feedback.show_combat_caption("POW!")
@@ -3640,6 +3677,7 @@ func _respawn() -> void:
 	ledge_hanging = false
 	ledge_climbing = false
 	ledge_edge = Vector2.ZERO
+	f02_ledge_machine=-1
 	ledge_side = 1
 	ledge_cooldown = 0.0
 	ledge_blocked_edge = Vector2(-1000.0, -1000.0)
@@ -3961,9 +3999,9 @@ func _draw() -> void:
 		_draw_game_over()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 SCENIC 004 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 POLISH 005 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 SCENIC HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE")))+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE")))+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
@@ -4811,8 +4849,12 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 		return
 	var kind: String = enemy_types[enemy_index] if enemy_index >= 0 and enemy_index < enemy_types.size() else "capanga"
 	var profile: Dictionary = CombatProfiles.enemy(kind)
+	if stage_data.number==2:
+		profile=F02Polish.profile(profile,kind,enemy_index)
 	var alert_range: float = float(profile.get("alert_range", ENEMY_ALERT_RANGE))
 	var alerting: bool = absf(hero_pos.x - pos.x) <= alert_range and absf(hero_pos.y - pos.y) <= 54.0 and not stunned
+	if stage_data.number==2:
+		alerting=alerting and F02Polish.same_lane(hero_pos,pos)
 	if alerting:
 		var alert_y: float = -_enemy_collision_height(enemy_index) - (21.0 if _is_demo_villain(enemy_index) else 16.0)
 		var pulse := 1.0 + sin(scene_ambience_clock * 10.0) * 0.08
@@ -4851,6 +4893,9 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 	var age: float = enemy_state_time[enemy_index]
 	var flash: float = enemy_hit_flash[enemy_index]
 	if _draw_enemy_state_sprite(pos, direction, kind, state, enemy_index, flash):
+		if stage_data.number==2 and enemy_attack_windup[enemy_index]>0.0:
+			var progress: float = 1.0-enemy_attack_windup[enemy_index]/maxf(0.01,float(profile["attack_windup"]))
+			draw_arc(pos+Vector2(direction*27.0,-_enemy_collision_height(enemy_index)*0.64),12.0,-PI*0.5,-PI*0.5+TAU*clampf(progress,0.0,1.0),16,Color("#ffca72"),2.0)
 		return
 	if kind in ["capanga", "capanga_leve"]:
 		_draw_ca16_capanga(pos, direction, stunned, enemy_index, kind, state, age, flash, alerting)
@@ -4991,13 +5036,19 @@ func _draw_ca16_capanga(pos: Vector2, direction: float, stunned: bool, index: in
 		height *= maxf(0.15, ratio)
 		tint.a = ratio
 	draw_ellipse_shadow(pos, 23.0, 4.0, Color(0.02, 0.02, 0.04, 0.4))
-	TutorialCast.draw_actor(self, TutorialCast.enemy_texture(kind), pos + Vector2(shift, 0.0), height, direction, bob, tint)
+	if stage_data.number==2:
+		TutorialCast.draw_f02_actor(self,TutorialCast.enemy_texture(kind),pos+Vector2(shift,0.0),height,direction,bob,tint,state,age)
+	else:
+		TutorialCast.draw_actor(self, TutorialCast.enemy_texture(kind), pos + Vector2(shift, 0.0), height, direction, bob, tint)
 	if state == "death":
 		return
 	if stunned:
 		_draw_retro_text(pos + Vector2(-8.0, -height - 8.0), "ZZ", 10, Color("#d1f7ff"))
 	if enemy_attack_windup[index] > 0.0:
-		var ratio := 1.0 - enemy_attack_windup[index] / maxf(0.01, float(CombatProfiles.enemy(kind)["attack_windup"]))
+		var attack_profile: Dictionary = CombatProfiles.enemy(kind)
+		if stage_data.number==2:
+			attack_profile=F02Polish.profile(attack_profile,kind,index)
+		var ratio := 1.0 - enemy_attack_windup[index] / maxf(0.01, float(attack_profile["attack_windup"]))
 		draw_arc(pos + Vector2(direction * 28.0, -height * 0.62), 13.0, -PI * 0.5, -PI * 0.5 + TAU * ratio, 18, Color("#ffca72"), 3.0)
 	if alerting:
 		var hp := float(enemy_health[index]) / maxf(1.0, float(enemy_max_health[index]))
@@ -5015,6 +5066,8 @@ func _draw_checkpoint_marker(mark: Vector2, active: bool, index: int = 0) -> voi
 	if stage_data.number==2 and f02_art.cinematic_ready:
 		f02_art.at_feet(self,"cin_flag",mark.x-30.0,mark.y,54.0,Color.WHITE if active else Color(0.78,0.73,0.74))
 	var height: float = STAND_HEIGHT * (1.04 if index % 2 == 0 else 1.08)
+	if stage_data.number==2:
+		height=STAND_HEIGHT*(0.94 if index%2==0 else 0.98)
 	var actor_pos: Vector2 = CheckpointLove.girl_feet(mark)
 	if premium_rebuild.ready and _studio_visible(mark.x - 75.0, 150.0):
 		var intensity: float = 0.72 if active else 0.32
@@ -5030,7 +5083,10 @@ func _draw_checkpoint_marker(mark: Vector2, active: bool, index: int = 0) -> voi
 			var cheek := hero_pos + Vector2(float(checkpoint_love_facing) * 12.0, -STAND_HEIGHT * 0.80 - progress * 12.0)
 			TutorialCast.draw_heart(self, cheek, 1.4, Color(1.0, 0.35, 0.54, 1.0 - progress * 0.65))
 	else:
-		TutorialCast.draw_checkpoint_idle(self, index, actor_pos, height, look)
+		if stage_data.number==2:
+			TutorialCast.draw_f02_actor(self,TutorialCast.checkpoint_texture(index),actor_pos,height,look,0.0,Color.WHITE,"idle",scene_ambience_clock+float(index))
+		else:
+			TutorialCast.draw_checkpoint_idle(self, index, actor_pos, height, look)
 	var color := Color("#ffd56f") if active else Color("#f496b5")
 	TutorialCast.draw_heart(self, mark + Vector2(0.0, -height - 15.0), 2.0, color)
 	if index == tutorial_checkpoint_index:
@@ -6110,7 +6166,7 @@ func _enter_f02_test() -> void:
 	_restart_stage()
 	stage_loading=false
 	stage_loading_progress=1.0
-	print("CA-F02-BOOT | OK | SCENIC 004 | cenário ",f02_art.textures.size(),"/"+str(F02Art.total_keys())+"; elenco ",cast_preview.actors.size(),"/5")
+	print("CA-F02-BOOT | OK | POLISH 005 | cenário ",f02_art.textures.size(),"/"+str(F02Art.total_keys())+"; elenco ",cast_preview.actors.size(),"/5")
 	queue_redraw()
 
 func _leave_test_phase() -> void:

@@ -1,6 +1,7 @@
 extends RefCounted
 # Endpoint dwell; deterministic travel tied to gameplay clock.
 const Living = preload("res://scripts/f02_living.gd")
+const Polish = preload("res://scripts/f02_polish.gd")
 static func rect_at(spec: Dictionary,clock: float) -> Rect2:
 	var vertical: bool = String(spec.get("axis","x"))=="y"
 	var start: float = float(spec.get("max_y",spec["y"])) if vertical else float(spec["min_x"])
@@ -44,10 +45,17 @@ static func draw_machine(canvas: CanvasItem,rect: Rect2,spec: Dictionary,art,clo
 		for dx in [-22.0,22.0]:
 			Living.gear(canvas,Vector2(x+dx,rail_y),5.0,rect.position.x/7.0)
 			canvas.draw_line(Vector2(x+dx,rail_y+3),Vector2(x+dx,rect.position.y),Color("#bda58c"),2)
-	if art.cinematic_ready:
+	if art.cinematic_ready or art.scenic_ready:
 		if vertical:
 			# Cage is decorative; boardable floor remains exactly rect.position.y.
-			art.piece(canvas,"cin_lift",Rect2(rect.position-Vector2(0,108),Vector2(rect.size.x,122)),Color(0.88,0.84,0.84))
+			# Cage fits a 101-unit hero with antenna clearance. Deck stays at the docking coordinate.
+			var cage: Rect2 = Polish.lift_cabin(rect)
+			# Open cabin: no opaque sprite covering the rider or the wall behind it.
+			canvas.draw_rect(Rect2(cage.position,Vector2(cage.size.x,8)),Color("#59454a"))
+			canvas.draw_line(cage.position+Vector2(2,1),Vector2(cage.end.x-2,cage.position.y+1),Color("#d1ad7c"),2)
+			for side_x in [cage.position.x+3.0,cage.end.x-3.0]:
+				canvas.draw_line(Vector2(side_x,cage.position.y+8),Vector2(side_x,rect.position.y),Color("#705b54"),5)
+				canvas.draw_line(Vector2(side_x-1,cage.position.y+9),Vector2(side_x-1,rect.position.y),Color("#c5a47a"),1)
 		else:
 			art.piece(canvas,"cin_carrier",Rect2(rect.position-Vector2(0,29),Vector2(rect.size.x,43)),Color(0.88,0.85,0.85))
 	canvas.draw_rect(rect,Color("#3d303b"))

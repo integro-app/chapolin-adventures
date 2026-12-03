@@ -78,3 +78,8 @@ SCENIC_LOG="$QA_DIR/f02-scenic.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_scenic_smoke.gd" 2>&1 | tee "$SCENIC_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|SCENIC:' "$SCENIC_LOG"; then exit 1; fi
 grep -F "CA-F02-CINEMATIC-004: OK" "$SCENIC_LOG"
+
+POLISH_LOG="$QA_DIR/f02-polish.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_polish_smoke.gd" 2>&1 | tee "$POLISH_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|POLISH:' "$POLISH_LOG"; then exit 1; fi
+grep -F "CA-F02-POLISH-005: OK" "$POLISH_LOG"
