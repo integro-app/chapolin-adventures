@@ -2,6 +2,7 @@ extends RefCounted
 const Scale = preload("res://scripts/character_scale.gd")
 const Living = preload("res://scripts/f02_living.gd")
 const Scenic = preload("res://scripts/f02_scenic.gd")
+const Depth = preload("res://scripts/f02_depth.gd")
 const Cast = preload("res://scripts/tutorial_cast.gd")
 const BOUNDS := [0.0,750.0,1650.0,2600.0,3800.0,5400.0]
 const LABELS := ["RECEPÇÃO","CINEMA MUDO","SALA DE SOM","GALPÃO DE CENÁRIOS","ÚLTIMA SESSÃO"]
@@ -39,6 +40,10 @@ static func label_at(canvas: CanvasItem, text: String, x: float, y: float, width
 	canvas.draw_string(ThemeDB.fallback_font,Vector2(x,y+15),text,HORIZONTAL_ALIGNMENT_CENTER,width,12,Color("#f0d4a5"))
 
 static func background(canvas: CanvasItem, art, camera: float, clock: float, hd, projector_on: bool=false) -> void:
+	if hd!=null and hd.depth_ready:
+		Depth.background(canvas,hd,camera,clock)
+		_draw_story_props(canvas,camera,clock,hd,projector_on)
+		return
 	if hd!=null and hd.scenic_ready:
 		Scenic.background(canvas,hd,camera)
 		_draw_story_props(canvas,camera,clock,hd,projector_on)
@@ -104,14 +109,14 @@ static func background(canvas: CanvasItem, art, camera: float, clock: float, hd,
 
 static func _draw_story_props(canvas: CanvasItem,camera: float,clock: float,hd,projector_on: bool) -> void:
 	# Art-specific props: cofre, piano, projector, movie sets, rain, screen.
-	if visible(970,210,camera):
+	if (hd==null or not hd.depth_ready) and visible(970,210,camera):
 		var safe := Rect2(1050,221,48,79)
 		canvas.draw_rect(safe,Color("#353340"))
 		canvas.draw_rect(safe.grow(-4),Color("#66616a"))
 		canvas.draw_rect(safe.grow(-9),Color("#484650"))
 		canvas.draw_arc(safe.get_center(),11,0,TAU,20,Color("#d3ac76"),3)
 		canvas.draw_line(safe.get_center()-Vector2(11,0),safe.get_center()+Vector2(11,0),Color("#c49d72"),2)
-	if visible(1890,280,camera):
+	if (hd==null or not hd.depth_ready) and visible(1890,280,camera):
 		canvas.draw_rect(Rect2(1870,218,280,42),Color("#42303a"))
 		canvas.draw_rect(Rect2(1876,224,268,19),Color("#714c40"))
 		for j in range(21):
@@ -120,7 +125,7 @@ static func _draw_story_props(canvas: CanvasItem,camera: float,clock: float,hd,p
 				canvas.draw_rect(Rect2(1887+float(j)*12,242,6,9),Color("#282534"))
 		canvas.draw_rect(Rect2(1885,260,12,40),Color("#4f3940"))
 		canvas.draw_rect(Rect2(2123,260,12,40),Color("#4f3940"))
-	if visible(2900,480,camera):
+	if (hd==null or not hd.depth_ready) and visible(2900,480,camera):
 		for j in range(2):
 			var x: float = 2940+float(j)*235
 			canvas.draw_rect(Rect2(x,145,116,137),Color("#62464a"))
@@ -129,7 +134,7 @@ static func _draw_story_props(canvas: CanvasItem,camera: float,clock: float,hd,p
 			canvas.draw_rect(Rect2(x-8,281,132,8),Color("#58444b"))
 			canvas.draw_circle(Vector2(x+13,292),7,Color("#35323b"))
 			canvas.draw_circle(Vector2(x+101,292),7,Color("#35323b"))
-	if visible(3880,470,camera):
+	if (hd==null or not hd.depth_ready) and visible(3880,470,camera):
 		for j in range(24):
 			var x: float = 3900.0+float(j)*18
 			var y: float = 76.0+fposmod(clock*95.0+float(j*41),192.0)

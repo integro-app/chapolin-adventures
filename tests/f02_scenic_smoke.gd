@@ -9,7 +9,7 @@ func check(value: bool,label: String) -> void:
 func _initialize() -> void:
 	call_deferred("_run")
 func _run() -> void:
-	check(Art.SCENIC_KEYS.size()==29 and Art.total_keys()==113,"asset manifest")
+	check(Art.SCENIC_KEYS.size()==29 and Art.total_keys()==137,"asset manifest")
 	check(Scenic.floor_key(1600,540)=="sc_floor_brick","lower material")
 	check(Scenic.deck_key(4900,160)=="sc_deck_stage","theater material")
 	var before: float = 0.0

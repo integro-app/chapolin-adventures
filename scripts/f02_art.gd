@@ -6,6 +6,8 @@ const CIN_ROOT := "res://assets/stage/ca_f02_cinematic_001/"
 const CIN_KEYS := ["cin_wood_tile","cin_stone_tile","cin_metal_tile","cin_hazard_tile","cin_wood_beam","cin_support","cin_railing","cin_ladder_unit","cin_projection_window","cin_steel_wall","cin_brick_arch","cin_brick_tile","cin_scenic_house","cin_scenic_fountain","cin_crate","cin_brick_break","cin_shutter","cin_hatch","cin_stage_lamp","cin_truss","cin_rope_hook","cin_moon_panel","cin_rocket_panel","cin_carrier","cin_lift","cin_pulley","cin_camera","cin_projector","cin_reel","cin_reel_stack","cin_case","cin_column","cin_bust","cin_cactus","cin_barrel","cin_plate_up","cin_plate_down","cin_shutter_full","cin_shutter_open","cin_spotlight","cin_light_bank","cin_dressing","cin_flag","cin_alarm","cin_spring","cin_awning","cin_sandwich","cin_sandwich_rare","cin_medal","cin_capsule","cin_lever","cin_crate_break","cin_dust","cin_spark","cin_sky_band","cin_theater_band","cin_rig_band","cin_gallery_band","cin_sets_band","cin_depot_band","cin_foreground_band","cin_cloud_band"]
 const SCENIC_ROOT := "res://assets/stage/ca_f02_cinematic_004/"
 const SCENIC_KEYS := ["sc_wall_backstage","sc_wall_noir","sc_wall_sound","sc_wall_storage","sc_wall_theater","sc_wall_depot","sc_wall_service","sc_set_day","sc_set_night","sc_set_lab","sc_set_archive","sc_set_blue","sc_floor_stone","sc_floor_wood","sc_floor_metal","sc_floor_brick","sc_floor_dark","sc_deck_stone","sc_deck_wood","sc_deck_metal","sc_deck_hazard","sc_deck_stage","sc_ladder","sc_crate","sc_camera","sc_chair","sc_case","sc_projector_reel","sc_pipe_valve"]
+const DEPTH_ROOT := "res://assets/stage/ca_f02_parallax_006/"
+const DEPTH_KEYS := ["far_backstage","far_noir","far_sound","far_storage","far_theater","far_archive","far_machines","mid_truss","mid_arch","mid_column","mid_sound","mid_shelf","mid_theater","mid_archive","mid_pipe","near_curtain","near_rig","near_camera","near_case","near_grille","near_chain","fx_warm","fx_cool","fx_haze"]
 const Scenic = preload("res://scripts/f02_scenic.gd")
 const Polish = preload("res://scripts/f02_polish.gd")
 const BACKGROUNDS := ["bg_reception","bg_silent_film","bg_sound_room","bg_prop_storage","bg_theater"]
@@ -16,6 +18,7 @@ var missing: Array[String] = []
 var ready := false
 var cinematic_ready := false
 var scenic_ready := false
+var depth_ready := false
 
 func begin_load() -> void:
 	textures.clear()
@@ -24,6 +27,7 @@ func begin_load() -> void:
 	ready=false
 	cinematic_ready=false
 	scenic_ready=false
+	depth_ready=false
 
 func load_next() -> bool:
 	if attempted>=total_keys():
@@ -33,14 +37,18 @@ func load_next() -> bool:
 		key=KEYS[attempted]
 	elif attempted<KEYS.size()+CIN_KEYS.size():
 		key=CIN_KEYS[attempted-KEYS.size()]
-	else:
+	elif attempted<KEYS.size()+CIN_KEYS.size()+SCENIC_KEYS.size():
 		key=SCENIC_KEYS[attempted-KEYS.size()-CIN_KEYS.size()]
+	else:
+		key=DEPTH_KEYS[attempted-KEYS.size()-CIN_KEYS.size()-SCENIC_KEYS.size()]
 	attempted+=1
 	var path: String = ROOT+key+".png"
 	if key.begins_with("cin_"):
 		path=CIN_ROOT+key.substr(4)+".png"
 	elif key.begins_with("sc_"):
 		path=SCENIC_ROOT+key.substr(3)+".png"
+	elif key in DEPTH_KEYS:
+		path=DEPTH_ROOT+key+".png"
 	var tex: Texture2D = null
 	if ResourceLoader.exists(path,"Texture2D"):
 		tex=load(path) as Texture2D
@@ -61,15 +69,20 @@ func load_next() -> bool:
 		for new_key in CIN_KEYS:
 			if not textures.has(new_key):
 				cinematic_ready=false
-	scenic_ready=attempted==total_keys()
+	scenic_ready=attempted>=KEYS.size()+CIN_KEYS.size()+SCENIC_KEYS.size()
 	if scenic_ready:
 		for scenic_key in SCENIC_KEYS:
 			if not textures.has(scenic_key):
 				scenic_ready=false
+	depth_ready=attempted==total_keys()
+	if depth_ready:
+		for depth_key in DEPTH_KEYS:
+			if not textures.has(depth_key):
+				depth_ready=false
 	return true
 
 static func total_keys() -> int:
-	return KEYS.size()+CIN_KEYS.size()+SCENIC_KEYS.size()
+	return KEYS.size()+CIN_KEYS.size()+SCENIC_KEYS.size()+DEPTH_KEYS.size()
 
 func load_all() -> void:
 	begin_load()
