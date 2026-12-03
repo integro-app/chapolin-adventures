@@ -58,7 +58,7 @@ func _run() -> void:
 		for tick in range(42):
 			game._physics_process(1.0/60.0)
 		if not (game.hero_pos.x>710.0 and game.hero_pos.y<=161.0):
-			print("ADVENTURE CHECK 7 FAILED: game.hero_pos.x>710.0 and game.hero_pos.y<=161.0")
+			print("ADVENTURE CHECK 7 FAILED: pos=",game.hero_pos," hanging=",game.ledge_hanging," climbing=",game.ledge_climbing," grounded=",game.grounded)
 			ok=false
 		game._clear_gameplay_input()
 		game.hazard_clock=0.0
@@ -88,7 +88,7 @@ func _run() -> void:
 			game.grounded=true
 			game._update_level_progress()
 		if not (game._tutorial_exit_ready()):
-			print("ADVENTURE CHECK 10 FAILED: game._tutorial_exit_ready()")
+			print("ADVENTURE CHECK 10 FAILED: films=",game.film_reels," levers=",game.lever_states," hanging=",game.ledge_hanging)
 			ok=false
 		game.hero_pos=Vector2(5300,300)
 		game.grounded=true
