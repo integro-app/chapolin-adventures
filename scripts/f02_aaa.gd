@@ -25,7 +25,7 @@ static func draw_hatch(canvas: CanvasItem,patrol: Vector3,elapsed: float) -> voi
 
 static func draw_architecture(canvas: CanvasItem,art,camera: float,clock: float) -> void:
 	# Distinct elevations use real HD pieces, foreground contact remains in main.
-	for room in [[460.0,860.0,-232.0,32.0,"bg_reception"],[1170.0,1370.0,-150.0,110.0,"bg_silent_film"],[4840.0,5240.0,-225.0,40.0,"bg_theater"]]:
+	for room in [[460.0,860.0,-279.0,-15.0,"bg_reception"],[1170.0,1370.0,-150.0,110.0,"bg_silent_film"],[4840.0,5240.0,-225.0,40.0,"bg_theater"]]:
 		var l: float = float(room[0])
 		var rr: float = float(room[1])
 		var top: float = float(room[2])
