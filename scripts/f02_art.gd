@@ -118,6 +118,10 @@ func draw_platform(canvas: CanvasItem,surface: Rect2,moving: bool=false) -> bool
 		for x in [surface.position.x+surface.size.x*0.24,surface.position.x+surface.size.x*0.76]:
 			at_feet(canvas,"scaffold",float(x),300.0,available,Color(0.79,0.75,0.75))
 	# Use the upper deck portion at the physical top. Never put collision on ropes/railings.
+	if not moving and has("catwalk") and int(surface.position.x) in [2220,3130,4530]:
+		# Draw rear railing above deck, never a collision surface.
+		var rail: Texture2D = textures["catwalk"]
+		canvas.draw_texture_rect_region(rail,Rect2(surface.position.x,surface.position.y-30.0,surface.size.x,30.0),Rect2(0,0,float(rail.get_width()),float(rail.get_height())*0.35),Color(0.82,0.79,0.80),false,true)
 	var tex: Texture2D = textures[key]
 	var top_h: float = minf(float(tex.get_height()),34.0)
 	canvas.draw_texture_rect_region(tex,surface,Rect2(0,0,float(tex.get_width()),top_h),Color.WHITE,false,true)

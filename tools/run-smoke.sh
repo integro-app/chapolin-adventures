@@ -11,3 +11,17 @@ fi
 
 timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/smoke_test.gd"
 timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/act_ii_regression_test.gd"
+
+# Isolate the new stage-switch test from the player's real save directory.
+QA_DIR="$(mktemp -d)"
+trap 'rm -rf "$QA_DIR"' EXIT
+export CA_QA_ISOLATED=1
+export XDG_DATA_HOME="$QA_DIR/data"
+export XDG_CONFIG_HOME="$QA_DIR/config"
+mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME"
+QA_LOG="$QA_DIR/f02.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_env_smoke.gd" 2>&1 | tee "$QA_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|REGRESSION_GUARD:' "$QA_LOG"; then
+  exit 1
+fi
+grep -F "CA-F02-ENV-001: OK" "$QA_LOG"
