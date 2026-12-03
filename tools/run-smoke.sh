@@ -48,3 +48,8 @@ PREMIUM_LOG="$QA_DIR/f02-premium.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_premium_smoke.gd" 2>&1 | tee "$PREMIUM_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' "$PREMIUM_LOG"; then exit 1; fi
 grep -F "CA-F02-PREMIUM-001: OK" "$PREMIUM_LOG"
+
+VERTICAL_LOG="$QA_DIR/f02-vertical.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_vertical_smoke.gd" 2>&1 | tee "$VERTICAL_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' "$VERTICAL_LOG"; then exit 1; fi
+grep -F "CA-F02-VERTICAL-001: OK" "$VERTICAL_LOG"

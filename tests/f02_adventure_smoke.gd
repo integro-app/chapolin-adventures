@@ -6,7 +6,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var ok := true
 	var specs := Stage.moving_platforms()
-	ok=ok and specs.size()==6
+	ok=ok and specs.size()==8
 	for spec in specs:
 		var first: Rect2 = Motion.rect_at(spec,0.0)
 		var vertical: bool = String(spec["axis"])=="y"
@@ -63,7 +63,7 @@ func _run() -> void:
 		ok=ok and game.lever_states[2] and game.lever_states[3] and game.lever_states[4]
 		game.hero_pos=Vector2(2460,300)
 		game._activate_nearby_lever()
-		game.hero_pos=Vector2(3580,300)
+		game.hero_pos=Vector2(3075,600)
 		game._activate_nearby_lever()
 		for reel in Stage.REELS:
 			game.hero_pos=reel+Vector2(0,32)

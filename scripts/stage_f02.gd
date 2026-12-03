@@ -1,5 +1,5 @@
 extends RefCounted
-# CA-F02-PREMIUM-001: platform adventure, independent stage geometry; no boss.
+# CA-F02-VERTICAL-001: platform adventure, independent stage geometry; no boss.
 const WORLD_WIDTH := 5400.0
 const FLOOR_Y := 300.0
 const RESPAWN := Vector2(120,300)
@@ -8,16 +8,16 @@ const CHECKPOINT_LAYOUT_VERSION := 1
 const REELS := [Vector2(1310,198),Vector2(5000,128)]
 
 static func metadata() -> Dictionary:
-	return {"id":"f02_o_show_deve_continuar","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":2,"stage_title":"O SHOW DEVE CONTINUAR","environment":"CA-F02-PREMIUM-001","boss_required":false,"checkpoint_girl_id":"CA-CP-GIRL-BASE-001","checkpoint_variant":"red"}
+	return {"id":"f02_o_show_deve_continuar","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":2,"stage_title":"O SHOW DEVE CONTINUAR","environment":"CA-F02-VERTICAL-001","boss_required":false,"checkpoint_girl_id":"CA-CP-GIRL-BASE-001","checkpoint_variant":"red"}
 
 static func sections() -> Array[Dictionary]:
 	return [{"x":0.0,"title":"ATO I","subtitle":"O ANTIGO ESTÚDIO"},{"x":750.0,"title":"ATO II","subtitle":"CINEMA MUDO"},{"x":1650.0,"title":"ATO III","subtitle":"SALA DE SOM"},{"x":2600.0,"title":"ATO IV","subtitle":"GALPÃO DE CENÁRIOS"},{"x":3800.0,"title":"ATO V","subtitle":"A ÚLTIMA SESSÃO"}]
 
 static func ground() -> Array[Rect2]:
-	return [Rect2(0,300,480,60),Rect2(810,300,450,60),Rect2(1630,300,1200,60),Rect2(3290,300,530,60),Rect2(4260,300,1140,60)]
+	return [Rect2(0,300,480,60),Rect2(810,300,450,60),Rect2(1630,300,1200,60),Rect2(2830,600,460,60),Rect2(3290,300,530,60),Rect2(4260,300,1140,60)]
 
 static func platforms() -> Array[Rect2]:
-	return [Rect2(240,245,120,18),Rect2(480,160,160,18),Rect2(820,230,120,18),Rect2(1000,250,130,18),Rect2(1180,230,190,18),Rect2(1610,230,210,18),Rect2(1760,176,112,18),Rect2(1880,245,120,18),Rect2(1940,210,110,18),Rect2(2020,176,155,18),Rect2(2250,232,145,18),Rect2(2820,170,150,18),Rect2(3290,195,160,18),Rect2(3450,245,120,18),Rect2(3750,235,160,18),Rect2(4260,235,140,18),Rect2(4450,245,140,18),Rect2(4840,160,290,18),Rect2(4960,230,130,18),Rect2(710,160,150,18),Rect2(4590,238,170,18),Rect2(2490,245,120,18)]
+	return [Rect2(240,245,120,18),Rect2(480,160,160,18),Rect2(820,230,120,18),Rect2(1000,250,130,18),Rect2(1180,230,190,18),Rect2(1610,230,210,18),Rect2(1760,176,112,18),Rect2(1880,245,120,18),Rect2(1940,210,110,18),Rect2(2020,176,155,18),Rect2(2250,232,145,18),Rect2(2820,170,150,18),Rect2(3290,195,160,18),Rect2(3450,245,120,18),Rect2(3750,235,160,18),Rect2(4260,235,140,18),Rect2(4450,245,140,18),Rect2(4840,160,290,18),Rect2(4960,230,130,18),Rect2(710,160,150,18),Rect2(4590,238,170,18),Rect2(2490,245,120,18),Rect2(1760,62,170,18),Rect2(1835,-56,200,18),Rect2(2020,62,155,18),Rect2(2055,-28,140,18),Rect2(2960,475,100,18),Rect2(3090,475,80,18)]
 
 static func platform_kind(surface: Rect2) -> String:
 	return "scaffold"
@@ -38,7 +38,7 @@ static func low_beams() -> Array[Rect2]:
 	return []
 
 static func ladders() -> Array[Rect2]:
-	return [Rect2(300,245,22,55),Rect2(825,160,22,140),Rect2(885,230,22,70),Rect2(1060,250,22,50),Rect2(1210,230,22,70),Rect2(1670,230,22,70),Rect2(1780,176,22,54),Rect2(1910,245,22,55),Rect2(1965,210,22,35),Rect2(2025,176,22,34),Rect2(2310,232,22,68),Rect2(3325,195,22,105),Rect2(3490,245,22,55),Rect2(3775,235,22,65),Rect2(4310,235,22,65),Rect2(4500,245,22,55),Rect2(5020,230,22,70),Rect2(5050,160,22,70),Rect2(2510,245,22,55)]
+	return [Rect2(300,245,22,55),Rect2(825,160,22,140),Rect2(885,230,22,70),Rect2(1060,250,22,50),Rect2(1210,230,22,70),Rect2(1670,230,22,70),Rect2(1780,176,22,54),Rect2(1910,245,22,55),Rect2(1965,210,22,35),Rect2(2025,176,22,34),Rect2(2310,232,22,68),Rect2(3325,195,22,105),Rect2(3490,245,22,55),Rect2(3775,235,22,65),Rect2(4310,235,22,65),Rect2(4500,245,22,55),Rect2(5020,230,22,70),Rect2(5050,160,22,70),Rect2(2510,245,22,55),Rect2(1800,62,22,114),Rect2(1860,-56,22,118),Rect2(2080,-28,22,90),Rect2(2100,62,22,114),Rect2(2980,475,22,125),Rect2(3120,475,22,125)]
 
 static func ropes() -> Array[Vector3]:
 	return [Vector3(3080,90,146),Vector3(4050,90,146)]
@@ -50,28 +50,28 @@ static func puzzle_gates() -> Array[Rect2]:
 	return []
 
 static func medals() -> Array[Vector2]:
-	return [Vector2(305,212),Vector2(675,125),Vector2(1090,215),Vector2(1330,196),Vector2(2100,141),Vector2(2915,135),Vector2(3380,160),Vector2(3860,200),Vector2(4670,282),Vector2(5100,125)]
+	return [Vector2(305,212),Vector2(675,125),Vector2(1090,215),Vector2(1330,196),Vector2(2000,-88),Vector2(3130,443),Vector2(3380,160),Vector2(3860,200),Vector2(4670,282),Vector2(5100,125)]
 
 static func golden_hearts() -> Array[Vector2]:
-	return [Vector2(165,270),Vector2(210,270),Vector2(255,216),Vector2(300,204),Vector2(345,216),Vector2(410,270),Vector2(440,270),Vector2(440,209),Vector2(440,153),Vector2(505,130),Vector2(550,130),Vector2(600,130),Vector2(635,119),Vector2(675,104),Vector2(715,119),Vector2(760,130),Vector2(815,130),Vector2(850,195),Vector2(875,270),Vector2(905,270),Vector2(950,270),Vector2(1005,220),Vector2(1040,220),Vector2(1080,220),Vector2(1145,192),Vector2(1180,165),Vector2(1225,198),Vector2(1270,198),Vector2(1330,198),Vector2(1405,198),Vector2(1470,186),Vector2(1535,186),Vector2(1605,198),Vector2(1660,198),Vector2(1710,198),Vector2(1780,144),Vector2(1835,144),Vector2(1885,213),Vector2(1925,213),Vector2(1980,178),Vector2(2045,144),Vector2(2105,144),Vector2(2160,144),Vector2(2255,200),Vector2(2300,200),Vector2(2350,200),Vector2(2425,270),Vector2(2470,270),Vector2(2515,215),Vector2(2575,215),Vector2(2610,270),Vector2(2700,270),Vector2(2775,270),Vector2(2775,220),Vector2(2775,168),Vector2(2850,138),Vector2(2920,138),Vector2(3005,164),Vector2(3060,151),Vector2(3115,146),Vector2(3170,151),Vector2(3235,164),Vector2(3315,163),Vector2(3380,163),Vector2(3440,163),Vector2(3490,213),Vector2(3540,213),Vector2(3595,270),Vector2(3650,270),Vector2(3735,207),Vector2(3790,203),Vector2(3850,203),Vector2(3910,203),Vector2(3975,203),Vector2(4050,187),Vector2(4125,203),Vector2(4190,203),Vector2(4255,203),Vector2(4320,203),Vector2(4400,270),Vector2(4480,213),Vector2(4545,213),Vector2(4605,207),Vector2(4650,283),Vector2(4685,283),Vector2(4720,283),Vector2(4800,270),Vector2(4800,212),Vector2(4800,159),Vector2(4870,128),Vector2(4930,128),Vector2(5010,128),Vector2(5070,128),Vector2(5145,270),Vector2(5235,270)]
+	return [Vector2(165,270),Vector2(210,270),Vector2(255,216),Vector2(300,204),Vector2(345,216),Vector2(410,270),Vector2(440,270),Vector2(440,209),Vector2(440,153),Vector2(505,130),Vector2(550,130),Vector2(600,130),Vector2(635,119),Vector2(675,104),Vector2(715,119),Vector2(760,130),Vector2(815,130),Vector2(850,195),Vector2(875,270),Vector2(905,270),Vector2(950,270),Vector2(1005,220),Vector2(1040,220),Vector2(1080,220),Vector2(1145,192),Vector2(1180,165),Vector2(1225,198),Vector2(1270,198),Vector2(1330,198),Vector2(1405,198),Vector2(1470,186),Vector2(1535,186),Vector2(1605,198),Vector2(1660,198),Vector2(1710,198),Vector2(1780,144),Vector2(1835,144),Vector2(1885,213),Vector2(1925,213),Vector2(1980,178),Vector2(2045,144),Vector2(2105,144),Vector2(2160,144),Vector2(2255,200),Vector2(2300,200),Vector2(2350,200),Vector2(2425,270),Vector2(2470,270),Vector2(2515,215),Vector2(2575,215),Vector2(2610,270),Vector2(2700,270),Vector2(2775,270),Vector2(2775,220),Vector2(2775,168),Vector2(2850,138),Vector2(2920,138),Vector2(3005,164),Vector2(3060,151),Vector2(3115,146),Vector2(3170,151),Vector2(3235,164),Vector2(3315,163),Vector2(3380,163),Vector2(3440,163),Vector2(3490,213),Vector2(3540,213),Vector2(3595,270),Vector2(3650,270),Vector2(3735,207),Vector2(3790,203),Vector2(3850,203),Vector2(3910,203),Vector2(3975,203),Vector2(4050,187),Vector2(4125,203),Vector2(4190,203),Vector2(4255,203),Vector2(4320,203),Vector2(4400,270),Vector2(4480,213),Vector2(4545,213),Vector2(4605,207),Vector2(4650,283),Vector2(4685,283),Vector2(4720,283),Vector2(4800,270),Vector2(4800,212),Vector2(4800,159),Vector2(4870,128),Vector2(4930,128),Vector2(5010,128),Vector2(5070,128),Vector2(5145,270),Vector2(5235,270),Vector2(1810,30),Vector2(1865,30),Vector2(1875,-88),Vector2(1920,-88),Vector2(1970,-88),Vector2(2025,-100),Vector2(2070,-78),Vector2(2135,-60),Vector2(2085,30),Vector2(2870,385),Vector2(2870,465),Vector2(2870,570),Vector2(2985,443),Vector2(3035,443),Vector2(3110,443),Vector2(3150,443),Vector2(3195,570),Vector2(3250,570),Vector2(3250,470),Vector2(3250,365)]
 
 static func checkpoint() -> Vector2:
 	return Vector2(870,300)
 
 static func checkpoints() -> Array[Vector2]:
-	return [Vector2(870,300),Vector2(2510,300),Vector2(4420,300)]
+	return [Vector2(870,300),Vector2(2510,300),Vector2(2920,600),Vector2(4420,300)]
 
 static func exit_door() -> Rect2:
 	return Rect2(5280,200,65,100)
 
 static func enemy_patrols() -> Array[Vector3]:
-	return [Vector3(275,335,300),Vector3(935,960,300),Vector3(1015,1032,250),Vector3(1170,1230,300),Vector3(1805,1845,176),Vector3(2050,2135,176),Vector3(2340,2390,300),Vector3(2630,2700,300),Vector3(3330,3410,195),Vector3(3600,3650,300),Vector3(4470,4500,245),Vector3(5180,5240,300)]
+	return [Vector3(275,335,300),Vector3(935,960,300),Vector3(1015,1032,250),Vector3(1170,1230,300),Vector3(1875,1950,-56),Vector3(2080,2160,-28),Vector3(2340,2390,300),Vector3(2630,2700,300),Vector3(3330,3410,195),Vector3(2940,2980,600),Vector3(4470,4500,245),Vector3(5180,5240,300)]
 
 static func enemy_types() -> Array[String]:
 	return ["capanga_leve","capanga_leve","capanga_leve","capanga","capanga_leve","capanga_leve","capanga_leve","capanga_leve","capanga","capanga_leve","capanga_leve","capanga"]
 
 static func moving_obstacles() -> Array[Vector3]:
-	return [Vector3(1005,1140,300),Vector3(1860,1935,300),Vector3(2190,2240,300),Vector3(2650,2700,300),Vector3(3490,3550,300),Vector3(4330,4380,300),Vector3(5125,5160,300)]
+	return [Vector3(1005,1140,300),Vector3(1860,1935,300),Vector3(2190,2240,300),Vector3(3105,3170,600),Vector3(3490,3550,300),Vector3(4330,4380,300),Vector3(5125,5160,300)]
 
 static func combat_pickups() -> Array[Vector3]:
 	return [Vector3(130,270,1),Vector3(900,270,4),Vector3(1650,198,2),Vector3(2490,270,4),Vector3(2605,270,1),Vector3(3550,270,3),Vector3(4435,270,5),Vector3(4905,270,4)]
@@ -91,10 +91,10 @@ static func ledge_grab_points() -> Array[Vector3]:
 	return points
 
 static func moving_platforms() -> Array[Dictionary]:
-	return [{"axis":"y","min_x":400,"max_x":400,"y":300,"min_y":160,"max_y":300,"width":80,"speed":65,"dwell":1.15,"offset":0,"label":"ELEVADOR"},{"axis":"x","min_x":1370,"max_x":1530,"y":230,"width":80,"speed":75,"dwell":1.1,"offset":0,"label":"CARRO DE CÂMERA"},{"axis":"y","min_x":2740,"max_x":2740,"y":300,"min_y":170,"max_y":300,"width":80,"speed":68,"dwell":1.1,"offset":0,"label":"ELEVADOR"},{"axis":"x","min_x":2970,"max_x":3210,"y":195,"width":80,"speed":88,"dwell":1.15,"offset":0,"label":"TRAVESSIA"},{"axis":"x","min_x":3910,"max_x":4180,"y":235,"width":80,"speed":93,"dwell":1.2,"offset":0,"label":"PONTE MÓVEL"},{"axis":"y","min_x":4760,"max_x":4760,"y":300,"min_y":160,"max_y":300,"width":80,"speed":70,"dwell":1.15,"offset":0,"label":"ELEVADOR"}]
+	return [{"axis":"y","min_x":400,"max_x":400,"y":300,"min_y":160,"max_y":300,"width":80,"speed":65,"dwell":1.15,"offset":0,"label":"ELEVADOR"},{"axis":"x","min_x":1370,"max_x":1530,"y":230,"width":80,"speed":75,"dwell":1.1,"offset":0,"label":"CARRO DE CÂMERA"},{"axis":"y","min_x":2740,"max_x":2740,"y":300,"min_y":170,"max_y":300,"width":80,"speed":68,"dwell":1.1,"offset":0,"label":"ELEVADOR"},{"axis":"x","min_x":2970,"max_x":3210,"y":195,"width":80,"speed":88,"dwell":1.15,"offset":0,"label":"TRAVESSIA"},{"axis":"x","min_x":3910,"max_x":4180,"y":235,"width":80,"speed":93,"dwell":1.2,"offset":0,"label":"PONTE MÓVEL"},{"axis":"y","min_x":4760,"max_x":4760,"y":300,"min_y":160,"max_y":300,"width":80,"speed":70,"dwell":1.15,"offset":0,"label":"ELEVADOR"},{"axis":"y","min_x":2830,"max_x":2830,"y":600,"min_y":300,"max_y":600,"width":80,"speed":92,"dwell":1.2,"offset":0,"label":"SUBSOLO"},{"axis":"y","min_x":3210,"max_x":3210,"y":600,"min_y":300,"max_y":600,"width":80,"speed":92,"dwell":1.2,"offset":0,"label":"RETORNO"}]
 
 static func levers() -> Array[Vector3]:
-	return [Vector3(3580,300,1),Vector3(2460,300,2),Vector3(1810,176,3),Vector3(2100,176,4),Vector3(2310,232,5)]
+	return [Vector3(3075,600,1),Vector3(2460,300,2),Vector3(1900,-56,3),Vector3(2130,-28,4),Vector3(2310,232,5)]
 
 static func lever_gate() -> Rect2:
 	return Rect2(3700,65,18,235)
@@ -110,7 +110,7 @@ static func story_dialogue(scene_id: String) -> Array[Dictionary]:
 		"intro":
 			return [{"speaker":"NARRADOR","line1":"Os velhos estúdios serão fechados.","line2":"Mas ainda há muitas histórias para contar.","shot":"wide"},{"speaker":"EMPREGADO","line1":"Queria visitar os palcos mais uma vez.","line2":"Oh! E agora, quem poderá me defender?","shot":"woman"},{"speaker":"CHAPOLIN","line1":"Eu! O Chapolin Colorado!","line2":"A sessão ainda não terminou!","shot":"entrance"},{"speaker":"EMPREGADO","line1":"Encontre as duas latas de filme.","line2":"E ligue o velho projetor para a despedida.","shot":"two"}]
 		"checkpoint":
-			return [{"speaker":"EMPREGADO","line1":"Aqui gravávamos as grandes comédias.","line2":"Ainda falta visitar o galpão e o último palco.","shot":"two"},{"speaker":"CHAPOLIN","line1":"Vou abrir a passagem para a última sessão!","line2":"Não se afobe!","shot":"two"}]
+			return [{"speaker":"EMPREGADO","line1":"Aqui gravávamos as grandes comédias.","line2":"Ainda falta visitar o galpão e o último palco.","shot":"two"},{"speaker":"CHAPOLIN","line1":"Vou descer ao subsolo e abrir a passagem!","line2":"Não se afobe!","shot":"two"}]
 		"rescue":
 			return [{"speaker":"EMPREGADO","line1":"Obrigado por me trazer de volta.","line2":"Nunca esquecerei estes velhos estúdios.","shot":"two"},{"speaker":"CHAPOLIN","line1":"O show deve continuar!","line2":"Não contavam com a minha astúcia!","shot":"celebrate"},{"speaker":"NARRADOR","line1":"Fim da sessão. Uma nova aventura nos espera.","line2":"A seguir: O ventríloquo.","shot":"teaser"}]
 	return []
@@ -122,7 +122,7 @@ static func checkpoint_index_from_save(data: Dictionary) -> int:
 	return clampi(int(data.get("tutorial_checkpoint_index",-1)),-1,checkpoints().size()-1)
 
 static func lessons() -> Array[Dictionary]:
-	return [{"x":0.0,"title":"ESTÚDIO","touch":"Elevador, passarela e salto.","keys":"Elevador, passarela e salto."},{"x":750.0,"title":"CINEMA MUDO","touch":"Encontre o filme antes de embarcar.","keys":"Encontre o filme antes de embarcar."},{"x":1650.0,"title":"SALA DE SOM","touch":"Pise nas 3 luzes; ligue o projetor.","keys":"Pise nas 3 luzes; ligue o projetor."},{"x":2600.0,"title":"GALPÃO","touch":"Suba e atravesse o galpão.","keys":"Suba e atravesse o galpão."},{"x":3800.0,"title":"ÚLTIMA SESSÃO","touch":"Ponte móvel, passagem secreta e filme.","keys":"Ponte móvel, passagem secreta e filme."}]
+	return [{"x":0.0,"title":"ESTÚDIO","touch":"Elevador, passarela e salto.","keys":"Elevador, passarela e salto."},{"x":750.0,"title":"CINEMA MUDO","touch":"Encontre o filme antes de embarcar.","keys":"Encontre o filme antes de embarcar."},{"x":1650.0,"title":"SALA DE SOM","touch":"Suba à cabine de luz e acenda os refletores.","keys":"Suba à cabine de luz e acenda os refletores."},{"x":2600.0,"title":"GALPÃO","touch":"Desça ao subsolo para liberar a saída.","keys":"Desça ao subsolo para liberar a saída."},{"x":3800.0,"title":"ÚLTIMA SESSÃO","touch":"Ponte móvel, passagem secreta e filme.","keys":"Ponte móvel, passagem secreta e filme."}]
 
 static func lesson_at(x: float) -> Dictionary:
 	var data := lessons()
@@ -137,7 +137,7 @@ static func lesson_at(x: float) -> Dictionary:
 
 # x, landing surface y, cycle seconds, phase offset.
 static func falling_props() -> Array[Vector4]:
-	return [Vector4(1110,250,5.6,0.5),Vector4(1830,176,5.4,1.5),Vector4(2345,232,5.7,2.1),Vector4(2905,170,5.6,0.8),Vector4(3500,245,5.3,1.2),Vector4(4550,245,5.4,2.4),Vector4(4960,160,5.7,1.1),Vector4(775,160,5.8,1.9)]
+	return [Vector4(1110,250,5.6,0.5),Vector4(1830,176,5.4,1.5),Vector4(2345,232,5.7,2.1),Vector4(2905,170,5.6,0.8),Vector4(3500,245,5.3,1.2),Vector4(4550,245,5.4,2.4),Vector4(4960,160,5.7,1.1),Vector4(775,160,5.8,1.9),Vector4(1990,-56,5.8,2.0),Vector4(3145,475,5.4,0.4)]
 
 # Gates are local progression milestones, not additional objectives.
 static func route_gates() -> Array[Dictionary]:

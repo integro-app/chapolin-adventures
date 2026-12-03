@@ -109,22 +109,22 @@ func draw_floor(canvas: CanvasItem,surface: Rect2,camera: float) -> bool:
 			canvas.draw_texture_rect_region(tex,Rect2(x,surface.position.y,w,surface.size.y),Rect2(0,0,float(tex.get_width())*w/step,float(tex.get_height())),Color.WHITE,false,true)
 	return true
 
-func draw_platform(canvas: CanvasItem,surface: Rect2,moving: bool=false,suspended: bool=false) -> bool:
+func draw_platform(canvas: CanvasItem,surface: Rect2,moving: bool=false,suspended: bool=false,support_y: float=300.0) -> bool:
 	var key := "deck_metal" if moving or (surface.position.x>=2600.0 and surface.position.x<3800.0) else "deck_wood"
 	if not has(key):
 		return false
 	if not moving and not suspended and has("scaffold") and int(surface.position.x)!=4590:
-		var available: float = maxf(0.0,300.0-surface.position.y-surface.size.y)
+		var available: float = maxf(0.0,support_y-surface.position.y-surface.size.y)
 		for x in [surface.position.x+surface.size.x*0.24,surface.position.x+surface.size.x*0.76]:
-			at_feet(canvas,"scaffold",float(x),300.0,available,Color(0.79,0.75,0.75))
+			at_feet(canvas,"scaffold",float(x),support_y,available,Color(0.79,0.75,0.75))
 	if int(surface.position.x)==4590 and not moving:
 		# Scenic low passage: supports at the ends, clear visible opening beneath the deck.
 		for px in [surface.position.x+5.0,surface.end.x-9.0]:
-			canvas.draw_rect(Rect2(px,surface.end.y,4,300.0-surface.end.y),Color("#77606a"))
+			canvas.draw_rect(Rect2(px,surface.end.y,4,support_y-surface.end.y),Color("#77606a"))
 	if suspended:
 		for anchor_x in [surface.position.x+12.0,surface.end.x-12.0]:
-			canvas.draw_line(Vector2(anchor_x,28),Vector2(anchor_x,surface.position.y),Color("#66505a"),4)
-			canvas.draw_line(Vector2(anchor_x,28),Vector2(anchor_x,surface.position.y),Color("#bb9d7c"),1)
+			canvas.draw_line(Vector2(anchor_x,minf(28.0,surface.position.y-125.0)),Vector2(anchor_x,surface.position.y),Color("#66505a"),4)
+			canvas.draw_line(Vector2(anchor_x,minf(28.0,surface.position.y-125.0)),Vector2(anchor_x,surface.position.y),Color("#bb9d7c"),1)
 		canvas.draw_rect(Rect2(surface.position.x,surface.end.y,surface.size.x,8),Color("#51404a"))
 		for n in range(ceili(surface.size.x/55.0)):
 			var left: float = surface.position.x+float(n)*55.0
@@ -147,7 +147,7 @@ func draw_platform(canvas: CanvasItem,surface: Rect2,moving: bool=false,suspende
 		var bolt_x: float = surface.position.x+float(joint)*68.0
 		canvas.draw_rect(Rect2(bolt_x,surface.position.y+5,3,3),Color("#74606a"))
 	if not moving:
-		var support_h: float = minf(35.0,maxf(0.0,300.0-surface.end.y))
+		var support_h: float = minf(35.0,maxf(0.0,support_y-surface.end.y))
 		if support_h>0.0 and float(tex.get_height())>top_h:
 			canvas.draw_texture_rect_region(tex,Rect2(surface.position.x,surface.end.y,surface.size.x,support_h),Rect2(0,top_h,float(tex.get_width()),float(tex.get_height())-top_h),Color(0.88,0.84,0.83),false,true)
 	return true
