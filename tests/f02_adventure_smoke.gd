@@ -6,7 +6,9 @@ func _initialize() -> void:
 func _run() -> void:
 	var ok := true
 	var specs := Stage.moving_platforms()
-	ok=ok and specs.size()==10
+	if not (specs.size()==10):
+		print("ADVENTURE CHECK 1 FAILED: specs.size()==10")
+		ok=false
 	for spec in specs:
 		var first: Rect2 = Motion.rect_at(spec,0.0)
 		var vertical: bool = String(spec["axis"])=="y"
@@ -14,11 +16,19 @@ func _run() -> void:
 		var top_time: float = float(spec["dwell"])+distance/float(spec["speed"])
 		var last: Rect2 = Motion.rect_at(spec,top_time)
 		if vertical:
-			ok=ok and is_equal_approx(last.position.y,float(spec["min_y"]))
+			if not (is_equal_approx(last.position.y,float(spec["min_y"]))):
+				print("ADVENTURE CHECK 2 FAILED: is_equal_approx(last.position.y,float(spec[\"min_y\"]))")
+				ok=false
 		else:
-			ok=ok and is_equal_approx(last.position.x,float(spec["max_x"]))
-		ok=ok and Motion.rect_at(spec,float(spec["dwell"])*0.5).position.is_equal_approx(first.position)
-		ok=ok and Motion.rect_at(spec,2.0*top_time).position.is_equal_approx(first.position)
+			if not (is_equal_approx(last.position.x,float(spec["max_x"]))):
+				print("ADVENTURE CHECK 3 FAILED: is_equal_approx(last.position.x,float(spec[\"max_x\"]))")
+				ok=false
+		if not (Motion.rect_at(spec,float(spec["dwell"])*0.5).position.is_equal_approx(first.position)):
+			print("ADVENTURE CHECK 4 FAILED: Motion.rect_at(spec,float(spec[\"dwell\"])*0.5).position.is_equal_approx(first.position)")
+			ok=false
+		if not (Motion.rect_at(spec,2.0*top_time).position.is_equal_approx(first.position)):
+			print("ADVENTURE CHECK 5 FAILED: Motion.rect_at(spec,2.0*top_time).position.is_equal_approx(first.position)")
+			ok=false
 	if OS.get_environment("CA_QA_ISOLATED")=="1":
 		set_meta("ca_start_test_stage",2)
 		var scene := load("res://scenes/main.tscn") as PackedScene
@@ -34,7 +44,9 @@ func _run() -> void:
 		for tick in range(240):
 			game.hazard_clock=float(tick+1)/60.0
 			game._advance_moving_platforms(1.0/60.0)
-		ok=ok and absf(game.hero_pos.y-160.0)<1.0 and game._has_support(game.hero_pos.x,game.hero_pos.y)
+		if not (absf(game.hero_pos.y-160.0)<1.0 and game._has_support(game.hero_pos.x,game.hero_pos.y)):
+			print("ADVENTURE CHECK 6 FAILED: absf(game.hero_pos.y-160.0)<1.0 and game._has_support(game.hero_pos.x,game.hero_pos.y)")
+			ok=false
 		# Exercise actual jump physics over the elevated 70-unit gap.
 		game._clear_gameplay_input()
 		game.hero_pos=Vector2(620,160)
@@ -45,7 +57,9 @@ func _run() -> void:
 		game.hurt_grace=3.0
 		for tick in range(42):
 			game._physics_process(1.0/60.0)
-		ok=ok and game.hero_pos.x>710.0 and game.hero_pos.y<=161.0
+		if not (game.hero_pos.x>710.0 and game.hero_pos.y<=161.0):
+			print("ADVENTURE CHECK 7 FAILED: game.hero_pos.x>710.0 and game.hero_pos.y<=161.0")
+			ok=false
 		game._clear_gameplay_input()
 		game.hazard_clock=0.0
 		game._setup_moving_platforms()
@@ -54,13 +68,17 @@ func _run() -> void:
 		for tick in range(210):
 			game.hazard_clock=float(tick+1)/60.0
 			game._advance_moving_platforms(1.0/60.0)
-		ok=ok and absf(game.hero_pos.x-1570.0)<1.0 and game._has_support(game.hero_pos.x,game.hero_pos.y)
+		if not (absf(game.hero_pos.x-1570.0)<1.0 and game._has_support(game.hero_pos.x,game.hero_pos.y)):
+			print("ADVENTURE CHECK 8 FAILED: absf(game.hero_pos.x-1570.0)<1.0 and game._has_support(game.hero_pos.x,game.hero_pos.y)")
+			ok=false
 		for i in range(2,5):
 			var point: Vector3 = game.lever_points[i]
 			game.hero_pos=Vector2(point.x,point.y)
 			game.grounded=true
 			game._update_level_progress()
-		ok=ok and game.lever_states[2] and game.lever_states[3] and game.lever_states[4]
+		if not (game.lever_states[2] and game.lever_states[3] and game.lever_states[4]):
+			print("ADVENTURE CHECK 9 FAILED: game.lever_states[2] and game.lever_states[3] and game.lever_states[4]")
+			ok=false
 		game.hero_pos=Vector2(2460,300)
 		game._activate_nearby_lever()
 		game.hero_pos=Vector2(3075,600)
@@ -69,11 +87,15 @@ func _run() -> void:
 			game.hero_pos=reel+Vector2(0,32)
 			game.grounded=true
 			game._update_level_progress()
-		ok=ok and game._tutorial_exit_ready()
+		if not (game._tutorial_exit_ready()):
+			print("ADVENTURE CHECK 10 FAILED: game._tutorial_exit_ready()")
+			ok=false
 		game.hero_pos=Vector2(5300,300)
 		game.grounded=true
 		game._update_level_progress()
-		ok=ok and game.stage_complete and game.story_active
+		if not (game.stage_complete and game.story_active):
+			print("ADVENTURE CHECK 11 FAILED: game.stage_complete and game.story_active")
+			ok=false
 		game.queue_free()
 		await process_frame
 	print("CA-F02-ADVENTURE-001: ","OK" if ok else "FALHA")
