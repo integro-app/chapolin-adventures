@@ -73,3 +73,8 @@ DETAILS_LOG="$QA_DIR/f02-details.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_details_smoke.gd" 2>&1 | tee "$DETAILS_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|DETAILS:' "$DETAILS_LOG"; then exit 1; fi
 grep -F "CA-F02-CINEMATIC-003: OK" "$DETAILS_LOG"
+
+SCENIC_LOG="$QA_DIR/f02-scenic.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_scenic_smoke.gd" 2>&1 | tee "$SCENIC_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|SCENIC:' "$SCENIC_LOG"; then exit 1; fi
+grep -F "CA-F02-CINEMATIC-004: OK" "$SCENIC_LOG"

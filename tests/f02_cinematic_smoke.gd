@@ -9,7 +9,7 @@ func check(value: bool,label: String) -> void:
 func _initialize() -> void:
 	call_deferred("_run")
 func _run() -> void:
-	check(Art.CIN_KEYS.size()==62 and Art.total_keys()==84,"asset catalog")
+	check(Art.CIN_KEYS.size()==62 and Art.total_keys()==113,"asset catalog")
 	var common := 0
 	var rare := 0
 	for pickup in Stage.combat_pickups():

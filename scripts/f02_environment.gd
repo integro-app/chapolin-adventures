@@ -1,6 +1,7 @@
 extends RefCounted
 const Scale = preload("res://scripts/character_scale.gd")
 const Living = preload("res://scripts/f02_living.gd")
+const Scenic = preload("res://scripts/f02_scenic.gd")
 const Cast = preload("res://scripts/tutorial_cast.gd")
 const BOUNDS := [0.0,750.0,1650.0,2600.0,3800.0,5400.0]
 const LABELS := ["RECEPÇÃO","CINEMA MUDO","SALA DE SOM","GALPÃO DE CENÁRIOS","ÚLTIMA SESSÃO"]
@@ -38,6 +39,10 @@ static func label_at(canvas: CanvasItem, text: String, x: float, y: float, width
 	canvas.draw_string(ThemeDB.fallback_font,Vector2(x,y+15),text,HORIZONTAL_ALIGNMENT_CENTER,width,12,Color("#f0d4a5"))
 
 static func background(canvas: CanvasItem, art, camera: float, clock: float, hd, projector_on: bool=false) -> void:
+	if hd!=null and hd.scenic_ready:
+		Scenic.background(canvas,hd,camera)
+		_draw_story_props(canvas,camera,clock,hd,projector_on)
+		return
 	if hd!=null and hd.cinematic_ready:
 		hd.draw_cinematic_background(canvas,camera,clock)
 		# Preserve the piano, comic safe and final screen in the old scene below.

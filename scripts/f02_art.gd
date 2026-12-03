@@ -4,6 +4,9 @@ const ROOT := "res://assets/stage/ca_f02_env_001/"
 const KEYS := ["bg_reception","bg_silent_film","bg_sound_room","bg_prop_storage","bg_theater","floor_wood","floor_industrial","deck_wood","deck_metal","deck_suspended","scaffold","catwalk","stairs","ladder","ladder_folded","light_rig","door_wood","door_metal","door_double","curtain_open","curtain_swag","arch_wood"]
 const CIN_ROOT := "res://assets/stage/ca_f02_cinematic_001/"
 const CIN_KEYS := ["cin_wood_tile","cin_stone_tile","cin_metal_tile","cin_hazard_tile","cin_wood_beam","cin_support","cin_railing","cin_ladder_unit","cin_projection_window","cin_steel_wall","cin_brick_arch","cin_brick_tile","cin_scenic_house","cin_scenic_fountain","cin_crate","cin_brick_break","cin_shutter","cin_hatch","cin_stage_lamp","cin_truss","cin_rope_hook","cin_moon_panel","cin_rocket_panel","cin_carrier","cin_lift","cin_pulley","cin_camera","cin_projector","cin_reel","cin_reel_stack","cin_case","cin_column","cin_bust","cin_cactus","cin_barrel","cin_plate_up","cin_plate_down","cin_shutter_full","cin_shutter_open","cin_spotlight","cin_light_bank","cin_dressing","cin_flag","cin_alarm","cin_spring","cin_awning","cin_sandwich","cin_sandwich_rare","cin_medal","cin_capsule","cin_lever","cin_crate_break","cin_dust","cin_spark","cin_sky_band","cin_theater_band","cin_rig_band","cin_gallery_band","cin_sets_band","cin_depot_band","cin_foreground_band","cin_cloud_band"]
+const SCENIC_ROOT := "res://assets/stage/ca_f02_cinematic_004/"
+const SCENIC_KEYS := ["sc_wall_backstage","sc_wall_noir","sc_wall_sound","sc_wall_storage","sc_wall_theater","sc_wall_depot","sc_wall_service","sc_set_day","sc_set_night","sc_set_lab","sc_set_archive","sc_set_blue","sc_floor_stone","sc_floor_wood","sc_floor_metal","sc_floor_brick","sc_floor_dark","sc_deck_stone","sc_deck_wood","sc_deck_metal","sc_deck_hazard","sc_deck_stage","sc_ladder","sc_crate","sc_camera","sc_chair","sc_case","sc_projector_reel","sc_pipe_valve"]
+const Scenic = preload("res://scripts/f02_scenic.gd")
 const BACKGROUNDS := ["bg_reception","bg_silent_film","bg_sound_room","bg_prop_storage","bg_theater"]
 const BOUNDS := [0.0,750.0,1650.0,2600.0,3800.0,5400.0]
 var textures: Dictionary = {}
@@ -11,6 +14,7 @@ var attempted := 0
 var missing: Array[String] = []
 var ready := false
 var cinematic_ready := false
+var scenic_ready := false
 
 func begin_load() -> void:
 	textures.clear()
@@ -18,13 +22,24 @@ func begin_load() -> void:
 	attempted=0
 	ready=false
 	cinematic_ready=false
+	scenic_ready=false
 
 func load_next() -> bool:
 	if attempted>=total_keys():
 		return false
-	var key: String = KEYS[attempted] if attempted<KEYS.size() else CIN_KEYS[attempted-KEYS.size()]
+	var key: String = ""
+	if attempted<KEYS.size():
+		key=KEYS[attempted]
+	elif attempted<KEYS.size()+CIN_KEYS.size():
+		key=CIN_KEYS[attempted-KEYS.size()]
+	else:
+		key=SCENIC_KEYS[attempted-KEYS.size()-CIN_KEYS.size()]
 	attempted+=1
-	var path: String = CIN_ROOT+key.substr(4)+".png" if key.begins_with("cin_") else ROOT+key+".png"
+	var path: String = ROOT+key+".png"
+	if key.begins_with("cin_"):
+		path=CIN_ROOT+key.substr(4)+".png"
+	elif key.begins_with("sc_"):
+		path=SCENIC_ROOT+key.substr(3)+".png"
 	var tex: Texture2D = null
 	if ResourceLoader.exists(path,"Texture2D"):
 		tex=load(path) as Texture2D
@@ -40,15 +55,20 @@ func load_next() -> bool:
 	for old_key in KEYS:
 		if not textures.has(old_key):
 			ready=false
-	cinematic_ready=attempted==total_keys()
+	cinematic_ready=attempted>=KEYS.size()+CIN_KEYS.size()
 	if cinematic_ready:
 		for new_key in CIN_KEYS:
 			if not textures.has(new_key):
 				cinematic_ready=false
+	scenic_ready=attempted==total_keys()
+	if scenic_ready:
+		for scenic_key in SCENIC_KEYS:
+			if not textures.has(scenic_key):
+				scenic_ready=false
 	return true
 
 static func total_keys() -> int:
-	return KEYS.size()+CIN_KEYS.size()
+	return KEYS.size()+CIN_KEYS.size()+SCENIC_KEYS.size()
 
 func load_all() -> void:
 	begin_load()
@@ -59,7 +79,8 @@ func has(key: String) -> bool:
 	return textures.has(key)
 
 func piece(canvas: CanvasItem,key: String,dest: Rect2,tint: Color=Color.WHITE) -> bool:
-	var tex: Texture2D = textures.get(key) as Texture2D
+	var selected: String = "sc_crate" if scenic_ready and key=="cin_crate" else key
+	var tex: Texture2D = textures.get(selected) as Texture2D
 	if tex==null or dest.size.x<=0 or dest.size.y<=0:
 		return false
 	canvas.draw_texture_rect(tex,dest,false,tint)
@@ -109,6 +130,16 @@ func draw_bays(canvas: CanvasItem,camera: float,clock: float) -> void:
 			at_feet(canvas,String(p[1]),float(p[0]),300.0 if String(p[1])!="curtain_swag" else 180.0,float(p[2]))
 
 func draw_floor(canvas: CanvasItem,surface: Rect2,camera: float) -> bool:
+	if scenic_ready:
+		# Split long floors at the act boundaries; do not stretch or overlay materials.
+		for i in range(Scenic.BOUNDS.size()-1):
+			var l: float = maxf(surface.position.x,Scenic.BOUNDS[i])
+			var r: float = minf(surface.end.x,Scenic.BOUNDS[i+1])
+			if r<=l:
+				continue
+			var strip := Rect2(l,surface.position.y,r-l,surface.size.y)
+			_tile_strip(canvas,Scenic.floor_key(l,surface.position.y),strip,camera,60.0)
+		return true
 	if cinematic_ready:
 		var key: String = "cin_brick_tile" if surface.position.y>300.0 else ("cin_metal_tile" if surface.position.x>=2600.0 and surface.position.x<3800.0 else "cin_wood_tile")
 		_tile_strip(canvas,key,surface,camera,60.0)
@@ -130,6 +161,12 @@ func draw_floor(canvas: CanvasItem,surface: Rect2,camera: float) -> bool:
 	return true
 
 func draw_platform(canvas: CanvasItem,surface: Rect2,moving: bool=false,suspended: bool=false,support_y: float=300.0) -> bool:
+	if scenic_ready:
+		# No rail or decorative support extends into the neighboring playable lane.
+		# Short dark underside stays entirely within the authored collision rectangle.
+		_tile_strip(canvas,"sc_deck_hazard" if moving else Scenic.deck_key(surface.get_center().x,surface.position.y),surface,surface.position.x,100.0)
+		canvas.draw_line(surface.position,Vector2(surface.end.x,surface.position.y),Color("#e5c291"),1.0)
+		return true
 	if cinematic_ready:
 		return _cinematic_platform(canvas,surface,moving,suspended,support_y)
 	var key := "deck_metal" if moving or (surface.position.x>=2600.0 and surface.position.x<3800.0) else "deck_wood"
@@ -175,8 +212,8 @@ func draw_platform(canvas: CanvasItem,surface: Rect2,moving: bool=false,suspende
 	return true
 
 func draw_ladder(canvas: CanvasItem,rect: Rect2) -> bool:
-	if cinematic_ready:
-		var tex: Texture2D = textures["cin_ladder_unit"]
+	if scenic_ready or cinematic_ready:
+		var tex: Texture2D = textures["sc_ladder" if scenic_ready else "cin_ladder_unit"]
 		var step: float = float(tex.get_height())*rect.size.x/float(tex.get_width())
 		for i in range(ceili(rect.size.y/step)):
 			var h: float = minf(step,rect.size.y-float(i)*step)
@@ -185,6 +222,9 @@ func draw_ladder(canvas: CanvasItem,rect: Rect2) -> bool:
 	return piece(canvas,"ladder",rect)
 
 func draw_moving(canvas: CanvasItem,rect: Rect2) -> bool:
+	if scenic_ready:
+		_tile_strip(canvas,"sc_deck_hazard",rect,rect.position.x,60.0)
+		return true
 	if cinematic_ready:
 		_tile_strip(canvas,"cin_hazard_tile",rect,rect.position.x,40.0)
 		return true
