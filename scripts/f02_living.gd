@@ -48,6 +48,8 @@ static func draw_curtain(canvas: CanvasItem,art,x: float,clock: float) -> void:
 
 static func draw_background(canvas: CanvasItem,art,camera: float,camera_y: float,clock: float,lights: Array[bool]) -> void:
 	for x in [750.0,1650.0,2600.0,3800.0,4760.0]:
+		if art.depth_ready:
+			continue # curated depth pack already owns curtains
 		if art.scenic_ready and (x==4760.0 or (art.has("sc_wall_backstage") and art.textures["sc_wall_backstage"].get_width()>art.textures["sc_wall_backstage"].get_height()*4)):
 			continue # New theater already has a curtain; do not double it.
 		if visible(x-60,-15,120,180,camera,camera_y):

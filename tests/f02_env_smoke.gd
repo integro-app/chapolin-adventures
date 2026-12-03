@@ -8,7 +8,7 @@ func _run() -> void:
 	art.begin_load()
 	for _i in range(Art.total_keys()):
 		art.load_next()
-	var ok: bool = Art.total_keys()==113 and art.attempted==113 and art.textures.size()+art.missing.size()==113
+	var ok: bool = Art.total_keys()==137 and art.attempted==137 and art.textures.size()+art.missing.size()==137
 	ok=ok and not art.load_next()
 	if OS.get_environment("CA_QA_ISOLATED")=="1":
 		var packed := load("res://scenes/main.tscn") as PackedScene

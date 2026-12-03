@@ -83,3 +83,8 @@ POLISH_LOG="$QA_DIR/f02-polish.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_polish_smoke.gd" 2>&1 | tee "$POLISH_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|POLISH:' "$POLISH_LOG"; then exit 1; fi
 grep -F "CA-F02-POLISH-005: OK" "$POLISH_LOG"
+
+DEPTH_LOG="$QA_DIR/f02-depth.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_depth_smoke.gd" 2>&1 | tee "$DEPTH_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|DEPTH:' "$DEPTH_LOG"; then exit 1; fi
+grep -F "CA-F02-PARALLAX-006: OK" "$DEPTH_LOG"
