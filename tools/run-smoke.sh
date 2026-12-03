@@ -25,3 +25,11 @@ if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|REGRESSION_GUARD:' "$
   exit 1
 fi
 grep -F "CA-F02-ENV-001: OK" "$QA_LOG"
+
+# Test the formerly failing _ready branch, not only the in-place selector.
+BOOT_LOG="$QA_DIR/f02-direct.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_playable_smoke.gd" 2>&1 | tee "$BOOT_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|REGRESSION_GUARD:' "$BOOT_LOG"; then
+  exit 1
+fi
+grep -F "CA-F02-PLAYABLE-001: OK" "$BOOT_LOG"
