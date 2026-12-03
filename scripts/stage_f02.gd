@@ -1,5 +1,5 @@
 extends RefCounted
-# CA-F02-ADVENTURE-001: platform adventure, independent stage geometry; no boss.
+# CA-F02-PREMIUM-001: platform adventure, independent stage geometry; no boss.
 const WORLD_WIDTH := 5400.0
 const FLOOR_Y := 300.0
 const RESPAWN := Vector2(120,300)
@@ -8,7 +8,7 @@ const CHECKPOINT_LAYOUT_VERSION := 1
 const REELS := [Vector2(1310,198),Vector2(5000,128)]
 
 static func metadata() -> Dictionary:
-	return {"id":"f02_o_show_deve_continuar","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":2,"stage_title":"O SHOW DEVE CONTINUAR","environment":"CA-F02-ADVENTURE-001","boss_required":false,"checkpoint_girl_id":"CA-CP-GIRL-BASE-001","checkpoint_variant":"red"}
+	return {"id":"f02_o_show_deve_continuar","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":2,"stage_title":"O SHOW DEVE CONTINUAR","environment":"CA-F02-PREMIUM-001","boss_required":false,"checkpoint_girl_id":"CA-CP-GIRL-BASE-001","checkpoint_variant":"red"}
 
 static func sections() -> Array[Dictionary]:
 	return [{"x":0.0,"title":"ATO I","subtitle":"O ANTIGO ESTÚDIO"},{"x":750.0,"title":"ATO II","subtitle":"CINEMA MUDO"},{"x":1650.0,"title":"ATO III","subtitle":"SALA DE SOM"},{"x":2600.0,"title":"ATO IV","subtitle":"GALPÃO DE CENÁRIOS"},{"x":3800.0,"title":"ATO V","subtitle":"A ÚLTIMA SESSÃO"}]
@@ -17,7 +17,7 @@ static func ground() -> Array[Rect2]:
 	return [Rect2(0,300,480,60),Rect2(810,300,450,60),Rect2(1630,300,1200,60),Rect2(3290,300,530,60),Rect2(4260,300,1140,60)]
 
 static func platforms() -> Array[Rect2]:
-	return [Rect2(240,245,120,18),Rect2(480,160,160,18),Rect2(820,230,120,18),Rect2(1000,250,130,18),Rect2(1180,230,190,18),Rect2(1610,230,210,18),Rect2(1760,176,112,18),Rect2(1880,245,120,18),Rect2(1940,210,110,18),Rect2(2020,176,155,18),Rect2(2250,232,145,18),Rect2(2820,170,150,18),Rect2(3290,195,160,18),Rect2(3450,245,120,18),Rect2(3750,235,160,18),Rect2(4260,235,140,18),Rect2(4450,245,140,18),Rect2(4840,160,290,18),Rect2(4960,230,130,18),Rect2(710,160,150,18)]
+	return [Rect2(240,245,120,18),Rect2(480,160,160,18),Rect2(820,230,120,18),Rect2(1000,250,130,18),Rect2(1180,230,190,18),Rect2(1610,230,210,18),Rect2(1760,176,112,18),Rect2(1880,245,120,18),Rect2(1940,210,110,18),Rect2(2020,176,155,18),Rect2(2250,232,145,18),Rect2(2820,170,150,18),Rect2(3290,195,160,18),Rect2(3450,245,120,18),Rect2(3750,235,160,18),Rect2(4260,235,140,18),Rect2(4450,245,140,18),Rect2(4840,160,290,18),Rect2(4960,230,130,18),Rect2(710,160,150,18),Rect2(4590,238,170,18),Rect2(2490,245,120,18)]
 
 static func platform_kind(surface: Rect2) -> String:
 	return "scaffold"
@@ -32,13 +32,13 @@ static func comic_cues() -> Array[Dictionary]:
 	return [{"x":960.0,"text":"CUIDADO COM O COFRE!"},{"x":1720.0,"text":"QUE COMÉDIA MUSICAL!"},{"x":2670.0,"text":"ISSO É CENOGRAFIA... NÃO É?"},{"x":4350.0,"text":"CHUVA DE MENTIRINHA!"}]
 
 static func crates() -> Array[Rect2]:
-	return [Rect2(195,266,34,34),Rect2(970,266,34,34),Rect2(2210,266,34,34),Rect2(2590,266,34,34),Rect2(4340,266,34,34),Rect2(4880,266,34,34)]
+	return [Rect2(195,266,34,34),Rect2(2010,266,34,34),Rect2(4880,266,34,34)]
 
 static func low_beams() -> Array[Rect2]:
 	return []
 
 static func ladders() -> Array[Rect2]:
-	return [Rect2(300,245,22,55),Rect2(825,160,22,140),Rect2(885,230,22,70),Rect2(1060,250,22,50),Rect2(1210,230,22,70),Rect2(1670,230,22,70),Rect2(1780,176,22,54),Rect2(1910,245,22,55),Rect2(1965,210,22,35),Rect2(2025,176,22,34),Rect2(2310,232,22,68),Rect2(3325,195,22,105),Rect2(3490,245,22,55),Rect2(3775,235,22,65),Rect2(4310,235,22,65),Rect2(4500,245,22,55),Rect2(5020,230,22,70),Rect2(5050,160,22,70)]
+	return [Rect2(300,245,22,55),Rect2(825,160,22,140),Rect2(885,230,22,70),Rect2(1060,250,22,50),Rect2(1210,230,22,70),Rect2(1670,230,22,70),Rect2(1780,176,22,54),Rect2(1910,245,22,55),Rect2(1965,210,22,35),Rect2(2025,176,22,34),Rect2(2310,232,22,68),Rect2(3325,195,22,105),Rect2(3490,245,22,55),Rect2(3775,235,22,65),Rect2(4310,235,22,65),Rect2(4500,245,22,55),Rect2(5020,230,22,70),Rect2(5050,160,22,70),Rect2(2510,245,22,55)]
 
 static func ropes() -> Array[Vector3]:
 	return [Vector3(3080,90,146),Vector3(4050,90,146)]
@@ -50,10 +50,10 @@ static func puzzle_gates() -> Array[Rect2]:
 	return []
 
 static func medals() -> Array[Vector2]:
-	return [Vector2(305,212),Vector2(675,125),Vector2(1090,215),Vector2(1330,196),Vector2(2100,141),Vector2(2915,135),Vector2(3380,160),Vector2(3860,200),Vector2(4560,210),Vector2(5100,125)]
+	return [Vector2(305,212),Vector2(675,125),Vector2(1090,215),Vector2(1330,196),Vector2(2100,141),Vector2(2915,135),Vector2(3380,160),Vector2(3860,200),Vector2(4670,282),Vector2(5100,125)]
 
 static func golden_hearts() -> Array[Vector2]:
-	return [Vector2(160,270),Vector2(225,270),Vector2(270,214),Vector2(315,214),Vector2(360,215),Vector2(420,269),Vector2(450,230),Vector2(450,190),Vector2(515,130),Vector2(585,130),Vector2(650,130),Vector2(715,130),Vector2(790,130),Vector2(835,197),Vector2(885,198),Vector2(905,270),Vector2(965,270),Vector2(1015,218),Vector2(1070,218),Vector2(1120,218),Vector2(1170,218),Vector2(1205,198),Vector2(1260,198),Vector2(1330,198),Vector2(1390,198),Vector2(1460,198),Vector2(1540,198),Vector2(1625,198),Vector2(1690,198),Vector2(1750,198),Vector2(1780,144),Vector2(1835,144),Vector2(1895,213),Vector2(1975,178),Vector2(2050,144),Vector2(2110,144),Vector2(2160,144),Vector2(2225,270),Vector2(2280,200),Vector2(2340,200),Vector2(2400,270),Vector2(2470,270),Vector2(2580,270),Vector2(2660,270),Vector2(2710,270),Vector2(2780,260),Vector2(2780,215),Vector2(2780,175),Vector2(2850,138),Vector2(2920,138),Vector2(2995,160),Vector2(3070,165),Vector2(3150,163),Vector2(3235,164),Vector2(3310,163),Vector2(3380,163),Vector2(3440,163),Vector2(3490,213),Vector2(3540,213),Vector2(3590,270),Vector2(3660,270),Vector2(3730,270),Vector2(3775,203),Vector2(3840,203),Vector2(3900,203),Vector2(3970,203),Vector2(4050,196),Vector2(4130,203),Vector2(4210,203),Vector2(4290,203),Vector2(4360,203),Vector2(4400,270),Vector2(4470,213),Vector2(4535,213),Vector2(4580,213),Vector2(4650,270),Vector2(4710,270),Vector2(4800,265),Vector2(4800,215),Vector2(4800,175),Vector2(4870,128),Vector2(4930,128),Vector2(5000,128),Vector2(5060,128),Vector2(5110,128),Vector2(5150,270),Vector2(5260,270)]
+	return [Vector2(165,270),Vector2(210,270),Vector2(255,216),Vector2(300,204),Vector2(345,216),Vector2(410,270),Vector2(440,270),Vector2(440,209),Vector2(440,153),Vector2(505,130),Vector2(550,130),Vector2(600,130),Vector2(635,119),Vector2(675,104),Vector2(715,119),Vector2(760,130),Vector2(815,130),Vector2(850,195),Vector2(875,270),Vector2(905,270),Vector2(950,270),Vector2(1005,220),Vector2(1040,220),Vector2(1080,220),Vector2(1145,192),Vector2(1180,165),Vector2(1225,198),Vector2(1270,198),Vector2(1330,198),Vector2(1405,198),Vector2(1470,186),Vector2(1535,186),Vector2(1605,198),Vector2(1660,198),Vector2(1710,198),Vector2(1780,144),Vector2(1835,144),Vector2(1885,213),Vector2(1925,213),Vector2(1980,178),Vector2(2045,144),Vector2(2105,144),Vector2(2160,144),Vector2(2255,200),Vector2(2300,200),Vector2(2350,200),Vector2(2425,270),Vector2(2470,270),Vector2(2515,215),Vector2(2575,215),Vector2(2610,270),Vector2(2700,270),Vector2(2775,270),Vector2(2775,220),Vector2(2775,168),Vector2(2850,138),Vector2(2920,138),Vector2(3005,164),Vector2(3060,151),Vector2(3115,146),Vector2(3170,151),Vector2(3235,164),Vector2(3315,163),Vector2(3380,163),Vector2(3440,163),Vector2(3490,213),Vector2(3540,213),Vector2(3595,270),Vector2(3650,270),Vector2(3735,207),Vector2(3790,203),Vector2(3850,203),Vector2(3910,203),Vector2(3975,203),Vector2(4050,187),Vector2(4125,203),Vector2(4190,203),Vector2(4255,203),Vector2(4320,203),Vector2(4400,270),Vector2(4480,213),Vector2(4545,213),Vector2(4605,207),Vector2(4650,283),Vector2(4685,283),Vector2(4720,283),Vector2(4800,270),Vector2(4800,212),Vector2(4800,159),Vector2(4870,128),Vector2(4930,128),Vector2(5010,128),Vector2(5070,128),Vector2(5145,270),Vector2(5235,270)]
 
 static func checkpoint() -> Vector2:
 	return Vector2(870,300)
@@ -65,22 +65,22 @@ static func exit_door() -> Rect2:
 	return Rect2(5280,200,65,100)
 
 static func enemy_patrols() -> Array[Vector3]:
-	return [Vector3(275,335,300),Vector3(920,960,300),Vector3(1025,1105,250),Vector3(1195,1235,300),Vector3(1810,1860,176),Vector3(2050,2140,176),Vector3(2320,2400,300),Vector3(2640,2700,300),Vector3(3330,3410,195),Vector3(3600,3670,300),Vector3(4480,4560,245),Vector3(5160,5220,300)]
+	return [Vector3(275,335,300),Vector3(935,960,300),Vector3(1015,1032,250),Vector3(1170,1230,300),Vector3(1805,1845,176),Vector3(2050,2135,176),Vector3(2340,2390,300),Vector3(2630,2700,300),Vector3(3330,3410,195),Vector3(3600,3650,300),Vector3(4470,4500,245),Vector3(5180,5240,300)]
 
 static func enemy_types() -> Array[String]:
 	return ["capanga_leve","capanga_leve","capanga_leve","capanga","capanga_leve","capanga_leve","capanga_leve","capanga_leve","capanga","capanga_leve","capanga_leve","capanga"]
 
 static func moving_obstacles() -> Array[Vector3]:
-	return [Vector3(1010,1140,300),Vector3(1865,1940,300),Vector3(2185,2240,300),Vector3(2650,2720,300),Vector3(3480,3560,300),Vector3(4620,4720,300),Vector3(5160,5240,300)]
+	return [Vector3(1005,1140,300),Vector3(1860,1935,300),Vector3(2190,2240,300),Vector3(2650,2700,300),Vector3(3490,3550,300),Vector3(4330,4380,300),Vector3(5125,5160,300)]
 
 static func combat_pickups() -> Array[Vector3]:
 	return [Vector3(130,270,1),Vector3(900,270,4),Vector3(1650,198,2),Vector3(2490,270,4),Vector3(2605,270,1),Vector3(3550,270,3),Vector3(4435,270,5),Vector3(4905,270,4)]
 
 static func nano_pickups() -> Array[Vector2]:
-	return [Vector2(2150,270),Vector2(4440,270)]
+	return [Vector2(2150,270),Vector2(4460,270)]
 
 static func nano_tunnels() -> Array[Rect2]:
-	return []
+	return [Rect2(4625,238,112,22)]
 
 static func ledge_grab_points() -> Array[Vector3]:
 	var points: Array[Vector3] = []
@@ -122,7 +122,7 @@ static func checkpoint_index_from_save(data: Dictionary) -> int:
 	return clampi(int(data.get("tutorial_checkpoint_index",-1)),-1,checkpoints().size()-1)
 
 static func lessons() -> Array[Dictionary]:
-	return [{"x":0.0,"title":"ESTÚDIO","touch":"Suba no elevador e atravesse a passarela.","keys":"Suba no elevador e atravesse a passarela."},{"x":750.0,"title":"CINEMA MUDO","touch":"Pegue o filme no alto; embarque no carro de câmera.","keys":"Pegue o filme no alto; embarque no carro de câmera."},{"x":1650.0,"title":"SALA DE SOM","touch":"Pise nas três luzes; ligue o projetor.","keys":"Pise nas três luzes; ligue o projetor."},{"x":2600.0,"title":"GALPÃO","touch":"Elevador, corda ou carro suspenso; abra a grade.","keys":"Elevador, corda ou carro suspenso; abra a grade."},{"x":3800.0,"title":"ÚLTIMA SESSÃO","touch":"Atravesse a ponte móvel e suba ao último filme.","keys":"Atravesse a ponte móvel e suba ao último filme."}]
+	return [{"x":0.0,"title":"ESTÚDIO","touch":"Elevador, passarela e salto.","keys":"Elevador, passarela e salto."},{"x":750.0,"title":"CINEMA MUDO","touch":"Encontre o filme antes de embarcar.","keys":"Encontre o filme antes de embarcar."},{"x":1650.0,"title":"SALA DE SOM","touch":"Pise nas 3 luzes; ligue o projetor.","keys":"Pise nas 3 luzes; ligue o projetor."},{"x":2600.0,"title":"GALPÃO","touch":"Suba e atravesse o galpão.","keys":"Suba e atravesse o galpão."},{"x":3800.0,"title":"ÚLTIMA SESSÃO","touch":"Ponte móvel, passagem secreta e filme.","keys":"Ponte móvel, passagem secreta e filme."}]
 
 static func lesson_at(x: float) -> Dictionary:
 	var data := lessons()
@@ -137,4 +137,8 @@ static func lesson_at(x: float) -> Dictionary:
 
 # x, landing surface y, cycle seconds, phase offset.
 static func falling_props() -> Array[Vector4]:
-	return [Vector4(1110,250,4.8,0.5),Vector4(1830,176,4.7,1.5),Vector4(2345,232,5.1,2.1),Vector4(2910,170,4.6,0.8),Vector4(3500,245,4.8,1.2),Vector4(4550,245,4.7,2.4),Vector4(4960,160,5,1.1),Vector4(790,160,5.3,1.9)]
+	return [Vector4(1110,250,5.6,0.5),Vector4(1830,176,5.4,1.5),Vector4(2345,232,5.7,2.1),Vector4(2905,170,5.6,0.8),Vector4(3500,245,5.3,1.2),Vector4(4550,245,5.4,2.4),Vector4(4960,160,5.7,1.1),Vector4(775,160,5.8,1.9)]
+
+# Gates are local progression milestones, not additional objectives.
+static func route_gates() -> Array[Dictionary]:
+	return [{"x":1350.0,"floor":230.0,"top":55.0,"id":"film","label":"FILME 1"},{"x":2580.0,"floor":300.0,"top":45.0,"id":"projector","label":"PROJETOR"}]

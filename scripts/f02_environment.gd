@@ -5,8 +5,8 @@ const BOUNDS := [0.0,750.0,1650.0,2600.0,3800.0,5400.0]
 const LABELS := ["RECEPÇÃO","CINEMA MUDO","SALA DE SOM","GALPÃO DE CENÁRIOS","ÚLTIMA SESSÃO"]
 const WALLS := ["wall_ochre","wall_purple","wall_blue","wall_green","wall_rose"]
 const TINTS := [Color("#8b7770"),Color("#776a72"),Color("#657789"),Color("#80735d"),Color("#875e61")]
-const GUESTS := [["gordo","edgar_vivar",1000.0],["magro","chapolin",1110.0],["pantera","ramon_valdes",1720.0],["professor_aloprado","carlos_villagran",2640.0],["frankenstein","ruben_aguirre",3450.0]]
-const GAG_GROUPS := [1055.0,1720.0,2640.0,3450.0]
+const GUESTS := [["gordo","edgar_vivar",1000.0],["magro","chapolin",1110.0],["pantera","ramon_valdes",1700.0],["professor_aloprado","carlos_villagran",2600.0],["frankenstein","ruben_aguirre",3445.0]]
+const GAG_GROUPS := [1055.0,1700.0,2600.0,3445.0]
 var gag_group := -1
 var gag_start := 0.0
 var armed: Array[bool] = [true,true,true,true]
@@ -172,7 +172,7 @@ static func draw_reel(canvas: CanvasItem, pos: Vector2, clock: float) -> void:
 	canvas.draw_string(ThemeDB.fallback_font,center+Vector2(-23,-21),"FILME",HORIZONTAL_ALIGNMENT_CENTER,46,10,Color("#ffe0a0"))
 
 static func draw_route_signs(canvas: CanvasItem,camera: float) -> void:
-	for sign in [[390.0,260.0,"SUBA NO ELEVADOR"],[1290.0,188.0,"EMBARQUE →"],[1805.0,142.0,"PALCO 1"],[2075.0,142.0,"PALCO 2"],[2290.0,198.0,"PALCO 3"],[2730.0,260.0,"ELEVADOR ↑"],[2890.0,128.0,"CORDA OU CARRO"],[3790.0,193.0,"PONTE MÓVEL →"],[4740.0,260.0,"ELEVADOR ↑"]]:
+	for sign in [[390.0,260.0,"SUBA NO ELEVADOR"],[1290.0,188.0,"EMBARQUE →"],[2730.0,260.0,"ELEVADOR ↑"],[2890.0,128.0,"CORDA OU CARRO"],[3790.0,193.0,"PONTE MÓVEL →"],[4620.0,272.0,"NANICOLINA"],[4740.0,260.0,"ELEVADOR ↑"]]:
 		if visible(float(sign[0])-70,140,camera):
 			var x: float = float(sign[0])
 			var y: float = float(sign[1])
@@ -195,7 +195,7 @@ static func draw_rolling_reel(canvas: CanvasItem,c: Vector2,clock: float,index: 
 	canvas.draw_circle(c+Vector2(0,2),15,Color("#312b37"))
 	canvas.draw_circle(c,14,Color("#a87d55"))
 	canvas.draw_circle(c,12,Color("#d0ad7d"))
-	var angle: float = clock*5.0+float(index)
+	var angle: float = clock+float(index)
 	for i in range(5):
 		var direction: Vector2 = Vector2(cos(angle+float(i)*TAU/5.0),sin(angle+float(i)*TAU/5.0))
 		canvas.draw_circle(c+direction*7.0,3.0,Color("#51424b"))

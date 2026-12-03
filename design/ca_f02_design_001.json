@@ -1,6 +1,6 @@
 {
   "id": "CA-F02-DESIGN-001",
-  "status": "adventure_001_para_homologacao",
+  "status": "premium_001_para_homologacao",
   "world": 1,
   "stage": 2,
   "title": "O show deve continuar",
@@ -122,7 +122,7 @@
     }
   ],
   "collectibles": {
-    "golden_hearts": 87,
+    "golden_hearts": 95,
     "medals": 10,
     "secret_rewards": 2,
     "film_reels_required": 2,
@@ -229,11 +229,14 @@
     "progression": "no campaign transition yet",
     "piano_sequence": "3 luzes ativadas por contato, qualquer ordem",
     "launch": "in-place stage swap and incremental loading; no scene reload entering F02",
-    "gameplay": "CA-F02-ADVENTURE-001",
+    "gameplay": "CA-F02-PREMIUM-001",
     "falling_props": 8,
     "rolling_props": 7,
     "pit_count": 4,
     "elevators": 3,
-    "horizontal_carriers": 3
+    "horizontal_carriers": 3,
+    "local_route_gates": 2,
+    "nano_optional_route": true,
+    "platforms": 22
   }
 }

@@ -8,6 +8,8 @@ const F02Env = preload("res://scripts/f02_environment.gd")
 const F02Art = preload("res://scripts/f02_art.gd")
 const F02Hazard = preload("res://scripts/f02_hazards.gd")
 const F02Motion = preload("res://scripts/f02_motion.gd")
+const F02Premium = preload("res://scripts/f02_premium.gd")
+var f02_route_gates: Array[Dictionary] = []
 var f02_falling_props: Array[Vector4] = []
 var f02_art = F02Art.new()
 var stage_loading := false
@@ -449,8 +451,10 @@ func _configure_stage_geometry() -> void:
 	pickup_collected.clear()
 	nano_pickup_collected.clear()
 	f02_falling_props.clear()
+	f02_route_gates.clear()
 	if stage_data.number==2:
 		f02_falling_props.assign(F02.falling_props())
+		f02_route_gates.assign(F02.route_gates())
 	stage_metadata = stage_data.metadata()
 	stage_sections = stage_data.sections()
 	ground_segments = stage_data.ground()
@@ -1460,6 +1464,8 @@ func _activate_nearby_lever() -> void:
 	# Disparos unicos: a grade nunca fecha sobre o Chapolin e a plataforma
 	# nao desliga quando ele estiver em cima. Mantem estado no autosave.
 	lever_states[index] = true
+	if stage_data.number==2 and index==1:
+		feedback.burst(Vector2(2587,250),"checkpoint","GALPÃO LIBERADO")
 	_mark_save_dirty()
 	feedback.burst(Vector2(lever_points[index].x, lever_points[index].y - 32.0), "checkpoint", "ATIVADO")
 	_play_sfx("lever")
@@ -1812,6 +1818,8 @@ func _try_push_crate(crate_index: int, delta_x: float) -> bool:
 func _move_x_with_crates(distance: float, push_direction: int = 0) -> float:
 	var half_width: float = _hero_collision_half_width()
 	var next_x: float = clampf(hero_pos.x + distance, half_width, stage_data.WORLD_WIDTH - half_width)
+	if stage_data.number==2:
+		next_x=F02Premium.clamp_x(f02_route_gates,film_reels,lever_states,hero_pos.x,next_x,half_width)
 	for i in range(crates.size()):
 		var block: Rect2 = crates[i]
 		# Continua permitindo subir e aterrissar no topo das caixas.
@@ -2218,6 +2226,8 @@ func _draw_tripa_projectiles() -> void:
 		draw_circle(center, 1.3, Color.WHITE)
 
 func _obstacle_position(obstacle: Vector3, index: int) -> Vector2:
+	if stage_data.number==2:
+		return F02Premium.rolling_center(obstacle,index,hazard_clock,OBSTACLE_RADIUS)
 	var center_x: float = (obstacle.x + obstacle.y) * 0.5
 	var amplitude: float = (obstacle.y - obstacle.x) * 0.5
 	var phase: float = hazard_clock * 1.75 + float(index) * 1.8
@@ -3350,6 +3360,8 @@ func _update_level_progress() -> void:
 			var reel: Vector2 = F02.REELS[i]
 			if not film_reels[i] and absf(hero_pos.x-reel.x)<=23.0 and reel.y>=hero_pos.y-_hero_collision_height()-5.0 and reel.y<=hero_pos.y+9.0:
 				film_reels[i]=true
+				if i==0:
+					feedback.burst(Vector2(1357,180),"checkpoint","ACESSO LIBERADO")
 				feedback.burst(reel,"pickup","LATA DE FILME %d/2" % film_reels.count(true))
 				_play_sfx("pickup")
 	_update_comic_cues()
@@ -3708,6 +3720,10 @@ func _draw() -> void:
 	for gate in puzzle_gates:
 		_draw_puzzle_gate(gate)
 	_draw_lever_gate()
+	if stage_data.number==2:
+		for route_gate in f02_route_gates:
+			if _studio_visible(float(route_gate["x"])-65,90):
+				F02Premium.draw_gate(self,route_gate,F02Premium.unlocked(route_gate,film_reels,lever_states),scene_ambience_clock)
 	for lever_index in range(lever_points.size()):
 		_draw_lever(lever_index)
 	for i in range(fragile_walls.size()):
@@ -3764,7 +3780,7 @@ func _draw() -> void:
 		var rolling_center: Vector2 = _obstacle_position(moving_obstacles[i], i)
 		if stage_data.number==2:
 			if _studio_visible(rolling_center.x-28.0,56.0):
-				F02Env.draw_rolling_reel(self,rolling_center,hazard_clock,i)
+				F02Env.draw_rolling_reel(self,rolling_center,rolling_center.x/OBSTACLE_RADIUS,i)
 		else:
 			_draw_rolling_obstacle(rolling_center)
 	if stage_data.number==2:
@@ -3846,9 +3862,9 @@ func _draw() -> void:
 		_draw_game_over()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 ADVENTURE 001 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 PREMIUM 001 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 ADVENTURE HD" if f02_art.ready else "F02 ADVENTURE BASE")+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 PREMIUM HD" if f02_art.ready else "F02 PREMIUM BASE")+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
@@ -3898,6 +3914,11 @@ func _tutorial_hint() -> String:
 		if enemy_recovery[i] > 0.0:
 			return "Agora! Contra-ataque."
 	if stage_data.number==2:
+		var gate_hint: String = F02Premium.near_locked(f02_route_gates,film_reels,lever_states,hero_pos.x)
+		if not gate_hint.is_empty():
+			return gate_hint
+		if absf(hero_pos.x-4680.0)<120.0 and hero_pos.y>268.0:
+			return "Nanicolina: passagem baixa. Ou siga pelo alto."
 		if hero_pos.x>5100.0 and not _tutorial_exit_ready():
 			return "Faltam filmes, projetor ou acesso. Retorne pelas máquinas."
 		return String(stage_data.lesson_at(hero_pos.x)["touch"])
@@ -5498,6 +5519,7 @@ func _draw_lever_gate() -> void:
 func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> void:
 	if stage_data.number==2:
 		if _studio_visible(float(spec["min_x"])-40.0,float(spec["max_x"])-float(spec["min_x"])+platform.size.x+80.0):
+			F02Premium.draw_dock(self,platform,spec,scene_ambience_clock)
 			F02Motion.draw_machine(self,platform,spec,f02_art)
 		return
 	# Trilho de estúdio com uma plataforma deslizante de madeira e ferro.
@@ -5957,7 +5979,7 @@ func _enter_f02_test() -> void:
 	_restart_stage()
 	stage_loading=false
 	stage_loading_progress=1.0
-	print("CA-F02-BOOT | OK | ADVENTURE 001 | cenário ",f02_art.textures.size(),"/22; elenco ",cast_preview.actors.size(),"/5")
+	print("CA-F02-BOOT | OK | PREMIUM 001 | cenário ",f02_art.textures.size(),"/22; elenco ",cast_preview.actors.size(),"/5")
 	queue_redraw()
 
 func _leave_test_phase() -> void:
