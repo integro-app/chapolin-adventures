@@ -1,0 +1,590 @@
+{
+  "status": "prototype_pending_visual_approval",
+  "assets": [
+    {
+      "standard": "CA-ART-STANDARD-001",
+      "standard_revision": "1.0",
+      "id": "studio_far",
+      "version": "1",
+      "family": "backgrounds/far",
+      "stage_or_global": "reference_001",
+      "reference": "CA-ART-REFERENCE-001",
+      "source_license": "arte original raster construída para o projeto",
+      "png_path": "assets/art/reference_001/studio_far.png",
+      "png_size": [
+        1536,
+        512
+      ],
+      "logical_size": [
+        1536,
+        512
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": false,
+      "layer": "far",
+      "parallax": 0.12,
+      "placement": "cobertura da cena mestre",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "normal"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "palette_family": "depth",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "encoder RGBA8, dimensões originais; inspeção no Godot pendente",
+        "game_screenshot": null,
+        "android_playtest": null
+      },
+      "approval": {
+        "status": "produced"
+      },
+      "exception": null,
+      "bytes": 44401
+    },
+    {
+      "standard": "CA-ART-STANDARD-001",
+      "standard_revision": "1.0",
+      "id": "studio_mid",
+      "version": "1",
+      "family": "backgrounds/mid",
+      "stage_or_global": "reference_001",
+      "reference": "CA-ART-REFERENCE-001",
+      "source_license": "arte original raster construída para o projeto",
+      "png_path": "assets/art/reference_001/studio_mid.png",
+      "png_size": [
+        1536,
+        512
+      ],
+      "logical_size": [
+        1536,
+        512
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": true,
+      "layer": "mid",
+      "parallax": 0.26,
+      "placement": "arquitetura intermediária transparente, atrás do personagem",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "normal"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "palette_family": "depth",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "encoder RGBA8, dimensões originais; inspeção no Godot pendente",
+        "game_screenshot": null,
+        "android_playtest": null
+      },
+      "approval": {
+        "status": "produced"
+      },
+      "exception": null,
+      "bytes": 43797
+    },
+    {
+      "standard": "CA-ART-STANDARD-001",
+      "standard_revision": "1.0",
+      "id": "studio_near",
+      "version": "1",
+      "family": "backgrounds/near",
+      "stage_or_global": "reference_001",
+      "reference": "CA-ART-REFERENCE-001",
+      "source_license": "arte original raster construída para o projeto",
+      "png_path": "assets/art/reference_001/studio_near.png",
+      "png_size": [
+        1536,
+        512
+      ],
+      "logical_size": [
+        1536,
+        512
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": true,
+      "layer": "near",
+      "parallax": 0.44,
+      "placement": "cabos e refletores no topo, sem oclusão",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "normal"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "palette_family": "depth",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "encoder RGBA8, dimensões originais; inspeção no Godot pendente",
+        "game_screenshot": null,
+        "android_playtest": null
+      },
+      "approval": {
+        "status": "produced"
+      },
+      "exception": null,
+      "bytes": 23545
+    },
+    {
+      "standard": "CA-ART-STANDARD-001",
+      "standard_revision": "1.0",
+      "id": "floor_wood_0",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "reference_001",
+      "reference": "CA-ART-REFERENCE-001",
+      "source_license": "arte original raster construída para o projeto",
+      "png_path": "assets/art/reference_001/floor_wood_0.png",
+      "png_size": [
+        64,
+        60
+      ],
+      "logical_size": [
+        64,
+        60
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": true,
+      "layer": "gameplay",
+      "parallax": 1,
+      "placement": "piso 64×60",
+      "collision_or_decorative_only": "geometria existente",
+      "states": [
+        "normal"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "palette_family": "wood/metal",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "encoder RGBA8, dimensões originais; inspeção no Godot pendente",
+        "game_screenshot": null,
+        "android_playtest": null
+      },
+      "approval": {
+        "status": "produced"
+      },
+      "exception": null,
+      "bytes": 468
+    },
+    {
+      "standard": "CA-ART-STANDARD-001",
+      "standard_revision": "1.0",
+      "id": "deck_wood_0",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "reference_001",
+      "reference": "CA-ART-REFERENCE-001",
+      "source_license": "arte original raster construída para o projeto",
+      "png_path": "assets/art/reference_001/deck_wood_0.png",
+      "png_size": [
+        64,
+        18
+      ],
+      "logical_size": [
+        64,
+        18
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": true,
+      "layer": "gameplay",
+      "parallax": 1,
+      "placement": "deck 64×18",
+      "collision_or_decorative_only": "geometria existente",
+      "states": [
+        "normal"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "palette_family": "wood/metal",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "encoder RGBA8, dimensões originais; inspeção no Godot pendente",
+        "game_screenshot": null,
+        "android_playtest": null
+      },
+      "approval": {
+        "status": "produced"
+      },
+      "exception": null,
+      "bytes": 224
+    },
+    {
+      "standard": "CA-ART-STANDARD-001",
+      "standard_revision": "1.0",
+      "id": "floor_wood_1",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "reference_001",
+      "reference": "CA-ART-REFERENCE-001",
+      "source_license": "arte original raster construída para o projeto",
+      "png_path": "assets/art/reference_001/floor_wood_1.png",
+      "png_size": [
+        64,
+        60
+      ],
+      "logical_size": [
+        64,
+        60
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": true,
+      "layer": "gameplay",
+      "parallax": 1,
+      "placement": "piso 64×60",
+      "collision_or_decorative_only": "geometria existente",
+      "states": [
+        "normal"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "palette_family": "wood/metal",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "encoder RGBA8, dimensões originais; inspeção no Godot pendente",
+        "game_screenshot": null,
+        "android_playtest": null
+      },
+      "approval": {
+        "status": "produced"
+      },
+      "exception": null,
+      "bytes": 467
+    },
+    {
+      "standard": "CA-ART-STANDARD-001",
+      "standard_revision": "1.0",
+      "id": "deck_wood_1",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "reference_001",
+      "reference": "CA-ART-REFERENCE-001",
+      "source_license": "arte original raster construída para o projeto",
+      "png_path": "assets/art/reference_001/deck_wood_1.png",
+      "png_size": [
+        64,
+        18
+      ],
+      "logical_size": [
+        64,
+        18
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": true,
+      "layer": "gameplay",
+      "parallax": 1,
+      "placement": "deck 64×18",
+      "collision_or_decorative_only": "geometria existente",
+      "states": [
+        "normal"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "palette_family": "wood/metal",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "encoder RGBA8, dimensões originais; inspeção no Godot pendente",
+        "game_screenshot": null,
+        "android_playtest": null
+      },
+      "approval": {
+        "status": "produced"
+      },
+      "exception": null,
+      "bytes": 224
+    },
+    {
+      "standard": "CA-ART-STANDARD-001",
+      "standard_revision": "1.0",
+      "id": "floor_wood_2",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "reference_001",
+      "reference": "CA-ART-REFERENCE-001",
+      "source_license": "arte original raster construída para o projeto",
+      "png_path": "assets/art/reference_001/floor_wood_2.png",
+      "png_size": [
+        64,
+        60
+      ],
+      "logical_size": [
+        64,
+        60
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": true,
+      "layer": "gameplay",
+      "parallax": 1,
+      "placement": "piso 64×60",
+      "collision_or_decorative_only": "geometria existente",
+      "states": [
+        "normal"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "palette_family": "wood/metal",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "encoder RGBA8, dimensões originais; inspeção no Godot pendente",
+        "game_screenshot": null,
+        "android_playtest": null
+      },
+      "approval": {
+        "status": "produced"
+      },
+      "exception": null,
+      "bytes": 469
+    },
+    {
+      "standard": "CA-ART-STANDARD-001",
+      "standard_revision": "1.0",
+      "id": "deck_wood_2",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "reference_001",
+      "reference": "CA-ART-REFERENCE-001",
+      "source_license": "arte original raster construída para o projeto",
+      "png_path": "assets/art/reference_001/deck_wood_2.png",
+      "png_size": [
+        64,
+        18
+      ],
+      "logical_size": [
+        64,
+        18
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": true,
+      "layer": "gameplay",
+      "parallax": 1,
+      "placement": "deck 64×18",
+      "collision_or_decorative_only": "geometria existente",
+      "states": [
+        "normal"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "palette_family": "wood/metal",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "encoder RGBA8, dimensões originais; inspeção no Godot pendente",
+        "game_screenshot": null,
+        "android_playtest": null
+      },
+      "approval": {
+        "status": "produced"
+      },
+      "exception": null,
+      "bytes": 224
+    },
+    {
+      "standard": "CA-ART-STANDARD-001",
+      "standard_revision": "1.0",
+      "id": "ladder_unit",
+      "version": "1",
+      "family": "ladders",
+      "stage_or_global": "reference_001",
+      "reference": "CA-ART-REFERENCE-001",
+      "source_license": "arte original raster construída para o projeto",
+      "png_path": "assets/art/reference_001/ladder_unit.png",
+      "png_size": [
+        22,
+        12
+      ],
+      "logical_size": [
+        22,
+        12
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": true,
+      "layer": "gameplay",
+      "parallax": 1,
+      "placement": "22 px, degrau a cada 12; alfa",
+      "collision_or_decorative_only": "geometria existente",
+      "states": [
+        "normal"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "palette_family": "wood/metal",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "encoder RGBA8, dimensões originais; inspeção no Godot pendente",
+        "game_screenshot": null,
+        "android_playtest": null
+      },
+      "approval": {
+        "status": "produced"
+      },
+      "exception": null,
+      "bytes": 115
+    },
+    {
+      "standard": "CA-ART-STANDARD-001",
+      "standard_revision": "1.0",
+      "id": "lift_cabin",
+      "version": "1",
+      "family": "machines",
+      "stage_or_global": "reference_001",
+      "reference": "CA-ART-REFERENCE-001",
+      "source_license": "arte original raster construída para o projeto",
+      "png_path": "assets/art/reference_001/lift_cabin.png",
+      "png_size": [
+        80,
+        132
+      ],
+      "logical_size": [
+        80,
+        132
+      ],
+      "pivot": [
+        40,
+        132
+      ],
+      "alpha": true,
+      "layer": "gameplay",
+      "parallax": 1,
+      "placement": "cabine aberta 80×132",
+      "collision_or_decorative_only": "geometria existente",
+      "states": [
+        "normal"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "palette_family": "wood/metal",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "encoder RGBA8, dimensões originais; inspeção no Godot pendente",
+        "game_screenshot": null,
+        "android_playtest": null
+      },
+      "approval": {
+        "status": "produced"
+      },
+      "exception": null,
+      "bytes": 640
+    },
+    {
+      "standard": "CA-ART-STANDARD-001",
+      "standard_revision": "1.0",
+      "id": "lift_deck",
+      "version": "1",
+      "family": "machines",
+      "stage_or_global": "reference_001",
+      "reference": "CA-ART-REFERENCE-001",
+      "source_license": "arte original raster construída para o projeto",
+      "png_path": "assets/art/reference_001/lift_deck.png",
+      "png_size": [
+        80,
+        14
+      ],
+      "logical_size": [
+        80,
+        14
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": true,
+      "layer": "gameplay",
+      "parallax": 1,
+      "placement": "deck de 80×14",
+      "collision_or_decorative_only": "geometria existente",
+      "states": [
+        "normal"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "palette_family": "wood/metal",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "encoder RGBA8, dimensões originais; inspeção no Godot pendente",
+        "game_screenshot": null,
+        "android_playtest": null
+      },
+      "approval": {
+        "status": "produced"
+      },
+      "exception": null,
+      "bytes": 316
+    },
+    {
+      "standard": "CA-ART-STANDARD-001",
+      "standard_revision": "1.0",
+      "id": "crate",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "reference_001",
+      "reference": "CA-ART-REFERENCE-001",
+      "source_license": "arte original raster construída para o projeto",
+      "png_path": "assets/art/reference_001/crate.png",
+      "png_size": [
+        34,
+        34
+      ],
+      "logical_size": [
+        34,
+        34
+      ],
+      "pivot": [
+        17,
+        34
+      ],
+      "alpha": true,
+      "layer": "gameplay",
+      "parallax": 1,
+      "placement": "caixa 34×34",
+      "collision_or_decorative_only": "geometria existente",
+      "states": [
+        "normal"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "palette_family": "wood/metal",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "encoder RGBA8, dimensões originais; inspeção no Godot pendente",
+        "game_screenshot": null,
+        "android_playtest": null
+      },
+      "approval": {
+        "status": "produced"
+      },
+      "exception": null,
+      "bytes": 415
+    }
+  ]
+}

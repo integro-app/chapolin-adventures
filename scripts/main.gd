@@ -6,6 +6,9 @@ const StageRuntime = preload("res://scripts/stage_runtime.gd")
 const F02 = preload("res://scripts/stage_f02.gd")
 const F02Env = preload("res://scripts/f02_environment.gd")
 const F02Art = preload("res://scripts/f02_art.gd")
+const ArtReference = preload("res://scripts/art_reference_001.gd")
+var art_reference = ArtReference.new()
+var art_reference_mode := false
 const F02Living = preload("res://scripts/f02_living.gd")
 const F02Details = preload("res://scripts/f02_details.gd")
 const F02Polish = preload("res://scripts/f02_polish.gd")
@@ -3757,16 +3760,19 @@ func _draw() -> void:
 	var shake_offset := _camera_shake_offset()
 	if stage_data.number==2:
 		_world_draw_transform(Vector2(-camera_x,0)+shake_offset,0.0,Vector2.ONE)
-		F02Env.background(self,premium_rebuild,camera_x,scene_ambience_clock,f02_art,lever_states.size()>1 and lever_states[1])
-		# Scenic 004 owns room composition. Never draw previous wall layers over it.
-		if not f02_art.depth_ready and not f02_art.scenic_ready:
-			F02Vertical.draw_depth(self,f02_art,camera_x)
-			F02AAA.draw_architecture(self,f02_art,camera_x,scene_ambience_clock)
-			if f02_art.cinematic_ready:
-				f02_art.draw_cinematic_depth(self,camera_x)
-			F02Details.draw_portals(self,f02_art,camera_x,camera_y)
-			F02Details.draw_depth(self,f02_art,camera_x,camera_y,scene_ambience_clock)
-		F02Living.draw_background(self,f02_art,camera_x,camera_y,scene_ambience_clock,lever_states)
+		if art_reference_mode and art_reference.ready:
+			art_reference.background(self,camera_x,camera_y)
+		else:
+			F02Env.background(self,premium_rebuild,camera_x,scene_ambience_clock,f02_art,lever_states.size()>1 and lever_states[1])
+			# Preserve the previous compositor outside the visual laboratory.
+			if not f02_art.depth_ready and not f02_art.scenic_ready:
+				F02Vertical.draw_depth(self,f02_art,camera_x)
+				F02AAA.draw_architecture(self,f02_art,camera_x,scene_ambience_clock)
+				if f02_art.cinematic_ready:
+					f02_art.draw_cinematic_depth(self,camera_x)
+				F02Details.draw_portals(self,f02_art,camera_x,camera_y)
+				F02Details.draw_depth(self,f02_art,camera_x,camera_y,scene_ambience_clock)
+			F02Living.draw_background(self,f02_art,camera_x,camera_y,scene_ambience_clock,lever_states)
 	else:
 		_draw_world01_background(shake_offset)
 
@@ -3806,11 +3812,11 @@ func _draw() -> void:
 		_draw_studio_direction_markers()
 	for surface in ground_segments:
 		_draw_stone(surface, true)
-		if stage_data.number==2:
+		if stage_data.number==2 and not (art_reference_mode and art_reference.ready):
 			F02Details.trim(self,surface,true,camera_x,camera_y,scene_ambience_clock)
 	for surface in raised_platforms:
 		_draw_stone(surface, false)
-		if stage_data.number==2:
+		if stage_data.number==2 and not (art_reference_mode and art_reference.ready):
 			F02Details.trim(self,surface,false,camera_x,camera_y,scene_ambience_clock)
 	for i in range(impulse_pads.size()):
 		_draw_impulse_pad(i)
@@ -4000,6 +4006,8 @@ func _draw() -> void:
 	if title_active:
 		_draw_title_screen()
 		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 DEPTH 006 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
+	elif art_reference_mode and not stage_complete and not game_over and not pause_menu_open:
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),"ART REFERENCE 001 | "+("13 PNGs REAIS" if art_reference.ready else "ASSETS AUSENTES"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE"))))+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
@@ -4548,6 +4556,9 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 	if not _studio_visible(surface.position.x, surface.size.x):
 		return
 	if stage_data.number==2:
+		if art_reference_mode and art_reference.ready:
+			art_reference.draw_surface(self,surface,is_floor,camera_x)
+			return
 		if is_floor and f02_art.draw_floor(self,surface,camera_x):
 			return
 		if not is_floor:
@@ -5149,6 +5160,9 @@ func _draw_finish_screen() -> void:
 
 
 func _draw_crate(block: Rect2) -> void:
+	if art_reference_mode and art_reference.ready:
+		art_reference.draw_crate(self,block)
+		return
 	if stage_data.number==2 and f02_art.cinematic_ready and f02_art.piece(self,"cin_crate",block):
 		return
 	if premium_rebuild.ready:
@@ -5184,6 +5198,9 @@ func _draw_rope(rope: Vector3) -> void:
 
 func _draw_ladder(ladder: Rect2) -> void:
 	if _studio_visible(ladder.position.x, ladder.size.x):
+		if art_reference_mode and art_reference.ready:
+			art_reference.draw_ladder(self,ladder)
+			return
 		if stage_data.number==2 and f02_art.draw_ladder(self,ladder):
 			return
 		PremiumTiles.draw_ladder(self, ladder, AnimCatalog.LADDER_RUNG_SPACING)
@@ -5706,7 +5723,10 @@ func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> 
 	if stage_data.number==2:
 		if _studio_visible(float(spec["min_x"])-40.0,float(spec["max_x"])-float(spec["min_x"])+platform.size.x+80.0):
 			F02Premium.draw_dock(self,platform,spec,scene_ambience_clock)
-			F02Motion.draw_machine(self,platform,spec,f02_art,hazard_clock)
+			if art_reference_mode and art_reference.ready:
+				art_reference.draw_machine(self,platform,spec)
+			else:
+				F02Motion.draw_machine(self,platform,spec,f02_art,hazard_clock)
 			F02Details.machine_glint(self,platform,scene_ambience_clock)
 		return
 	# Trilho de estúdio com uma plataforma deslizante de madeira e ferro.
@@ -6119,7 +6139,8 @@ func _select_test_phase(stage: int) -> void:
 		golden_heart_bank = 0
 		stage_records = {}
 		_restart_stage()
-	elif StageSelector.kind(stage) == "play" and stage == 2 and not stage_loading:
+	elif (stage==StageSelector.ART_REFERENCE or (StageSelector.kind(stage) == "play" and stage == 2)) and not stage_loading:
+		art_reference_mode=stage==StageSelector.ART_REFERENCE
 		stage_loading = true
 		stage_loading_text = "PREPARANDO ESTÚDIOS"
 		stage_loading_progress = 0.0
@@ -6157,6 +6178,9 @@ func _enter_f02_test() -> void:
 		_save_game()
 	test_run=true
 	stage_data.select_stage(2)
+	if art_reference_mode:
+		art_reference.load_all()
+		stage_data.WORLD_WIDTH=ArtReference.WIDTH
 	_configure_stage_geometry()
 	golden_heart_bank=0
 	stage_records={}
@@ -6164,6 +6188,9 @@ func _enter_f02_test() -> void:
 	cast_preview_open=false
 	print("CA-F02-BOOT | 3: geometria pronta; iniciando roteiro")
 	_restart_stage()
+	if art_reference_mode:
+		_finish_story()
+		stage_banner_timer=0.0
 	stage_loading=false
 	stage_loading_progress=1.0
 	print("CA-F02-BOOT | OK | DEPTH 006 | cenário ",f02_art.textures.size(),"/"+str(F02Art.total_keys())+"; elenco ",cast_preview.actors.size(),"/5")
@@ -6201,6 +6228,7 @@ func _input(event: InputEvent) -> void:
 					KEY_DOWN: phase_selector.navigate(0,1)
 					KEY_ENTER, KEY_SPACE: _select_test_phase(phase_selector.activate())
 					KEY_ESCAPE: _select_test_phase(phase_selector.back())
+					KEY_R: _select_test_phase(StageSelector.ART_REFERENCE)
 					KEY_M:
 						phase_selector.overview = true
 						phase_selector.focus = phase_selector.world

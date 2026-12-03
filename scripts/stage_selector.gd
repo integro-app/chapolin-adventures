@@ -23,6 +23,8 @@ const BACK := Rect2(14,312,104,36)
 const WORLDS_BUTTON := Rect2(126,312,116,36)
 const PREV := Rect2(392,312,112,36)
 const NEXT := Rect2(512,312,114,36)
+const ART_REFERENCE := 101
+const ART_BUTTON := Rect2(250,312,134,36)
 const NO_ACTION := -2
 const CLOSE := -1
 var world := 0
@@ -93,6 +95,7 @@ func draw_on(canvas: CanvasItem, record: Dictionary) -> void:
 		canvas.draw_string(font,rect.position+Vector2(51,36),status,HORIZONTAL_ALIGNMENT_LEFT,242,10,accent)
 	button(canvas,BACK,"VOLTAR")
 	button(canvas,WORLDS_BUTTON,"MUNDOS")
+	button(canvas,ART_BUTTON,"CENA MESTRE")
 	button(canvas,PREV,"< ANTERIOR",world>0)
 	button(canvas,NEXT,"PRÓXIMO >",world<WORLDS.size()-1)
 
@@ -108,6 +111,8 @@ func handle(pos: Vector2) -> int:
 				choose_world(i)
 				break
 		return NO_ACTION
+	if ART_BUTTON.has_point(pos):
+		return ART_REFERENCE
 	if WORLDS_BUTTON.has_point(pos):
 		overview = true
 		focus = world
