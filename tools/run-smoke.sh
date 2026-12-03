@@ -93,3 +93,8 @@ REFERENCE_LOG="$QA_DIR/art-reference.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/art_reference_smoke.gd" 2>&1 | tee "$REFERENCE_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|REFERENCE:' "$REFERENCE_LOG"; then exit 1; fi
 grep -F "CA-ART-REFERENCE-001: OK" "$REFERENCE_LOG"
+
+MASTER_LOG="$QA_DIR/f02-master-art.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_master_art_smoke.gd" 2>&1 | tee "$MASTER_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|MASTER:' "$MASTER_LOG"; then exit 1; fi
+grep -F "CA-F02-MASTER-ART-001: OK" "$MASTER_LOG"

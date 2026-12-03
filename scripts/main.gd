@@ -7,6 +7,8 @@ const F02 = preload("res://scripts/stage_f02.gd")
 const F02Env = preload("res://scripts/f02_environment.gd")
 const F02Art = preload("res://scripts/f02_art.gd")
 const ArtReference = preload("res://scripts/art_reference_001.gd")
+const F02Master = preload("res://scripts/f02_master_art.gd")
+var f02_master = F02Master.new()
 var art_reference = ArtReference.new()
 var art_reference_mode := false
 const F02Living = preload("res://scripts/f02_living.gd")
@@ -522,6 +524,7 @@ func _ready() -> void:
 		test_run=true
 		cast_preview.prepare()
 		f02_art.load_all()
+		f02_master.load_all()
 		respawn_point=stage_data.RESPAWN
 	var horn_rules: Dictionary = ItemProfiles.profile("horn")
 	var nano_rules: Dictionary = ItemProfiles.profile("nanicolina")
@@ -3762,6 +3765,10 @@ func _draw() -> void:
 		_world_draw_transform(Vector2(-camera_x,0)+shake_offset,0.0,Vector2.ONE)
 		if art_reference_mode and art_reference.ready:
 			art_reference.background(self,camera_x,camera_y)
+		elif not art_reference_mode and f02_master.ready:
+			f02_master.far(self,camera_x,camera_y)
+			_world_draw_transform(Vector2(-camera_x,0)+shake_offset,0.0,Vector2.ONE)
+			f02_master.architecture(self,camera_x,camera_y,scene_ambience_clock,lever_states.size()>1 and lever_states[1],raised_platforms,ground_segments)
 		else:
 			F02Env.background(self,premium_rebuild,camera_x,scene_ambience_clock,f02_art,lever_states.size()>1 and lever_states[1])
 			# Preserve the previous compositor outside the visual laboratory.
@@ -3812,11 +3819,11 @@ func _draw() -> void:
 		_draw_studio_direction_markers()
 	for surface in ground_segments:
 		_draw_stone(surface, true)
-		if stage_data.number==2 and not (art_reference_mode and art_reference.ready):
+		if stage_data.number==2 and not (art_reference_mode and art_reference.ready) and not (not art_reference_mode and f02_master.ready):
 			F02Details.trim(self,surface,true,camera_x,camera_y,scene_ambience_clock)
 	for surface in raised_platforms:
 		_draw_stone(surface, false)
-		if stage_data.number==2 and not (art_reference_mode and art_reference.ready):
+		if stage_data.number==2 and not (art_reference_mode and art_reference.ready) and not (not art_reference_mode and f02_master.ready):
 			F02Details.trim(self,surface,false,camera_x,camera_y,scene_ambience_clock)
 	for i in range(impulse_pads.size()):
 		_draw_impulse_pad(i)
@@ -3877,7 +3884,10 @@ func _draw() -> void:
 	if stage_data.number==2:
 		for i in range(F02.REELS.size()):
 			if not film_reels[i] and _studio_visible(F02.REELS[i].x-25,50):
-				F02Env.draw_reel(self,F02.REELS[i],scene_ambience_clock,f02_art)
+				if not art_reference_mode and f02_master.ready:
+					f02_master.film(self,F02.REELS[i],scene_ambience_clock)
+				else:
+					F02Env.draw_reel(self,F02.REELS[i],scene_ambience_clock,f02_art)
 	_draw_checkpoint()
 	_draw_rescue_npc()
 	_draw_exit_door()
@@ -3919,7 +3929,9 @@ func _draw() -> void:
 			if _studio_visible(rolling_center.x-28.0,56.0):
 				var feet := rolling_center+Vector2(0,OBSTACLE_RADIUS)
 				F02Details.contact(self,feet,F02Details.shadow_surface(feet,[ground_segments,raised_platforms]),32.0)
-				if i==0 or not f02_art.cinematic_ready or not f02_art.draw_rotating(self,"cin_reel",rolling_center,Vector2.ONE*OBSTACLE_RADIUS*2.0,rolling_center.x/OBSTACLE_RADIUS):
+				if not art_reference_mode and f02_master.ready and i!=0:
+					f02_master.rolling(self,rolling_center,OBSTACLE_RADIUS)
+				elif i==0 or not f02_art.cinematic_ready or not f02_art.draw_rotating(self,"cin_reel",rolling_center,Vector2.ONE*OBSTACLE_RADIUS*2.0,rolling_center.x/OBSTACLE_RADIUS):
 					F02Env.draw_rolling_reel(self,rolling_center,rolling_center.x/OBSTACLE_RADIUS,i)
 		else:
 			_draw_rolling_obstacle(rolling_center)
@@ -4005,11 +4017,11 @@ func _draw() -> void:
 		_draw_game_over()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 DEPTH 006 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 MASTER 001 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
 	elif art_reference_mode and not stage_complete and not game_over and not pause_menu_open:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),"ART REFERENCE 001 | "+("13 PNGs REAIS" if art_reference.ready else "ASSETS AUSENTES"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE"))))+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE")))))+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
@@ -4559,6 +4571,9 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 		if art_reference_mode and art_reference.ready:
 			art_reference.draw_surface(self,surface,is_floor,camera_x)
 			return
+		if not art_reference_mode and f02_master.ready:
+			f02_master.surface(self,surface,is_floor,camera_x,camera_y)
+			return
 		if is_floor and f02_art.draw_floor(self,surface,camera_x):
 			return
 		if not is_floor:
@@ -4597,7 +4612,9 @@ func _draw_impulse_pad(index: int) -> void:
 	if not _studio_visible(surface.position.x, surface.size.x):
 		return
 	var pulse: float = sin(clampf(impulse_visual_time / 0.24, 0.0, 1.0) * PI) if index == impulse_visual_index else 0.0
-	if stage_data.number==2 and f02_art.cinematic_ready:
+	if stage_data.number==2 and not art_reference_mode and f02_master.ready:
+		f02_master.impulse(self,surface,String(pad["kind"]))
+	elif stage_data.number==2 and f02_art.cinematic_ready:
 		var h: float = maxf(18.0,300.0-surface.position.y)
 		f02_art.piece(self,"cin_spring" if String(pad["kind"])=="seesaw" else "cin_awning",Rect2(surface.position,Vector2(surface.size.x,h)))
 	elif premium_rebuild.ready:
@@ -4660,6 +4677,9 @@ func _draw_nano_pickup(pos: Vector2) -> void:
 
 func _draw_fragile_wall(wall: Rect2) -> void:
 	if not _studio_visible(wall.position.x,wall.size.x):
+		return
+	if stage_data.number==2 and not art_reference_mode and f02_master.ready:
+		f02_master.secret(self,wall)
 		return
 	if stage_data.number==2 and f02_art.cinematic_ready and f02_art.piece(self,"cin_brick_break",wall):
 		return
@@ -5163,6 +5183,9 @@ func _draw_crate(block: Rect2) -> void:
 	if art_reference_mode and art_reference.ready:
 		art_reference.draw_crate(self,block)
 		return
+	if stage_data.number==2 and not art_reference_mode and f02_master.ready:
+		f02_master.piece(self,"crate",block)
+		return
 	if stage_data.number==2 and f02_art.cinematic_ready and f02_art.piece(self,"cin_crate",block):
 		return
 	if premium_rebuild.ready:
@@ -5200,6 +5223,9 @@ func _draw_ladder(ladder: Rect2) -> void:
 	if _studio_visible(ladder.position.x, ladder.size.x):
 		if art_reference_mode and art_reference.ready:
 			art_reference.draw_ladder(self,ladder)
+			return
+		if stage_data.number==2 and not art_reference_mode and f02_master.ready:
+			f02_master.ladder(self,ladder)
 			return
 		if stage_data.number==2 and f02_art.draw_ladder(self,ladder):
 			return
@@ -5253,7 +5279,12 @@ func _draw_story_scene() -> void:
 	if stage_data.number==2:
 		origin = 0.0 if story_scene_id=="intro" else (2200.0 if story_scene_id=="checkpoint" else 4760.0)
 		draw_set_transform(Vector2(-origin,-80),0.0,Vector2.ONE)
-		F02Env.background(self,premium_rebuild,origin,story_age,f02_art,lever_states.size()>1 and lever_states[1])
+		if not art_reference_mode and f02_master.ready:
+			f02_master.far(self,origin,80.0)
+			draw_set_transform(Vector2(-origin,-80),0.0,Vector2.ONE)
+			f02_master.architecture(self,origin,80.0,story_age,lever_states.size()>1 and lever_states[1],raised_platforms,ground_segments)
+		else:
+			F02Env.background(self,premium_rebuild,origin,story_age,f02_art,lever_states.size()>1 and lever_states[1])
 		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 	elif premium_rebuild.ready:
 		premium_rebuild.piece(self,"sky",Rect2(0,0,640,220),Color("#a6a9c5"))
@@ -5725,6 +5756,8 @@ func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> 
 			F02Premium.draw_dock(self,platform,spec,scene_ambience_clock)
 			if art_reference_mode and art_reference.ready:
 				art_reference.draw_machine(self,platform,spec)
+			elif not art_reference_mode and f02_master.ready:
+				f02_master.machine(self,platform,spec,hazard_clock,camera_x,camera_y)
 			else:
 				F02Motion.draw_machine(self,platform,spec,f02_art,hazard_clock)
 			F02Details.machine_glint(self,platform,scene_ambience_clock)
@@ -6160,6 +6193,13 @@ func _enter_f02_test() -> void:
 			stage_loading_progress=0.65*float(i+1)/float(F02Art.total_keys())
 			queue_redraw()
 			await get_tree().process_frame
+	if not art_reference_mode and f02_master.attempted<F02Master.KEYS.size():
+		stage_loading_text="CARREGANDO ARTE MASTER"
+		f02_master.begin_load()
+		for i in range(F02Master.KEYS.size()):
+			f02_master.load_next()
+			queue_redraw()
+			await get_tree().process_frame
 	stage_loading_text="CARREGANDO ELENCO"
 	print("CA-F02-BOOT | 2: elenco; assets cenário ", f02_art.textures.size(), "/"+str(F02Art.total_keys()))
 	if not cast_preview.loaded:
@@ -6193,7 +6233,7 @@ func _enter_f02_test() -> void:
 		stage_banner_timer=0.0
 	stage_loading=false
 	stage_loading_progress=1.0
-	print("CA-F02-BOOT | OK | DEPTH 006 | cenário ",f02_art.textures.size(),"/"+str(F02Art.total_keys())+"; elenco ",cast_preview.actors.size(),"/5")
+	print("CA-F02-BOOT | OK | MASTER 001 | cenário ",f02_art.textures.size(),"/"+str(F02Art.total_keys())+"; elenco ",cast_preview.actors.size(),"/5")
 	queue_redraw()
 
 func _leave_test_phase() -> void:
