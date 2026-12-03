@@ -15,6 +15,10 @@ func _run() -> void:
 	check(Vertical.fall_limit(1450)==675.0 and Vertical.fall_limit(3075)==735.0 and Vertical.fall_limit(650)==435.0,"local fall bounds")
 	check(Vertical.clamp_lower_x(1450,540,1750,11)==1619.0,"basement wall")
 	check(AAA.drop_y(300,0)==188.0 and is_equal_approx(AAA.drop_y(300,1.65),300.0),"drop cycle")
+	check(AAA.ladder_for_direction(Stage.ladders(),836,160,-1).position.y==-15.0,"early upper ladder at shared landing")
+	check(AAA.ladder_for_direction(Stage.ladders(),836,160,1).end.y==300.0,"early lower ladder at shared landing")
+	check(AAA.ladder_for_direction(Stage.ladders(),5061,160,-1).position.y==40.0,"final upper ladder at shared landing")
+	check(AAA.ladder_for_direction(Stage.ladders(),5061,160,1).end.y==230.0,"final lower ladder at shared landing")
 	var scene := load("res://scenes/main.tscn") as PackedScene
 	set_meta("ca_start_test_stage",2)
 	var game = scene.instantiate()
@@ -58,6 +62,14 @@ func _run() -> void:
 		game.grounded=true
 		game._update_level_progress()
 	check(game.film_reels[0] and game.film_reels[1],"upper objectives")
+	# Exercise the actual input path at a shared landing, not just the selector helper.
+	game._clear_gameplay_input()
+	game.hero_pos=Vector2(5061,160)
+	game.grounded=true
+	game.climb_up_held=true
+	check(game._handle_ladder(1.0/60.0) and game.climbing and game.climb_ladder.position.y==40.0,"actual input selects upper ladder")
+	game.climbing=false
+	game._clear_gameplay_input()
 	game.hero_pos=Vector2(5000,40)
 	game._update_camera(0)
 	check(game.camera_y< -150.0,"final upper camera")

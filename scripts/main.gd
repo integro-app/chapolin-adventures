@@ -1552,6 +1552,8 @@ func _handle_ladder(delta: float) -> bool:
 		climb_dir = gamepad_vertical_axis
 	if not climbing and grounded and absf(climb_dir) > 0.1:
 		var possible := _ladder_near(hero_pos.x, hero_pos.y)
+		if stage_data.number==2:
+			possible=F02AAA.ladder_for_direction(ladders,hero_pos.x,hero_pos.y,climb_dir)
 		var ascending := climb_dir < 0.0 and hero_pos.y > possible.position.y + 1.0
 		var descending := climb_dir > 0.0 and hero_pos.y < possible.end.y - 1.0
 		if possible.size.x > 0.0 and (ascending or descending):

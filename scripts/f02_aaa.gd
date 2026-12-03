@@ -60,3 +60,19 @@ static func draw_architecture(canvas: CanvasItem,art,camera: float,clock: float)
 			var xx: float = 1275.0+fposmod(float(j)*43.0+clock*5.0,340.0)
 			var yy: float = 360.0+fposmod(float(j)*27.0-clock*6.0,165.0)
 			canvas.draw_circle(Vector2(xx,yy),1.0,Color(0.84,0.79,0.65,0.18))
+
+# On a shared landing, choose a ladder that actually travels in the requested direction.
+# Preserve the default F01 ladder selection and the approved animation/physics.
+static func ladder_for_direction(ladders: Array[Rect2],x: float,y: float,direction: float) -> Rect2:
+	var best := Rect2()
+	var distance := INF
+	for ladder in ladders:
+		var dx: float = absf(x-ladder.get_center().x)
+		if dx>28.0 or y<ladder.position.y-4.0 or y>ladder.end.y+4.0:
+			continue
+		var can_ascend: bool = direction<0.0 and y>ladder.position.y+1.0
+		var can_descend: bool = direction>0.0 and y<ladder.end.y-1.0
+		if (can_ascend or can_descend) and dx<distance:
+			distance=dx
+			best=ladder
+	return best
