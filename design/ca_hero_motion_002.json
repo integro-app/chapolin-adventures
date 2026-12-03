@@ -1,0 +1,135 @@
+{
+  "standard": "CA-ANIMATION-STANDARD-001",
+  "id": "CA-HERO-MOTION-002",
+  "status": "candidate_pending_android",
+  "source_commit": "41f9f517aece510200aade96f65566c32278dca9",
+  "scope": "F02 normal only; compare in Animation Lab",
+  "source_art_unchanged": true,
+  "frames": [
+    {
+      "action": "idle",
+      "source": "assets/chapolin_idle.png",
+      "cell": [
+        54,
+        101
+      ],
+      "sole": [
+        98,
+        98,
+        98,
+        98,
+        98,
+        98,
+        98,
+        98
+      ],
+      "torso_centroid_x": [
+        23,
+        24,
+        25,
+        25,
+        25,
+        24,
+        24,
+        24
+      ],
+      "root_correction": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "action": "walk",
+      "source": "assets/chapolin/walk.png",
+      "cell": [
+        48,
+        90
+      ],
+      "sole": [
+        87,
+        86,
+        87,
+        87,
+        87,
+        87,
+        87,
+        87
+      ],
+      "torso_centroid_x": [
+        21,
+        23,
+        21,
+        19,
+        22,
+        22,
+        20,
+        20
+      ],
+      "root_correction": [
+        0,
+        -2,
+        0,
+        2,
+        -1,
+        -1,
+        1,
+        1
+      ],
+      "cycle_distance": 128,
+      "nominal_fps": 11.875
+    },
+    {
+      "action": "run",
+      "source": "assets/chapolin/run.png",
+      "cell": [
+        80,
+        112
+      ],
+      "sole": [
+        107,
+        107,
+        107,
+        107,
+        107,
+        107,
+        107,
+        107
+      ],
+      "torso_centroid_x": [
+        42,
+        41,
+        45,
+        43,
+        40,
+        43,
+        39,
+        38
+      ],
+      "root_correction": [
+        0,
+        1,
+        -3,
+        -1,
+        2,
+        -1,
+        3,
+        4
+      ],
+      "cycle_distance": 160,
+      "nominal_fps": 14.5
+    }
+  ],
+  "measurement": "original PNG indexed alpha >=128; torso centroid 43–60% of cell height; geometric registration, not anatomical foot contact labeling",
+  "pending": [
+    "manual contact labels and pose redesign",
+    "real gameplay foot-slide measurement",
+    "new expressive gestures after visual approval",
+    "F01 rollout only after regression approval"
+  ]
+}

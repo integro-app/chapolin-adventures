@@ -51,6 +51,9 @@ const SaveGuard = preload("res://scripts/f01_save_guard.gd")
 const CastPreview = preload("res://scripts/f02_cast_preview.gd")
 const StageSelector = preload("res://scripts/stage_selector.gd")
 const AnimationLab = preload("res://scripts/animation_lab_001.gd")
+const HeroMotion = preload("res://scripts/hero_motion_002.gd")
+var hero_gait_phase := 0.0
+var hero_gait_travel := 0.0
 var animation_lab = AnimationLab.new()
 var animation_lab_open := false
 const TEST_EXIT_RECT := Rect2(140,310,358,39)
@@ -928,6 +931,7 @@ func _physics_process(delta: float) -> void:
 	var push_direction := direction if AnimCatalog.can_show_push(grounded, direction, travel, is_crouching, _nano_active(), hammer_swing_time > 0.0 or hurt_animation_timer > 0.0 or ability_animation_timer > 0.0) else 0
 	var crawl_previous_x := hero_pos.x
 	hero_pos.x = _move_x_with_crates(travel, push_direction)
+	hero_gait_travel = hero_pos.x-crawl_previous_x
 	if crawling:
 		crawl_distance = AnimCatalog.crawl_advance(crawl_distance, hero_pos.x - crawl_previous_x)
 
@@ -1066,6 +1070,16 @@ func _physics_process(delta: float) -> void:
 	elif absf(horizontal_velocity) > 12.0:
 		desired = "walk"
 
+	if HeroMotion.enabled(stage_data.number,art_reference_mode):
+		# Use actual player travel after collisions, excluding moving-floor carry.
+		# Keep phase through walk/run and their dedicated start/stop transitions.
+		desired=HeroMotion.stopped_pose(desired,hero_gait_travel)
+		if HeroMotion.gait(desired):
+			hero_gait_phase=HeroMotion.advance(hero_gait_phase,hero_gait_travel,desired,nano_body_scale)
+		elif desired=="run_start":
+			hero_gait_phase=HeroMotion.advance(hero_gait_phase,hero_gait_travel,"run",nano_body_scale)
+		elif desired=="run_stop":
+			hero_gait_phase=HeroMotion.advance(hero_gait_phase,hero_gait_travel,"walk",nano_body_scale)
 	_update_checkpoint_love(delta, direction, desired)
 	if desired != current_animation:
 		current_animation = desired
@@ -3375,6 +3389,8 @@ func _load_game() -> void:
 		game_over = false
 		finish_medals = medal_count
 	hero_pos = respawn_point
+	hero_gait_phase=0.0
+	hero_gait_travel=0.0
 	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, stage_data.WORLD_WIDTH)
 	camera_y = AnimCatalog.vertical_camera_y(hero_pos.y, 360.0)
 	if stage_data.number==2:
@@ -3677,6 +3693,8 @@ func _respawn() -> void:
 	desktop_run_held = false
 	gamepad_run_held = false
 	hero_pos = respawn_point
+	hero_gait_phase=0.0
+	hero_gait_travel=0.0
 	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, stage_data.WORLD_WIDTH)
 	camera_y = AnimCatalog.vertical_camera_y(hero_pos.y, 360.0)
 	if stage_data.number==2:
@@ -3997,6 +4015,8 @@ func _draw() -> void:
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.
 	var hero_scale: float = nano_body_scale
 	var visual_facing: int = 1 if climbing and hero_animation_textures.has("ladder") else (combat_facing if hammer_swing_time > 0.0 else facing)
+	if HeroMotion.enabled(stage_data.number,art_reference_mode) and HeroMotion.gait(current_animation) and hammer_swing_time<=0.0 and not climbing and not swinging and not ledge_hanging and not ledge_climbing:
+		visual_facing=HeroMotion.travel_facing(hero_gait_travel,visual_facing)
 	if hurt_animation_timer > 0.0:
 		visual_facing = hurt_visual_facing
 	if ledge_climbing and hero_animation_textures.has("ledge_climb"):
@@ -4064,7 +4084,7 @@ func _draw() -> void:
 	elif art_reference_mode and not stage_complete and not game_over and not pause_menu_open:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),"ART REFERENCE 001 | "+("13 PNGs REAIS" if art_reference.ready else "ASSETS AUSENTES"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE")))))+ (" | MIRROR 004" if f02_cast.ready and not art_reference_mode else " | TESTE") if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE")))))+ (" | HERO 002" if not art_reference_mode else " | TESTE") if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
@@ -5676,7 +5696,12 @@ func _draw_chapolin() -> void:
 		# Ancora horizontal das palmas no atlas; os pes mantem a altura real.
 		# O espelhamento do personagem tambem espelha o ponto de contato.
 		dest.position.x = _hero_collision_half_width() - 67.0 * drawn_height / frame_size.y
-	if (state_key == "run" or (state_key == "run_stop" and not hero_animation_textures.has("run_stop")) or (state_key == "run_start" and not hero_animation_textures.has("run_start"))) and not using_combat:
+	if HeroMotion.enabled(stage_data.number,art_reference_mode) and not using_combat and HeroMotion.matches(state_key,frame_size,atlas_frames):
+		if HeroMotion.gait(state_key):
+			frame=HeroMotion.frame(hero_gait_phase)
+			region.position.x=float(frame)*frame_size.x
+		dest.position+=HeroMotion.offset(state_key,frame,frame_size,drawn_height)
+	elif (state_key == "run" or (state_key == "run_stop" and not hero_animation_textures.has("run_stop")) or (state_key == "run_start" and not hero_animation_textures.has("run_start"))) and not using_combat:
 		dest.position.y += 4.0
 	draw_texture_rect_region(sprite, dest, region, Color.WHITE, false, true)
 
