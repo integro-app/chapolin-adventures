@@ -7,6 +7,7 @@ const F02 = preload("res://scripts/stage_f02.gd")
 const F02Env = preload("res://scripts/f02_environment.gd")
 const F02Art = preload("res://scripts/f02_art.gd")
 const F02Hazard = preload("res://scripts/f02_hazards.gd")
+const F02Motion = preload("res://scripts/f02_motion.gd")
 var f02_falling_props: Array[Vector4] = []
 var f02_art = F02Art.new()
 var stage_loading := false
@@ -1440,7 +1441,7 @@ func _nearby_lever_index() -> int:
 	if pause_menu_open or title_active or story_active or stage_complete or game_over or ledge_hanging or ledge_climbing or swinging or climbing:
 		return -1
 	for i in range(lever_points.size()):
-		if lever_states[i]:
+		if lever_states[i] or (stage_data.number==2 and i>=2):
 			continue
 		var lever: Vector3 = lever_points[i]
 		if absf(hero_pos.x - lever.x) <= LEVER_REACH and absf(hero_pos.y - lever.y) <= LEVER_HEIGHT_REACH:
@@ -1453,16 +1454,9 @@ func _activate_nearby_lever() -> void:
 	var index: int = _nearby_lever_index()
 	if index < 0:
 		return
-	if stage_data.number==2:
-		if index==1 and not (lever_states[2] and lever_states[3] and lever_states[4]):
-			feedback.burst(hero_pos-Vector2(0,105),"land","TOQUE AS TECLAS 1-2-3")
-			return
-		if index>=2 and index!=2:
-			if not lever_states[index-1]:
-				for k in range(2,5):
-					lever_states[k]=false
-				feedback.burst(hero_pos-Vector2(0,105),"land","TENTE 1-2-3")
-				return
+	if stage_data.number==2 and index==1 and not (lever_states[2] and lever_states[3] and lever_states[4]):
+		feedback.burst(hero_pos-Vector2(0,105),"land","ACENDA AS 3 LUZES DO PALCO")
+		return
 	# Disparos unicos: a grade nunca fecha sobre o Chapolin e a plataforma
 	# nao desliga quando ele estiver em cima. Mantem estado no autosave.
 	lever_states[index] = true
@@ -1475,13 +1469,33 @@ func _setup_moving_platforms() -> void:
 	moving_platform_rects.clear()
 	moving_platform_directions.clear()
 	for spec in moving_platform_specs:
+		if stage_data.number==2:
+			moving_platform_rects.append(F02Motion.rect_at(spec,0.0))
+			moving_platform_directions.append(1.0)
+			continue
 		var start_x: float = float(spec["min_x"])
 		var top_y: float = float(spec["y"])
 		var width: float = float(spec["width"])
 		moving_platform_rects.append(Rect2(start_x, top_y, width, 14.0))
 		moving_platform_directions.append(1.0)
 
+func _advance_f02_machines() -> void:
+	var carried := false
+	for i in range(moving_platform_rects.size()):
+		var previous: Rect2 = moving_platform_rects[i]
+		var next: Rect2 = F02Motion.rect_at(moving_platform_specs[i],hazard_clock)
+		var displacement: Vector2 = next.position-previous.position
+		var riding: bool = not carried and grounded and not climbing and not swinging and _on_surface(hero_pos.x,hero_pos.y,previous) and hero_pos.x>=previous.position.x+2.0 and hero_pos.x<=previous.end.x-2.0
+		moving_platform_rects[i]=next
+		if riding:
+			hero_pos.x=_move_x_with_crates(displacement.x)
+			hero_pos.y+=displacement.y
+			carried=true
+
 func _advance_moving_platforms(delta: float) -> void:
+	if stage_data.number==2:
+		_advance_f02_machines()
+		return
 	# Translada o Chapolin junto com a plataforma em que ele esta apoiado.
 	# Nao altera a velocidade do pulo nem exige novo botao no celular.
 	for i in range(moving_platform_rects.size()):
@@ -3326,6 +3340,12 @@ func _update_comic_cues() -> void:
 func _update_level_progress() -> void:
 	if stage_data.number==2:
 		f02_env.update(hero_pos.x,scene_ambience_clock)
+		for key_index in range(2,5):
+			var point: Vector3 = lever_points[key_index]
+			if not lever_states[key_index] and grounded and absf(hero_pos.x-point.x)<=25.0 and absf(hero_pos.y-point.y)<=4.0:
+				lever_states[key_index]=true
+				feedback.burst(Vector2(point.x,point.y-32.0),"pickup","LUZ %d/3" % (int(lever_states[2])+int(lever_states[3])+int(lever_states[4])))
+				_play_sfx("lever")
 		for i in range(F02.REELS.size()):
 			var reel: Vector2 = F02.REELS[i]
 			if not film_reels[i] and absf(hero_pos.x-reel.x)<=23.0 and reel.y>=hero_pos.y-_hero_collision_height()-5.0 and reel.y<=hero_pos.y+9.0:
@@ -3653,6 +3673,7 @@ func _draw() -> void:
 	else:
 		_draw_studio_pit_depth()
 		f02_env.draw_guests(self,cast_preview,camera_x,scene_ambience_clock,STAND_HEIGHT)
+		F02Env.draw_route_signs(self,camera_x)
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if stage_data.number==1 and city_lights_art == null and not ca_env_003_ready:
@@ -3740,7 +3761,12 @@ func _draw() -> void:
 			_draw_paper_enemy(enemy_positions[i], enemy_directions[i], enemy_stun[i] > 0.0, i)
 	_draw_tripa_projectiles()
 	for i in range(moving_obstacles.size()):
-		_draw_rolling_obstacle(_obstacle_position(moving_obstacles[i], i))
+		var rolling_center: Vector2 = _obstacle_position(moving_obstacles[i], i)
+		if stage_data.number==2:
+			if _studio_visible(rolling_center.x-28.0,56.0):
+				F02Env.draw_rolling_reel(self,rolling_center,hazard_clock,i)
+		else:
+			_draw_rolling_obstacle(rolling_center)
 	if stage_data.number==2:
 		for spec in f02_falling_props:
 			if _studio_visible(spec.x-30.0,60.0):
@@ -3820,9 +3846,9 @@ func _draw() -> void:
 		_draw_game_over()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 ACTION 001 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 ADVENTURE 001 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 ACTION HD" if f02_art.ready else "F02 ACTION BASE")+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 ADVENTURE HD" if f02_art.ready else "F02 ADVENTURE BASE")+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
@@ -3873,7 +3899,7 @@ func _tutorial_hint() -> String:
 			return "Agora! Contra-ataque."
 	if stage_data.number==2:
 		if hero_pos.x>5100.0 and not _tutorial_exit_ready():
-			return "Faltam filmes, projetor ou alavanca. Volte pelo corredor."
+			return "Faltam filmes, projetor ou acesso. Retorne pelas máquinas."
 		return String(stage_data.lesson_at(hero_pos.x)["touch"])
 	if hero_pos.x > stage_data.exit_door().position.x - 120.0 and not _tutorial_exit_ready():
 		return "Ative a placa e as duas alavancas restantes."
@@ -4356,8 +4382,14 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 	if stage_data.number==2:
 		if is_floor and f02_art.draw_floor(self,surface,camera_x):
 			return
-		if not is_floor and f02_art.draw_platform(self,surface):
-			return
+		if not is_floor:
+			var suspended := true
+			for floor_surface in ground_segments:
+				if surface.position.x>=floor_surface.position.x and surface.end.x<=floor_surface.end.x:
+					suspended=false
+					break
+			if f02_art.draw_platform(self,surface,false,suspended):
+				return
 	if premium_rebuild.ready:
 		if not is_floor:
 			premium_rebuild.draw_attached_platform(self, surface, stage_data.platform_kind(surface), camera_x, SCREEN_WIDTH)
@@ -5425,7 +5457,15 @@ func _draw_lever(index: int) -> void:
 	if stage_data.number==2:
 		if not _studio_visible(base.x-35,70):
 			return
-		var name: String = "ACESSO" if index==0 else ("PROJETOR" if index==1 else "TECLA %d" % (index-1))
+		if index>=2:
+			var color: Color = Color("#89cf92") if activated else Color("#efbd66")
+			draw_rect(Rect2(base.x-22,base.y-6,44,6),Color("#473846"))
+			draw_rect(Rect2(base.x-18,base.y-5,36,3),color)
+			draw_circle(base+Vector2(0,-37),10,Color(color.r,color.g,color.b,0.24))
+			draw_circle(base+Vector2(0,-37),5,color)
+			draw_string(ThemeDB.fallback_font,base+Vector2(-25,-48),"LUZ %d" % (index-1),HORIZONTAL_ALIGNMENT_CENTER,50,10,color)
+			return
+		var name: String = "ACESSO" if index==0 else "PROJETOR"
 		draw_string(ThemeDB.fallback_font,base+Vector2(-38,-57),name,HORIZONTAL_ALIGNMENT_CENTER,76,10,Color("#efc894"))
 	# Pedestal de metal da cenografia e cabo colorido.
 	draw_rect(Rect2(base.x - 12.0, base.y - 6.0, 24.0, 6.0), Color("#49353b"))
@@ -5456,6 +5496,10 @@ func _draw_lever_gate() -> void:
 			draw_line(Vector2(gate.position.x + 1.0, y), Vector2(gate.end.x - 1.0, y), Color("#e3bf8c"), 3.0)
 
 func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> void:
+	if stage_data.number==2:
+		if _studio_visible(float(spec["min_x"])-40.0,float(spec["max_x"])-float(spec["min_x"])+platform.size.x+80.0):
+			F02Motion.draw_machine(self,platform,spec,f02_art)
+		return
 	# Trilho de estúdio com uma plataforma deslizante de madeira e ferro.
 	var min_center: float = float(spec["min_x"]) + platform.size.x * 0.5
 	var max_center: float = float(spec["max_x"]) + platform.size.x * 0.5
@@ -5913,7 +5957,7 @@ func _enter_f02_test() -> void:
 	_restart_stage()
 	stage_loading=false
 	stage_loading_progress=1.0
-	print("CA-F02-BOOT | OK | R3 TIPAGEM | cenário ",f02_art.textures.size(),"/22; elenco ",cast_preview.actors.size(),"/5")
+	print("CA-F02-BOOT | OK | ADVENTURE 001 | cenário ",f02_art.textures.size(),"/22; elenco ",cast_preview.actors.size(),"/5")
 	queue_redraw()
 
 func _leave_test_phase() -> void:

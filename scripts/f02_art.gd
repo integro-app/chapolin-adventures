@@ -109,14 +109,23 @@ func draw_floor(canvas: CanvasItem,surface: Rect2,camera: float) -> bool:
 			canvas.draw_texture_rect_region(tex,Rect2(x,surface.position.y,w,surface.size.y),Rect2(0,0,float(tex.get_width())*w/step,float(tex.get_height())),Color.WHITE,false,true)
 	return true
 
-func draw_platform(canvas: CanvasItem,surface: Rect2,moving: bool=false) -> bool:
+func draw_platform(canvas: CanvasItem,surface: Rect2,moving: bool=false,suspended: bool=false) -> bool:
 	var key := "deck_metal" if moving or (surface.position.x>=2600.0 and surface.position.x<3800.0) else "deck_wood"
 	if not has(key):
 		return false
-	if not moving and has("scaffold"):
+	if not moving and not suspended and has("scaffold"):
 		var available: float = maxf(0.0,300.0-surface.position.y-surface.size.y)
 		for x in [surface.position.x+surface.size.x*0.24,surface.position.x+surface.size.x*0.76]:
 			at_feet(canvas,"scaffold",float(x),300.0,available,Color(0.79,0.75,0.75))
+	if suspended:
+		for anchor_x in [surface.position.x+12.0,surface.end.x-12.0]:
+			canvas.draw_line(Vector2(anchor_x,28),Vector2(anchor_x,surface.position.y),Color("#66505a"),4)
+			canvas.draw_line(Vector2(anchor_x,28),Vector2(anchor_x,surface.position.y),Color("#bb9d7c"),1)
+		canvas.draw_rect(Rect2(surface.position.x,surface.end.y,surface.size.x,8),Color("#51404a"))
+		for n in range(ceili(surface.size.x/55.0)):
+			var left: float = surface.position.x+float(n)*55.0
+			var right: float = minf(surface.end.x,left+55.0)
+			canvas.draw_line(Vector2(left,surface.end.y),Vector2(right,surface.end.y+19),Color("#9b795e"),2)
 	# Use the upper deck portion at the physical top. Never put collision on ropes/railings.
 	if not moving and has("catwalk") and int(surface.position.x) in [2220,3130,4530]:
 		# Draw rear railing above deck, never a collision surface.

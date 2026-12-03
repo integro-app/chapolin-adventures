@@ -1,6 +1,6 @@
 {
   "id": "CA-F02-DESIGN-001",
-  "status": "alpha_jogavel_para_testes",
+  "status": "adventure_001_para_homologacao",
   "world": 1,
   "stage": 2,
   "title": "O show deve continuar",
@@ -122,12 +122,12 @@
     }
   ],
   "collectibles": {
-    "golden_hearts": 77,
-    "medals": 9,
+    "golden_hearts": 87,
+    "medals": 10,
     "secret_rewards": 2,
     "film_reels_required": 2,
-    "checkpoint_count": 2,
-    "enemy_count": 13
+    "checkpoint_count": 3,
+    "enemy_count": 12
   },
   "exit_requires": [
     "film_reel_1",
@@ -224,18 +224,16 @@
     "id": "CA-F02-PLAYABLE-001",
     "runtime": "isolated test via stage selector",
     "art": "CA-F02-ENV-001 native PNG modules integrated, existing fallback if absent",
-    "enemy_count": 13,
+    "enemy_count": 12,
     "employee": "temporary approved studio worker art",
     "progression": "no campaign transition yet",
-    "piano_sequence": [
-      1,
-      2,
-      3
-    ],
+    "piano_sequence": "3 luzes ativadas por contato, qualquer ordem",
     "launch": "in-place stage swap and incremental loading; no scene reload entering F02",
-    "gameplay": "CA-F02-ACTION-001",
+    "gameplay": "CA-F02-ADVENTURE-001",
     "falling_props": 8,
-    "rolling_props": 8,
-    "pit_count": 6
+    "rolling_props": 7,
+    "pit_count": 4,
+    "elevators": 3,
+    "horizontal_carriers": 3
   }
 }

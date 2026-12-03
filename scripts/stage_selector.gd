@@ -87,7 +87,7 @@ func draw_on(canvas: CanvasItem, record: Dictionary) -> void:
 		canvas.draw_rect(rect.grow(-2),Color("#2c3440") if type!="planned" else Color("#272735"))
 		canvas.draw_string(font,rect.position+Vector2(10,21),"%02d" % stage,HORIZONTAL_ALIGNMENT_LEFT,40,20,accent)
 		canvas.draw_string(font,rect.position+Vector2(51,19),title(stage),HORIZONTAL_ALIGNMENT_LEFT,242,13,Color("#eee1d4"))
-		var status: String = ("GOLD  •  TESTAR FASE" if stage==1 else "ACTION 001  •  TESTAR FASE") if type=="play" else "PLANEJADA"
+		var status: String = ("GOLD  •  TESTAR FASE" if stage==1 else "ADVENTURE 001  •  TESTAR FASE") if type=="play" else "PLANEJADA"
 		if stage==1 and not record.is_empty():
 			status += "  |  RANK "+String(record.get("best_rank","--"))
 		canvas.draw_string(font,rect.position+Vector2(51,36),status,HORIZONTAL_ALIGNMENT_LEFT,242,10,accent)

@@ -5,8 +5,8 @@ const BOUNDS := [0.0,750.0,1650.0,2600.0,3800.0,5400.0]
 const LABELS := ["RECEPÇÃO","CINEMA MUDO","SALA DE SOM","GALPÃO DE CENÁRIOS","ÚLTIMA SESSÃO"]
 const WALLS := ["wall_ochre","wall_purple","wall_blue","wall_green","wall_rose"]
 const TINTS := [Color("#8b7770"),Color("#776a72"),Color("#657789"),Color("#80735d"),Color("#875e61")]
-const GUESTS := [["gordo","edgar_vivar",1120.0],["magro","chapolin",1230.0],["pantera","ramon_valdes",1850.0],["professor_aloprado","carlos_villagran",2790.0],["frankenstein","ruben_aguirre",3370.0]]
-const GAG_GROUPS := [1175.0,1850.0,2790.0,3370.0]
+const GUESTS := [["gordo","edgar_vivar",1000.0],["magro","chapolin",1110.0],["pantera","ramon_valdes",1720.0],["professor_aloprado","carlos_villagran",2640.0],["frankenstein","ruben_aguirre",3450.0]]
+const GAG_GROUPS := [1055.0,1720.0,2640.0,3450.0]
 var gag_group := -1
 var gag_start := 0.0
 var armed: Array[bool] = [true,true,true,true]
@@ -90,8 +90,8 @@ static func background(canvas: CanvasItem, art, camera: float, clock: float, hd)
 			if visible(float(p[0])-100,200,camera):
 				art.at_feet(canvas,String(p[1]),float(p[0]),300.0,float(p[2]))
 	# Art-specific props: cofre, piano, projector, movie sets, rain, screen.
-	if visible(1065,210,camera):
-		var safe := Rect2(1150,221,48,79)
+	if visible(970,210,camera):
+		var safe := Rect2(1050,221,48,79)
 		canvas.draw_rect(safe,Color("#353340"))
 		canvas.draw_rect(safe.grow(-4),Color("#66616a"))
 		canvas.draw_rect(safe.grow(-9),Color("#484650"))
@@ -170,3 +170,34 @@ static func draw_reel(canvas: CanvasItem, pos: Vector2, clock: float) -> void:
 		canvas.draw_circle(center+Vector2(cos(angle),sin(angle))*7.0,3,Color("#61515b"))
 	canvas.draw_circle(center,2,Color("#faf0d1"))
 	canvas.draw_string(ThemeDB.fallback_font,center+Vector2(-23,-21),"FILME",HORIZONTAL_ALIGNMENT_CENTER,46,10,Color("#ffe0a0"))
+
+static func draw_route_signs(canvas: CanvasItem,camera: float) -> void:
+	for sign in [[390.0,260.0,"SUBA NO ELEVADOR"],[1290.0,188.0,"EMBARQUE →"],[1805.0,142.0,"PALCO 1"],[2075.0,142.0,"PALCO 2"],[2290.0,198.0,"PALCO 3"],[2730.0,260.0,"ELEVADOR ↑"],[2890.0,128.0,"CORDA OU CARRO"],[3790.0,193.0,"PONTE MÓVEL →"],[4740.0,260.0,"ELEVADOR ↑"]]:
+		if visible(float(sign[0])-70,140,camera):
+			var x: float = float(sign[0])
+			var y: float = float(sign[1])
+			canvas.draw_rect(Rect2(x-65,y-16,130,19),Color("#342c3b"))
+			canvas.draw_rect(Rect2(x-65,y-16,130,1),Color("#b58c5f"))
+			canvas.draw_string(ThemeDB.fallback_font,Vector2(x-65,y-3),String(sign[2]),HORIZONTAL_ALIGNMENT_CENTER,130,9,Color("#f3d69e"))
+
+static func draw_rolling_reel(canvas: CanvasItem,c: Vector2,clock: float,index: int) -> void:
+	if index==0:
+		# Small wheeled safe prop, same collision footprint as the reel.
+		canvas.draw_rect(Rect2(c-Vector2(14,14),Vector2(28,24)),Color("#403642"))
+		canvas.draw_rect(Rect2(c-Vector2(11,11),Vector2(22,18)),Color("#81787a"))
+		canvas.draw_rect(Rect2(c-Vector2(8,8),Vector2(16,12)),Color("#514752"))
+		canvas.draw_circle(c-Vector2(0,2),5,Color("#b9a17c"))
+		canvas.draw_line(c+Vector2(-4,-2),c+Vector2(4,-2),Color("#403642"),2)
+		for dx in [-8.0,8.0]:
+			canvas.draw_circle(c+Vector2(dx,10),4,Color("#282733"))
+			canvas.draw_circle(c+Vector2(dx,10),2,Color("#b9a17c"))
+		return
+	canvas.draw_circle(c+Vector2(0,2),15,Color("#312b37"))
+	canvas.draw_circle(c,14,Color("#a87d55"))
+	canvas.draw_circle(c,12,Color("#d0ad7d"))
+	var angle: float = clock*5.0+float(index)
+	for i in range(5):
+		var direction: Vector2 = Vector2(cos(angle+float(i)*TAU/5.0),sin(angle+float(i)*TAU/5.0))
+		canvas.draw_circle(c+direction*7.0,3.0,Color("#51424b"))
+	canvas.draw_circle(c,3,Color("#4d404b"))
+	canvas.draw_arc(c,12,-PI,0,12,Color("#f2d19d"),1)

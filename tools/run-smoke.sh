@@ -38,3 +38,8 @@ ACTION_LOG="$QA_DIR/f02-action.log"
 timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_action_smoke.gd" 2>&1 | tee "$ACTION_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' "$ACTION_LOG"; then exit 1; fi
 grep -F "CA-F02-ACTION-001: OK" "$ACTION_LOG"
+
+ADVENTURE_LOG="$QA_DIR/f02-adventure.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_adventure_smoke.gd" 2>&1 | tee "$ADVENTURE_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' "$ADVENTURE_LOG"; then exit 1; fi
+grep -F "CA-F02-ADVENTURE-001: OK" "$ADVENTURE_LOG"
