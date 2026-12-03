@@ -113,3 +113,8 @@ HERO_MOTION_LOG="$QA_DIR/hero-motion-002.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/hero_motion_002_smoke.gd" 2>&1 | tee "$HERO_MOTION_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|HEROMOTION:' "$HERO_MOTION_LOG"; then exit 1; fi
 grep -F "CA-HERO-MOTION-002: OK" "$HERO_MOTION_LOG"
+
+HERO_B_LOG="$QA_DIR/hero-motion-002b.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/hero_motion_002b_smoke.gd" 2>&1 | tee "$HERO_B_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|HERO002B:' "$HERO_B_LOG"; then exit 1; fi
+grep -F "CA-HERO-MOTION-002B: OK" "$HERO_B_LOG"

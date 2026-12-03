@@ -52,6 +52,8 @@ const CastPreview = preload("res://scripts/f02_cast_preview.gd")
 const StageSelector = preload("res://scripts/stage_selector.gd")
 const AnimationLab = preload("res://scripts/animation_lab_001.gd")
 const HeroMotion = preload("res://scripts/hero_motion_002.gd")
+const HeroActing = preload("res://scripts/hero_motion_002b.gd")
+var hero_acting = HeroActing.new()
 var hero_gait_phase := 0.0
 var hero_gait_travel := 0.0
 var animation_lab = AnimationLab.new()
@@ -540,6 +542,7 @@ func _ready() -> void:
 			f02_master.load_all()
 		if F02Cast.pack_present():
 			f02_cast.load_all()
+		hero_acting.load_all()
 		respawn_point=stage_data.RESPAWN
 	var horn_rules: Dictionary = ItemProfiles.profile("horn")
 	var nano_rules: Dictionary = ItemProfiles.profile("nanicolina")
@@ -1075,11 +1078,11 @@ func _physics_process(delta: float) -> void:
 		# Keep phase through walk/run and their dedicated start/stop transitions.
 		desired=HeroMotion.stopped_pose(desired,hero_gait_travel)
 		if HeroMotion.gait(desired):
-			hero_gait_phase=HeroMotion.advance(hero_gait_phase,hero_gait_travel,desired,nano_body_scale)
+			hero_gait_phase=(HeroActing.advance(hero_gait_phase,hero_gait_travel,desired,nano_body_scale) if hero_acting.ready else HeroMotion.advance(hero_gait_phase,hero_gait_travel,desired,nano_body_scale))
 		elif desired=="run_start":
-			hero_gait_phase=HeroMotion.advance(hero_gait_phase,hero_gait_travel,"run",nano_body_scale)
+			hero_gait_phase=(HeroActing.advance(hero_gait_phase,hero_gait_travel,"run",nano_body_scale) if hero_acting.ready else HeroMotion.advance(hero_gait_phase,hero_gait_travel,"run",nano_body_scale))
 		elif desired=="run_stop":
-			hero_gait_phase=HeroMotion.advance(hero_gait_phase,hero_gait_travel,"walk",nano_body_scale)
+			hero_gait_phase=(HeroActing.advance(hero_gait_phase,hero_gait_travel,"walk",nano_body_scale) if hero_acting.ready else HeroMotion.advance(hero_gait_phase,hero_gait_travel,"walk",nano_body_scale))
 	_update_checkpoint_love(delta, direction, desired)
 	if desired != current_animation:
 		current_animation = desired
@@ -4084,7 +4087,7 @@ func _draw() -> void:
 	elif art_reference_mode and not stage_complete and not game_over and not pause_menu_open:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),"ART REFERENCE 001 | "+("13 PNGs REAIS" if art_reference.ready else "ASSETS AUSENTES"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE")))))+ (" | HERO 002" if not art_reference_mode else " | TESTE") if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE")))))+ ((" | HERO 002B" if hero_acting.ready else " | HERO 002") if not art_reference_mode else " | TESTE") if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
@@ -5495,6 +5498,17 @@ func _draw_chapolin() -> void:
 	var state_key: String = current_animation
 	if state_key == "climb":
 		state_key = "ladder"
+	# Existing transform already includes camera, facing and nano scale.
+	# Do not intercept any special ability, combat, aerial or traversal pose.
+	if HeroMotion.enabled(stage_data.number,art_reference_mode) and hero_acting.ready and HeroActing.COUNTS.has(state_key) and grounded and hammer_swing_time<=0.0 and hurt_animation_timer<=0.0 and not _ability_pose_locked() and not climbing and not swinging and not ledge_hanging and not ledge_climbing and not stage_complete and not game_over:
+		var progress: float = 0.0
+		if state_key=="run_start":
+			progress=1.0-run_start_timer/RUN_START_HOLD
+		elif state_key=="run_stop":
+			progress=1.0-run_stop_timer/RUN_STOP_HOLD
+		var keyframe: int = HeroActing.frame_for(state_key,hero_gait_phase,animation_time,progress)
+		hero_acting.draw_local(self,state_key,keyframe)
+		return
 
 	var sprite: Texture2D = null
 	var frame: int = 0
@@ -6297,6 +6311,11 @@ func _enter_f02_test() -> void:
 			f02_cast.load_next()
 			queue_redraw()
 			await get_tree().process_frame
+	if not art_reference_mode and not hero_acting.ready:
+		stage_loading_text="CARREGANDO CHAPOLIN 002B"
+		hero_acting.load_all()
+		queue_redraw()
+		await get_tree().process_frame
 	stage_loading_text="CARREGANDO ELENCO"
 	print("CA-F02-BOOT | 2: elenco; assets cenário ", f02_art.textures.size(), "/"+str(F02Art.total_keys()))
 	if not cast_preview.loaded:
