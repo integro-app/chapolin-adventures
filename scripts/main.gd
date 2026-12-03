@@ -8,6 +8,8 @@ const F02Env = preload("res://scripts/f02_environment.gd")
 const F02Art = preload("res://scripts/f02_art.gd")
 const ArtReference = preload("res://scripts/art_reference_001.gd")
 const F02Master = preload("res://scripts/f02_master_art.gd")
+const F02Cast = preload("res://scripts/f02_cast_002.gd")
+var f02_cast = F02Cast.new()
 var f02_master = F02Master.new()
 var art_reference = ArtReference.new()
 var art_reference_mode := false
@@ -526,6 +528,8 @@ func _ready() -> void:
 		f02_art.load_all()
 		if F02Master.pack_present():
 			f02_master.load_all()
+		if F02Cast.pack_present():
+			f02_cast.load_all()
 		respawn_point=stage_data.RESPAWN
 	var horn_rules: Dictionary = ItemProfiles.profile("horn")
 	var nano_rules: Dictionary = ItemProfiles.profile("nanicolina")
@@ -4022,7 +4026,7 @@ func _draw() -> void:
 	elif art_reference_mode and not stage_complete and not game_over and not pause_menu_open:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),"ART REFERENCE 001 | "+("13 PNGs REAIS" if art_reference.ready else "ASSETS AUSENTES"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE")))))+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE")))))+ (" | CAST 002" if f02_cast.ready and not art_reference_mode else " | TESTE") if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
@@ -4924,6 +4928,17 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 	var state := _enemy_state(enemy_index)
 	var age: float = enemy_state_time[enemy_index]
 	var flash: float = enemy_hit_flash[enemy_index]
+	if stage_data.number==2 and not art_reference_mode and f02_cast.ready and kind in ["capanga","capanga_leve"]:
+		var visual_state: String = state
+		if state=="walk" and alerting:
+			visual_state="run"
+		f02_cast.enemy(self,enemy_index,kind,visual_state,pos,_enemy_collision_height(enemy_index),direction,age,enemy_attack_windup[enemy_index],float(profile["attack_windup"]),enemy_recovery[enemy_index],float(profile["post_attack_recovery"]),enemy_death_timer[enemy_index],float(profile["death_duration"]),f02_drop_elapsed[enemy_index],F02AAA.DROP_WARNING,F02AAA.DROP_DURATION,flash)
+		if stunned:
+			_draw_retro_text(pos+Vector2(-8,-_enemy_collision_height(enemy_index)-8),"ZZ",10,Color("#d1f7ff"))
+		if enemy_attack_windup[enemy_index]>0.0:
+			var progress: float = 1.0-enemy_attack_windup[enemy_index]/maxf(0.01,float(profile["attack_windup"]))
+			draw_arc(pos+Vector2(direction*27.0,-_enemy_collision_height(enemy_index)*0.64),12.0,-PI*0.5,-PI*0.5+TAU*clampf(progress,0.0,1.0),16,Color("#ffca72"),2.0)
+		return
 	if _draw_enemy_state_sprite(pos, direction, kind, state, enemy_index, flash):
 		if stage_data.number==2 and enemy_attack_windup[enemy_index]>0.0:
 			var progress: float = 1.0-enemy_attack_windup[enemy_index]/maxf(0.01,float(profile["attack_windup"]))
@@ -5109,13 +5124,20 @@ func _draw_checkpoint_marker(mark: Vector2, active: bool, index: int = 0) -> voi
 		var time: float = CheckpointLove.elapsed(float(checkpoint_love_state["remaining"]))
 		# Pes fixos: o beijo usa a inclinacao desenhada no atlas.
 		look = -float(checkpoint_love_facing)
-		TutorialCast.draw_kiss(self, index, actor_pos, height, look, time)
+		if stage_data.number==2 and not art_reference_mode and f02_cast.ready:
+			f02_cast.girl(self,index,actor_pos,height,look,0.0,true,time)
+		else:
+			TutorialCast.draw_kiss(self, index, actor_pos, height, look, time)
 		if time >= CheckpointLove.KISS_AT and time < 0.55:
 			var progress: float = (time - CheckpointLove.KISS_AT) / 0.25
 			var cheek := hero_pos + Vector2(float(checkpoint_love_facing) * 12.0, -STAND_HEIGHT * 0.80 - progress * 12.0)
 			TutorialCast.draw_heart(self, cheek, 1.4, Color(1.0, 0.35, 0.54, 1.0 - progress * 0.65))
 	else:
-		if stage_data.number==2:
+		if stage_data.number==2 and not art_reference_mode and f02_cast.ready:
+			var reacting: bool = absf(hero_pos.x-mark.x)<48.0 and absf(hero_pos.y-mark.y)<12.0
+			var react_age: float = float(checkpoint_love_state.get("hold",0.0)) if reacting else 0.0
+			f02_cast.girl(self,index,actor_pos,height,look,react_age if reacting else scene_ambience_clock+float(index),reacting)
+		elif stage_data.number==2:
 			TutorialCast.draw_f02_actor(self,TutorialCast.checkpoint_texture(index),actor_pos,height,look,0.0,Color.WHITE,"idle",scene_ambience_clock+float(index))
 		else:
 			TutorialCast.draw_checkpoint_idle(self, index, actor_pos, height, look)
@@ -6199,6 +6221,13 @@ func _enter_f02_test() -> void:
 		f02_master.begin_load()
 		for i in range(F02Master.KEYS.size()):
 			f02_master.load_next()
+			queue_redraw()
+			await get_tree().process_frame
+	if not art_reference_mode and F02Cast.pack_present() and not f02_cast.ready:
+		stage_loading_text="CARREGANDO PERSONAGENS CA-16"
+		f02_cast.begin_load()
+		for i in range(F02Cast.keys().size()):
+			f02_cast.load_next()
 			queue_redraw()
 			await get_tree().process_frame
 	stage_loading_text="CARREGANDO ELENCO"
