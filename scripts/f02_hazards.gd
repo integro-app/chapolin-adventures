@@ -39,3 +39,8 @@ static func draw_prop(canvas: CanvasItem,spec: Vector4,clock: float,art=null) ->
 	if t>=WARNING+FALL:
 		var spread: float = (t-WARNING-FALL)/IMPACT*16.0
 		canvas.draw_line(Vector2(spec.x-spread,spec.y-2),Vector2(spec.x+spread,spec.y-2),Color("#edc79b"),2)
+		var u: float = clampf((t-WARNING-FALL)/IMPACT,0.0,1.0)
+		for i in range(6):
+			var direction: float = -1.0 if i%2==0 else 1.0
+			var c2 := Vector2(spec.x+direction*(5.0+float(i)*2.0)*u,spec.y-3.0-sin(u*PI)*(4.0+float(i)))
+			canvas.draw_rect(Rect2(c2,Vector2(2,2)),Color(1.0,0.77,0.46,1.0-u))

@@ -6,6 +6,8 @@ const StageRuntime = preload("res://scripts/stage_runtime.gd")
 const F02 = preload("res://scripts/stage_f02.gd")
 const F02Env = preload("res://scripts/f02_environment.gd")
 const F02Art = preload("res://scripts/f02_art.gd")
+const F02Living = preload("res://scripts/f02_living.gd")
+var f02_foley_after := 0.0
 const F02Hazard = preload("res://scripts/f02_hazards.gd")
 const F02Motion = preload("res://scripts/f02_motion.gd")
 const F02Premium = preload("res://scripts/f02_premium.gd")
@@ -795,8 +797,11 @@ func _physics_process(delta: float) -> void:
 	hurt_grace = maxf(0.0, hurt_grace - delta)
 	coyote_timer = maxf(0.0, coyote_timer - delta)
 	jump_buffer_timer = maxf(0.0, jump_buffer_timer - delta)
+	var previous_hazard_clock: float = hazard_clock
 	hazard_clock += delta
 	_advance_moving_platforms(delta)
+	if stage_data.number==2:
+		_update_f02_foley(previous_hazard_clock,hazard_clock)
 	_update_enemy_patrols(delta)
 	if _defeat_active() or game_over:
 		queue_redraw()
@@ -1132,6 +1137,13 @@ func _setup_sfx() -> void:
 		var envelope := minf(1.0, time / 0.018) * minf(1.0, (0.32 - time) / 0.05)
 		pcm.encode_s16(i * 2, int(sin(phase) * envelope * 10000.0))
 	whistle.data = pcm
+	# Four short original mechanical sounds; reuse the standard SFX volume/mute.
+	for name in F02Living.SFX:
+		var studio_player := AudioStreamPlayer.new()
+		studio_player.stream=F02Living.sound(String(name))
+		studio_player.volume_db=-16.0
+		add_child(studio_player)
+		sfx_players[name]=studio_player
 	var whistle_player := AudioStreamPlayer.new()
 	whistle_player.stream = whistle
 	whistle_player.volume_db = -12.0
@@ -1471,6 +1483,7 @@ func _activate_nearby_lever() -> void:
 	lever_states[index] = true
 	if stage_data.number==2 and index==1:
 		feedback.burst(Vector2(2587,250),"checkpoint","GALPÃO LIBERADO")
+		_play_sfx("studio_projector")
 	_mark_save_dirty()
 	feedback.burst(Vector2(lever_points[index].x, lever_points[index].y - 32.0), "checkpoint", "ATIVADO")
 	_play_sfx("lever")
@@ -1489,6 +1502,33 @@ func _setup_moving_platforms() -> void:
 		var width: float = float(spec["width"])
 		moving_platform_rects.append(Rect2(start_x, top_y, width, 14.0))
 		moving_platform_directions.append(1.0)
+
+func _update_f02_foley(before: float,after: float) -> void:
+	if after<f02_foley_after:
+		return
+	# Only the nearest visible mechanism is heard; no chorus of offscreen motors.
+	var best := INF
+	var event := ""
+	for i in range(moving_platform_specs.size()):
+		var rect: Rect2 = moving_platform_rects[i]
+		var center: Vector2 = rect.get_center()
+		if not F02Living.nearby(center,hero_pos):
+			continue
+		var cue: String = F02Living.machine_event(moving_platform_specs[i],before,after)
+		var distance: float = center.distance_squared_to(hero_pos)
+		if not cue.is_empty() and distance<best:
+			best=distance
+			event=cue
+	for spec in f02_falling_props:
+		var center := Vector2(spec.x,spec.y)
+		if F02Living.nearby(center,hero_pos) and F02Living.crossed_period(before,after,spec.z,spec.w,F02Hazard.WARNING+F02Hazard.FALL):
+			var distance: float = center.distance_squared_to(hero_pos)
+			if distance<best:
+				best=distance
+				event="studio_impact"
+	if not event.is_empty():
+		f02_foley_after=after+F02Living.LIMIT
+		_play_sfx(event)
 
 func _advance_f02_machines() -> void:
 	var carried := false
@@ -3449,6 +3489,7 @@ func _restart_stage() -> void:
 	if stage_data.number==2:
 		film_reels.fill(false)
 		f02_env.reset()
+		f02_foley_after=0.0
 	comic_seen.fill(false)
 	title_active = false
 	stage_banner_timer = 0.0
@@ -3677,11 +3718,12 @@ func _draw() -> void:
 	var shake_offset := _camera_shake_offset()
 	if stage_data.number==2:
 		_world_draw_transform(Vector2(-camera_x,0)+shake_offset,0.0,Vector2.ONE)
-		F02Env.background(self,premium_rebuild,camera_x,scene_ambience_clock,f02_art)
+		F02Env.background(self,premium_rebuild,camera_x,scene_ambience_clock,f02_art,lever_states.size()>1 and lever_states[1])
 		F02Vertical.draw_depth(self,f02_art,camera_x)
 		F02AAA.draw_architecture(self,f02_art,camera_x,scene_ambience_clock)
 		if f02_art.cinematic_ready:
 			f02_art.draw_cinematic_depth(self,camera_x)
+		F02Living.draw_background(self,f02_art,camera_x,camera_y,scene_ambience_clock,lever_states)
 	else:
 		_draw_world01_background(shake_offset)
 
@@ -3899,9 +3941,9 @@ func _draw() -> void:
 		_draw_game_over()
 	if title_active:
 		_draw_title_screen()
-		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 CINEMATIC 001 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
+		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 LIVING 002 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 CINEMATIC HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE"))+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 LIVING HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE"))+ " | TESTE" if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
@@ -5118,7 +5160,7 @@ func _draw_story_scene() -> void:
 	if stage_data.number==2:
 		origin = 0.0 if story_scene_id=="intro" else (2200.0 if story_scene_id=="checkpoint" else 4760.0)
 		draw_set_transform(Vector2(-origin,-80),0.0,Vector2.ONE)
-		F02Env.background(self,premium_rebuild,origin,story_age,f02_art)
+		F02Env.background(self,premium_rebuild,origin,story_age,f02_art,lever_states.size()>1 and lever_states[1])
 		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 	elif premium_rebuild.ready:
 		premium_rebuild.piece(self,"sky",Rect2(0,0,640,220),Color("#a6a9c5"))
@@ -5588,7 +5630,7 @@ func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> 
 	if stage_data.number==2:
 		if _studio_visible(float(spec["min_x"])-40.0,float(spec["max_x"])-float(spec["min_x"])+platform.size.x+80.0):
 			F02Premium.draw_dock(self,platform,spec,scene_ambience_clock)
-			F02Motion.draw_machine(self,platform,spec,f02_art)
+			F02Motion.draw_machine(self,platform,spec,f02_art,hazard_clock)
 		return
 	# Trilho de estúdio com uma plataforma deslizante de madeira e ferro.
 	var min_center: float = float(spec["min_x"]) + platform.size.x * 0.5
@@ -6047,7 +6089,7 @@ func _enter_f02_test() -> void:
 	_restart_stage()
 	stage_loading=false
 	stage_loading_progress=1.0
-	print("CA-F02-BOOT | OK | CINEMATIC 001 | cenário ",f02_art.textures.size(),"/"+str(F02Art.total_keys())+"; elenco ",cast_preview.actors.size(),"/5")
+	print("CA-F02-BOOT | OK | LIVING 002 | cenário ",f02_art.textures.size(),"/"+str(F02Art.total_keys())+"; elenco ",cast_preview.actors.size(),"/5")
 	queue_redraw()
 
 func _leave_test_phase() -> void:

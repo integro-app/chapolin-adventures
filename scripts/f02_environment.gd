@@ -1,5 +1,6 @@
 extends RefCounted
 const Scale = preload("res://scripts/character_scale.gd")
+const Living = preload("res://scripts/f02_living.gd")
 const Cast = preload("res://scripts/tutorial_cast.gd")
 const BOUNDS := [0.0,750.0,1650.0,2600.0,3800.0,5400.0]
 const LABELS := ["RECEPÇÃO","CINEMA MUDO","SALA DE SOM","GALPÃO DE CENÁRIOS","ÚLTIMA SESSÃO"]
@@ -36,11 +37,11 @@ static func label_at(canvas: CanvasItem, text: String, x: float, y: float, width
 	canvas.draw_rect(Rect2(x+2,y+2,width-4,18),Color("#6e5142"))
 	canvas.draw_string(ThemeDB.fallback_font,Vector2(x,y+15),text,HORIZONTAL_ALIGNMENT_CENTER,width,12,Color("#f0d4a5"))
 
-static func background(canvas: CanvasItem, art, camera: float, clock: float, hd) -> void:
+static func background(canvas: CanvasItem, art, camera: float, clock: float, hd, projector_on: bool=false) -> void:
 	if hd!=null and hd.cinematic_ready:
 		hd.draw_cinematic_background(canvas,camera,clock)
 		# Preserve the piano, comic safe and final screen in the old scene below.
-		_draw_story_props(canvas,camera,clock)
+		_draw_story_props(canvas,camera,clock,hd,projector_on)
 		return
 	# Interior modular bays, not a repeat of the cardboard street.
 	canvas.draw_rect(Rect2(camera-850,-360,2350,800),Color("#252839"))
@@ -94,9 +95,9 @@ static func background(canvas: CanvasItem, art, camera: float, clock: float, hd)
 		for p in [[430,"camera",86],[630,"case",42],[900,"camera_small",74],[1430,"cart",56],[1680,"spotlight",82],[2530,"case_medium",42],[2690,"table",70],[2950,"cardboard_stack",65],[3420,"spotlight_front",74],[3820,"curtain_l",245],[4100,"handcart",60],[4810,"curtain_r",245],[5110,"spotlight",82]]:
 			if visible(float(p[0])-100,200,camera):
 				art.at_feet(canvas,String(p[1]),float(p[0]),300.0,float(p[2]))
-	_draw_story_props(canvas,camera,clock)
+	_draw_story_props(canvas,camera,clock,hd,projector_on)
 
-static func _draw_story_props(canvas: CanvasItem,camera: float,clock: float) -> void:
+static func _draw_story_props(canvas: CanvasItem,camera: float,clock: float,hd,projector_on: bool) -> void:
 	# Art-specific props: cofre, piano, projector, movie sets, rain, screen.
 	if visible(970,210,camera):
 		var safe := Rect2(1050,221,48,79)
@@ -131,13 +132,9 @@ static func _draw_story_props(canvas: CanvasItem,camera: float,clock: float) -> 
 	if visible(4790,450,camera):
 		canvas.draw_rect(Rect2(4880,73,265,133),Color("#352c38"))
 		canvas.draw_rect(Rect2(4885,78,255,123),Color("#b9ac98"))
-		canvas.draw_rect(Rect2(4892,86,241,107),Color("#d8ccb5"))
+		canvas.draw_rect(Rect2(4892,86,241,107),Color("#d8ccb5") if projector_on else Color("#817b79"))
 		canvas.draw_string(ThemeDB.fallback_font,Vector2(4892,141),"A ÚLTIMA SESSÃO",HORIZONTAL_ALIGNMENT_CENTER,241,15,Color("#6b5b59"))
-		canvas.draw_rect(Rect2(4805,233,37,40),Color("#49434c"))
-		for j in range(2):
-			canvas.draw_circle(Vector2(4815+float(j)*21,223),13,Color("#6f6570"))
-			canvas.draw_circle(Vector2(4815+float(j)*21,223),4,Color("#332e3c"))
-		canvas.draw_colored_polygon(PackedVector2Array([Vector2(4842,240),Vector2(4885,78),Vector2(4885,201),Vector2(4842,250)]),Color(1,0.9,0.65,0.11))
+		Living.draw_projector(canvas,hd,clock,projector_on)
 
 func draw_guests(canvas: CanvasItem, cast, camera: float, clock: float, body_height: float) -> void:
 	for i in range(GUESTS.size()):
