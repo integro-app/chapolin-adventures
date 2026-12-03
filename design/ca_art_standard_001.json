@@ -1,0 +1,81 @@
+{
+  "id": "CA-ART-STANDARD-001",
+  "status": "proposed_pending_director_approval",
+  "base_commit": "5d34ab72cf94d54fb65fffc5fbc8d66177181838",
+  "viewport": [
+    640,
+    360
+  ],
+  "native_texels_per_unit": 1,
+  "format": "PNG RGBA8 lossless",
+  "filter": "nearest",
+  "approved_hero_collision_reference": 101,
+  "actor_body_meters": {
+    "chapolin": 1.55,
+    "edgar_vivar": 1.7,
+    "ramon_valdes": 1.77,
+    "carlos_villagran": 1.8,
+    "ruben_aguirre": 1.95
+  },
+  "layers": {
+    "far": 0.12,
+    "mid": 0.26,
+    "near": 0.44,
+    "gameplay": 1
+  },
+  "targets": {
+    "floor": [
+      64,
+      60
+    ],
+    "deck": [
+      64,
+      18
+    ],
+    "ladder_width": 22,
+    "ladder_rung_pitch": 12,
+    "lift_width": 80,
+    "lift_clearance": 132,
+    "crate": [
+      34,
+      34
+    ],
+    "character_cell": [
+      192,
+      192
+    ],
+    "background_central": [
+      1536,
+      384
+    ],
+    "background_tall": [
+      1536,
+      512
+    ]
+  },
+  "required_asset_metadata": [
+    "id",
+    "version",
+    "family",
+    "png_size",
+    "logical_size",
+    "pivot",
+    "alpha",
+    "layer",
+    "parallax",
+    "placement",
+    "collision_or_decorative_only",
+    "states",
+    "frames",
+    "fps",
+    "source_license",
+    "approval"
+  ],
+  "approval": {
+    "minimum_each": 9,
+    "requires_real_assets": true,
+    "requires_android_playtest": true,
+    "requires_director": true
+  },
+  "runtime_changed": false
+}
