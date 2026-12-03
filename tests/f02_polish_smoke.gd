@@ -41,6 +41,15 @@ func _run() -> void:
 	# A moving deck's edge is registered at its current position, not its old dock.
 	var carrier: Rect2 = game.moving_platform_rects[1]
 	check(Polish.lift_grip_index(carrier.position,1,game.moving_platform_rects)==1,"moving edge owner")
+	game.hero_pos=Vector2(4006,295)
+	game.grounded=false
+	game.vertical_speed=120.0
+	game.facing=-1
+	check(game._try_grab_ledge(Vector2(4016,285),-1) and game.f02_ledge_machine==4,"actual moving edge capture")
+	var old_edge: Vector2 = game.ledge_edge
+	game.hazard_clock=2.0
+	game._advance_f02_machines()
+	check(game.ledge_hanging and game.ledge_edge.x>old_edge.x and is_equal_approx(game.hero_pos.x,game.ledge_edge.x+14.0),"moving edge carries hero")
 	game.queue_free()
 	await process_frame
 	print("CA-F02-POLISH-005: ","FALHA" if failed else "OK")

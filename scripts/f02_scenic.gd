@@ -39,6 +39,10 @@ static func panel(canvas: CanvasItem,art,key: String,rect: Rect2,camera: float,f
 	var tint := Color(0.68,0.66,0.72) if feature else Color(0.61,0.59,0.66)
 	canvas.draw_texture_rect_region(tex,rect,src,tint,false,true)
 
+static func has_panorama(art,key: String) -> bool:
+	var tex: Texture2D = art.textures.get(key) as Texture2D
+	return tex!=null and tex.get_width()>tex.get_height()*4
+
 static func wall_run(canvas: CanvasItem,art,key: String,l: float,r: float,top: float,bottom: float,camera: float) -> void:
 	if r<=l or bottom<=top or not art.visible(l,r-l,camera):
 		return
@@ -49,6 +53,15 @@ static func wall_run(canvas: CanvasItem,art,key: String,l: float,r: float,top: f
 	var step: float = maxf(96.0,height*float(tex.get_width())/float(tex.get_height()))
 	var start: float = maxf(l,camera-220.0)
 	var end: float = minf(r,camera+860.0)
+	if end<=start:
+		return
+	if has_panorama(art,key) and step>=end-start:
+		# Whole original strip; sampling moves at 24% of foreground speed.
+		var margin: float = maxf(0.0,(step-(r-l)*Polish.WALL_SPEED-640.0)*0.5)
+		var sample_x: float = clampf(margin+(camera-l)*Polish.WALL_SPEED+(start-camera),0.0,step-(end-start))
+		var source := Rect2(sample_x*tex.get_width()/step,0,(end-start)*tex.get_width()/step,tex.get_height())
+		canvas.draw_texture_rect_region(tex,Rect2(start,top,end-start,height),source,Color(0.71,0.69,0.76),false,true)
+		return
 	var origin: float = l+(camera-l)*(1.0-Polish.WALL_SPEED)
 	var x: float = origin+floorf((start-origin)/step)*step
 	for i in range(ceili((end-x)/step)+1):
@@ -66,6 +79,9 @@ static func background(canvas: CanvasItem,art,camera: float) -> void:
 		var l: float = BOUNDS[i]
 		var r: float = BOUNDS[i+1]
 		if not art.visible(l,r-l,camera):
+			continue
+		if has_panorama(art,WALLS[i]):
+			wall_run(canvas,art,WALLS[i],l,r,15.0,300.0,camera)
 			continue
 		var cursor: float = l
 		for feature in FEATURES:
@@ -88,7 +104,7 @@ static func background(canvas: CanvasItem,art,camera: float) -> void:
 		if not art.visible(l,r-l,camera):
 			continue
 		canvas.draw_rect(Rect2(l,top,r-l,bottom-top),Color("#282936"))
-		if l==2830.0:
+		if l==2830.0 and not has_panorama(art,String(room[4])):
 			wall_run(canvas,art,String(room[4]),l,2990.0,top,bottom,camera)
 			panel(canvas,art,"sc_set_blue",Rect2(2990,top,150,bottom-top),camera,true)
 			wall_run(canvas,art,String(room[4]),3140.0,r,top,bottom,camera)
