@@ -4,6 +4,8 @@ const Catalog = preload("res://scripts/animation_catalog.gd")
 const Motion = preload("res://scripts/hero_motion_002.gd")
 const Acting = preload("res://scripts/hero_motion_002b.gd")
 var new_art := false
+const Idle = preload("res://scripts/hero_rebuild_001.gd")
+var approved_idle := true
 const COMPARE := Rect2(500,78,120,32)
 var refined := true
 const Cast = preload("res://scripts/f02_cast_002.gd")
@@ -94,6 +96,7 @@ func enter(hero: Dictionary,tripa: Dictionary,scale: float) -> void:
 	show_grid=true
 	refined=true
 	new_art=false
+	approved_idle=true
 	last_press_ms=-1000
 	change_actor(0)
 
@@ -114,12 +117,20 @@ func change_state(delta: int) -> void:
 	state_index=posmod(state_index+delta,states.size())
 	load_state()
 
+func is_approved_idle() -> bool:
+	return actor()=="chapolin" and state()=="idle" and approved_idle
+
 func compare_mode() -> void:
 	if actor()!="chapolin" or not Acting.COUNTS.has(state()):
 		return
-	if new_art:
+	if is_approved_idle():
+		approved_idle=false
 		new_art=false
 		refined=false
+	elif new_art:
+		new_art=false
+		refined=false
+		approved_idle=state()=="idle"
 	elif not refined:
 		refined=true
 	else:
@@ -135,6 +146,11 @@ func load_state() -> void:
 	spec=spec_for(actor(),state())
 	looping=bool(spec.get("loop",false))
 	if spec.is_empty():
+		return
+	if is_approved_idle():
+		spec={"path":Idle.PATH,"first":0,"frames":Idle.COUNT,"atlas_frames":Idle.COUNT,"fps":float(Idle.COUNT)/Idle.GIF_SECONDS,"loop":true}
+		looping=true
+		tex=Idle.load_atlas()
 		return
 	if actor()=="chapolin" and new_art and Acting.COUNTS.has(state()):
 		var n: int = int(Acting.COUNTS[state()])
@@ -188,6 +204,19 @@ func toggle_play() -> void:
 
 func tick(delta: float) -> void:
 	if not playing or not available():
+		return
+	if is_approved_idle():
+		# The laboratory reproduces the exact approved GIF, without the gameplay wait.
+		elapsed+=maxf(0.0,delta)*float(SPEEDS[speed_index])
+		if looping:
+			elapsed=fposmod(elapsed,Idle.GIF_SECONDS)
+		while elapsed>=float(Idle.HOLDS[frame_index]):
+			elapsed-=float(Idle.HOLDS[frame_index])
+			if frame_index==Idle.COUNT-1 and not looping:
+				playing=false
+				elapsed=0.0
+				return
+			frame_index=posmod(frame_index+1,Idle.COUNT)
 		return
 	elapsed+=maxf(0.0,delta)*fps()*float(SPEEDS[speed_index])
 	var whole: int = floori(elapsed)
@@ -279,7 +308,10 @@ func preview(canvas: CanvasItem,feet: Vector2) -> void:
 	var cell := Vector2(float(tex.get_width())/float(atlas),float(tex.get_height()))
 	var scale_factor: float = 101.0/cell.y
 	var anchor := Vector2(cell.x*0.5,cell.y)
-	if actor()=="chapolin" and new_art and Acting.COUNTS.has(state()):
+	if is_approved_idle():
+		anchor=Idle.PIVOT
+		scale_factor=1.0
+	elif actor()=="chapolin" and new_art and Acting.COUNTS.has(state()):
 		anchor=Acting.PIVOT
 		scale_factor=1.0
 	elif actor()=="chapolin":
@@ -340,7 +372,7 @@ func draw_on(canvas: CanvasItem) -> void:
 		canvas.draw_circle(feet,2.5,Color("#f0cd91"))
 	label(canvas,Vector2(268,64),"PRÉVIA DE ATLAS • "+("DIREITA" if direction>0 else "ESQUERDA"),354,10,Color("#e0c09c"))
 	if actor()=="chapolin" and Acting.COUNTS.has(state()):
-		button(canvas,COMPARE,"002B ATLAS" if new_art else ("HERO 002" if refined else "ORIGINAL"),refined)
+		button(canvas,COMPARE,"IDLE 001" if is_approved_idle() else ("002B ATLAS" if new_art else ("HERO 002" if refined else "ORIGINAL")),refined or is_approved_idle())
 	var slot: float = 358.0/float(count())
 	for i in range(count()):
 		var rect := Rect2(268+float(i)*slot,274,slot-2,27)
