@@ -1,0 +1,2 @@
+# CA-F02-CAST-MIRROR-004
+Fix left-facing CAST 002 sprites: positive world-space rectangle and reversed normalized atlas UVs instead of negative destination width. No draw_set_transform calls, preserving camera and zoom; shared by enemies and checkpoint girls. Right-facing path and motion corrections unchanged. No new images. Tests cover UV bounds for all 195 active frames and both facing directions in draw path. Actual Android visibility requires playtest.

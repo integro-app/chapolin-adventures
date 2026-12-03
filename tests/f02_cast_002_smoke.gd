@@ -26,6 +26,13 @@ func _run() -> void:
 	check(Cast.gait_frame(0.5,8)==4,"phase frame")
 	check(Cast.landing_frame(0.24)==1 and Cast.landing_frame(0.0)==3,"landing sequence")
 	check(Cast.frame_for("recover",4,0,0,0.5,0.45*0.55,0.45,0,0.55)==0,"recovery begins at first pose")
+	for key in Cast.keys():
+		var n: int = Cast.frame_count(key)
+		for i in range(n):
+			var right: PackedVector2Array = Cast.frame_uv(i,n,false)
+			var left: PackedVector2Array = Cast.frame_uv(i,n,true)
+			check(left[0]==right[1] and left[1]==right[0] and left[2]==right[3] and left[3]==right[2],"mirrored same atlas cell")
+			check(is_equal_approx(left[0].x-left[1].x,1.0/float(n)),"one cell width")
 	var art=Cast.new()
 	art.load_all()
 	if Cast.pack_present():
@@ -48,9 +55,11 @@ func _run() -> void:
 	check(game.enemy_positions.size()==12,"original enemy count")
 	for pos in [Vector2(870,300),Vector2(2510,300),Vector2(2920,600),Vector2(4420,300)]:
 		game.hero_pos=pos
-		game.queue_redraw()
-		await process_frame
-		await process_frame
+		for direction in [1.0,-1.0]:
+			game.enemy_directions.fill(direction)
+			game.queue_redraw()
+			await process_frame
+			await process_frame
 	game.queue_free()
 	await process_frame
 	print("CA-F02-CAST-002: ","FALHA" if failed else "OK")
