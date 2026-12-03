@@ -137,4 +137,4 @@ static func lesson_at(x: float) -> Dictionary:
 
 # x, landing surface y, cycle seconds, phase offset.
 static func falling_props() -> Array[Vector4]:
-	return [Vector4(965,221,4.6,0.5),Vector4(1440,300,4.4,2),Vector4(1820,300,4.8,1.2),Vector4(2735,300,4.5,0.6),Vector4(3360,300,4.3,2.1),Vector4(3615,300,4.8,0.1),Vector4(4540,300,4.6,1.5),Vector4(5110,300,4.7,2.6)]
+	return [Vector4(965,221,4.6,0.5),Vector4(1440,300,4.4,2),Vector4(1820,210,4.8,1.2),Vector4(2735,300,4.5,0.6),Vector4(3360,300,4.3,2.1),Vector4(3615,300,4.8,0.1),Vector4(4540,214,4.6,1.5),Vector4(5110,169,4.7,2.6)]

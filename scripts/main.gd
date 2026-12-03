@@ -4376,7 +4376,7 @@ func _draw_bonus_route_markers() -> void:
 		var p := Vector2(surface.get_center().x - 35.0, surface.position.y - 37.0)
 		draw_rect(Rect2(p, Vector2(70, 13)), Color("#543d34"))
 		draw_rect(Rect2(p + Vector2(1,1), Vector2(68,11)), Color("#a57449"))
-		_draw_retro_text(p + Vector2(4,10), "BONUS", 9, Color("#ffe3a0"))
+		_draw_retro_text(p + Vector2(4,10), "FILME" if stage_data.number==2 and String(route.get("label",""))=="FILME" else "BONUS", 9, Color("#ffe3a0"))
 
 func _draw_impulse_pad(index: int) -> void:
 	var pad: Dictionary = impulse_pads[index]
