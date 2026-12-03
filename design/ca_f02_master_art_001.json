@@ -2,7 +2,7 @@
   "standard": "CA-ART-STANDARD-001",
   "revision": "1.1",
   "reference": "CA-ART-MASTER-001",
-  "status": "candidate_pending_real_runtime_approval",
+  "status": "positive_director_visual_feedback_full_qa_pending",
   "root": "assets/art/f02/master_001",
   "total": 70,
   "active": [
@@ -64,5 +64,14 @@
   "reserve": 16,
   "geometry_unchanged": true,
   "source": "approved seven sheets and panorama",
-  "external_zip": true
+  "external_zip": true,
+  "visual_feedback": {
+    "quote": "boa, ficou bem bonito, precisamos continuar avançando",
+    "code_baseline": "c6fc3cc4b6714049206fa1c760de20dfaa70bbd1",
+    "main_ci_run": 47192502954,
+    "main_ci": "success",
+    "real_asset_ci": false,
+    "secondary_ci": "failure",
+    "gold": false
+  }
 }
