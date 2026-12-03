@@ -2,6 +2,8 @@ extends RefCounted
 # Independent inspection tool. Never changes gameplay, save, or source art.
 const Catalog = preload("res://scripts/animation_catalog.gd")
 const Motion = preload("res://scripts/hero_motion_002.gd")
+const Acting = preload("res://scripts/hero_motion_002b.gd")
+var new_art := false
 const COMPARE := Rect2(500,78,120,32)
 var refined := true
 const Cast = preload("res://scripts/f02_cast_002.gd")
@@ -80,7 +82,7 @@ func count() -> int:
 
 func fps() -> float:
 	var original: float = float(spec.get("fps",1.0))
-	return Motion.preview_fps(state(),original) if actor()=="chapolin" and refined else original
+	return Motion.preview_fps(state(),original) if actor()=="chapolin" and refined and not (new_art and Acting.COUNTS.has(state())) else original
 
 func enter(hero: Dictionary,tripa: Dictionary,scale: float) -> void:
 	hero_textures=hero
@@ -91,6 +93,7 @@ func enter(hero: Dictionary,tripa: Dictionary,scale: float) -> void:
 	direction=1.0
 	show_grid=true
 	refined=true
+	new_art=false
 	last_press_ms=-1000
 	change_actor(0)
 
@@ -111,6 +114,18 @@ func change_state(delta: int) -> void:
 	state_index=posmod(state_index+delta,states.size())
 	load_state()
 
+func compare_mode() -> void:
+	if actor()!="chapolin" or not Acting.COUNTS.has(state()):
+		return
+	if new_art:
+		new_art=false
+		refined=false
+	elif not refined:
+		refined=true
+	else:
+		new_art=true
+	load_state()
+
 func load_state() -> void:
 	playing=false
 	frame_index=0
@@ -120,6 +135,13 @@ func load_state() -> void:
 	spec=spec_for(actor(),state())
 	looping=bool(spec.get("loop",false))
 	if spec.is_empty():
+		return
+	if actor()=="chapolin" and new_art and Acting.COUNTS.has(state()):
+		var n: int = int(Acting.COUNTS[state()])
+		var rate: float = 6.0 if state()=="idle" else (12.0 if state()=="walk" else 15.0)
+		spec={"path":Acting.path_for(state()),"first":0,"frames":n,"atlas_frames":n,"fps":rate,"loop":state() in ["idle","walk","run"]}
+		looping=bool(spec["loop"])
+		tex=Acting.load_atlas(state())
 		return
 	if actor()=="chapolin":
 		tex=hero_textures.get(state()) as Texture2D
@@ -193,7 +215,7 @@ func key(code: int) -> bool:
 		KEY_D: change_actor(1)
 		KEY_F: direction=-direction
 		KEY_G: show_grid=not show_grid
-		KEY_B: refined=not refined
+		KEY_B: compare_mode()
 		KEY_L: looping=not looping
 		KEY_MINUS: speed_index=maxi(0,speed_index-1)
 		KEY_EQUAL: speed_index=mini(SPEEDS.size()-1,speed_index+1)
@@ -220,7 +242,7 @@ func pointer(pos: Vector2) -> bool:
 	elif FAST.has_point(pos): speed_index=mini(SPEEDS.size()-1,speed_index+1)
 	elif MIRROR.has_point(pos): direction=-direction
 	elif LOOP.has_point(pos): looping=not looping
-	elif COMPARE.has_point(pos) and actor()=="chapolin": refined=not refined
+	elif COMPARE.has_point(pos) and actor()=="chapolin": compare_mode()
 	elif GRID.has_point(pos): show_grid=not show_grid
 	elif RESET.has_point(pos): seek(0)
 	elif Rect2(268,274,358,27).has_point(pos):
@@ -257,7 +279,10 @@ func preview(canvas: CanvasItem,feet: Vector2) -> void:
 	var cell := Vector2(float(tex.get_width())/float(atlas),float(tex.get_height()))
 	var scale_factor: float = 101.0/cell.y
 	var anchor := Vector2(cell.x*0.5,cell.y)
-	if actor()=="chapolin":
+	if actor()=="chapolin" and new_art and Acting.COUNTS.has(state()):
+		anchor=Acting.PIVOT
+		scale_factor=1.0
+	elif actor()=="chapolin":
 		# Exact dedicated origins where known. Rope/ledge are atlas inspection,
 		# not a simulation of their world-space attachment.
 		var anchors := {"crawl":Catalog.CRAWL_ANCHOR,"get_up":Catalog.GET_UP_ANCHOR,"death":Catalog.DEFEAT_ANCHOR,"eat_sandwich":Catalog.SANDWICH_ANCHOR,"knockback":Catalog.THROW_ANCHOR,"hurt":Catalog.HURT_ANCHOR,"nano_grow":Catalog.NANO_GROW_ANCHOR,"nano_shrink":Catalog.NANO_SHRINK_ANCHOR,"nano":Catalog.NANO_DRINK_ANCHOR,"horn":Catalog.HORN_ANCHOR,"hammer_call":Catalog.HAMMER_SPECIAL_ANCHOR,"hammer_attack":Catalog.HAMMER_SPECIAL_ANCHOR,"hammer_release":Catalog.HAMMER_SPECIAL_ANCHOR,"hammer":Catalog.HAMMER_SPECIAL_ANCHOR,"ladder_enter":Catalog.LADDER_ENTER_ANCHOR,"ladder_exit":Catalog.LADDER_EXIT_ANCHOR}
@@ -273,7 +298,7 @@ func preview(canvas: CanvasItem,feet: Vector2) -> void:
 	var size: Vector2 = cell*scale_factor
 	var offset: Vector2 = anchor*scale_factor
 	var dest := Rect2(feet-Vector2(offset.x if direction>0 else size.x-offset.x,offset.y),size)
-	if actor()=="chapolin" and refined and Motion.matches(state(),cell,atlas):
+	if actor()=="chapolin" and refined and not new_art and Motion.matches(state(),cell,atlas):
 		var correction: Vector2 = Motion.offset(state(),frame_index,cell,101.0)
 		dest.position+=Vector2(correction.x*direction,correction.y)
 	var corners := PackedVector2Array([dest.position,Vector2(dest.end.x,dest.position.y),dest.end,Vector2(dest.position.x,dest.end.y)])
@@ -314,8 +339,8 @@ func draw_on(canvas: CanvasItem) -> void:
 		canvas.draw_line(Vector2(feet.x,51),Vector2(feet.x,269),Color(0.86,0.70,0.45,0.42))
 		canvas.draw_circle(feet,2.5,Color("#f0cd91"))
 	label(canvas,Vector2(268,64),"PRÉVIA DE ATLAS • "+("DIREITA" if direction>0 else "ESQUERDA"),354,10,Color("#e0c09c"))
-	if actor()=="chapolin" and state() in ["idle","walk","run"]:
-		button(canvas,COMPARE,"HERO 002" if refined else "ORIGINAL",refined)
+	if actor()=="chapolin" and Acting.COUNTS.has(state()):
+		button(canvas,COMPARE,"002B ATLAS" if new_art else ("HERO 002" if refined else "ORIGINAL"),refined)
 	var slot: float = 358.0/float(count())
 	for i in range(count()):
 		var rect := Rect2(268+float(i)*slot,274,slot-2,27)
