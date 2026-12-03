@@ -4470,7 +4470,7 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 			var support_y: float = 300.0 if surface.position.y<=300.0 else 600.0
 			for floor_surface in ground_segments:
 				if surface.position.x>=floor_surface.position.x and surface.end.x<=floor_surface.end.x and floor_surface.position.y>=surface.end.y:
-					suspended=surface.position.y<100.0
+					suspended=surface.position.y<150.0
 					support_y=floor_surface.position.y
 					break
 			if f02_art.draw_platform(self,surface,false,suspended,support_y):
