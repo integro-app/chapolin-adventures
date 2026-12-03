@@ -1,0 +1,49 @@
+extends RefCounted
+# Endpoint dwell; deterministic travel tied to gameplay clock.
+static func rect_at(spec: Dictionary,clock: float) -> Rect2:
+	var vertical: bool = String(spec.get("axis","x"))=="y"
+	var start: float = float(spec.get("max_y",spec["y"])) if vertical else float(spec["min_x"])
+	var finish: float = float(spec.get("min_y",spec["y"])) if vertical else float(spec["max_x"])
+	var travel: float = maxf(0.1,absf(finish-start)/maxf(1.0,float(spec["speed"])))
+	var dwell: float = maxf(0.2,float(spec.get("dwell",1.0)))
+	var t: float = fposmod(clock+float(spec.get("offset",0.0)),2.0*(travel+dwell))
+	var u: float = 0.0
+	if t<dwell:
+		u=0.0
+	elif t<dwell+travel:
+		u=(t-dwell)/travel
+	elif t<2.0*dwell+travel:
+		u=1.0
+	else:
+		u=1.0-(t-2.0*dwell-travel)/travel
+	var pos: float = lerpf(start,finish,clampf(u,0.0,1.0))
+	return Rect2(float(spec["min_x"]) if vertical else pos,pos if vertical else float(spec["y"]),float(spec["width"]),14.0)
+
+static func draw_machine(canvas: CanvasItem,rect: Rect2,spec: Dictionary,art) -> void:
+	var vertical: bool = String(spec.get("axis","x"))=="y"
+	var x: float = rect.get_center().x
+	if vertical:
+		var top: float = float(spec["min_y"])
+		var bottom: float = float(spec["max_y"])
+		for rail_x in [rect.position.x+3.0,rect.end.x-3.0]:
+			canvas.draw_line(Vector2(rail_x,top-35),Vector2(rail_x,bottom+12),Color("#3d3441"),7.0)
+			canvas.draw_line(Vector2(rail_x,top-35),Vector2(rail_x,bottom+12),Color("#aa8b72"),2.0)
+		canvas.draw_rect(Rect2(rect.position.x-3,top-43,rect.size.x+6,11),Color("#61515a"))
+		canvas.draw_circle(Vector2(x,top-38),8,Color("#bda17b"))
+		canvas.draw_line(Vector2(x,top-30),Vector2(x,rect.position.y),Color("#b8a18c"),2.0)
+	else:
+		var left: float = float(spec["min_x"])+rect.size.x*0.5
+		var right: float = float(spec["max_x"])+rect.size.x*0.5
+		var rail_y: float = rect.position.y-48.0
+		canvas.draw_line(Vector2(left,rail_y),Vector2(right,rail_y),Color("#403541"),8)
+		canvas.draw_line(Vector2(left,rail_y-2),Vector2(right,rail_y-2),Color("#bc9d7f"),2)
+		for dx in [-22.0,22.0]:
+			canvas.draw_circle(Vector2(x+dx,rail_y),5,Color("#9a8071"))
+			canvas.draw_line(Vector2(x+dx,rail_y+3),Vector2(x+dx,rect.position.y),Color("#bda58c"),2)
+	canvas.draw_rect(rect,Color("#3d303b"))
+	if not art.draw_moving(canvas,rect):
+		canvas.draw_rect(rect.grow(-2),Color("#a67953"))
+	canvas.draw_line(rect.position,Vector2(rect.end.x,rect.position.y),Color("#f1c889"),2)
+	for i in range(4):
+		canvas.draw_rect(Rect2(rect.position.x+7+float(i)*18,rect.end.y-5,7,3),Color("#d6a85d"))
+	canvas.draw_string(ThemeDB.fallback_font,Vector2(rect.position.x-20,rect.position.y+27),String(spec.get("label","")),HORIZONTAL_ALIGNMENT_CENTER,rect.size.x+40,9,Color("#e2c399"))

@@ -6,7 +6,7 @@ func _initialize() -> void:
 	var floor := Stage.ground()
 	for i in range(floor.size()-1):
 		var gap: float = floor[i+1].position.x-floor[i].end.x
-		ok=ok and gap>=50.0 and gap<=85.0
+		ok=ok and gap>=300.0 and gap<=460.0
 	for checkpoint in Stage.checkpoints():
 		var supported := false
 		for surface in floor:
