@@ -123,3 +123,8 @@ IDLE001_LOG="$QA_DIR/hero-rebuild-001.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/hero_rebuild_001_smoke.gd" 2>&1 | tee "$IDLE001_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|IDLE001:' "$IDLE001_LOG"; then exit 1; fi
 grep -F "CA-HERO-REBUILD-001: OK" "$IDLE001_LOG"
+
+RUN003_LOG="$QA_DIR/hero-rebuild-003.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/hero_rebuild_003_smoke.gd" 2>&1 | tee "$RUN003_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|RUN003:' "$RUN003_LOG"; then exit 1; fi
+grep -F "CA-HERO-REBUILD-003: OK" "$RUN003_LOG"
