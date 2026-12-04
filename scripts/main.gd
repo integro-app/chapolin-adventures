@@ -56,6 +56,8 @@ const HeroActing = preload("res://scripts/hero_motion_002b.gd")
 var hero_acting = HeroActing.new() # Retained for archived pack inspection/tests only.
 const HeroIdle = preload("res://scripts/hero_rebuild_001.gd")
 var hero_idle = HeroIdle.new()
+const HeroRun = preload("res://scripts/hero_rebuild_003.gd")
+var hero_run = HeroRun.new()
 var hero_gait_phase := 0.0
 var hero_gait_travel := 0.0
 var animation_lab = AnimationLab.new()
@@ -545,6 +547,7 @@ func _ready() -> void:
 		if F02Cast.pack_present():
 			f02_cast.load_all()
 		hero_idle.load_all()
+		hero_run.load_all()
 		respawn_point=stage_data.RESPAWN
 	var horn_rules: Dictionary = ItemProfiles.profile("horn")
 	var nano_rules: Dictionary = ItemProfiles.profile("nanicolina")
@@ -1079,7 +1082,9 @@ func _physics_process(delta: float) -> void:
 		# Use actual player travel after collisions, excluding moving-floor carry.
 		# Keep phase through walk/run and their dedicated start/stop transitions.
 		desired=HeroMotion.stopped_pose(desired,hero_gait_travel)
-		if HeroMotion.gait(desired):
+		if hero_run.ready and desired in ["run","run_start"]:
+			hero_gait_phase=HeroRun.advance(hero_gait_phase,hero_gait_travel,nano_body_scale)
+		elif HeroMotion.gait(desired):
 			hero_gait_phase=HeroMotion.advance(hero_gait_phase,hero_gait_travel,desired,nano_body_scale)
 		elif desired=="run_start":
 			hero_gait_phase=HeroMotion.advance(hero_gait_phase,hero_gait_travel,"run",nano_body_scale)
@@ -4089,7 +4094,7 @@ func _draw() -> void:
 	elif art_reference_mode and not stage_complete and not game_over and not pause_menu_open:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),"ART REFERENCE 001 | "+("13 PNGs REAIS" if art_reference.ready else "ASSETS AUSENTES"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE")))))+ ((" | IDLE 001" if hero_idle.ready else " | HERO 002") if not art_reference_mode else " | TESTE") if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE")))))+ ((" | RUN 003" if hero_run.ready else (" | IDLE 001" if hero_idle.ready else " | HERO 002")) if not art_reference_mode else " | TESTE") if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
@@ -5505,6 +5510,9 @@ func _draw_chapolin() -> void:
 	if HeroMotion.enabled(stage_data.number,art_reference_mode) and hero_idle.ready and state_key=="idle" and grounded and hammer_swing_time<=0.0 and hurt_animation_timer<=0.0 and not _ability_pose_locked() and not climbing and not swinging and not ledge_hanging and not ledge_climbing and not stage_complete and not game_over:
 		hero_idle.draw_local(self,HeroIdle.gameplay_frame(animation_time))
 		return
+	if HeroMotion.enabled(stage_data.number,art_reference_mode) and hero_run.ready and state_key=="run" and grounded and hammer_swing_time<=0.0 and hurt_animation_timer<=0.0 and not _ability_pose_locked() and not climbing and not swinging and not ledge_hanging and not ledge_climbing and not stage_complete and not game_over:
+		hero_run.draw_local(self,HeroRun.frame_at(hero_gait_phase))
+		return
 
 	var sprite: Texture2D = null
 	var frame: int = 0
@@ -6310,6 +6318,11 @@ func _enter_f02_test() -> void:
 	if not art_reference_mode and not hero_idle.ready:
 		stage_loading_text="CARREGANDO IDLE 001"
 		hero_idle.load_all()
+		queue_redraw()
+		await get_tree().process_frame
+	if not art_reference_mode and not hero_run.ready:
+		stage_loading_text="CARREGANDO RUN 003"
+		hero_run.load_all()
 		queue_redraw()
 		await get_tree().process_frame
 	stage_loading_text="CARREGANDO ELENCO"
