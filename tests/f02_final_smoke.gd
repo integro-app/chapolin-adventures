@@ -34,6 +34,9 @@ func _run() -> void:
 	check(not game.stage_complete,"exit locked without objectives")
 	game.hero_pos=Stage.REELS[0]+Vector2(0,32)
 	game._update_level_progress()
+	check(not game.film_reels[0],"film hidden until barrel broken")
+	game._break_f02_barrels(Rect2(Stage.REELS[0]+Vector2(-17,0),Vector2(34,32)))
+	game._update_level_progress()
 	check(game.film_reels[0] and game._f02_next_objective()=="LUZES 0/3","first reel and next task")
 	var projector: Vector3=game.lever_points[1]
 	game.hero_pos=Vector2(projector.x,projector.y)
@@ -61,6 +64,7 @@ func _run() -> void:
 		check(game.respawn_point==mark and game.tutorial_checkpoint_index==0,"removed checkpoint cannot replace central")
 	game._respawn()
 	check(game.hero_pos==mark and game.film_reels[0] and game.lever_states.count(true)==5,"respawn preserves mission")
+	game._break_f02_barrels(Rect2(Stage.REELS[1]+Vector2(-17,0),Vector2(34,32)))
 	game.hero_pos=Stage.REELS[1]+Vector2(0,32)
 	game.grounded=true
 	game._update_level_progress()

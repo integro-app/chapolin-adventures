@@ -14,3 +14,6 @@ Diretriz do diretor: exatamente um ponto de retorno/save por fase jogável, pref
 
 ## Altura dos coletáveis (CA-COLLECT-HEIGHT-001)
 Diretriz do diretor: coletáveis normais na altura aproximada do peito do Chapolin em pé, centro 62 unidades acima do piso/plataforma (corpo 101 u). Exceções intencionais: trilhas de salto, escadas, máquinas, rotas baixas/nanicolina, espaço sob plataformas e objetivos com posicionamento próprio. Não deslocar apenas o desenho: posição de coleta e renderização devem coincidir. Conferir espaço livre e alcançabilidade; manter contagens e regras de recompensa até aprovação de mudanças no sistema de itens.
+
+## Sistema de itens (CA-ITEM-SYSTEM-001)
+Diretor aprovou 05/12/2026: 5 vidas iniciais, 3 corações de saúde, 100 CH comuns = vida extra, medalhas especiais para rank, sanduíches comum +1 e raro cura total, vida extra rara, marreta/corneta/nanicolina, barris quebráveis. Objetivos obrigatórios em barris de conteúdo garantido; somente bônus podem sortear. Não rerrolar ou duplicar itens no respawn; manter alternativas sem poderes. Perder só ferramenta ativa quando atingido; marreta ativa absorve 1 dano e cai recuperável. Não usar stamina de movimento. F02 candidato para teste, F01 baseline preservada; persistência de campanha requer homologação e migração próprias.

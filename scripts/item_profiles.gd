@@ -3,6 +3,10 @@ extends RefCounted
 # Regras oficiais de itens e habilidades, separadas da fase e da arte.
 
 const ITEMS := {
+	"ch_coin": {"category":"currency","per_extra_life":100},
+	"special_medal": {"category":"rank"},
+	"extra_life": {"category":"life","amount":1},
+	"surprise_barrel": {"category":"container"},
 	"golden_heart": {
 		"category": "currency",
 		"per_extra_life": 100

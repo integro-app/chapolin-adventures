@@ -31,6 +31,7 @@ func _run() -> void:
 		game._finish_story()
 		game.hero_pos=Vector2(1320,230)
 		ok=ok and game._move_x_with_crates(80.0)<=1339.01
+		game._break_f02_barrels(Rect2(Stage.REELS[0]+Vector2(-17,0),Vector2(34,32)))
 		game.hero_pos=Stage.REELS[0]+Vector2(0,32)
 		game.grounded=true
 		game._update_level_progress()

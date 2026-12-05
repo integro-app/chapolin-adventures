@@ -84,6 +84,7 @@ func _run() -> void:
 		game.hero_pos=Vector2(3075,600)
 		game._activate_nearby_lever()
 		for reel in Stage.REELS:
+			game._break_f02_barrels(Rect2(reel+Vector2(-17,0),Vector2(34,32)))
 			game.hero_pos=reel+Vector2(0,32)
 			game.grounded=true
 			game._update_level_progress()

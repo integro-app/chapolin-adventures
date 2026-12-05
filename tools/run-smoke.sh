@@ -146,3 +146,8 @@ F02_HEIGHT_LOG="$QA_DIR/f02-collect-height.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_collect_height_smoke.gd" 2>&1 | tee "$F02_HEIGHT_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|COLLECTHEIGHT:' "$F02_HEIGHT_LOG"; then exit 1; fi
 grep -F "CA-COLLECT-HEIGHT-001: OK" "$F02_HEIGHT_LOG"
+
+ITEM_SYSTEM_LOG="$QA_DIR/f02-items.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_items_smoke.gd" 2>&1 | tee "$ITEM_SYSTEM_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|ITEMSYSTEM:' "$ITEM_SYSTEM_LOG"; then exit 1; fi
+grep -F "CA-ITEM-SYSTEM-001: OK" "$ITEM_SYSTEM_LOG"

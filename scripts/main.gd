@@ -4,6 +4,11 @@ extends Node2D
 const Stage = preload("res://scripts/stage_test.gd")
 const StageRuntime = preload("res://scripts/stage_runtime.gd")
 const F02 = preload("res://scripts/stage_f02.gd")
+const F02Items = preload("res://scripts/f02_items.gd")
+var f02_barrels_broken: Array[bool] = []
+var f02_active_tool := ""
+var f02_dropped_hammer := Vector2(-1,-1)
+var f02_hammer_recover_after := 0.0
 const F02Env = preload("res://scripts/f02_environment.gd")
 const F02Art = preload("res://scripts/f02_art.gd")
 const ArtReference = preload("res://scripts/art_reference_001.gd")
@@ -527,6 +532,11 @@ func _configure_stage_geometry() -> void:
 	enemy_types = stage_data.enemy_types()
 	moving_obstacles = stage_data.moving_obstacles()
 	combat_pickups = stage_data.combat_pickups()
+	if stage_data.number==2:
+		# Reserve three randomized pickup slots; values set on a fresh run only.
+		for i in range(F02Items.RANDOM_FIRST,F02Items.RANDOM_FIRST+3):
+			var spec: Array = F02Items.BARRELS[i-1]
+			combat_pickups.append(Vector3(float(spec[0]),float(spec[1])-62.0,4))
 	for _pickup in combat_pickups:
 		pickup_collected.append(false)
 	nano_pickups = stage_data.nano_pickups()
@@ -2474,8 +2484,10 @@ func _take_damage(source_x: float, heavy: bool = false) -> void:
 		_cancel_pending_sandwich()
 		ability_animation_timer = 0.0
 		ability_animation_state = ""
-	# A marreta adquirida permanece no inventário. Dano afeta a energia normalmente.
-	health -= 1
+	# F02: shield/active-tool loss; F01 baseline keeps its original rule.
+	var absorbed: bool = stage_data.number==2 and _f02_damage_active_tool()
+	if not absorbed:
+		health -= 1
 	damage_taken_count += 1
 	strong_knockback_active = heavy and hero_animation_textures.has("knockback")
 	hurt_animation_timer = AnimCatalog.THROW_SECONDS if strong_knockback_active else HURT_ANIMATION_HOLD
@@ -2498,7 +2510,7 @@ func _take_damage(source_x: float, heavy: bool = false) -> void:
 	hitstop_time = 0.0
 	hammer_tool_swinging = false
 	_mark_save_dirty()
-	feedback.burst(hero_pos + Vector2(0.0, -48.0), "hurt", "-1 CORACAO")
+	feedback.burst(hero_pos + Vector2(0.0, -48.0), "hurt", "MARRETA PROTEGEU!" if absorbed else "-1 CORACAO")
 	hitstop_time = maxf(hitstop_time, HITSTOP_HEAVY)
 	if strong_knockback_active:
 		_add_camera_shake(7.0, 0.30)
@@ -2760,6 +2772,8 @@ func _use_nano() -> void:
 func _activate_nanicolina() -> void:
 	if nano_charges <= 0 or not nano_unlocked:
 		return
+	if stage_data.number==2:
+		f02_active_tool="nano"
 	nano_charges -= 1
 	_mark_save_dirty()
 	feedback.burst(hero_pos + Vector2(0.0, -39.0), "nano", "NANICOLINA")
@@ -2861,6 +2875,8 @@ func _resolve_combo_hit() -> void:
 		)
 		break
 
+	if stage_data.number==2 and _break_f02_barrels(attack_box):
+		combo_last_hit=true
 	if not combo_last_hit:
 		combo_timer = 0.0
 		combo_step = 0
@@ -2938,6 +2954,8 @@ func _use_hammer() -> void:
 	if not _hammer_special_assets_ready():
 		push_warning("MARRETA: atlas especial indisponivel")
 		return
+	if stage_data.number==2:
+		f02_active_tool="hammer"
 	hammer_cooldown = HAMMER_COOLDOWN
 	hammer_special_elapsed = 0.0
 	hammer_swing_time = 0.0
@@ -3022,6 +3040,8 @@ func _resolve_hammer_special_impact() -> void:
 		# Impacto confirmado: tremor forte e curto, inclusive contra o chefe.
 		_add_camera_shake(7.5, 0.28)
 		break
+	if stage_data.number==2:
+		_break_f02_barrels(hammer_box)
 	for i in range(fragile_walls.size()):
 		if fragile_broken[i]:
 			continue
@@ -3073,6 +3093,8 @@ func _resolve_horn_press() -> void:
 	# A carga, o som, a onda e a paralisia acontecem no mesmo quadro.
 	if horn_charges <= 0 or not horn_unlocked:
 		return
+	if stage_data.number==2:
+		f02_active_tool="horn"
 	horn_charges -= 1
 	_mark_save_dirty()
 	horn_blast_origin = AnimCatalog.horn_bell_position(hero_pos, horn_blast_facing)
@@ -3093,6 +3115,81 @@ func _resolve_horn_press() -> void:
 			enemy_attack_windup[i] = 0.0
 	queue_redraw()
 
+func _reset_f02_items() -> void:
+	f02_barrels_broken.resize(F02Items.BARRELS.size())
+	f02_barrels_broken.fill(false)
+	f02_active_tool=""
+	f02_dropped_hammer=Vector2(-1,-1)
+	f02_hammer_recover_after=0.0
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	for i in range(F02Items.RANDOM_FIRST,combat_pickups.size()):
+		var p: Vector3 = combat_pickups[i]
+		combat_pickups[i]=Vector3(p.x,p.y,F02Items.random_kind(rng))
+
+func _break_f02_barrels(hit: Rect2) -> bool:
+	if stage_data.number!=2:
+		return false
+	var broke := false
+	for i in range(f02_barrels_broken.size()):
+		if f02_barrels_broken[i] or not hit.intersects(F02Items.bounds(i)):
+			continue
+		f02_barrels_broken[i]=true
+		broke=true
+		feedback.burst(F02Items.bounds(i).get_center(),"wood","ITEM REVELADO!")
+		_play_sfx("hammer")
+		_mark_save_dirty()
+	return broke
+
+func _draw_f02_barrels() -> void:
+	for i in range(f02_barrels_broken.size()):
+		var rect: Rect2 = F02Items.bounds(i)
+		if f02_barrels_broken[i] or not _studio_visible(rect.position.x,rect.size.x):
+			continue
+		if not art_reference_mode and f02_master.ready:
+			f02_master.piece(self,"barrel",rect)
+		else:
+			F02Items.draw_barrel(self,rect)
+
+func _award_f02_coins(amount: int,pos: Vector2) -> void:
+	var before := lives
+	golden_heart_bank+=maxi(0,amount)
+	while golden_heart_bank>=golden_hearts_per_life and lives<MAX_STORED_LIVES:
+		golden_heart_bank-=golden_hearts_per_life
+		lives+=1
+	golden_heart_bank=mini(golden_heart_bank,golden_hearts_per_life-1)
+	feedback.burst(pos,"pickup","VIDA EXTRA!" if lives>before else "+%d CH" % amount)
+
+func _f02_damage_active_tool() -> bool:
+	var active := f02_active_tool
+	f02_active_tool=""
+	if active=="hammer" and hammer_unlocked:
+		hammer_unlocked=false
+		hammer_cooldown=0.0
+		var feet: Vector2 = hero_pos if grounded and _has_support(hero_pos.x,hero_pos.y) else respawn_point
+		f02_dropped_hammer=feet-Vector2(0,18)
+		f02_hammer_recover_after=scene_ambience_clock+1.5
+		return true
+	if active=="horn":
+		horn_unlocked=false
+		horn_charges=0
+	elif active=="nano":
+		# Existing safe growth logic handles the current dose; no abrupt expansion.
+		nano_unlocked=false
+		nano_charges=0
+	return false
+
+func _collect_dropped_hammer() -> void:
+	if f02_dropped_hammer.x<0.0 or scene_ambience_clock<f02_hammer_recover_after:
+		return
+	if absf(hero_pos.x-f02_dropped_hammer.x)<=23.0 and f02_dropped_hammer.y>=hero_pos.y-_hero_collision_height()-9.0 and f02_dropped_hammer.y<=hero_pos.y+12.0:
+		hammer_unlocked=true
+		f02_dropped_hammer=Vector2(-1,-1)
+		if f02_active_tool.is_empty(): f02_active_tool="hammer"
+		feedback.burst(hero_pos-Vector2(0,45),"pickup","MARRETA RECUPERADA")
+		_play_sfx("pickup")
+		_mark_save_dirty()
+
 func _collect_golden_hearts() -> void:
 	for i in range(golden_hearts.size()):
 		if golden_heart_collected[i]:
@@ -3103,6 +3200,11 @@ func _collect_golden_hearts() -> void:
 		if heart.y < hero_pos.y - _hero_collision_height() - 8.0 or heart.y > hero_pos.y + 10.0:
 			continue
 		golden_heart_collected[i] = true
+		if stage_data.number==2:
+			_award_f02_coins(1,heart)
+			_play_sfx("pickup")
+			_mark_save_dirty()
+			continue
 		golden_heart_bank += 1
 		var extra_life := false
 		if golden_heart_bank >= golden_hearts_per_life and lives < MAX_STORED_LIVES:
@@ -3116,7 +3218,7 @@ func _collect_golden_hearts() -> void:
 func _collect_combat_pickups() -> void:
 	# Inventario acompanha o Chapolin entre danos e retornos ao checkpoint.
 	for i in range(combat_pickups.size()):
-		if pickup_collected[i]:
+		if pickup_collected[i] or (stage_data.number==2 and not F02Items.reward_available(f02_barrels_broken,"pickup",i)):
 			continue
 		var pickup: Vector3 = combat_pickups[i]
 		if absf(hero_pos.x - pickup.x) > 23.0:
@@ -3130,8 +3232,23 @@ func _collect_combat_pickups() -> void:
 			continue
 		pickup_collected[i] = true
 		_mark_save_dirty()
+		if stage_data.number==2 and kind>=6:
+			if kind==6:
+				lives=mini(MAX_STORED_LIVES,lives+1)
+				feedback.burst(Vector2(pickup.x,pickup.y),"pickup","VIDA EXTRA!")
+			elif kind==7:
+				nano_unlocked=true
+				nano_charges=nano_max_charges
+				feedback.burst(Vector2(pickup.x,pickup.y),"pickup","NANICOLINA +3")
+			else:
+				_award_f02_coins(10,Vector2(pickup.x,pickup.y))
+			_play_sfx("pickup")
+			continue
 		if kind == 1:
 			hammer_unlocked = true
+			if stage_data.number==2:
+				f02_dropped_hammer=Vector2(-1,-1)
+				if f02_active_tool.is_empty(): f02_active_tool="hammer"
 		elif kind == 2:
 			horn_unlocked = true
 			horn_charges = horn_max_charges
@@ -3531,13 +3648,15 @@ func _update_level_progress() -> void:
 				_play_sfx("lever")
 		for i in range(F02.REELS.size()):
 			var reel: Vector2 = F02.REELS[i]
-			if not film_reels[i] and absf(hero_pos.x-reel.x)<=23.0 and reel.y>=hero_pos.y-_hero_collision_height()-5.0 and reel.y<=hero_pos.y+9.0:
+			if not film_reels[i] and F02Items.reward_available(f02_barrels_broken,"film",i) and absf(hero_pos.x-reel.x)<=23.0 and reel.y>=hero_pos.y-_hero_collision_height()-5.0 and reel.y<=hero_pos.y+9.0:
 				film_reels[i]=true
 				if i==0:
 					feedback.burst(Vector2(1357,180),"checkpoint","ACESSO LIBERADO")
 				feedback.burst(reel,"pickup","LATA DE FILME %d/2" % film_reels.count(true))
 				_play_sfx("pickup")
 	_update_comic_cues()
+	if stage_data.number==2:
+		_collect_dropped_hammer()
 	_collect_golden_hearts()
 	_collect_combat_pickups()
 	_collect_nano_pickups()
@@ -3603,6 +3722,7 @@ func _restart_stage() -> void:
 	feedback.reset()
 	if stage_data.number==2:
 		film_reels.fill(false)
+		_reset_f02_items()
 		f02_env.reset()
 		f02_foley_after=0.0
 	comic_seen.fill(false)
@@ -3959,11 +4079,13 @@ func _draw() -> void:
 		_draw_studio_extras()
 	if stage_data.number==2:
 		for i in range(F02.REELS.size()):
-			if not film_reels[i] and _studio_visible(F02.REELS[i].x-25,50):
+			if not film_reels[i] and F02Items.reward_available(f02_barrels_broken,"film",i) and _studio_visible(F02.REELS[i].x-25,50):
 				if not art_reference_mode and f02_master.ready:
 					f02_master.film(self,F02.REELS[i],scene_ambience_clock)
 				else:
 					F02Env.draw_reel(self,F02.REELS[i],scene_ambience_clock,f02_art)
+	if stage_data.number==2:
+		_draw_f02_barrels()
 	_draw_checkpoint()
 	_draw_rescue_npc()
 	_draw_exit_door()
@@ -3981,12 +4103,14 @@ func _draw() -> void:
 				else:
 					_draw_secret_medal(secret_rewards[i])
 	for i in range(combat_pickups.size()):
-		if not pickup_collected[i]:
+		if not pickup_collected[i] and (stage_data.number!=2 or F02Items.reward_available(f02_barrels_broken,"pickup",i)):
 			if not (not sandwich_pending_secret and sandwich_pending_index == i):
 				_draw_combat_pickup(combat_pickups[i])
 	for i in range(nano_pickups.size()):
 		if not nano_pickup_collected[i] or (nano_charges == 0 and not _nano_active()):
 			_draw_nano_pickup(nano_pickups[i])
+	if stage_data.number==2 and f02_dropped_hammer.x>=0.0:
+		_draw_combat_pickup(Vector3(f02_dropped_hammer.x,f02_dropped_hammer.y,1))
 	if horn_effect_time > 0.0:
 		_draw_horn_wave()
 	for i in range(enemy_positions.size()):
@@ -4166,6 +4290,10 @@ func _tutorial_hint() -> String:
 		if enemy_recovery[i] > 0.0:
 			return "Agora! Contra-ataque."
 	if stage_data.number==2:
+		for i in range(f02_barrels_broken.size()):
+			var barrel: Rect2 = F02Items.bounds(i)
+			if not f02_barrels_broken[i] and absf(hero_pos.x-barrel.get_center().x)<85.0 and absf(hero_pos.y-barrel.end.y)<55.0:
+				return "Ataque para quebrar o barril!"
 		if hero_pos.y>330.0 and hero_pos.x>=1248.0 and hero_pos.x<=1642.0:
 			return "Caixa sobre a placa: libera medalha. Escada: saída."
 		if hero_pos.y>385.0 and F02Vertical.in_lower_bay(hero_pos.x):
@@ -4803,6 +4931,9 @@ func _draw_paper_debris(wall: Rect2, time_left: float) -> void:
 		draw_circle(dust, 3.0 + progress * 4.0, Color(0.86, 0.72, 0.57, 0.12 * (1.0 - progress)))
 
 func _draw_secret_medal(pos: Vector2) -> void:
+	if stage_data.number==2:
+		F02Items.draw_spin(self,pos,scene_ambience_clock,true,28.0)
+		return
 	draw_circle(pos, 11.0, Color("#f6daa0"))
 	draw_circle(pos, 8.0, Color("#9b687e"))
 	draw_circle(pos, 5.0, Color("#f3de9e"))
@@ -4836,6 +4967,14 @@ func _draw_combat_pickup(pickup: Vector3) -> void:
 	var kind: int = int(pickup.z)
 	if kind == 4 or kind == 5:
 		_draw_sandwich_pickup(pos, kind == 5)
+		return
+	if stage_data.number==2 and kind>=6:
+		if kind==7:
+			_draw_nano_pickup(pos)
+		else:
+			F02Items.draw_spin(self,pos,scene_ambience_clock,kind==6)
+			if kind==8:
+				draw_string(ThemeDB.fallback_font,pos+Vector2(-8,-15),"x10",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#ffe7a5"))
 		return
 	draw_circle(pos + Vector2(1.0, 2.0), 14.0, Color("#3a343a"))
 	draw_circle(pos, 12.0, Color("#deb983"))
@@ -5133,6 +5272,9 @@ func _draw_respawn_shield() -> void:
 func _draw_golden_heart(world_pos: Vector2) -> void:
 	if not _studio_visible(world_pos.x - 24.0, 48.0):
 		return
+	if stage_data.number==2:
+		F02Items.draw_spin(self,world_pos+Vector2(0,sin(scene_ambience_clock*3.2+world_pos.x*0.015)*2.0),scene_ambience_clock)
+		return
 	# Reutiliza o icone pixel-art oficial de vida em escala de colecionavel.
 	if hud_v4_status_icons == null:
 		return
@@ -5146,6 +5288,10 @@ func _draw_golden_heart(world_pos: Vector2) -> void:
 
 func _draw_medal(world_pos: Vector2) -> void:
 	if not _studio_visible(world_pos.x-25.0,50.0):
+		return
+	if stage_data.number==2:
+		# Rank medal is visually distinct from ordinary golden CH currency.
+		F02Items.draw_spin(self,world_pos,scene_ambience_clock,false,34.0,Color(0.73,0.90,1.0))
 		return
 	if premium_rebuild.ready:
 		var glint: float = 0.5+0.25*sin(scene_ambience_clock*2.8+world_pos.x*0.013)
@@ -6191,7 +6337,11 @@ func _draw_premium_hud_top() -> void:
 	PremiumHud.draw_piece(self, "plate", PremiumHud.MEDAL_RECT)
 	_draw_hud_v4_status_icon(Vector2(427.0, 20.0), 4, 19.0)
 	_draw_retro_text(Vector2(439.0, 25.0), "%02d" % medal_count, 12, Color("#fff0df"))
-	PremiumHud.draw_piece(self, "collect", PremiumHud.COLLECT_RECT)
+	if stage_data.number==2:
+		PremiumHud.draw_piece(self,"plate",PremiumHud.COLLECT_RECT)
+		F02Items.draw_spin(self,Vector2(485,20),0.0,false,23.0)
+	else:
+		PremiumHud.draw_piece(self, "collect", PremiumHud.COLLECT_RECT)
 	_draw_retro_text(Vector2(501.0, 25.0), "x%03d" % golden_heart_bank, 13, Color("#fff0df"))
 	PremiumHud.draw_piece(self, "menu", PremiumHud.MENU_RECT)
 	PremiumHud.draw_piece(self, "pause", PremiumHud.PAUSE_RECT)

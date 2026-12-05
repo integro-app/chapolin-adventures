@@ -58,6 +58,7 @@ func _run() -> void:
 	check(not game._f02_drop_pending(2) and game.enemy_positions[2].y==250.0 and game.enemy_attack_cooldown[2]>0.0,"safe landing")
 	# Both new reels use the real progression collision.
 	for reel in Stage.REELS:
+		game._break_f02_barrels(Rect2(reel+Vector2(-17,0),Vector2(34,32)))
 		game.hero_pos=reel+Vector2(0,32)
 		game.grounded=true
 		game._update_level_progress()
