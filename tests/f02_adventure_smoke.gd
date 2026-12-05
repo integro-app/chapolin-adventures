@@ -6,8 +6,8 @@ func _initialize() -> void:
 func _run() -> void:
 	var ok := true
 	var specs := Stage.moving_platforms()
-	if not (specs.size()==10):
-		print("ADVENTURE CHECK 1 FAILED: specs.size()==10")
+	if not (specs.size()==6):
+		print("ADVENTURE CHECK 1 FAILED: specs.size()==6")
 		ok=false
 	for spec in specs:
 		var first: Rect2 = Motion.rect_at(spec,0.0)

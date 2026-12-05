@@ -1033,6 +1033,13 @@ func _physics_process(delta: float) -> void:
 			else:
 				hero_pos.y = next_y
 		else:
+			# Block upward head contact with a solid barrel above the hero.
+			var body_h: float=_hero_collision_height()
+			var half_w: float=_hero_collision_half_width()
+			for barrel in _f02_solid_barrels():
+				if hero_pos.x+half_w>barrel.position.x and hero_pos.x-half_w<barrel.end.x and last_y-body_h>=barrel.end.y and next_y-body_h<barrel.end.y:
+					next_y=maxf(next_y,barrel.end.y+body_h)
+					vertical_speed=0.0
 			hero_pos.y = next_y
 
 	# Captura continua durante salto/queda; pousos normais tem prioridade.
@@ -1377,7 +1384,7 @@ func _ledge_destination_is_clear(destination: Vector2) -> bool:
 	for beam in low_beams + nano_tunnels:
 		if bounds.intersects(beam):
 			return false
-	for block in crates:
+	for block in crates + _f02_solid_barrels():
 		if bounds.intersects(block):
 			return false
 	if not puzzle_gate_open:
@@ -1398,7 +1405,7 @@ func _ledge_climb_landing(edge: Vector2, side: int) -> Vector2:
 func _ledge_hang_space_clear(position: Vector2) -> bool:
 	# Usa o corpo na pose suspensa, sem atravessar caixas, vigas e grades.
 	var bounds := Rect2(position.x - HERO_HALF_WIDTH, position.y - LEDGE_HANG_DEPTH, HERO_HALF_WIDTH * 2.0, LEDGE_HANG_DEPTH - 1.0)
-	for obstacle in low_beams + nano_tunnels + crates:
+	for obstacle in low_beams + nano_tunnels + crates + _f02_solid_barrels():
 		if bounds.intersects(obstacle):
 			return false
 	if not puzzle_gate_open:
@@ -1865,6 +1872,9 @@ func _launch_from_pad(index: int) -> void:
 	_play_sfx("spring" if sfx_players.has("spring") else "jump")
 
 func _has_support(x: float, y: float) -> bool:
+	for barrel in _f02_solid_barrels():
+		if _on_surface(x,y,barrel):
+			return true
 	for surface in ground_segments:
 		if _on_surface(x, y, surface):
 			return true
@@ -1891,6 +1901,9 @@ func _landing_approach_distance() -> float:
 
 func _find_landing_surface(from_y: float, to_y: float, x: float) -> float:
 	var landing := INF
+	for barrel in _f02_solid_barrels():
+		if _crosses_top(from_y,to_y,x,barrel):
+			landing=minf(landing,barrel.position.y)
 	for surface in ground_segments:
 		if _crosses_top(from_y, to_y, x, surface):
 			landing = minf(landing, surface.position.y)
@@ -1949,6 +1962,9 @@ func _try_push_crate(crate_index: int, delta_x: float) -> bool:
 	for i in range(crates.size()):
 		if i != crate_index and next_block.intersects(crates[i]):
 			return false
+	for barrel in _f02_solid_barrels():
+		if next_block.intersects(barrel):
+			return false
 	if not puzzle_gate_open:
 		for gate in puzzle_gates:
 			if next_block.intersects(gate):
@@ -1976,6 +1992,14 @@ func _move_x_with_crates(distance: float, push_direction: int = 0) -> float:
 	if stage_data.number==2:
 		next_x=F02Vertical.clamp_lower_x(hero_pos.x,hero_pos.y,next_x,half_width)
 		next_x=F02Premium.clamp_x(f02_route_gates,film_reels,lever_states,hero_pos.x,next_x,half_width)
+		# Fixed barrel blocks from either side; top remains a support surface.
+		for barrel in _f02_solid_barrels():
+			if hero_pos.y<=barrel.position.y+1.0 or hero_pos.y-_hero_collision_height()>=barrel.end.y:
+				continue
+			if distance>0.0 and hero_pos.x+half_width<=barrel.position.x+0.01 and next_x+half_width>barrel.position.x:
+				next_x=minf(next_x,barrel.position.x-half_width)
+			elif distance<0.0 and hero_pos.x-half_width>=barrel.end.x-0.01 and next_x-half_width<barrel.end.x:
+				next_x=maxf(next_x,barrel.end.x+half_width)
 	for i in range(crates.size()):
 		var block: Rect2 = crates[i]
 		# Continua permitindo subir e aterrissar no topo das caixas.
@@ -3146,6 +3170,14 @@ func _reset_f02_items() -> void:
 	for i in range(F02Items.RANDOM_FIRST,combat_pickups.size()):
 		var p: Vector3 = combat_pickups[i]
 		combat_pickups[i]=Vector3(p.x,p.y,F02Items.random_kind(rng))
+
+func _f02_solid_barrels() -> Array[Rect2]:
+	var solids: Array[Rect2]=[]
+	if stage_data.number==2:
+		for i in range(f02_barrels_broken.size()):
+			if not f02_barrels_broken[i]:
+				solids.append(F02Items.bounds(i))
+	return solids
 
 func _break_f02_barrels(hit: Rect2) -> bool:
 	if stage_data.number!=2:
@@ -4350,9 +4382,9 @@ func _tutorial_hint() -> String:
 		for i in range(f02_barrels_broken.size()):
 			var barrel: Rect2 = F02Items.bounds(i)
 			if not f02_barrels_broken[i] and absf(hero_pos.x-barrel.get_center().x)<85.0 and absf(hero_pos.y-barrel.end.y)<55.0:
-				return "Ataque para quebrar o barril!"
+				return "Ataque ou marreta: quebre o barril; pule para subir."
 		if hero_pos.y>330.0 and hero_pos.x>=1248.0 and hero_pos.x<=1642.0:
-			return "Caixa sobre a placa: libera medalha. Escada: saída."
+			return "Caixa sobre a placa: libera medalha. Elevador à direita: saída."
 		if hero_pos.y>385.0 and F02Vertical.in_lower_bay(hero_pos.x):
 			return "Acione o acesso; suba no elevador à direita." if not lever_states[0] else "Acesso aberto! Elevador à direita."
 		if hero_pos.y<=62.0 and hero_pos.x>=1700.0 and hero_pos.x<=2220.0:

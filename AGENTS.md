@@ -20,3 +20,6 @@ Diretor aprovou 05/12/2026: 5 vidas iniciais, 3 corações de saúde, 100 CH com
 
 ## Continuidade da campanha (CA-CAMPAIGN-001)
 F01→F02 por botão PRÓXIMA no encerramento normal; transportar vidas, saúde, CH, inventário e recordes; reiniciar flags locais. Persistir stage_number, objetivos, barris, sorteios, item ativo e marreta caída pelo SaveGuard atômico. Saves antigos sem número continuam F01. Seletor de testes nunca grava campanha. NOVO JOGO volta à F01; reinício manual de fase conserva regra existente de reinício. Nenhuma nova fase é liberada antes de implementada.
+
+## Barris sólidos (CA-F02-LEVEL-FINAL-002)
+Barris de recompensa são obstáculos sólidos, imóveis e utilizáveis como plataforma. Apenas ataques normais ou marreta quebram; saltar/aterrissar não quebra. Colisão e arte usam o mesmo retângulo (48×56 na F02). Após quebra, desativar suporte e colisão, revelar item uma única vez; manter estado em respawn/save. Reduzir repetição de escadas e máquinas; priorizar percurso claro e exploração opcional, preservar índices de recompensas.

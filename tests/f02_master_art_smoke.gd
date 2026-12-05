@@ -15,7 +15,7 @@ func _run() -> void:
 	for x in range(0,5401,60):
 		var src: Rect2 = Master.source_window(Vector2(2172,724),float(x),-360)
 		check(src.position.x>=0 and src.position.y>=0 and src.end.x<=2172 and src.end.y<=724 and src.size==Vector2(640,360),"native source bounds")
-	check(Stage.platforms().size()==33 and Stage.moving_platforms().size()==10 and Stage.ladders().size()==30 and Stage.fragile_walls().size()==3,"approved geometry")
+	check(Stage.platforms().size()==30 and Stage.moving_platforms().size()==6 and Stage.ladders().size()==17 and Stage.fragile_walls().size()==3,"approved geometry")
 	var art = Master.new()
 	art.load_all()
 	if FileAccess.file_exists(Master.ROOT+"studio_far.png"):

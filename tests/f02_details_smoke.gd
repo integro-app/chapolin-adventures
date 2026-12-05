@@ -21,7 +21,7 @@ func _run() -> void:
 	check(Details.shadow_rect(Vector2(25,0),decks[0],48.0)==Rect2(),"height cap")
 	check(Details.sector(749)==0 and Details.sector(750)==1 and Details.sector(3800)==4,"sector palette")
 	check(not Details.visible(Rect2(20,540,40,30),0,-360),"vertical culling")
-	check(Stage.platforms().size()==33 and Stage.ground().size()==7 and Stage.checkpoints().size()==1,"approved geometry counts")
+	check(Stage.platforms().size()==30 and Stage.ground().size()==7 and Stage.checkpoints().size()==1,"approved geometry counts")
 	set_meta("ca_start_test_stage",2)
 	var packed := load("res://scenes/main.tscn") as PackedScene
 	var game = packed.instantiate()

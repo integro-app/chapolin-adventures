@@ -10,10 +10,12 @@ static var LIFE: Texture2D = BootTexture.load_texture("res://assets/art/items/ca
 # [feet_x, feet_y, reward group, index]. Stable indices, never reroll on respawn.
 const BARRELS := [
 	[1290,110,"film",0], [5000,40,"film",1],
-	[2400,300,"pickup",2], [4435,300,"pickup",4],
-	[380,300,"pickup",5], [1740,300,"pickup",6], [3620,300,"pickup",7]
+	[2400,300,"pickup",2], [4425,300,"pickup",4],
+	[375,300,"pickup",5], [1848,300,"pickup",6], [3620,300,"pickup",7]
 ]
 const RANDOM_FIRST := 5
+const BARREL_WIDTH := 48.0
+const BARREL_HEIGHT := 56.0
 static func refresh_textures() -> void:
 	if COIN == null:
 		COIN=BootTexture.load_texture("res://assets/art/items/ca_item_system_001/coin_spin.png")
@@ -22,7 +24,7 @@ static func refresh_textures() -> void:
 
 static func bounds(index: int) -> Rect2:
 	var spec: Array = BARRELS[index]
-	return Rect2(float(spec[0])-17.0,float(spec[1])-40.0,34.0,40.0)
+	return Rect2(float(spec[0])-BARREL_WIDTH*0.5,float(spec[1])-BARREL_HEIGHT,BARREL_WIDTH,BARREL_HEIGHT)
 static func reward_available(broken: Array[bool], group: String, index: int) -> bool:
 	for i in range(BARRELS.size()):
 		var spec: Array = BARRELS[i]
@@ -56,12 +58,15 @@ static func draw_spin(canvas: CanvasItem, pos: Vector2, clock: float, life: bool
 	var region := Rect2(float(frame(clock,pos.x)*CELL),0,CELL,CELL)
 	canvas.draw_texture_rect_region(tex,Rect2(pos-Vector2.ONE*size*0.5,Vector2.ONE*size),region,tint,false,true)
 static func draw_barrel(canvas: CanvasItem, rect: Rect2) -> void:
-	# Blockout prop, wood/hoops; does not masquerade as a solid platform.
-	canvas.draw_rect(rect.grow(-1),Color("#432d25"))
-	canvas.draw_rect(Rect2(rect.position+Vector2(3,2),Vector2(28,36)),Color("#a76b39"))
-	for dx in [7.0,14.0,22.0,29.0]:
-		canvas.draw_line(rect.position+Vector2(dx,4),rect.position+Vector2(dx,36),Color("#70472e"),2)
-	for dy in [7.0,29.0]:
-		canvas.draw_rect(Rect2(rect.position+Vector2(1,dy),Vector2(32,5)),Color("#57545a"))
-		canvas.draw_line(rect.position+Vector2(2,dy),rect.position+Vector2(32,dy),Color("#b8a18a"),1)
-	canvas.draw_string(ThemeDB.fallback_font,rect.position+Vector2(11,25),"?",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#ffe7a5"))
+	# Provisional art follows the exact solid collision rectangle.
+	canvas.draw_rect(rect,Color("#432d25"))
+	canvas.draw_rect(rect.grow(-3.0),Color("#a76b39"))
+	for u in [0.20,0.40,0.60,0.80]:
+		var x: float=rect.position.x+rect.size.x*float(u)
+		canvas.draw_line(Vector2(x,rect.position.y+4),Vector2(x,rect.end.y-4),Color("#70472e"),2)
+	for u in [0.16,0.73]:
+		var y: float=rect.position.y+rect.size.y*float(u)
+		canvas.draw_rect(Rect2(rect.position.x+1,y,rect.size.x-2,7),Color("#57545a"))
+		canvas.draw_line(Vector2(rect.position.x+2,y),Vector2(rect.end.x-2,y),Color("#b8a18a"),1)
+	canvas.draw_line(rect.position+Vector2(1,1),Vector2(rect.end.x-1,rect.position.y+1),Color("#d8b17c"),2)
+	canvas.draw_string(ThemeDB.fallback_font,rect.position+Vector2(rect.size.x*0.5-5,rect.size.y*0.55),"?",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("#ffe7a5"))
