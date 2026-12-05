@@ -28,7 +28,7 @@ static func draw_prop(canvas: CanvasItem,index: int,done: bool,clock: float) -> 
 	var feet: float=float(PROPS[index][1])
 	var ink:=Color("#362b30")
 	var wood:=Color("#ad8554")
-	var signal:=Color("#82cba0") if done else Color("#edc16b")
+	var indicator_color:=Color("#82cba0") if done else Color("#edc16b")
 	canvas.draw_rect(Rect2(c.x-3,r.end.y,6,feet-r.end.y),ink)
 	canvas.draw_rect(Rect2(c.x-12,feet-3,24,3),wood)
 	if index==0:
@@ -38,13 +38,13 @@ static func draw_prop(canvas: CanvasItem,index: int,done: bool,clock: float) -> 
 		for i in range(4):
 			var x: float=r.position.x+float(i)*8
 			canvas.draw_line(Vector2(x,r.position.y+8),Vector2(x+5,r.position.y),ink,3)
-		canvas.draw_string(ThemeDB.fallback_font,r.position+Vector2(5,23),"CORTA" if done else "CENA",HORIZONTAL_ALIGNMENT_LEFT,-1,8,signal)
+		canvas.draw_string(ThemeDB.fallback_font,r.position+Vector2(5,23),"CORTA" if done else "CENA",HORIZONTAL_ALIGNMENT_LEFT,-1,8,indicator_color)
 	else:
 		canvas.draw_rect(r,ink)
 		canvas.draw_rect(r.grow(-2),wood)
 		canvas.draw_circle(c,10,ink)
-		canvas.draw_line(c,c+Vector2(-8,4) if done else c+Vector2(7,-11),signal,4)
-		canvas.draw_string(ThemeDB.fallback_font,r.position+Vector2(5,31),"STOP" if done else "FREIO",HORIZONTAL_ALIGNMENT_LEFT,-1,8,signal)
+		canvas.draw_line(c,c+Vector2(-8,4) if done else c+Vector2(7,-11),indicator_color,4)
+		canvas.draw_string(ThemeDB.fallback_font,r.position+Vector2(5,31),"STOP" if done else "FREIO",HORIZONTAL_ALIGNMENT_LEFT,-1,8,indicator_color)
 	if not done:
 		var y: float=r.position.y-7.0+sin(clock*3.0)*2.0
-		canvas.draw_rect(Rect2(c.x-2,y,4,4),signal)
+		canvas.draw_rect(Rect2(c.x-2,y,4,4),indicator_color)
