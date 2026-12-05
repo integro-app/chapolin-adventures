@@ -38,7 +38,23 @@ mkdir -p "$DEST_DIR"
 # --checksum evita ignorar codigo novo por timestamps identicos.
 # Nunca leva .git nem apaga o user:// do Android.
 # Preserva .godot, exceto se for solicitada reimportacao.
-rsync -rc --delete --exclude='/.godot/' "$TEMP_DIR/" "$DEST_DIR/"
+# Pacotes externos de arte aprovados/candidatos ficam fora do Git.
+# Protect somente do delete no receptor: se o Git passar a fornecer o arquivo,
+# a copia oficial ainda substitui o local normalmente.
+rsync -rc --delete --exclude='/.godot/' \
+  --filter='P /assets/chapolin/hero_rebuild_001/***' \
+  --filter='P /assets/chapolin/hero_rebuild_003/***' \
+  "$TEMP_DIR/" "$DEST_DIR/"
+# Nao confundir fallback funcional com instalacao das novas animacoes.
+for rel in assets/chapolin/hero_rebuild_001/idle.png assets/chapolin/hero_rebuild_003/run.png; do
+  if [[ ! -s "$DEST_DIR/$rel" ]]; then
+    echo "AVISO: atlas externo ausente: $rel (jogo usa animacao anterior)." >&2
+    printf 'Atlas externo ausente: %s\n' "$rel" >> "$DEST_DIR/CHAPOLIN_VERSAO.txt"
+  else
+    echo "Atlas externo presente: $rel (valide no Laboratorio de Animacoes)."
+    printf 'Atlas externo presente: %s\n' "$rel" >> "$DEST_DIR/CHAPOLIN_VERSAO.txt"
+  fi
+done
 if [[ "${CHAPOLIN_REIMPORT:-0}" == "1" ]]; then
   echo "Limpando somente o cache gerado pelo Godot para reimportacao..."
   rm -rf -- "$DEST_DIR/.godot"
