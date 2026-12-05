@@ -26,3 +26,6 @@ Barris de recompensa são obstáculos sólidos, imóveis e utilizáveis como pla
 
 ## Interações de cenografia (CA-F02-STUNTS-001)
 Desafios opcionais devem ter pista visual, resposta a ataque normal ou marreta, consequência visível, prêmio único e persistência em respawn/save; nunca exigir ferramenta ou impedir saída. F02: claquete corta queda de cenografia; freio para rolo; painéis de papelão cedem a golpes comuns. Usar elementos provisórios simples até aprovar percurso; não produzir arte definitiva antes do teste.
+
+## Cenografia temporária (CA-F02-SCENERY-001)
+Plataformas frágeis opcionais com aviso antes de cair, suporte removido ao colapsar, retorno somente fora do corpo do herói e restauração no respawn; não exigir velocidade ou poder para concluir a fase. Cortinas usam segredos persistentes já existentes; nenhum prêmio duplicado.

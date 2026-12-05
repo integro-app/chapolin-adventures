@@ -171,3 +171,8 @@ STUNTS_LOG="$QA_DIR/f02-stunts.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_stunts_smoke.gd" 2>&1 | tee "$STUNTS_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|STUNTS:' "$STUNTS_LOG"; then exit 1; fi
 grep -F "CA-F02-STUNTS-001: OK" "$STUNTS_LOG"
+
+SCENERY_LOG="$QA_DIR/f02-scenery.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_scenery_smoke.gd" 2>&1 | tee "$SCENERY_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|SCENERY:' "$SCENERY_LOG"; then exit 1; fi
+grep -F "CA-F02-SCENERY-001: OK" "$SCENERY_LOG"

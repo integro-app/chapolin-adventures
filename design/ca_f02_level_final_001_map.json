@@ -1,6 +1,6 @@
 {
-  "id": "CA-F02-STUNTS-001",
-  "revision_base": "a53327d14c8dc277c7797855b7bbbf081a926c5d",
+  "id": "CA-F02-SCENERY-001",
+  "revision_base": "ce379c527dabb0264671b94610ef9a99ba95371a",
   "world": [
     5400,
     -360,
@@ -1499,5 +1499,29 @@
       6
     ]
   ],
-  "cardboard_breakable_by_normal_attack": true
+  "cardboard_breakable_by_normal_attack": true,
+  "temporary_decks": [
+    [
+      1930,
+      62,
+      90,
+      14
+    ],
+    [
+      3060,
+      475,
+      30,
+      14
+    ]
+  ],
+  "curtain": {
+    "panel_index": 1,
+    "rect": [
+      4515,
+      140,
+      70,
+      105
+    ],
+    "reward_index": 1
+  }
 }

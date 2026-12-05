@@ -6,6 +6,9 @@ const StageRuntime = preload("res://scripts/stage_runtime.gd")
 const F02 = preload("res://scripts/stage_f02.gd")
 const F02Items = preload("res://scripts/f02_items.gd")
 const F02Stunts = preload("res://scripts/f02_stunts.gd")
+const F02Scenery = preload("res://scripts/f02_scenery_challenge.gd")
+var f02_deck_age: Array[float] = []
+var f02_deck_recovery: Array[float] = []
 var f02_stunts_done: Array[bool] = []
 var f02_barrels_broken: Array[bool] = []
 var f02_active_tool := ""
@@ -812,6 +815,8 @@ func _physics_process(delta: float) -> void:
 		_update_get_up(delta)
 		return
 	feedback.tick(delta)
+	if stage_data.number==2:
+		_tick_f02_decks(delta)
 	impulse_visual_time = maxf(0.0, impulse_visual_time - delta)
 	impulse_protect_time = maxf(0.0, impulse_protect_time - delta)
 	stage_elapsed += delta
@@ -1877,6 +1882,9 @@ func _launch_from_pad(index: int) -> void:
 	_play_sfx("spring" if sfx_players.has("spring") else "jump")
 
 func _has_support(x: float, y: float) -> bool:
+	for surface in _f02_live_decks():
+		if _on_surface(x,y,surface):
+			return true
 	for barrel in _f02_solid_barrels():
 		if _on_surface(x,y,barrel):
 			return true
@@ -1906,6 +1914,9 @@ func _landing_approach_distance() -> float:
 
 func _find_landing_surface(from_y: float, to_y: float, x: float) -> float:
 	var landing := INF
+	for surface in _f02_live_decks():
+		if _crosses_top(from_y,to_y,x,surface):
+			landing=minf(landing,surface.position.y)
 	for barrel in _f02_solid_barrels():
 		if _crosses_top(from_y,to_y,x,barrel):
 			landing=minf(landing,barrel.position.y)
@@ -2418,6 +2429,7 @@ func _tick_tripa_projectiles(delta: float) -> bool:
 	var solids: Array[Rect2] = []
 	solids.append_array(ground_segments)
 	solids.append_array(raised_platforms)
+	solids.append_array(_f02_live_decks())
 	solids.append_array(moving_platform_rects)
 	solids.append_array(crates)
 	if not puzzle_gate_open:
@@ -2754,7 +2766,7 @@ func _nano_growth_clear() -> bool:
 	if not _ledge_destination_is_clear(hero_pos):
 		return false
 	var bounds := Rect2(hero_pos.x - HERO_HALF_WIDTH, hero_pos.y - STAND_HEIGHT, HERO_HALF_WIDTH * 2.0, STAND_HEIGHT - 1.0)
-	for surface in raised_platforms + moving_platform_rects + ground_segments:
+	for surface in raised_platforms + moving_platform_rects + ground_segments + _f02_live_decks():
 		if bounds.intersects(surface):
 			return false
 	return true
@@ -3181,6 +3193,7 @@ func _reset_f02_items() -> void:
 	f02_barrels_broken.fill(false)
 	f02_stunts_done.resize(F02Stunts.PROPS.size())
 	f02_stunts_done.fill(false)
+	_reset_f02_decks()
 	f02_active_tool=""
 	f02_dropped_hammer=Vector2(-1,-1)
 	f02_hammer_recover_after=0.0
@@ -3189,6 +3202,42 @@ func _reset_f02_items() -> void:
 	for i in range(F02Items.RANDOM_FIRST,combat_pickups.size()):
 		var p: Vector3 = combat_pickups[i]
 		combat_pickups[i]=Vector3(p.x,p.y,F02Items.random_kind(rng))
+
+func _reset_f02_decks() -> void:
+	f02_deck_age.resize(F02Scenery.DECKS.size())
+	f02_deck_recovery.resize(F02Scenery.DECKS.size())
+	f02_deck_age.fill(0.0)
+	f02_deck_recovery.fill(0.0)
+
+func _f02_live_decks() -> Array[Rect2]:
+	var result: Array[Rect2]=[]
+	if stage_data.number==2:
+		for i in range(f02_deck_recovery.size()):
+			if f02_deck_recovery[i]<=0.0:
+				result.append(F02Scenery.DECKS[i])
+	return result
+
+func _tick_f02_decks(delta: float) -> void:
+	for i in range(f02_deck_age.size()):
+		var surface: Rect2=F02Scenery.DECKS[i]
+		if f02_deck_recovery[i]>0.0:
+			f02_deck_recovery[i]=maxf(0.0,f02_deck_recovery[i]-delta)
+			if f02_deck_recovery[i]<=0.0:
+				var body:=Rect2(hero_pos.x-_hero_collision_half_width(),hero_pos.y-_hero_collision_height(),_hero_collision_half_width()*2.0,_hero_collision_height())
+				if body.intersects(surface.grow(5.0)):
+					f02_deck_recovery[i]=0.2
+			continue
+		if f02_deck_age[i]>0.0 or (grounded and _on_surface(hero_pos.x,hero_pos.y,surface)):
+			f02_deck_age[i]+=delta
+			if f02_deck_age[i]>=F02Scenery.WARNING_TIME:
+				f02_deck_age[i]=0.0
+				f02_deck_recovery[i]=F02Scenery.RECOVERY_TIME
+				feedback.burst(surface.get_center(),"wood","CRAC!")
+				_play_sfx("studio_impact")
+				# Remove support immediately, including while standing still.
+				if grounded and _on_surface(hero_pos.x,hero_pos.y,surface) and not _has_support(hero_pos.x,hero_pos.y):
+					grounded=false
+					vertical_speed=0.0
 
 func _hit_f02_stunts(hit: Rect2) -> bool:
 	if stage_data.number!=2:
@@ -3213,7 +3262,7 @@ func _break_f02_cardboard(hit: Rect2) -> bool:
 			continue
 		fragile_broken[i]=true
 		break_effects[i]=BREAK_EFFECT_SECONDS
-		feedback.burst(fragile_walls[i].get_center(),"wood","CENÁRIO FALSO!")
+		feedback.burst(fragile_walls[i].get_center(),"wood","CORTINA SECRETA!" if i==F02Scenery.CURTAIN_PANEL else "CENÁRIO FALSO!")
 		_play_sfx("hammer")
 		_mark_save_dirty()
 		changed=true
@@ -3954,6 +4003,8 @@ func _restart_stage() -> void:
 	queue_redraw()
 
 func _respawn() -> void:
+	if stage_data.number==2:
+		_reset_f02_decks()
 	impulse_protect_time = 0.0
 	impulse_visual_time = 0.0
 	impulse_visual_index = -1
@@ -4167,6 +4218,11 @@ func _draw() -> void:
 		_draw_stone(surface, false)
 		if stage_data.number==2 and not (art_reference_mode and art_reference.ready) and not (not art_reference_mode and f02_master.ready):
 			F02Details.trim(self,surface,false,camera_x,camera_y,scene_ambience_clock)
+	if stage_data.number==2:
+		for i in range(f02_deck_recovery.size()):
+			var surface: Rect2=F02Scenery.DECKS[i]
+			if f02_deck_recovery[i]<=0.0 and _studio_visible(surface.position.x,surface.size.x):
+				F02Scenery.draw_deck(self,surface,f02_deck_age[i])
 	for i in range(impulse_pads.size()):
 		_draw_impulse_pad(i)
 	_draw_bonus_route_markers()
@@ -4203,7 +4259,10 @@ func _draw() -> void:
 	for lever_index in range(lever_points.size()):
 		_draw_lever(lever_index)
 	for i in range(fragile_walls.size()):
-		if not fragile_broken[i]:
+		if stage_data.number==2 and i==F02Scenery.CURTAIN_PANEL:
+			if _studio_visible(F02Scenery.CURTAIN.position.x,F02Scenery.CURTAIN.size.x):
+				F02Scenery.draw_curtain(self,fragile_broken[i])
+		elif not fragile_broken[i]:
 			_draw_fragile_wall(fragile_walls[i])
 		elif break_effects[i] > 0.0:
 			_draw_paper_debris(fragile_walls[i], break_effects[i])
@@ -4445,6 +4504,11 @@ func _tutorial_hint() -> String:
 		if enemy_recovery[i] > 0.0:
 			return "Agora! Contra-ataque."
 	if stage_data.number==2:
+		if not fragile_broken[F02Scenery.CURTAIN_PANEL] and absf(hero_pos.x-F02Scenery.CURTAIN.position.x)<75.0 and absf(hero_pos.y-F02Scenery.CURTAIN.end.y)<15.0:
+			return "Uma cortina suspeita... tente atacar!"
+		for i in range(f02_deck_age.size()):
+			if f02_deck_age[i]>0.0 and _on_surface(hero_pos.x,hero_pos.y,F02Scenery.DECKS[i]):
+				return "A madeira está cedendo! Pule!"
 		for i in range(F02Stunts.PROPS.size()):
 			var target: Rect2=F02Stunts.bounds(i)
 			if not F02Stunts.active(f02_stunts_done,i) and absf(hero_pos.x-target.get_center().x)<72.0 and absf(hero_pos.y-float(F02Stunts.PROPS[i][1]))<15.0:
@@ -5422,7 +5486,7 @@ func _draw_cinematic_contact() -> void:
 			nearest = spring
 			nearest_y = spring.position.y
 	# Only physical surfaces below the feet; the shadow never bridges a pit.
-	for surface in ground_segments + raised_platforms + moving_platform_rects + crates:
+	for surface in ground_segments + raised_platforms + moving_platform_rects + crates + _f02_live_decks():
 		if hero_pos.x >= surface.position.x and hero_pos.x <= surface.end.x and surface.position.y >= hero_pos.y-1.0 and surface.position.y < nearest_y:
 			nearest = surface
 			nearest_y = surface.position.y
