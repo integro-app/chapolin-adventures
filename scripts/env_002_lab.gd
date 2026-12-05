@@ -1,7 +1,8 @@
 extends "res://scripts/main.gd"
+const BootTexture = preload("res://scripts/safe_texture.gd")
 # Opt-in scene only. Never changes the official tutorial's route or saves.
 const Structures = preload("res://scripts/env_002_structures.gd")
-const STRUCTURES_ATLAS = preload("res://assets/stage/ca_env_002/structures_atlas.png")
+var STRUCTURES_ATLAS: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_env_002/structures_atlas.png",Vector2i(256,128))
 var lab_structures = Structures.new()
 
 func _campaign_enabled() -> bool:

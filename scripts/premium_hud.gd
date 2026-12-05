@@ -1,7 +1,8 @@
 extends RefCounted
+const BootTexture = preload("res://scripts/safe_texture.gd")
 # CA-HUD-VISUAL-001B: recortes raster do mockup aprovado.
 # Coordenadas logicas 640x360; hitboxes e desenho usam os mesmos retangulos.
-const ATLAS = preload("res://assets/hud/v5/premium_atlas.webp")
+static var ATLAS: Texture2D = BootTexture.load_or_placeholder("res://assets/hud/v5/premium_atlas.webp",Vector2i(512,326))
 const REGIONS := {
 	"portrait": Rect2(0, 0, 130, 141),
 	"heart": Rect2(132, 0, 46, 45),

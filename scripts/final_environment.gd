@@ -1,18 +1,19 @@
 extends RefCounted
+const BootTexture = preload("res://scripts/safe_texture.gd")
 # CA-FINAL-ENV-001: somente desenho. Sem colisores, input ou estado de jogo.
-const FLOOR = preload("res://assets/stage/ca_final_env_001/floor_atlas.svg")
-const DECK = preload("res://assets/stage/ca_final_env_001/deck_atlas.svg")
-const PROPS = preload("res://assets/stage/ca_final_env_001/props_atlas.svg")
-const CRATE = preload("res://assets/stage/ca_final_env_001/crate.svg")
-const FRAGILE = preload("res://assets/stage/ca_final_env_001/fragile.svg")
-const FLOOR_VARIANTS = preload("res://assets/stage/ca_final_env_001a/floor_variants.svg")
-const DECK_VARIANTS = preload("res://assets/stage/ca_final_env_001a/platform_variants.svg")
-const HORIZON = preload("res://assets/stage/ca_final_env_001a/horizon.svg")
-const CITY_STRIP = preload("res://assets/stage/ca_final_env_001a/city_strip.svg")
-const DRESSING_V2 = preload("res://assets/stage/ca_final_env_001a/dressing.svg")
-const EXIT = preload("res://assets/stage/ca_final_env_001a/exit_atlas.svg")
-const GLOW = preload("res://assets/stage/ca_final_env_001a/lamp_glow.svg")
-const CONTACT_SHADOW = preload("res://assets/stage/ca_final_env_001a/contact_shadow.svg")
+static var FLOOR: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_final_env_001/floor_atlas.svg",Vector2i(384,60))
+static var DECK: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_final_env_001/deck_atlas.svg",Vector2i(384,18))
+static var PROPS: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_final_env_001/props_atlas.svg",Vector2i(240,64))
+static var CRATE: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_final_env_001/crate.svg",Vector2i(36,36))
+static var FRAGILE: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_final_env_001/fragile.svg",Vector2i(22,44))
+static var FLOOR_VARIANTS: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_final_env_001a/floor_variants.svg",Vector2i(1152,60))
+static var DECK_VARIANTS: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_final_env_001a/platform_variants.svg",Vector2i(1152,18))
+static var HORIZON: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_final_env_001a/horizon.svg",Vector2i(2048,120))
+static var CITY_STRIP: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_final_env_001a/city_strip.svg",Vector2i(3072,190))
+static var DRESSING_V2: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_final_env_001a/dressing.svg",Vector2i(512,96))
+static var EXIT: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_final_env_001a/exit_atlas.svg",Vector2i(130,100))
+static var GLOW: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_final_env_001a/lamp_glow.svg",Vector2i(128,128))
+static var CONTACT_SHADOW: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_final_env_001a/contact_shadow.svg",Vector2i(128,32))
 const TILE_WIDTH := 96.0
 const ARCHITECTURE := [
 	Vector3(112, 0, 1.0), Vector3(320, 2, 0.86), Vector3(440, 1, 0.95),

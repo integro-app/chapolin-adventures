@@ -1,7 +1,8 @@
 extends RefCounted
+const BootTexture = preload("res://scripts/safe_texture.gd")
 # CA-F01-CINEMATIC-001: pure drawing. No physics, nodes or shaders.
 const LIGHTS := [180.0, 1120.0, 1710.0, 2280.0, 2940.0, 3346.0, 4385.0]
-const CONTACT = preload("res://assets/stage/ca_final_env_001a/contact_shadow.svg")
+static var CONTACT: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_final_env_001a/contact_shadow.svg",Vector2i(128,32))
 
 static func shadow_strength(distance: float) -> float:
 	return 0.80 * (1.0 - clampf(distance / 150.0, 0.0, 1.0))

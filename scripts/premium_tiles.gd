@@ -1,7 +1,8 @@
 extends RefCounted
+const BootTexture = preload("res://scripts/safe_texture.gd")
 # CA-ART-TILE-001: raster original recortado da prancha aprovada.
 # Renderizacao independente de fisica, inputs e save.
-const ATLAS = preload("res://assets/stage/ca_art_tile_001/atlas.webp")
+static var ATLAS: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_art_tile_001/atlas.webp",Vector2i(1024,675))
 const PANORAMA_PATH := "res://assets/stage/ca_art_tile_001/panorama.webp"
 const REGIONS := {
 	"floor_a": Rect2(2, 2, 78, 103),
@@ -99,15 +100,7 @@ const PROPS := [
 
 # Runtime-only load: an unimported background must not prevent script parsing.
 static func load_panorama(path: String = PANORAMA_PATH) -> Texture2D:
-	# The Android editor may not have rebuilt its imported texture cache yet.
-	# Decode the original file once when available, not once per draw call.
-	if FileAccess.file_exists(path):
-		var image := Image.new()
-		if image.load(path)==OK and not image.is_empty():
-			return ImageTexture.create_from_image(image)
-	if ResourceLoader.exists(path,"Texture2D"):
-		return ResourceLoader.load(path,"Texture2D") as Texture2D
-	return null
+	return BootTexture.load_texture(path)
 
 static func region(key: String) -> Rect2:
 	return REGIONS.get(key, Rect2())

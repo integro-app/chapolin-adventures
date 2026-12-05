@@ -1,10 +1,11 @@
 extends RefCounted
+const BootTexture = preload("res://scripts/safe_texture.gd")
 # CA-W01-ENV-001: recortes das pranchas Cidade de Papelao Premium.
 # Arte modular, sem entidades embutidas, independente da fisica do tutorial.
 # Coordenadas virtuais 256x160 / 256x112: a textura pode ser substituida
 # por versao de maior resolucao sem mudar a geometria ou o codigo.
-const ATLAS = preload("res://assets/stage/ca_w01_env_001/atlas.webp")
-const PARALLAX = preload("res://assets/stage/ca_w01_env_001/parallax.webp")
+static var ATLAS: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_w01_env_001/atlas.webp",Vector2i(256,160))
+static var PARALLAX: Texture2D = BootTexture.load_or_placeholder("res://assets/stage/ca_w01_env_001/parallax.webp",Vector2i(256,112))
 const REGIONS := {
 	"floor": Rect2(0, 0, 40, 42),
 	"deck": Rect2(42, 0, 64, 20),

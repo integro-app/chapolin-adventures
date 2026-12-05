@@ -1,0 +1,38 @@
+name: Godot 4.7.2 - Android compatibility
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.7.2 stable
+        run: |
+          curl --fail --location --retry 3 -o /tmp/godot47.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot47.zip -d /tmp/godot47
+          chmod +x /tmp/godot47/Godot_v4.7.2-stable_linux.x86_64
+          echo "GODOT_BIN=/tmp/godot47/Godot_v4.7.2-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Reject graphics preloads in game scripts
+        run: |
+          if grep -R -n -E 'preload[[:space:]]*\([[:space:]]*"res://assets/' scripts; then
+            echo "Found compile-time asset dependency"
+            exit 1
+          fi
+      - name: Import project and inspect parser diagnostics
+        run: |
+          set -euo pipefail
+          timeout 120s "$GODOT_BIN" --headless --editor --path . --import 2>&1 | tee /tmp/ca47-import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' /tmp/ca47-import.log; then exit 1; fi
+      - name: Verify raw sources and missing-asset protection
+        run: |
+          set -euo pipefail
+          timeout 60s "$GODOT_BIN" --headless --path . --script tests/android_boot_smoke.gd 2>&1 | tee /tmp/ca47-boot.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|ANDROIDBOOT:' /tmp/ca47-boot.log; then exit 1; fi
+          grep -F 'CA-ANDROID-BOOT-002: OK' /tmp/ca47-boot.log
+      - name: Gameplay regression
+        run: bash tools/run-smoke.sh

@@ -1,14 +1,15 @@
 extends RefCounted
+const BootTexture = preload("res://scripts/safe_texture.gd")
 # Primeiro conjunto de sprites CA-16 extraidos da prancha de elenco aprovada.
 # Nao altera sprites oficiais do heroi, geometria, camera ou save.
-const CHECKPOINT_RED = preload("res://assets/cast/checkpoint_red.png")
-const CHECKPOINT_PURPLE = preload("res://assets/cast/checkpoint_purple.png")
-const KISS_RED = preload("res://assets/cast/checkpoint_kiss_red.webp")
-const KISS_PURPLE = preload("res://assets/cast/checkpoint_kiss_purple.webp")
+static var CHECKPOINT_RED: Texture2D = BootTexture.load_or_placeholder("res://assets/cast/checkpoint_red.png",Vector2i(72,116))
+static var CHECKPOINT_PURPLE: Texture2D = BootTexture.load_or_placeholder("res://assets/cast/checkpoint_purple.png",Vector2i(72,116))
+static var KISS_RED: Texture2D = BootTexture.load_or_placeholder("res://assets/cast/checkpoint_kiss_red.webp",Vector2i(864,128))
+static var KISS_PURPLE: Texture2D = BootTexture.load_or_placeholder("res://assets/cast/checkpoint_kiss_purple.webp",Vector2i(864,128))
 const Kiss = preload("res://scripts/checkpoint_love.gd")
-const ENEMY_LIGHT = preload("res://assets/cast/enemy_light.png")
-const ENEMY_MEDIUM = preload("res://assets/cast/enemy_medium.png")
-const WORKER = preload("res://assets/cast/npc_worker.png")
+static var ENEMY_LIGHT: Texture2D = BootTexture.load_or_placeholder("res://assets/cast/enemy_light.png",Vector2i(72,100))
+static var ENEMY_MEDIUM: Texture2D = BootTexture.load_or_placeholder("res://assets/cast/enemy_medium.png",Vector2i(72,100))
+static var WORKER: Texture2D = BootTexture.load_or_placeholder("res://assets/cast/npc_worker.png",Vector2i(72,116))
 const REACTION_DURATION := 1.05
 static var checkpoint_mirrors: Dictionary = {}
 static var f02_frames: Dictionary = {}

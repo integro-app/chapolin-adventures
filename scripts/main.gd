@@ -587,6 +587,8 @@ func _ready() -> void:
 			if build_line.begins_with("Commit: "):
 				installed_build = build_line.substr(8, 12)
 				break
+	# Refresh item atlases if the editor completed importing after script initialization.
+	F02Items.refresh_textures()
 	# Pixel-art filtering prevents neighboring atlas pixels bleeding into frames.
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	TutorialCast.prepare_checkpoint_textures()

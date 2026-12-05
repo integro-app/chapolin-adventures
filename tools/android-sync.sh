@@ -441,7 +441,7 @@ fi
 
 echo
 echo "SINCRONIZACAO CONFIRMADA: commit $SHORT_REV"
-echo "CA-ANDROID-BOOT-001: confira o commit na tela inicial do jogo."
+echo "CA-ANDROID-BOOT-002: confira o commit na tela inicial do jogo."
 echo "Versao registrada em: $DEST_DIR/CHAPOLIN_VERSAO.txt"
 echo "IMPORTANTE: feche e reabra o editor Godot Android."
 echo "Abra ESTE projeto: $DEST_DIR/project.godot"

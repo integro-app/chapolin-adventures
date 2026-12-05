@@ -1,10 +1,11 @@
 extends RefCounted
+const BootTexture = preload("res://scripts/safe_texture.gd")
 # CA-ITEM-SYSTEM-001. F02 candidate; pure loot/atlas logic.
 const CELL := 28
 const FRAMES := 8
 const FPS := 10.0
-const COIN = preload("res://assets/art/items/ca_item_system_001/coin_spin.png")
-const LIFE = preload("res://assets/art/items/ca_item_system_001/life_spin.png")
+static var COIN: Texture2D = BootTexture.load_texture("res://assets/art/items/ca_item_system_001/coin_spin.png")
+static var LIFE: Texture2D = BootTexture.load_texture("res://assets/art/items/ca_item_system_001/life_spin.png")
 # Existing mission reels and two food pickups; three optional surprise barrels.
 # [feet_x, feet_y, reward group, index]. Stable indices, never reroll on respawn.
 const BARRELS := [
@@ -13,6 +14,12 @@ const BARRELS := [
 	[380,300,"pickup",5], [1740,300,"pickup",6], [3620,300,"pickup",7]
 ]
 const RANDOM_FIRST := 5
+static func refresh_textures() -> void:
+	if COIN == null:
+		COIN=BootTexture.load_texture("res://assets/art/items/ca_item_system_001/coin_spin.png")
+	if LIFE == null:
+		LIFE=BootTexture.load_texture("res://assets/art/items/ca_item_system_001/life_spin.png")
+
 static func bounds(index: int) -> Rect2:
 	var spec: Array = BARRELS[index]
 	return Rect2(float(spec[0])-17.0,float(spec[1])-40.0,34.0,40.0)
@@ -35,6 +42,17 @@ static func frame(clock: float, x: float) -> int:
 	return posmod(floori(clock*FPS+x*0.025),FRAMES)
 static func draw_spin(canvas: CanvasItem, pos: Vector2, clock: float, life: bool = false, size: float = 28.0, tint: Color = Color.WHITE) -> void:
 	var tex: Texture2D = LIFE if life else COIN
+	if tex == null:
+		# Distinct fallback symbols preserve the collectible meaning even without an atlas.
+		var spin: float = maxf(0.22,absf(cos(float(frame(clock,pos.x))*TAU/float(FRAMES))))
+		var w: float = size*0.72*spin
+		var h: float = size*0.72
+		var outline: Rect2=Rect2(pos-Vector2(w,h)*0.5,Vector2(w,h))
+		canvas.draw_rect(outline,Color("#8c4d2b"))
+		canvas.draw_rect(outline.grow(-1),Color("#d94b51") if life else Color("#e8b84e"))
+		if spin>0.55:
+			canvas.draw_string(ThemeDB.fallback_font,pos+Vector2(-5,3),"+" if life else "CH",HORIZONTAL_ALIGNMENT_LEFT,-1,8,Color("#fff2be"))
+		return
 	var region := Rect2(float(frame(clock,pos.x)*CELL),0,CELL,CELL)
 	canvas.draw_texture_rect_region(tex,Rect2(pos-Vector2.ONE*size*0.5,Vector2.ONE*size),region,tint,false,true)
 static func draw_barrel(canvas: CanvasItem, rect: Rect2) -> void:
