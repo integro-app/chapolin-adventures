@@ -19,6 +19,14 @@ func _run() -> void:
 	game.hurt_grace=30.0
 	check(game.test_run and game.stage_data.number==2,"isolated F02")
 	check(game._f02_next_objective()=="PEGUE O FILME 1","initial objective")
+	check(Stage.checkpoints().size()==1 and Stage.checkpoint()==Vector2(2510,300),"one checkpoint near midpoint")
+	check(Stage.checkpoint_index_from_save({"checkpoint_layout_version":1,"tutorial_checkpoint_index":0})==-1,"old early checkpoint not migrated forward")
+	check(Stage.checkpoint_index_from_save({"checkpoint_layout_version":1,"tutorial_checkpoint_index":1})==0,"old central checkpoint migrated")
+	check(Stage.checkpoint_index_from_save({"checkpoint_layout_version":2,"tutorial_checkpoint_index":0})==0,"new checkpoint restored")
+	game.hero_pos=Vector2(870,300)
+	game.grounded=true
+	game._update_level_progress()
+	check(not game.checkpoint_active and game.respawn_point==Stage.RESPAWN,"removed early checkpoint cannot activate")
 	var door: Rect2=Stage.exit_door()
 	game.hero_pos=Vector2(door.get_center().x,door.end.y)
 	game.grounded=true
@@ -39,14 +47,18 @@ func _run() -> void:
 	game.hero_pos=Vector2(projector.x,projector.y)
 	game._activate_nearby_lever()
 	check(game.lever_states[1] and game._f02_next_objective()=="ABRA O ACESSO","projector activated")
-	var mark: Vector2=Stage.checkpoints()[2]
+	var mark: Vector2=Stage.checkpoints()[0]
 	game.hero_pos=mark
 	game._update_level_progress()
-	check(game.checkpoint_active and game.respawn_point==mark,"basement checkpoint")
+	check(game.checkpoint_active and game.respawn_point==mark,"single central checkpoint")
 	var access: Vector3=game.lever_points[0]
 	game.hero_pos=Vector2(access.x,access.y)
 	game._activate_nearby_lever()
 	check(game.lever_states[0],"basement access")
+	for removed in [Vector2(2920,600),Vector2(4420,300)]:
+		game.hero_pos=removed
+		game._update_level_progress()
+		check(game.respawn_point==mark and game.tutorial_checkpoint_index==0,"removed checkpoint cannot replace central")
 	game._respawn()
 	check(game.hero_pos==mark and game.film_reels[0] and game.lever_states.count(true)==5,"respawn preserves mission")
 	game.hero_pos=Stage.REELS[1]+Vector2(0,32)

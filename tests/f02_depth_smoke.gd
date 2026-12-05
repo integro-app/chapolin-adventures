@@ -23,7 +23,7 @@ func _run() -> void:
 		check(src.position.x>=0 and src.end.x<=1067.01 and dst.position.x>=room.position.x and dst.end.x<=room.end.x,"source and room clipping")
 		check(float(window["scale"])<=1.25 and is_equal_approx(src.size.x/src.size.y,dst.size.x/dst.size.y),"proportional panorama")
 	check(Depth.clipped_source(Rect2(0,0,100,50),Rect2(25,0,50,50),Vector2(200,100))==Rect2(50,0,100,100),"transparent layer crop")
-	check(Stage.platforms().size()==33 and Stage.checkpoints().size()==4,"geometry unchanged")
+	check(Stage.platforms().size()==33 and Stage.checkpoints().size()==1,"geometry unchanged")
 	set_meta("ca_start_test_stage",2)
 	var packed := load("res://scenes/main.tscn") as PackedScene
 	var game = packed.instantiate()

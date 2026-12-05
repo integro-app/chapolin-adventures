@@ -4,7 +4,8 @@ const WORLD_WIDTH := 5400.0
 const FLOOR_Y := 300.0
 const RESPAWN := Vector2(120,300)
 const STORY_EVENT := Vector2(2545,300)
-const CHECKPOINT_LAYOUT_VERSION := 1
+const MAIN_CHECKPOINT := Vector2(2510,300)
+const CHECKPOINT_LAYOUT_VERSION := 2
 const REELS := [Vector2(1290,78),Vector2(5000,8)]
 
 static func metadata() -> Dictionary:
@@ -61,10 +62,10 @@ static func golden_hearts() -> Array[Vector2]:
 	return [Vector2(165,270),Vector2(210,270),Vector2(255,216),Vector2(300,204),Vector2(345,216),Vector2(410,270),Vector2(440,270),Vector2(440,209),Vector2(440,153),Vector2(505,130),Vector2(550,130),Vector2(600,130),Vector2(635,119),Vector2(675,104),Vector2(715,119),Vector2(760,130),Vector2(815,130),Vector2(850,195),Vector2(875,270),Vector2(905,270),Vector2(950,270),Vector2(1005,220),Vector2(1040,220),Vector2(1080,220),Vector2(1145,192),Vector2(1180,165),Vector2(1405,198),Vector2(1470,186),Vector2(1535,186),Vector2(1605,198),Vector2(1660,198),Vector2(1710,198),Vector2(1780,144),Vector2(1835,144),Vector2(1885,213),Vector2(1925,213),Vector2(1980,178),Vector2(2045,144),Vector2(2105,144),Vector2(2160,144),Vector2(2255,200),Vector2(2300,200),Vector2(2350,200),Vector2(2425,270),Vector2(2470,270),Vector2(2515,215),Vector2(2575,215),Vector2(2610,270),Vector2(2700,270),Vector2(2775,270),Vector2(2775,220),Vector2(2775,168),Vector2(2850,138),Vector2(2920,138),Vector2(3005,164),Vector2(3060,151),Vector2(3115,146),Vector2(3170,151),Vector2(3235,164),Vector2(3315,163),Vector2(3380,163),Vector2(3440,163),Vector2(3490,213),Vector2(3540,213),Vector2(3595,270),Vector2(3650,270),Vector2(3735,207),Vector2(3790,203),Vector2(3850,203),Vector2(3910,203),Vector2(3975,203),Vector2(4050,187),Vector2(4125,203),Vector2(4190,203),Vector2(4255,203),Vector2(4320,203),Vector2(4450,270),Vector2(4480,213),Vector2(4545,213),Vector2(4605,207),Vector2(4655,277),Vector2(4690,277),Vector2(4725,277),Vector2(4800,270),Vector2(4800,212),Vector2(4800,159),Vector2(5145,270),Vector2(5235,270),Vector2(1810,30),Vector2(1865,30),Vector2(1875,-88),Vector2(1920,-88),Vector2(1970,-88),Vector2(2025,-100),Vector2(2070,-78),Vector2(2135,-60),Vector2(2085,30),Vector2(2870,385),Vector2(2870,465),Vector2(2870,570),Vector2(2985,443),Vector2(3035,443),Vector2(3110,443),Vector2(3150,443),Vector2(3195,570),Vector2(3250,570),Vector2(3250,470),Vector2(3250,365),Vector2(510,-47),Vector2(550,-47),Vector2(600,-47),Vector2(635,-57),Vector2(675,-75),Vector2(715,-57),Vector2(755,-47),Vector2(800,-47),Vector2(835,-47),Vector2(1248,198),Vector2(1251,151),Vector2(1251,78),Vector2(1215,78),Vector2(1330,78),Vector2(1300,355),Vector2(1300,440),Vector2(1300,508),Vector2(1365,508),Vector2(1430,508),Vector2(1421,369),Vector2(1460,369),Vector2(1500,369),Vector2(1515,508),Vector2(1580,508),Vector2(1585,410),Vector2(1585,330),Vector2(4890,128),Vector2(4950,128),Vector2(5050,128),Vector2(5061,78),Vector2(4990,8),Vector2(5050,8),Vector2(5110,8),Vector2(5170,8),Vector2(5200,8)]
 
 static func checkpoint() -> Vector2:
-	return Vector2(870,300)
+	return MAIN_CHECKPOINT
 
 static func checkpoints() -> Array[Vector2]:
-	return [Vector2(870,300),Vector2(2510,300),Vector2(2920,600),Vector2(4420,300)]
+	return [MAIN_CHECKPOINT]
 
 static func exit_door() -> Rect2:
 	return Rect2(5280,200,65,100)
@@ -125,7 +126,12 @@ static func rescue_npc() -> Vector2:
 	return Vector2(5190,300)
 
 static func checkpoint_index_from_save(data: Dictionary) -> int:
-	return clampi(int(data.get("tutorial_checkpoint_index",-1)),-1,checkpoints().size()-1)
+	var previous: int = int(data.get("tutorial_checkpoint_index",-1))
+	var layout: int = int(data.get("checkpoint_layout_version",1))
+	# Old F02 index 0 was before the retained point; indices 1–3 reached it.
+	if layout < CHECKPOINT_LAYOUT_VERSION:
+		return 0 if previous>=1 else -1
+	return 0 if previous>=0 else -1
 
 static func lessons() -> Array[Dictionary]:
 	return [{"x":0.0,"title":"ESTÚDIO","touch":"Elevador, passarela e salto.","keys":"Elevador, passarela e salto."},{"x":750.0,"title":"CINEMA MUDO","touch":"Suba ao mezanino. Filme, carro ou depósito.","keys":"Suba ao mezanino. Filme, carro ou depósito."},{"x":1650.0,"title":"SALA DE SOM","touch":"Suba à cabine de luz e acenda os refletores.","keys":"Suba à cabine de luz e acenda os refletores."},{"x":2600.0,"title":"GALPÃO","touch":"Desça ao subsolo para liberar a saída.","keys":"Desça ao subsolo para liberar a saída."},{"x":3800.0,"title":"ÚLTIMA SESSÃO","touch":"Ponte móvel, passagem secreta e cabine final.","keys":"Ponte móvel, passagem secreta e cabine final."}]

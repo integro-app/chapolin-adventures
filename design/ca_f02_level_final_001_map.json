@@ -1443,19 +1443,7 @@
   ],
   "checkpoints": [
     [
-      870,
-      300
-    ],
-    [
       2510,
-      300
-    ],
-    [
-      2920,
-      600
-    ],
-    [
-      4420,
       300
     ]
   ],
@@ -1582,5 +1570,7 @@
       3290,
       600
     ]
-  ]
+  ],
+  "checkpoint_layout_version": 2,
+  "checkpoint_policy": "CA-CP-SYSTEM-002"
 }

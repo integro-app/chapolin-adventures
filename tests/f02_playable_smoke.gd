@@ -6,7 +6,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var rt = Runtime.new()
 	rt.select_stage(2)
-	var ok: bool = rt.WORLD_WIDTH==5400.0 and rt.golden_hearts().size()==143 and rt.medals().size()==11 and rt.secret_rewards().size()==3 and rt.checkpoints().size()==4 and rt.levers().size()==5 and rt.enemy_types().size()==12
+	var ok: bool = rt.WORLD_WIDTH==5400.0 and rt.golden_hearts().size()==143 and rt.medals().size()==11 and rt.secret_rewards().size()==3 and rt.checkpoints().size()==1 and rt.levers().size()==5 and rt.enemy_types().size()==12
 	ok = ok and Stage.REELS.size()==2 and Stage.ground().back().end.x==5400.0 and Stage.ground().size()==7
 	for ladder in Stage.ladders():
 		var supported := false
@@ -21,7 +21,7 @@ func _run() -> void:
 				bottom_supported=true
 		ok=ok and supported and bottom_supported
 	rt.select_stage(1)
-	ok=ok and rt.WORLD_WIDTH==4800.0 and rt.golden_hearts().size()==39
+	ok=ok and rt.WORLD_WIDTH==4800.0 and rt.golden_hearts().size()==39 and rt.checkpoints().size()==1
 	if OS.get_environment("CA_QA_ISOLATED")=="1":
 		set_meta("ca_start_test_stage",2)
 		var packed := load("res://scenes/main.tscn") as PackedScene
