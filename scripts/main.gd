@@ -4083,7 +4083,7 @@ func _draw() -> void:
 	if stage_data.number==2 and not story_active and not pause_menu_open and not stage_complete and not game_over:
 		draw_rect(Rect2(294,6,116,32),Color("#252534"))
 		draw_string(ThemeDB.fallback_font,Vector2(299,19),"FILMES %d/2" % film_reels.count(true),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#f0d5a7"))
-		draw_string(ThemeDB.fallback_font,Vector2(299,32),"PROJETOR "+("OK" if lever_states[1] else "--"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#b7d8b9"))
+		draw_string(ThemeDB.fallback_font,Vector2(299,32),_f02_next_objective(),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#b7d8b9"))
 	_draw_combat_notice()
 	# A cartela antiga de prologo foi aposentada: a HUD v3 ja mostra
 	# titulo e objetivo. Nao desenhar nenhum segundo banner durante a fase.
@@ -4101,9 +4101,26 @@ func _draw() -> void:
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE")))))+ ((" | WALK 004" if hero_walk.ready else (" | RUN 003" if hero_run.ready else (" | IDLE 001" if hero_idle.ready else " | HERO 002"))) if not art_reference_mode else " | TESTE") if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
+# CA-F02-FINAL-001: show the next required action, including after both reels.
+func _f02_next_objective() -> String:
+	if stage_complete:
+		return "SESSÃO CONCLUÍDA"
+	if not film_reels[0]:
+		return "PEGUE O FILME 1"
+	if not lever_states[1]:
+		var lights: int = int(lever_states[2])+int(lever_states[3])+int(lever_states[4])
+		if lights<3:
+			return "LUZES %d/3" % lights
+		return "LIGUE O PROJETOR"
+	if not lever_states[0]:
+		return "ABRA O ACESSO"
+	if not film_reels[1]:
+		return "PEGUE O FILME 2"
+	return "VÁ À SAÍDA"
+
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
-		return "FILMES %d/2" % film_reels.count(true)
+		return _f02_next_objective()
 	if stage_complete:
 		return "RESGATE CONCLUIDO"
 	if hero_pos.x > 4150.0:

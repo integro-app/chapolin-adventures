@@ -45,6 +45,13 @@ rsync -rc --delete --exclude='/.godot/' \
   --filter='P /assets/chapolin/hero_rebuild_001/***' \
   --filter='P /assets/chapolin/hero_rebuild_003/***' \
   --filter='P /assets/chapolin/hero_rebuild_004/***' \
+  --filter='P /assets/art/f02/master_001/***' \
+  --filter='P /assets/characters/f02_cast_002/***' \
+  --filter='P /assets/characters/film_guests/***' \
+  --filter='P /assets/stage/ca_f02_env_001/***' \
+  --filter='P /assets/stage/ca_f02_cinematic_001/***' \
+  --filter='P /assets/stage/ca_f02_cinematic_004/***' \
+  --filter='P /assets/stage/ca_f02_parallax_006/***' \
   "$TEMP_DIR/" "$DEST_DIR/"
 # Nao confundir fallback funcional com instalacao das novas animacoes.
 for rel in assets/chapolin/hero_rebuild_001/idle.png assets/chapolin/hero_rebuild_003/run.png assets/chapolin/hero_rebuild_004/walk.png; do
@@ -54,6 +61,16 @@ for rel in assets/chapolin/hero_rebuild_001/idle.png assets/chapolin/hero_rebuil
   else
     echo "Atlas externo presente: $rel (valide no Laboratorio de Animacoes)."
     printf 'Atlas externo presente: %s\n' "$rel" >> "$DEST_DIR/CHAPOLIN_VERSAO.txt"
+  fi
+done
+# CA-F02-FINAL-001: report the two principal external visual packs.
+# A sentinel is presence only; the runtime still checks every required atlas.
+for rel in assets/art/f02/master_001/studio_far.png assets/characters/f02_cast_002/assistant_idle.png; do
+  if [[ ! -s "$DEST_DIR/$rel" ]]; then
+    echo "AVISO F02: pacote visual externo ausente: $rel (fallback ativo)." >&2
+    printf 'F02 pacote externo ausente: %s\n' "$rel" >> "$DEST_DIR/CHAPOLIN_VERSAO.txt"
+  else
+    printf 'F02 pacote externo presente (verificar integridade): %s\n' "$rel" >> "$DEST_DIR/CHAPOLIN_VERSAO.txt"
   fi
 done
 if [[ "${CHAPOLIN_REIMPORT:-0}" == "1" ]]; then
