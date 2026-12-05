@@ -546,10 +546,13 @@ func _configure_stage_geometry() -> void:
 		nano_pickup_collected.append(false)
 	_reset_enemies()
 
+func _campaign_enabled() -> bool:
+	return true
+
 func _ready() -> void:
 	var direct_test: bool = get_tree().has_meta("ca_start_test_stage")
 	var saved_campaign: Dictionary = {}
-	if not direct_test:
+	if not direct_test and _campaign_enabled():
 		saved_campaign=SaveGuard.read(SAVE_PATH,SAVE_VERSION)
 	var start_stage: int = int(get_tree().get_meta("ca_start_test_stage",1)) if direct_test else int(saved_campaign.get("stage_number",1))
 	if direct_test:
@@ -717,7 +720,7 @@ func _ready() -> void:
 			_restart_stage()
 			return
 		_reset_f02_items()
-	_load_game(saved_campaign)
+	_load_game()
 	title_active = true
 	if get_tree().has_meta("ca_return_to_selector"):
 		get_tree().remove_meta("ca_return_to_selector")
@@ -3475,7 +3478,8 @@ func _load_flags(data: Dictionary, key: String, flags: Array[bool]) -> void:
 	for i in range(flags.size()):
 		flags[i] = bool(entries[i])
 
-func _load_game(data: Dictionary) -> void:
+func _load_game() -> void:
+	var data: Dictionary=SaveGuard.read(SAVE_PATH,SAVE_VERSION)
 	title_has_save = not data.is_empty()
 	if not title_has_save:
 		return
@@ -6523,7 +6527,7 @@ func _select_test_phase(stage: int) -> void:
 
 # Campaign and selector share incremental loading, but only campaign writes saves.
 func _request_campaign_advance() -> bool:
-	if test_run or stage_data.number!=1 or not stage_complete or game_over or story_active or stage_loading:
+	if not _campaign_enabled() or test_run or stage_data.number!=1 or not stage_complete or game_over or story_active or stage_loading:
 		return false
 	campaign_advance_pending=true
 	art_reference_mode=false

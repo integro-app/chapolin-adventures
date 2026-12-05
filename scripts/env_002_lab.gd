@@ -4,6 +4,9 @@ const Structures = preload("res://scripts/env_002_structures.gd")
 const STRUCTURES_ATLAS = preload("res://assets/stage/ca_env_002/structures_atlas.png")
 var lab_structures = Structures.new()
 
+func _campaign_enabled() -> bool:
+	return false
+
 func _ready() -> void:
 	super._ready()
 	title_has_save = false
