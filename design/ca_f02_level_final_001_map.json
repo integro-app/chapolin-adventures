@@ -1,6 +1,6 @@
 {
-  "id": "CA-F02-LEVEL-FINAL-003",
-  "revision_base": "4b06349bd4b45798cb8a1a3acc0ee0383a290e33",
+  "id": "CA-F02-STUNTS-001",
+  "revision_base": "a53327d14c8dc277c7797855b7bbbf081a926c5d",
   "world": [
     5400,
     -360,
@@ -488,12 +488,12 @@
       215
     ],
     [
-      940,
+      938,
       238
     ],
     [
-      980,
-      238
+      978,
+      205
     ],
     [
       1005,
@@ -692,16 +692,16 @@
       128
     ],
     [
-      3975,
-      203
+      3980,
+      188
     ],
     [
       4050,
-      187
+      155
     ],
     [
-      4125,
-      203
+      4120,
+      188
     ],
     [
       4190,
@@ -1482,5 +1482,22 @@
     "break_on_attack_only": true
   },
   "layout_revision": 3,
-  "encounter_policy": "separate combat, timing hazards and mandatory interactions; preserved geometry and reward indices"
+  "encounter_policy": "separate combat, timing hazards and mandatory interactions; preserved geometry and reward indices",
+  "stunt_props": [
+    [
+      970,
+      300,
+      "fall",
+      0,
+      2
+    ],
+    [
+      3380,
+      300,
+      "roll",
+      4,
+      6
+    ]
+  ],
+  "cardboard_breakable_by_normal_attack": true
 }

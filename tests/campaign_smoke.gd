@@ -47,6 +47,7 @@ func _run() -> void:
 	check(not game.stage_complete and game.film_reels.count(true)==0,"fresh objectives")
 	game._finish_story()
 	game._break_f02_barrels(Items.bounds(0))
+	game._hit_f02_stunts(Rect2(954,254,32,34))
 	game.hero_pos=Stage.REELS[0]+Vector2(0,32)
 	game.grounded=true
 	game._update_level_progress()
@@ -68,6 +69,7 @@ func _run() -> void:
 	check(loaded.title_active and loaded.stage_data.number==2 and not loaded.test_run,"resume title on F02")
 	check(loaded.lives==7 and loaded.health==2 and loaded.horn_charges==2 and loaded.nano_charges==1,"resume resources")
 	check(loaded.film_reels[0] and loaded.f02_barrels_broken[0] and loaded.respawn_point==mark and loaded.combat_pickups==picks and loaded.f02_active_tool=="horn","resume mission checkpoint loot and active tool")
+	check(loaded.f02_stunts_done[0] and not loaded.f02_stunts_done[1],"resume optional stage interactions")
 	var before: String=FileAccess.get_file_as_string(PATH)
 	loaded._select_test_phase(1)
 	check(loaded.test_run and loaded.stage_data.number==1,"selector can test tutorial from F02 save")

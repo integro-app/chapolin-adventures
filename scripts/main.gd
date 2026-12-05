@@ -5,6 +5,8 @@ const Stage = preload("res://scripts/stage_test.gd")
 const StageRuntime = preload("res://scripts/stage_runtime.gd")
 const F02 = preload("res://scripts/stage_f02.gd")
 const F02Items = preload("res://scripts/f02_items.gd")
+const F02Stunts = preload("res://scripts/f02_stunts.gd")
+var f02_stunts_done: Array[bool] = []
 var f02_barrels_broken: Array[bool] = []
 var f02_active_tool := ""
 var f02_dropped_hammer := Vector2(-1,-1)
@@ -1624,7 +1626,10 @@ func _update_f02_foley(before: float,after: float) -> void:
 		if not cue.is_empty() and distance<best:
 			best=distance
 			event=cue
-	for spec in f02_falling_props:
+	for i in range(f02_falling_props.size()):
+		if not F02Stunts.hazard_enabled(f02_stunts_done,"fall",i):
+			continue
+		var spec: Vector4=f02_falling_props[i]
 		var center := Vector2(spec.x,spec.y)
 		if F02Living.nearby(center,hero_pos) and F02Living.crossed_period(before,after,spec.z,spec.w,F02Hazard.WARNING+F02Hazard.FALL):
 			var distance: float = center.distance_squared_to(hero_pos)
@@ -2505,11 +2510,16 @@ func _check_threat_collisions(previous_foot_y: float, delta: float) -> bool:
 			landing_timer = 0.0
 			return false
 	if stage_data.number==2:
-		for spec in f02_falling_props:
+		for i in range(f02_falling_props.size()):
+			if not F02Stunts.hazard_enabled(f02_stunts_done,"fall",i):
+				continue
+			var spec: Vector4=f02_falling_props[i]
 			if absf(hero_pos.x-spec.x)<55.0 and F02Hazard.hits(spec,hazard_clock,hero_box):
 				_take_damage(spec.x,false)
 				return true
 	for i in range(moving_obstacles.size()):
+		if stage_data.number==2 and not F02Stunts.hazard_enabled(f02_stunts_done,"roll",i):
+			continue
 		var center: Vector2 = _obstacle_position(moving_obstacles[i], i)
 		var obstacle_box := Rect2(center.x - OBSTACLE_RADIUS, center.y - OBSTACLE_RADIUS, OBSTACLE_RADIUS * 2.0, OBSTACLE_RADIUS * 2.0)
 		if CombatGeometry.overlaps(hero_box, obstacle_box):
@@ -2919,8 +2929,13 @@ func _resolve_combo_hit() -> void:
 		)
 		break
 
-	if stage_data.number==2 and _break_f02_barrels(attack_box):
-		combo_last_hit=true
+	if stage_data.number==2:
+		if _break_f02_barrels(attack_box):
+			combo_last_hit=true
+		if _hit_f02_stunts(attack_box):
+			combo_last_hit=true
+		if _break_f02_cardboard(attack_box):
+			combo_last_hit=true
 	if not combo_last_hit:
 		combo_timer = 0.0
 		combo_step = 0
@@ -3086,6 +3101,8 @@ func _resolve_hammer_special_impact() -> void:
 		break
 	if stage_data.number==2:
 		_break_f02_barrels(hammer_box)
+		_hit_f02_stunts(hammer_box)
+		_break_f02_cardboard(hammer_box)
 	for i in range(fragile_walls.size()):
 		if fragile_broken[i]:
 			continue
@@ -3162,6 +3179,8 @@ func _resolve_horn_press() -> void:
 func _reset_f02_items() -> void:
 	f02_barrels_broken.resize(F02Items.BARRELS.size())
 	f02_barrels_broken.fill(false)
+	f02_stunts_done.resize(F02Stunts.PROPS.size())
+	f02_stunts_done.fill(false)
 	f02_active_tool=""
 	f02_dropped_hammer=Vector2(-1,-1)
 	f02_hammer_recover_after=0.0
@@ -3170,6 +3189,38 @@ func _reset_f02_items() -> void:
 	for i in range(F02Items.RANDOM_FIRST,combat_pickups.size()):
 		var p: Vector3 = combat_pickups[i]
 		combat_pickups[i]=Vector3(p.x,p.y,F02Items.random_kind(rng))
+
+func _hit_f02_stunts(hit: Rect2) -> bool:
+	if stage_data.number!=2:
+		return false
+	var changed:=false
+	for i in range(F02Stunts.PROPS.size()):
+		if F02Stunts.active(f02_stunts_done,i) or not hit.intersects(F02Stunts.bounds(i)):
+			continue
+		f02_stunts_done[i]=true
+		changed=true
+		feedback.burst(F02Stunts.bounds(i).get_center(),"pickup",F02Stunts.caption(i))
+		_play_sfx("lever")
+		_mark_save_dirty()
+	return changed
+
+func _break_f02_cardboard(hit: Rect2) -> bool:
+	if stage_data.number!=2:
+		return false
+	var changed:=false
+	for i in range(fragile_walls.size()):
+		if fragile_broken[i] or not hit.intersects(fragile_walls[i]):
+			continue
+		fragile_broken[i]=true
+		break_effects[i]=BREAK_EFFECT_SECONDS
+		feedback.burst(fragile_walls[i].get_center(),"wood","CENÁRIO FALSO!")
+		_play_sfx("hammer")
+		_mark_save_dirty()
+		changed=true
+	return changed
+
+func _f02_medal_available(index: int) -> bool:
+	return F02.medal_available(index,puzzle_gate_open) and F02Stunts.medal_available(f02_stunts_done,index)
 
 func _f02_solid_barrels() -> Array[Rect2]:
 	var solids: Array[Rect2]=[]
@@ -3490,6 +3541,7 @@ func _save_game() -> void:
 	if stage_data.number==2:
 		data["film_reels"]=_pack_flags(film_reels)
 		data["f02_barrels"]=_pack_flags(f02_barrels_broken)
+		data["f02_stunts"]=_pack_flags(f02_stunts_done)
 		var kinds: Array[int]=[]
 		for i in range(F02Items.RANDOM_FIRST,combat_pickups.size()):
 			kinds.append(int(combat_pickups[i].z))
@@ -3567,6 +3619,11 @@ func _load_game() -> void:
 	if stage_data.number==2:
 		_load_flags(data,"film_reels",film_reels)
 		_load_flags(data,"f02_barrels",f02_barrels_broken)
+		_load_flags(data,"f02_stunts",f02_stunts_done)
+		# Legacy players who already collected the gated medal keep their progress.
+		for i in range(F02Stunts.PROPS.size()):
+			if medal_collected[int(F02Stunts.PROPS[i][4])]:
+				f02_stunts_done[i]=true
 		var saved_kinds: Variant=data.get("f02_random_kinds",[])
 		if saved_kinds is Array and saved_kinds.size()==combat_pickups.size()-F02Items.RANDOM_FIRST:
 			for i in range(saved_kinds.size()):
@@ -3753,7 +3810,7 @@ func _update_level_progress() -> void:
 	# As medalhas sao opcionais, coletadas ao tocar no corpo do heroi.
 	# O progresso permanece quando ele cai e retorna ao checkpoint.
 	for i in range(medals.size()):
-		if medal_collected[i] or (stage_data.number==2 and not F02.medal_available(i,puzzle_gate_open)):
+		if medal_collected[i] or (stage_data.number==2 and not _f02_medal_available(i)):
 			continue
 		var medal: Vector2 = medals[i]
 		if absf(hero_pos.x - medal.x) <= 19.0 and medal.y >= hero_pos.y - _hero_collision_height() - 5.0 and medal.y <= hero_pos.y + 9.0:
@@ -4175,6 +4232,10 @@ func _draw() -> void:
 					F02Env.draw_reel(self,F02.REELS[i],scene_ambience_clock,f02_art)
 	if stage_data.number==2:
 		_draw_f02_barrels()
+		for i in range(F02Stunts.PROPS.size()):
+			var target: Rect2=F02Stunts.bounds(i)
+			if _studio_visible(target.position.x-15,target.size.x+30):
+				F02Stunts.draw_prop(self,i,F02Stunts.active(f02_stunts_done,i),scene_ambience_clock)
 	_draw_checkpoint()
 	_draw_rescue_npc()
 	_draw_exit_door()
@@ -4182,7 +4243,7 @@ func _draw() -> void:
 		if not golden_heart_collected[i]:
 			_draw_golden_heart(golden_hearts[i])
 	for i in range(medals.size()):
-		if not medal_collected[i] and (stage_data.number!=2 or F02.medal_available(i,puzzle_gate_open)):
+		if not medal_collected[i] and (stage_data.number!=2 or _f02_medal_available(i)):
 			_draw_medal(medals[i])
 	for i in range(secret_rewards.size()):
 		if i < fragile_broken.size() and fragile_broken[i] and not secret_collected[i]:
@@ -4213,6 +4274,8 @@ func _draw() -> void:
 			_draw_paper_enemy(enemy_positions[i], enemy_directions[i], enemy_stun[i] > 0.0, i)
 	_draw_tripa_projectiles()
 	for i in range(moving_obstacles.size()):
+		if stage_data.number==2 and not F02Stunts.hazard_enabled(f02_stunts_done,"roll",i):
+			continue
 		var rolling_center: Vector2 = _obstacle_position(moving_obstacles[i], i)
 		if stage_data.number==2:
 			if _studio_visible(rolling_center.x-28.0,56.0):
@@ -4225,7 +4288,10 @@ func _draw() -> void:
 		else:
 			_draw_rolling_obstacle(rolling_center)
 	if stage_data.number==2:
-		for spec in f02_falling_props:
+		for i in range(f02_falling_props.size()):
+			if not F02Stunts.hazard_enabled(f02_stunts_done,"fall",i):
+				continue
+			var spec: Vector4=f02_falling_props[i]
 			if _studio_visible(spec.x-30.0,60.0):
 				F02Hazard.draw_prop(self,spec,hazard_clock,f02_art)
 	if hurt_grace > 0.0 and not _hammer_special_active():
@@ -4379,6 +4445,10 @@ func _tutorial_hint() -> String:
 		if enemy_recovery[i] > 0.0:
 			return "Agora! Contra-ataque."
 	if stage_data.number==2:
+		for i in range(F02Stunts.PROPS.size()):
+			var target: Rect2=F02Stunts.bounds(i)
+			if not F02Stunts.active(f02_stunts_done,i) and absf(hero_pos.x-target.get_center().x)<72.0 and absf(hero_pos.y-float(F02Stunts.PROPS[i][1]))<15.0:
+				return F02Stunts.hint(i)
 		for i in range(f02_barrels_broken.size()):
 			var barrel: Rect2 = F02Items.bounds(i)
 			if not f02_barrels_broken[i] and absf(hero_pos.x-barrel.get_center().x)<85.0 and absf(hero_pos.y-barrel.end.y)<55.0:

@@ -23,3 +23,6 @@ F01→F02 por botão PRÓXIMA no encerramento normal; transportar vidas, saúde,
 
 ## Barris sólidos (CA-F02-LEVEL-FINAL-002)
 Barris de recompensa são obstáculos sólidos, imóveis e utilizáveis como plataforma. Apenas ataques normais ou marreta quebram; saltar/aterrissar não quebra. Colisão e arte usam o mesmo retângulo (48×56 na F02). Após quebra, desativar suporte e colisão, revelar item uma única vez; manter estado em respawn/save. Reduzir repetição de escadas e máquinas; priorizar percurso claro e exploração opcional, preservar índices de recompensas.
+
+## Interações de cenografia (CA-F02-STUNTS-001)
+Desafios opcionais devem ter pista visual, resposta a ataque normal ou marreta, consequência visível, prêmio único e persistência em respawn/save; nunca exigir ferramenta ou impedir saída. F02: claquete corta queda de cenografia; freio para rolo; painéis de papelão cedem a golpes comuns. Usar elementos provisórios simples até aprovar percurso; não produzir arte definitiva antes do teste.
