@@ -141,7 +141,7 @@ for rel in "${env_assets[@]}"; do
 done
 echo "CA-ENV-001/002/003: 12 texturas e laboratorio de estruturas conferidos."
 
-for rel in assets/hud/v5/premium_atlas.webp scripts/premium_hud.gd; do
+for rel in assets/hud/v5/premium_atlas.webp scripts/premium_hud.gd scripts/f02_items.gd assets/art/items/ca_item_system_001/coin_spin.png assets/art/items/ca_item_system_001/life_spin.png; do
   if [[ ! -s "$DEST_DIR/$rel" ]] || ! cmp -s "$TEMP_DIR/$rel" "$DEST_DIR/$rel"; then
     echo "ERRO: HUD premium ausente ou divergente: $rel" >&2
     exit 1
@@ -441,7 +441,7 @@ fi
 
 echo
 echo "SINCRONIZACAO CONFIRMADA: commit $SHORT_REV"
-echo "Confirme REGRESSAO R2 na tela inicial do jogo."
+echo "CA-ANDROID-BOOT-001: confira o commit na tela inicial do jogo."
 echo "Versao registrada em: $DEST_DIR/CHAPOLIN_VERSAO.txt"
 echo "IMPORTANTE: feche e reabra o editor Godot Android."
 echo "Abra ESTE projeto: $DEST_DIR/project.godot"

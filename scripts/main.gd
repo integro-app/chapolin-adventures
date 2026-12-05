@@ -443,6 +443,7 @@ var city_mid_art: Texture2D
 var city_set_art: Texture2D
 var ca_env_floor: Texture2D
 var ca_env_platform: Texture2D
+var ca_env_003_panorama: Texture2D
 var ca_env_003_sky: Texture2D
 var ca_env_003_mountains: Texture2D
 var ca_env_003_facades: Texture2D
@@ -594,6 +595,9 @@ func _ready() -> void:
 
 	# Os quatro PNGs correspondem as imagens aprovadas. A cenografia
 	# anterior permanece como fallback para problemas de importacao.
+	ca_env_003_panorama = PremiumTiles.load_panorama()
+	if ca_env_003_panorama == null:
+		push_warning("CA-ANDROID-BOOT-001: panorama indisponivel; fundo alternativo ativo.")
 	if ResourceLoader.exists("res://assets/stage/ca_env_003/sky.png"):
 		ca_env_003_sky = load("res://assets/stage/ca_env_003/sky.png") as Texture2D
 	if ResourceLoader.exists("res://assets/stage/ca_env_003/mountains.png"):
@@ -4642,7 +4646,8 @@ func _draw_ca_env_003_background(shake_offset: Vector2) -> void:
 		if flip:
 			x += width
 		_world_draw_transform(Vector2(x - view, 0.0) + shake_offset * 0.30, 0.0, Vector2(-1.0 if flip else 1.0, 1.0), 0.22)
-		draw_texture_rect(PremiumTiles.PANORAMA, Rect2(0.0, -28.0, width, 328.0), false, Color.WHITE)
+		if ca_env_003_panorama != null:
+			draw_texture_rect(ca_env_003_panorama, Rect2(0.0, -28.0, width, 328.0), false, Color.WHITE)
 	# Fachadas distantes independentes: o recorte raster fica em profundidade
 	# intermediaria, sem desenhar piso ou obstaculo novo.
 	_world_draw_transform(Vector2(-camera_x * 0.52, 0.0) + shake_offset * 0.6, 0.0, Vector2.ONE, 0.52)

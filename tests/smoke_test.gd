@@ -1155,7 +1155,9 @@ func _check_modern_retro_environment() -> void:
 
 func _check_premium_tiles() -> void:
 	_expect(PremiumTiles.ATLAS.get_size() == Vector2(1024, 675), "CA-ART-TILE: atlas original")
-	_expect(PremiumTiles.PANORAMA.get_size() == Vector2(529, 164), "CA-ART-TILE: panorama")
+	var panorama: Texture2D = PremiumTiles.load_panorama()
+	_expect(panorama != null and panorama.get_size() == Vector2(529, 164), "CA-ART-TILE: panorama")
+	_expect(PremiumTiles.load_panorama("res://assets/stage/__missing_panorama__.webp") == null, "CA-ANDROID-BOOT-001: missing panorama safe")
 	_expect(PremiumTiles.REGIONS.size() == 53, "CA-ART-TILE: regioes registradas")
 	var atlas_bounds := Rect2(Vector2.ZERO, PremiumTiles.ATLAS.get_size())
 	for key in PremiumTiles.REGIONS:
