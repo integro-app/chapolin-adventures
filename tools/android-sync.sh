@@ -44,9 +44,10 @@ mkdir -p "$DEST_DIR"
 rsync -rc --delete --exclude='/.godot/' \
   --filter='P /assets/chapolin/hero_rebuild_001/***' \
   --filter='P /assets/chapolin/hero_rebuild_003/***' \
+  --filter='P /assets/chapolin/hero_rebuild_004/***' \
   "$TEMP_DIR/" "$DEST_DIR/"
 # Nao confundir fallback funcional com instalacao das novas animacoes.
-for rel in assets/chapolin/hero_rebuild_001/idle.png assets/chapolin/hero_rebuild_003/run.png; do
+for rel in assets/chapolin/hero_rebuild_001/idle.png assets/chapolin/hero_rebuild_003/run.png assets/chapolin/hero_rebuild_004/walk.png; do
   if [[ ! -s "$DEST_DIR/$rel" ]]; then
     echo "AVISO: atlas externo ausente: $rel (jogo usa animacao anterior)." >&2
     printf 'Atlas externo ausente: %s\n' "$rel" >> "$DEST_DIR/CHAPOLIN_VERSAO.txt"
