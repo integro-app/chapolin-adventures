@@ -1,6 +1,6 @@
 extends RefCounted
 # Optional one-way stage scenery. Timers are local to a life, never to loot.
-const DECKS := [Rect2(1930,62,90,14),Rect2(3060,475,30,14)]
+const DECKS := [Rect2(1930,62,90,14),Rect2(3170,475,40,14)]
 const WARNING_TIME := 0.85
 const RECOVERY_TIME := 3.5
 const CURTAIN_PANEL := 1
