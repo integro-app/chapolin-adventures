@@ -12,10 +12,14 @@ jobs:
     timeout-minutes: 12
     env:
       CA_QA_ISOLATED: "1"
-      XDG_DATA_HOME: ${{ runner.temp }}/chapolin-qa-data
-      XDG_CONFIG_HOME: ${{ runner.temp }}/chapolin-qa-config
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare isolated QA storage
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/chapolin-qa-data" "$RUNNER_TEMP/chapolin-qa-config"
+          echo "XDG_DATA_HOME=$RUNNER_TEMP/chapolin-qa-data" >> "$GITHUB_ENV"
+          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/chapolin-qa-config" >> "$GITHUB_ENV"
       - name: Install pinned Godot 4.3 stable
         run: |
           curl --fail --location --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
