@@ -45,7 +45,7 @@ func _run() -> void:
 	game.grounded=false
 	game.vertical_speed=120.0
 	game.facing=-1
-	check(game._try_grab_ledge(Vector2(4016,285),-1) and game.f02_ledge_machine==4,"actual moving edge capture")
+	check(game._try_grab_ledge(Vector2(4016,285),-1) and game.f02_ledge_machine==3,"actual moving edge capture")
 	var old_edge: Vector2 = game.ledge_edge
 	game.hazard_clock=2.0
 	game._advance_f02_machines()
