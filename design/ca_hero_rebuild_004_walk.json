@@ -1,0 +1,81 @@
+{
+  "standard": "CA-ANIMATION-STANDARD-001",
+  "revision": "1.0",
+  "id": "CA-HERO-REBUILD-004",
+  "actor_id": "CA-16",
+  "actor_reference": "Official approved CA-16 character; no redesign",
+  "action": "walk",
+  "body_height_px": null,
+  "cell_px": [
+    192,
+    192
+  ],
+  "pivot_px": [
+    96,
+    176
+  ],
+  "pivot_kind": "feet",
+  "frames": [
+    {
+      "index": 0,
+      "pose": "left heel contact",
+      "duration_ms": 100
+    },
+    {
+      "index": 1,
+      "pose": "left support compression",
+      "duration_ms": 100
+    },
+    {
+      "index": 2,
+      "pose": "left support passing",
+      "duration_ms": 100
+    },
+    {
+      "index": 3,
+      "pose": "left support rise/right swing",
+      "duration_ms": 100
+    },
+    {
+      "index": 4,
+      "pose": "right heel contact",
+      "duration_ms": 100
+    },
+    {
+      "index": 5,
+      "pose": "right support compression",
+      "duration_ms": 100
+    },
+    {
+      "index": 6,
+      "pose": "right support passing",
+      "duration_ms": 100
+    },
+    {
+      "index": 7,
+      "pose": "right support rise/left swing",
+      "duration_ms": 100
+    }
+  ],
+  "cycle_distance_units": null,
+  "loop": true,
+  "transitions": [
+    "idle",
+    "run",
+    "run_start",
+    "jump"
+  ],
+  "events": [],
+  "collision_reference": "Existing hero geometry unchanged",
+  "mirror": "positive_destination_reversed_uv",
+  "source_path": null,
+  "atlas_path": "assets/chapolin/hero_rebuild_004/walk.png",
+  "evidence": {
+    "frame_review": null,
+    "slow_motion": null,
+    "gameplay": null,
+    "android_frame_time": null
+  },
+  "approval": "planned",
+  "notes": "Eight distinct source poses, 4x2 grid, facing right, fixed root scale and floor line per row, no background/shadow/labels. 10 fps preliminary; stride to be measured. Source must be reviewed and cropped before isolated integration; no runtime replacement prior to director approval."
+}
