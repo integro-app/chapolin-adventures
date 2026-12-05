@@ -151,3 +151,8 @@ ITEM_SYSTEM_LOG="$QA_DIR/f02-items.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_items_smoke.gd" 2>&1 | tee "$ITEM_SYSTEM_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|ITEMSYSTEM:' "$ITEM_SYSTEM_LOG"; then exit 1; fi
 grep -F "CA-ITEM-SYSTEM-001: OK" "$ITEM_SYSTEM_LOG"
+
+CAMPAIGN_LOG="$QA_DIR/campaign.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/campaign_smoke.gd" 2>&1 | tee "$CAMPAIGN_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|CAMPAIGN:' "$CAMPAIGN_LOG"; then exit 1; fi
+grep -F "CA-CAMPAIGN-001: OK" "$CAMPAIGN_LOG"

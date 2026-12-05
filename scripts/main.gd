@@ -37,6 +37,7 @@ var f02_route_gates: Array[Dictionary] = []
 var f02_falling_props: Array[Vector4] = []
 var f02_art = F02Art.new()
 var stage_loading := false
+var campaign_advance_pending := false
 var stage_loading_text := ""
 var stage_loading_progress := 0.0
 var stage_data: StageRuntime = StageRuntime.new()
@@ -546,12 +547,16 @@ func _configure_stage_geometry() -> void:
 	_reset_enemies()
 
 func _ready() -> void:
-	var start_stage: int = int(get_tree().get_meta("ca_start_test_stage",1))
-	if get_tree().has_meta("ca_start_test_stage"):
+	var direct_test: bool = get_tree().has_meta("ca_start_test_stage")
+	var saved_campaign: Dictionary = {}
+	if not direct_test:
+		saved_campaign=SaveGuard.read(SAVE_PATH,SAVE_VERSION)
+	var start_stage: int = int(get_tree().get_meta("ca_start_test_stage",1)) if direct_test else int(saved_campaign.get("stage_number",1))
+	if direct_test:
 		get_tree().remove_meta("ca_start_test_stage")
 	stage_data.select_stage(start_stage)
 	if stage_data.number==2:
-		test_run=true
+		test_run=direct_test
 		cast_preview.prepare()
 		f02_art.load_all()
 		if F02Master.pack_present():
@@ -708,9 +713,11 @@ func _ready() -> void:
 	add_child(audio_director)
 	# A tela inicial deixa o jogador escolher continuar ou iniciar a aventura.
 	if stage_data.number==2:
-		_restart_stage()
-		return
-	_load_game()
+		if test_run:
+			_restart_stage()
+			return
+		_reset_f02_items()
+	_load_game(saved_campaign)
 	title_active = true
 	if get_tree().has_meta("ca_return_to_selector"):
 		get_tree().remove_meta("ca_return_to_selector")
@@ -745,6 +752,9 @@ func _process(delta: float) -> void:
 		audio_step_clock = 0.17 if running else (0.34 if crawling else 0.25)
 
 func _physics_process(delta: float) -> void:
+	if stage_loading:
+		queue_redraw()
+		return
 	if title_active:
 		title_clock += delta
 		if animation_lab_open:
@@ -771,7 +781,8 @@ func _physics_process(delta: float) -> void:
 		finish_clock += delta
 		animation_time += delta
 		if finish_clock >= 0.35 and (Input.is_action_just_pressed("ui_accept") or jump_requested):
-			_restart_stage()
+			if not _request_campaign_advance():
+				_restart_stage()
 		jump_requested = false
 		queue_redraw()
 		return
@@ -2788,7 +2799,7 @@ func _activate_nanicolina() -> void:
 
 func _collect_nano_pickups() -> void:
 	for i in range(nano_pickups.size()):
-		if nano_pickup_collected[i] and (nano_charges > 0 or _nano_active()):
+		if nano_pickup_collected[i] and (stage_data.number==2 or nano_charges > 0 or _nano_active()):
 			continue
 		var pickup: Vector2 = nano_pickups[i]
 		if absf(hero_pos.x - pickup.x) <= 24.0 and pickup.y >= hero_pos.y - _hero_collision_height() - 10.0 and pickup.y <= hero_pos.y + 10.0:
@@ -3401,6 +3412,7 @@ func _save_game() -> void:
 	# Salvamento local no aparelho. Mantem sprites e arquivos do projeto intactos.
 	var data: Dictionary = {
 		"version": SAVE_VERSION,
+		"stage_number": stage_data.number,
 		"checkpoint_active": checkpoint_active,
 		"tutorial_checkpoint_index": tutorial_checkpoint_index,
 		"checkpoint_layout_version": stage_data.CHECKPOINT_LAYOUT_VERSION,
@@ -3434,6 +3446,15 @@ func _save_game() -> void:
 		"stage_result_recorded": stage_result_recorded,
 		"stage_records": stage_records
 	}
+	if stage_data.number==2:
+		data["film_reels"]=_pack_flags(film_reels)
+		data["f02_barrels"]=_pack_flags(f02_barrels_broken)
+		var kinds: Array[int]=[]
+		for i in range(F02Items.RANDOM_FIRST,combat_pickups.size()):
+			kinds.append(int(combat_pickups[i].z))
+		data["f02_random_kinds"]=kinds
+		data["f02_active_tool"]=f02_active_tool
+		data["f02_dropped_hammer"]=[f02_dropped_hammer.x,f02_dropped_hammer.y]
 	if not SaveGuard.write(SAVE_PATH,data,SAVE_VERSION):
 		# Retry with bounded frequency, never every frame after a failed write.
 		save_dirty = true
@@ -3454,8 +3475,7 @@ func _load_flags(data: Dictionary, key: String, flags: Array[bool]) -> void:
 	for i in range(flags.size()):
 		flags[i] = bool(entries[i])
 
-func _load_game() -> void:
-	var data: Dictionary = SaveGuard.read(SAVE_PATH,SAVE_VERSION)
+func _load_game(data: Dictionary) -> void:
 	title_has_save = not data.is_empty()
 	if not title_has_save:
 		return
@@ -3502,6 +3522,31 @@ func _load_game() -> void:
 	horn_charges = clampi(int(data.get("horn_charges", 0)), 0, horn_max_charges)
 	nano_unlocked = bool(data.get("nano_unlocked", false))
 	nano_charges = clampi(int(data.get("nano_charges", 0)), 0, nano_max_charges)
+	if stage_data.number==2:
+		_load_flags(data,"film_reels",film_reels)
+		_load_flags(data,"f02_barrels",f02_barrels_broken)
+		var saved_kinds: Variant=data.get("f02_random_kinds",[])
+		if saved_kinds is Array and saved_kinds.size()==combat_pickups.size()-F02Items.RANDOM_FIRST:
+			for i in range(saved_kinds.size()):
+				var kind: int=int(saved_kinds[i])
+				if kind in [1,2,4,5,6,7,8]:
+					var slot: int=i+F02Items.RANDOM_FIRST
+					var p: Vector3=combat_pickups[slot]
+					combat_pickups[slot]=Vector3(p.x,p.y,kind)
+		# Reconcile already claimed rewards, never re-lock them on migration.
+		for i in range(F02Items.BARRELS.size()):
+			var spec: Array=F02Items.BARRELS[i]
+			var idx: int=int(spec[3])
+			if (String(spec[2])=="film" and film_reels[idx]) or (String(spec[2])=="pickup" and pickup_collected[idx]):
+				f02_barrels_broken[i]=true
+		var active: String=String(data.get("f02_active_tool",""))
+		if (active=="hammer" and hammer_unlocked) or (active=="horn" and horn_unlocked) or (active=="nano" and nano_unlocked):
+			f02_active_tool=active
+		var drop: Variant=data.get("f02_dropped_hammer",[])
+		if not hammer_unlocked and drop is Array and drop.size()==2:
+			var pos:=Vector2(float(drop[0]),float(drop[1]))
+			if pos.x>=0.0 and pos.x<=stage_data.WORLD_WIDTH and pos.y>=-360.0 and pos.y<=735.0:
+				f02_dropped_hammer=pos
 	stage_complete = bool(data.get("stage_complete", false))
 	game_over = bool(data.get("game_over", false)) or lives == 0
 	# Saves antigos nao devem interromper o jogador com cenas inesperadas.
@@ -3644,12 +3689,14 @@ func _update_level_progress() -> void:
 			var point: Vector3 = lever_points[key_index]
 			if not lever_states[key_index] and grounded and absf(hero_pos.x-point.x)<=25.0 and absf(hero_pos.y-point.y)<=4.0:
 				lever_states[key_index]=true
+				_mark_save_dirty()
 				feedback.burst(Vector2(point.x,point.y-32.0),"pickup","LUZ %d/3" % (int(lever_states[2])+int(lever_states[3])+int(lever_states[4])))
 				_play_sfx("lever")
 		for i in range(F02.REELS.size()):
 			var reel: Vector2 = F02.REELS[i]
 			if not film_reels[i] and F02Items.reward_available(f02_barrels_broken,"film",i) and absf(hero_pos.x-reel.x)<=23.0 and reel.y>=hero_pos.y-_hero_collision_height()-5.0 and reel.y<=hero_pos.y+9.0:
 				film_reels[i]=true
+				_mark_save_dirty()
 				if i==0:
 					feedback.burst(Vector2(1357,180),"checkpoint","ACESSO LIBERADO")
 				feedback.burst(reel,"pickup","LATA DE FILME %d/2" % film_reels.count(true))
@@ -4107,7 +4154,7 @@ func _draw() -> void:
 			if not (not sandwich_pending_secret and sandwich_pending_index == i):
 				_draw_combat_pickup(combat_pickups[i])
 	for i in range(nano_pickups.size()):
-		if not nano_pickup_collected[i] or (nano_charges == 0 and not _nano_active()):
+		if not nano_pickup_collected[i] or (stage_data.number!=2 and nano_charges == 0 and not _nano_active()):
 			_draw_nano_pickup(nano_pickups[i])
 	if stage_data.number==2 and f02_dropped_hammer.x>=0.0:
 		_draw_combat_pickup(Vector3(f02_dropped_hammer.x,f02_dropped_hammer.y,1))
@@ -4348,6 +4395,10 @@ func _begin_from_title(new_game: bool) -> void:
 		# Novo jogo limpa a moeda de vidas da aventura, mas preserva recordes
 		# de desempenho do perfil.
 		golden_heart_bank = 0
+		if stage_data.number!=1:
+			stage_data.select_stage(1)
+			art_reference_mode=false
+			_configure_stage_geometry()
 		_restart_stage()
 	else:
 		# Continua do ultimo checkpoint, inclusive se o prologo foi interrompido.
@@ -4415,7 +4466,7 @@ func _draw_title_screen() -> void:
 			record_text += "  |  %s" % _format_stage_time(best_time)
 		draw_string(ThemeDB.fallback_font, Vector2(68.0, 343.0), record_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#e0c18d"))
 	if title_has_save:
-		draw_string(ThemeDB.fallback_font, Vector2(318.0, 310.0), "REINICIA A FASE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#b9a498"))
+		draw_string(ThemeDB.fallback_font, Vector2(318.0, 310.0), "REINICIA A AVENTURA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#b9a498"))
 
 # Arte de palco: apenas decoracao. Nenhuma superficie entra na fisica.
 func _studio_visible(x: float, width: float = 0.0) -> bool:
@@ -5434,8 +5485,8 @@ func _draw_finish_screen() -> void:
 	draw_rect(Rect2(12,298,128,51),Color("#554958"))
 	draw_string(font,Vector2(12,329),"FASES" if test_run else "MENU",HORIZONTAL_ALIGNMENT_CENTER,128,16,Color.WHITE)
 	draw_rect(Rect2(509,298,120,51),Color("#634b40"))
-	draw_string(font,Vector2(519,329),"REINICIAR",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color.WHITE)
-	draw_string(font,Vector2(156,326),("EPISÓDIO 03 EM PREPARAÇÃO" if stage_data.number==2 else "EPISÓDIO 02 DISPONÍVEL PARA TESTE"),HORIZONTAL_ALIGNMENT_LEFT,340,12,Color("#b7a69e"))
+	draw_string(font,Vector2(519,329),"PRÓXIMA" if stage_data.number==1 and not test_run else "REINICIAR",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color.WHITE)
+	draw_string(font,Vector2(156,326),("EPISÓDIO 03 EM PREPARAÇÃO" if stage_data.number==2 else ("EPISÓDIO 02 DISPONÍVEL PARA TESTE" if test_run else "CONTINUE A AVENTURA")),HORIZONTAL_ALIGNMENT_LEFT,340,12,Color("#b7a69e"))
 
 
 func _draw_crate(block: Rect2) -> void:
@@ -6450,7 +6501,13 @@ func _select_test_phase(stage: int) -> void:
 		phase_selector_open = false
 	elif StageSelector.kind(stage) == "play" and stage == 1:
 		# Set guard BEFORE restart; restart immediately attempts a save.
+		if save_dirty and not test_run:
+			_save_game()
 		test_run = true
+		if stage_data.number!=1:
+			stage_data.select_stage(1)
+			art_reference_mode=false
+			_configure_stage_geometry()
 		phase_selector_open = false
 		golden_heart_bank = 0
 		stage_records = {}
@@ -6463,6 +6520,20 @@ func _select_test_phase(stage: int) -> void:
 		_clear_gameplay_input()
 		call_deferred("_enter_f02_test")
 	queue_redraw()
+
+# Campaign and selector share incremental loading, but only campaign writes saves.
+func _request_campaign_advance() -> bool:
+	if test_run or stage_data.number!=1 or not stage_complete or game_over or story_active or stage_loading:
+		return false
+	campaign_advance_pending=true
+	art_reference_mode=false
+	stage_loading=true
+	stage_loading_text="PREPARANDO EPISÓDIO 02"
+	stage_loading_progress=0.0
+	_clear_gameplay_input()
+	call_deferred("_enter_f02_test")
+	queue_redraw()
+	return true
 
 func _enter_f02_test() -> void:
 	# Keep the original scene, hero textures and audio players. No reload.
@@ -6518,9 +6589,14 @@ func _enter_f02_test() -> void:
 	stage_loading_progress=0.96
 	queue_redraw()
 	await get_tree().process_frame
-	# Enable save guard before touching stage state.
-	if save_dirty and not test_run:
+	# Snapshot campaign resources before resetting stage-local flags.
+	var advance: bool=campaign_advance_pending
+	var carry: Dictionary={}
+	if advance:
+		carry={"lives":lives,"health":health,"coins":golden_heart_bank,"hammer":hammer_unlocked,"horn":horn_unlocked,"horn_charges":horn_charges,"nano":nano_unlocked,"nano_charges":nano_charges,"records":stage_records.duplicate(true)}
+	if (save_dirty or advance) and not test_run:
 		_save_game()
+	# Suppress the temporary blank F02 save produced by restart.
 	test_run=true
 	stage_data.select_stage(2)
 	if art_reference_mode:
@@ -6533,6 +6609,19 @@ func _enter_f02_test() -> void:
 	cast_preview_open=false
 	print("CA-F02-BOOT | 3: geometria pronta; iniciando roteiro")
 	_restart_stage()
+	if advance:
+		lives=int(carry["lives"])
+		health=int(carry["health"])
+		golden_heart_bank=int(carry["coins"])
+		hammer_unlocked=bool(carry["hammer"])
+		horn_unlocked=bool(carry["horn"])
+		horn_charges=int(carry["horn_charges"])
+		nano_unlocked=bool(carry["nano"])
+		nano_charges=int(carry["nano_charges"])
+		stage_records=carry["records"]
+		test_run=false
+		_save_game()
+	campaign_advance_pending=false
 	if art_reference_mode:
 		_finish_story()
 		stage_banner_timer=0.0

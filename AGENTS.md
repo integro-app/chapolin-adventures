@@ -17,3 +17,6 @@ Diretriz do diretor: coletáveis normais na altura aproximada do peito do Chapol
 
 ## Sistema de itens (CA-ITEM-SYSTEM-001)
 Diretor aprovou 05/12/2026: 5 vidas iniciais, 3 corações de saúde, 100 CH comuns = vida extra, medalhas especiais para rank, sanduíches comum +1 e raro cura total, vida extra rara, marreta/corneta/nanicolina, barris quebráveis. Objetivos obrigatórios em barris de conteúdo garantido; somente bônus podem sortear. Não rerrolar ou duplicar itens no respawn; manter alternativas sem poderes. Perder só ferramenta ativa quando atingido; marreta ativa absorve 1 dano e cai recuperável. Não usar stamina de movimento. F02 candidato para teste, F01 baseline preservada; persistência de campanha requer homologação e migração próprias.
+
+## Continuidade da campanha (CA-CAMPAIGN-001)
+F01→F02 por botão PRÓXIMA no encerramento normal; transportar vidas, saúde, CH, inventário e recordes; reiniciar flags locais. Persistir stage_number, objetivos, barris, sorteios, item ativo e marreta caída pelo SaveGuard atômico. Saves antigos sem número continuam F01. Seletor de testes nunca grava campanha. NOVO JOGO volta à F01; reinício manual de fase conserva regra existente de reinício. Nenhuma nova fase é liberada antes de implementada.
