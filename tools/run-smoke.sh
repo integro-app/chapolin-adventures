@@ -4,6 +4,9 @@ set -euo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 GODOT_BIN="${GODOT_BIN:-godot}"
 
+# Explicitly distinguish missing original atlases from gameplay regression success.
+bash "$ROOT_DIR/tools/check-hero-assets.sh" --allow-missing "$ROOT_DIR"
+
 if ! command -v "$GODOT_BIN" >/dev/null 2>&1; then
   echo "Godot CLI nao encontrado. Defina GODOT_BIN=/caminho/para/godot" >&2
   exit 2
