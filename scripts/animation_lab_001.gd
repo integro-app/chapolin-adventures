@@ -7,6 +7,8 @@ var new_art := false
 const Idle = preload("res://scripts/hero_rebuild_001.gd")
 const Run = preload("res://scripts/hero_rebuild_003.gd")
 var candidate_run := true
+const Walk = preload("res://scripts/hero_rebuild_004.gd")
+var candidate_walk := true
 var approved_idle := true
 const COMPARE := Rect2(500,78,120,32)
 var refined := true
@@ -86,7 +88,7 @@ func count() -> int:
 
 func fps() -> float:
 	var original: float = float(spec.get("fps",1.0))
-	return Motion.preview_fps(state(),original) if actor()=="chapolin" and refined and not is_candidate_run() and not (new_art and Acting.COUNTS.has(state())) else original
+	return Motion.preview_fps(state(),original) if actor()=="chapolin" and refined and not is_candidate_run() and not is_candidate_walk() and not (new_art and Acting.COUNTS.has(state())) else original
 
 func enter(hero: Dictionary,tripa: Dictionary,scale: float) -> void:
 	hero_textures=hero
@@ -100,6 +102,7 @@ func enter(hero: Dictionary,tripa: Dictionary,scale: float) -> void:
 	new_art=false
 	approved_idle=true
 	candidate_run=true
+	candidate_walk=true
 	last_press_ms=-1000
 	change_actor(0)
 
@@ -126,7 +129,21 @@ func is_approved_idle() -> bool:
 func is_candidate_run() -> bool:
 	return actor()=="chapolin" and state()=="run" and candidate_run
 
+func is_candidate_walk() -> bool:
+	return actor()=="chapolin" and state()=="walk" and candidate_walk
+
 func compare_mode() -> void:
+	if actor()=="chapolin" and state()=="walk":
+		new_art=false
+		if candidate_walk:
+			candidate_walk=false
+			refined=false
+		elif not refined:
+			refined=true
+		else:
+			candidate_walk=true
+		load_state()
+		return
 	if actor()=="chapolin" and state()=="run":
 		new_art=false
 		if candidate_run:
@@ -163,6 +180,11 @@ func load_state() -> void:
 	spec=spec_for(actor(),state())
 	looping=bool(spec.get("loop",false))
 	if spec.is_empty():
+		return
+	if is_candidate_walk():
+		spec={"path":Walk.PATH,"first":0,"frames":Walk.COUNT,"atlas_frames":Walk.COUNT,"fps":Walk.FPS,"loop":true}
+		looping=true
+		tex=Walk.load_atlas()
 		return
 	if is_candidate_run():
 		spec={"path":Run.PATH,"first":0,"frames":Run.COUNT,"atlas_frames":Run.COUNT,"fps":Run.FPS,"loop":true}
@@ -330,7 +352,10 @@ func preview(canvas: CanvasItem,feet: Vector2) -> void:
 	var cell := Vector2(float(tex.get_width())/float(atlas),float(tex.get_height()))
 	var scale_factor: float = 101.0/cell.y
 	var anchor := Vector2(cell.x*0.5,cell.y)
-	if is_candidate_run():
+	if is_candidate_walk():
+		anchor=Walk.PIVOT
+		scale_factor=1.0
+	elif is_candidate_run():
 		anchor=Run.PIVOT
 		scale_factor=1.0
 	elif is_approved_idle():
@@ -355,7 +380,7 @@ func preview(canvas: CanvasItem,feet: Vector2) -> void:
 	var size: Vector2 = cell*scale_factor
 	var offset: Vector2 = anchor*scale_factor
 	var dest := Rect2(feet-Vector2(offset.x if direction>0 else size.x-offset.x,offset.y),size)
-	if actor()=="chapolin" and refined and not new_art and not is_candidate_run() and Motion.matches(state(),cell,atlas):
+	if actor()=="chapolin" and refined and not new_art and not is_candidate_run() and not is_candidate_walk() and Motion.matches(state(),cell,atlas):
 		var correction: Vector2 = Motion.offset(state(),frame_index,cell,101.0)
 		dest.position+=Vector2(correction.x*direction,correction.y)
 	var corners := PackedVector2Array([dest.position,Vector2(dest.end.x,dest.position.y),dest.end,Vector2(dest.position.x,dest.end.y)])
@@ -397,7 +422,7 @@ func draw_on(canvas: CanvasItem) -> void:
 		canvas.draw_circle(feet,2.5,Color("#f0cd91"))
 	label(canvas,Vector2(268,64),"PRÉVIA DE ATLAS • "+("DIREITA" if direction>0 else "ESQUERDA"),354,10,Color("#e0c09c"))
 	if actor()=="chapolin" and Acting.COUNTS.has(state()):
-		button(canvas,COMPARE,"RUN 003" if is_candidate_run() else ("IDLE 001" if is_approved_idle() else ("002B ATLAS" if new_art else ("HERO 002" if refined else "ORIGINAL"))),refined or is_approved_idle() or is_candidate_run())
+		button(canvas,COMPARE,"WALK 004" if is_candidate_walk() else ("RUN 003" if is_candidate_run() else ("IDLE 001" if is_approved_idle() else ("002B ATLAS" if new_art else ("HERO 002" if refined else "ORIGINAL")))),refined or is_approved_idle() or is_candidate_run() or is_candidate_walk())
 	var slot: float = 358.0/float(count())
 	for i in range(count()):
 		var rect := Rect2(268+float(i)*slot,274,slot-2,27)
