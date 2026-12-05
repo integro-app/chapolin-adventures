@@ -17,7 +17,7 @@ func _run() -> void:
 			common+=1
 		if int(pickup.z)==5:
 			rare+=1
-	check(common==2 and rare==0,"scarce main route food + one existing secret")
+	check(common==1 and rare==1,"one common and one rare guaranteed food barrel")
 	set_meta("ca_start_test_stage",2)
 	var scene := load("res://scenes/main.tscn") as PackedScene
 	var game = scene.instantiate()
@@ -29,7 +29,7 @@ func _run() -> void:
 	game.health=3
 	game.hurt_grace=0.0
 	game._take_damage(game.hero_pos.x+30.0)
-	check(game.hammer_unlocked and game.health==2,"hammer retained, damage counted")
+	check(game.hammer_unlocked and game.health==2,"unequipped hammer retained, damage counted")
 	game.health=3
 	game._begin_sandwich(2,false,"sandwich_common")
 	check(game.sandwich_pending_index<0 and not game.pickup_collected[2],"full health preserves food")
