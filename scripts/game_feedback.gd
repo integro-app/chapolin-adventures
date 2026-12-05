@@ -94,6 +94,15 @@ func burst(origin: Vector2, kind: String, text: String = "") -> void:
 		while labels.size() > LABEL_LIMIT:
 			labels.pop_front()
 
+# F02 destruction detail: tiny bounded ballistic fragments, no collision or extra Nodes.
+func scenery_fragments(origin: Vector2,cloth: bool=false) -> void:
+	for i in range(9):
+		var direction: float=-1.0 if i%2==0 else 1.0
+		var speed: float=45.0+float(i%4)*23.0
+		sparks.append({"position":origin+Vector2(float(i%3-1)*5.0,float(i%4-2)*4.0),"velocity":Vector2(direction*speed,-48.0-float(i%5)*17.0),"life":0.44+float(i%3)*0.03,"kind":"cloth_fragment" if cloth else "wood_fragment","size":float(3+i%3),"color":Color("#a44a59") if cloth else Color("#c08d58"),"rotation":float(i)*0.65,"spin":direction*(3.0+float(i%4))})
+	while sparks.size()>PARTICLE_LIMIT:
+		sparks.pop_front()
+
 func tick(delta: float) -> void:
 	clock += delta
 	combat_caption_life = maxf(0.0, combat_caption_life - delta)
@@ -116,6 +125,8 @@ func tick(delta: float) -> void:
 		spark["position"] = Vector2(spark["position"]) + velocity * delta
 		spark["velocity"] = velocity * maxf(0.0, 1.0 - 2.4 * delta) + Vector2(0.0, 140.0 * delta)
 		spark["life"] = life
+		if spark.has("rotation"):
+			spark["rotation"]=float(spark["rotation"])+float(spark["spin"])*delta
 		sparks[i] = spark
 
 	for i in range(labels.size() - 1, -1, -1):
@@ -150,7 +161,12 @@ func draw_on(canvas: CanvasItem) -> void:
 		var size := float(spark.get("size", 4.0))
 		var kind: String = String(spark.get("kind","dust"))
 		var p: Vector2 = pos.round()
-		if kind in ["enemy","medal","pickup","checkpoint","horn","nano","spring","secret"]:
+		if kind in ["wood_fragment","cloth_fragment"]:
+			var angle: float=float(spark.get("rotation",0.0))
+			var axis:=Vector2(cos(angle),sin(angle))*size
+			var normal:=Vector2(-axis.y,axis.x)*0.28
+			canvas.draw_colored_polygon(PackedVector2Array([p-axis-normal,p+axis-normal,p+axis+normal,p-axis+normal]),Color(tint.r,tint.g,tint.b,alpha))
+		elif kind in ["enemy","medal","pickup","checkpoint","horn","nano","spring","secret"]:
 			canvas.draw_line(p-Vector2(size,0),p+Vector2(size,0),Color(tint.r,tint.g,tint.b,alpha),1.0)
 			canvas.draw_line(p-Vector2(0,size),p+Vector2(0,size),Color(tint.r,tint.g,tint.b,alpha),1.0)
 		else:

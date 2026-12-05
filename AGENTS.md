@@ -32,3 +32,6 @@ Plataformas frágeis opcionais com aviso antes de cair, suporte removido ao cola
 
 ## Combate F02 (CA-F02-COMBAT-002)
 Variar comportamento com perfis por encontro, mantendo atores, HP, dano e sprites existentes. Ataques e perseguição respeitam barreiras sólidas; recuperação previsível antes de recuar. Sem salas bônus nesta etapa, sem novos poderes ou alteração de física global.
+
+## Acabamento de missão (CA-F02-RELEASE-POLISH-001)
+HUD deriva progresso exclusivamente das flags da missão (2 filmes, 3 luzes, projetor e acesso); marcador discreto somente próximo ao objetivo obrigatório, nunca em segredo. Orientações refletem geometria atual. Banner do ato somente na primeira visita por tentativa. Efeitos de destroços têm orçamento global de partículas. Sem sala bônus, sem alterar arte definitiva ou física aprovada.

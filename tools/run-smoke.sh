@@ -181,3 +181,8 @@ COMBAT002_LOG="$QA_DIR/f02-combat-002.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_combat_002_smoke.gd" 2>&1 | tee "$COMBAT002_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|COMBAT002:' "$COMBAT002_LOG"; then exit 1; fi
 grep -F "CA-F02-COMBAT-002: OK" "$COMBAT002_LOG"
+
+RELEASEPOLISH_LOG="$QA_DIR/f02-release-polish.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_release_polish_smoke.gd" 2>&1 | tee "$RELEASEPOLISH_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|RELEASEPOLISH:' "$RELEASEPOLISH_LOG"; then exit 1; fi
+grep -F "CA-F02-RELEASE-POLISH-001: OK" "$RELEASEPOLISH_LOG"

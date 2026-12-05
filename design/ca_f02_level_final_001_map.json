@@ -1,6 +1,6 @@
 {
-  "id": "CA-F02-COMBAT-002",
-  "revision_base": "c192c3fb6166bc5c9d1c76777b06ff7f46b1ddbb",
+  "id": "CA-F02-RELEASE-POLISH-001",
+  "revision_base": "45780da2fbe771671d386e2bea70724fc4026714",
   "world": [
     5400,
     -360,
@@ -1537,5 +1537,14 @@
     "patrol",
     "skittish",
     "guard"
-  ]
+  ],
+  "mission_progress": {
+    "total": 7,
+    "source": "film_reels + lever_states",
+    "local_marker_radius": 155
+  },
+  "presentation": {
+    "act_banner_first_visit": true,
+    "destruction_fragments": true
+  }
 }

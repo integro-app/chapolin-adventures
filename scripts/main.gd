@@ -6,6 +6,8 @@ const StageRuntime = preload("res://scripts/stage_runtime.gd")
 const F02 = preload("res://scripts/stage_f02.gd")
 const F02Items = preload("res://scripts/f02_items.gd")
 const F02Stunts = preload("res://scripts/f02_stunts.gd")
+const F02Mission = preload("res://scripts/f02_mission.gd")
+var f02_act_seen: Array[bool] = []
 const F02Scenery = preload("res://scripts/f02_scenery_challenge.gd")
 var f02_deck_age: Array[float] = []
 var f02_deck_recovery: Array[float] = []
@@ -1169,6 +1171,13 @@ func _update_stage_act() -> void:
 	if next_index == active_act_index:
 		return
 	active_act_index = next_index
+	if stage_data.number==2:
+		if f02_act_seen.size()!=stage_sections.size():
+			f02_act_seen.resize(stage_sections.size())
+			f02_act_seen.fill(false)
+		if f02_act_seen[next_index]:
+			return
+		f02_act_seen[next_index]=true
 	act_banner_timer = ACT_BANNER_DURATION
 
 func _draw_act_banner() -> void:
@@ -3272,6 +3281,7 @@ func _tick_f02_decks(delta: float) -> void:
 				f02_deck_age[i]=0.0
 				f02_deck_recovery[i]=F02Scenery.RECOVERY_TIME
 				feedback.burst(surface.get_center(),"wood","CRAC!")
+				feedback.scenery_fragments(surface.get_center(),false)
 				_play_sfx("studio_impact")
 				# Remove support immediately, including while standing still.
 				if grounded and _on_surface(hero_pos.x,hero_pos.y,surface) and not _has_support(hero_pos.x,hero_pos.y):
@@ -3302,6 +3312,7 @@ func _break_f02_cardboard(hit: Rect2) -> bool:
 		fragile_broken[i]=true
 		break_effects[i]=BREAK_EFFECT_SECONDS
 		feedback.burst(fragile_walls[i].get_center(),"wood","CORTINA SECRETA!" if i==F02Scenery.CURTAIN_PANEL else "CENÁRIO FALSO!")
+		feedback.scenery_fragments(fragile_walls[i].get_center(),i==F02Scenery.CURTAIN_PANEL)
 		_play_sfx("hammer")
 		_mark_save_dirty()
 		changed=true
@@ -3328,6 +3339,8 @@ func _break_f02_barrels(hit: Rect2) -> bool:
 		f02_barrels_broken[i]=true
 		broke=true
 		feedback.burst(F02Items.bounds(i).get_center(),"wood","ITEM REVELADO!")
+		feedback.scenery_fragments(F02Items.bounds(i).get_center(),false)
+		_add_camera_shake(2.2,0.12)
 		_play_sfx("hammer")
 		_mark_save_dirty()
 	return broke
@@ -3957,6 +3970,7 @@ func _restart_stage() -> void:
 	if stage_data.number==2:
 		film_reels.fill(false)
 		_reset_f02_items()
+		f02_act_seen.clear()
 		f02_env.reset()
 		f02_foley_after=0.0
 	comic_seen.fill(false)
@@ -4330,6 +4344,10 @@ func _draw() -> void:
 					F02Env.draw_reel(self,F02.REELS[i],scene_ambience_clock,f02_art)
 	if stage_data.number==2:
 		_draw_f02_barrels()
+		if not stage_complete:
+			var target: Vector2=F02Mission.target(film_reels,lever_states,hero_pos)
+			if absf(hero_pos.x-target.x)<155.0 and absf(hero_pos.y-target.y)<120.0 and _studio_visible(target.x-12,24):
+				F02Mission.draw_target(self,target,scene_ambience_clock)
 		for i in range(F02Stunts.PROPS.size()):
 			var target: Rect2=F02Stunts.bounds(i)
 			if _studio_visible(target.position.x-15,target.size.x+30):
@@ -4458,9 +4476,7 @@ func _draw() -> void:
 	_draw_controls()
 	_draw_tutorial_hint()
 	if stage_data.number==2 and not story_active and not pause_menu_open and not stage_complete and not game_over:
-		draw_rect(Rect2(294,6,116,32),Color("#252534"))
-		draw_string(ThemeDB.fallback_font,Vector2(299,19),"FILMES %d/2" % film_reels.count(true),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#f0d5a7"))
-		draw_string(ThemeDB.fallback_font,Vector2(299,32),_f02_next_objective(),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#b7d8b9"))
+		F02Mission.draw_panel(self,film_reels,lever_states,hero_pos)
 	_draw_combat_notice()
 	# A cartela antiga de prologo foi aposentada: a HUD v3 ja mostra
 	# titulo e objetivo. Nao desenhar nenhum segundo banner durante a fase.
@@ -4480,20 +4496,7 @@ func _draw() -> void:
 
 # CA-F02-FINAL-001: show the next required action, including after both reels.
 func _f02_next_objective() -> String:
-	if stage_complete:
-		return "SESSÃO CONCLUÍDA"
-	if not film_reels[0]:
-		return "PEGUE O FILME 1"
-	if not lever_states[1]:
-		var lights: int = int(lever_states[2])+int(lever_states[3])+int(lever_states[4])
-		if lights<3:
-			return "LUZES %d/3" % lights
-		return "LIGUE O PROJETOR"
-	if not lever_states[0]:
-		return "ABRA O ACESSO"
-	if not film_reels[1]:
-		return "PEGUE O FILME 2"
-	return "VÁ À SAÍDA"
+	return F02Mission.next_label(film_reels,lever_states,stage_complete)
 
 func _tutorial_objective() -> String:
 	if stage_data.number==2:
@@ -4571,7 +4574,7 @@ func _tutorial_hint() -> String:
 			return "Nanicolina: passagem baixa. Ou siga pelo alto."
 		if hero_pos.x>5100.0 and not _tutorial_exit_ready():
 			return "Faltam filmes, projetor ou acesso. Retorne pelas máquinas."
-		return String(stage_data.lesson_at(hero_pos.x)["touch"])
+		return F02Mission.route_hint(film_reels,lever_states,hero_pos)
 	if hero_pos.x > stage_data.exit_door().position.x - 120.0 and not _tutorial_exit_ready():
 		return "Ative a placa e as duas alavancas restantes."
 	if hero_pos.x >= 2680.0 and hero_pos.x < 2815.0 and not _nano_active() and nano_charges == 0:
@@ -4595,6 +4598,8 @@ func _draw_tutorial_hint() -> void:
 	_draw_retro_text(Vector2(left + 12.0, 52.0), heading, 10, Color("#edbd68"))
 	_draw_retro_text(Vector2(left + 12.0, 66.0), hint, 12, Color("#fff0cf"))
 	var progress := clampf(hero_pos.x / stage_data.WORLD_WIDTH, 0.0, 1.0)
+	if stage_data.number==2:
+		progress=float(F02Mission.completed(film_reels,lever_states))/float(F02Mission.TOTAL)
 	draw_rect(Rect2(left + 3.0, 71.0, width - 3.0, 2.0), Color("#3f3746"))
 	draw_rect(Rect2(left + 3.0, 71.0, (width - 3.0) * progress, 2.0), Color("#cda36e"))
 
