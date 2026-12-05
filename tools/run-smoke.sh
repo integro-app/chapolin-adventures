@@ -161,3 +161,8 @@ LEVEL002_LOG="$QA_DIR/f02-level-002.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_level_002_smoke.gd" 2>&1 | tee "$LEVEL002_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|LEVEL002:' "$LEVEL002_LOG"; then exit 1; fi
 grep -F "CA-F02-LEVEL-FINAL-002: OK" "$LEVEL002_LOG"
+
+LEVEL003_LOG="$QA_DIR/f02-level-003.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_level_003_smoke.gd" 2>&1 | tee "$LEVEL003_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|LEVEL003:' "$LEVEL003_LOG"; then exit 1; fi
+grep -F "CA-F02-LEVEL-FINAL-003: OK" "$LEVEL003_LOG"
