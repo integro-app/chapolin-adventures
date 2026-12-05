@@ -5,3 +5,6 @@ A imagem CA-ART-MASTER-001 é a direção visual aprovada para toda a campanha; 
 
 ## Animação (obrigatório)
 Antes de criar ou alterar ciclos, leia docs/CA-ANIMATION-STANDARD-001.md e use design/templates/animation_card.json. Inspecione os quadros reais no CA-ANIMATION-LAB-001, depois valide em gameplay e Android. Não redesenhe em massa ou altere física/tempos de combate aprovados sem revisão. A prévia não homologa animação.
+
+## Fluxo de produção de fases (CA-LEVEL-PIPELINE-001)
+Diretriz do diretor de 05/12/2026: primeiro percurso e gameplay (plataformas, caminhos, coletáveis, itens secretos, armadilhas, inimigos, puzzles, checkpoints, recuperação e dificuldade); depois teste de blockout e aprovação do percurso. Só então produzir assets, tilesets, parallax e sprites específicos, áudio e acabamento. Reutilizar arte existente como provisória; não descartar trabalho anterior nem iniciar lotes gráficos antes da validação. Planejar a próxima fase em blockout pode ocorrer em paralelo ao acabamento da anterior, sem declarar GOLD antecipadamente. Preservar CA-16, física e contratos já aprovados. Atualizar dados e documentação do mapa junto com alterações de layout; distinguir teste estrutural de percurso completo real.

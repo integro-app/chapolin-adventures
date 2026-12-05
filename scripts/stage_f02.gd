@@ -26,7 +26,7 @@ static func impulse_pads() -> Array[Dictionary]:
 	return [{"rect":Rect2(1110,264,60,16),"kind":"awning_red","speed":490.0},{"rect":Rect2(3685,264,60,16),"kind":"seesaw","speed":530.0},{"rect":Rect2(4600,264,68,16),"kind":"awning_yellow","speed":490.0}]
 
 static func bonus_routes() -> Array[Dictionary]:
-	return [{"pad":0,"platform":4,"label":"FILME","hint":"Quicar no toldo alcança o filme!"},{"pad":1,"platform":14,"label":"TRAVESSIA","hint":"Use a gangorra ou suba a escada!"}]
+	return [{"pad":0,"platform":4,"label":"FILME","hint":"Use o toldo para subir; a escada leva ao filme!"},{"pad":1,"platform":14,"label":"TRAVESSIA","hint":"Use a gangorra ou suba a escada!"}]
 
 static func comic_cues() -> Array[Dictionary]:
 	return [{"x":960.0,"text":"CUIDADO COM O COFRE!"},{"x":1720.0,"text":"QUE COMÉDIA MUSICAL!"},{"x":2670.0,"text":"ISSO É CENOGRAFIA... NÃO É?"},{"x":4350.0,"text":"CHUVA DE MENTIRINHA!"}]
@@ -50,10 +50,15 @@ static func puzzle_gates() -> Array[Rect2]:
 	return [Rect2(1480,432,18,108)]
 
 static func medals() -> Array[Vector2]:
-	return [Vector2(305,212),Vector2(780,-47),Vector2(1090,215),Vector2(1330,196),Vector2(2000,-88),Vector2(3130,443),Vector2(3380,160),Vector2(3860,200),Vector2(4670,282),Vector2(5100,125),Vector2(1495,368)]
+	return [Vector2(305,212),Vector2(780,-47),Vector2(1090,215),Vector2(1330,196),Vector2(2000,-88),Vector2(3130,443),Vector2(3380,160),Vector2(3860,200),Vector2(4670,282),Vector2(5100,125),Vector2(1535,508)]
+
+const PLATE_MEDAL_INDEX := 10
+
+static func medal_available(index: int, plate_open: bool) -> bool:
+	return index!=PLATE_MEDAL_INDEX or plate_open
 
 static func golden_hearts() -> Array[Vector2]:
-	return [Vector2(165,270),Vector2(210,270),Vector2(255,216),Vector2(300,204),Vector2(345,216),Vector2(410,270),Vector2(440,270),Vector2(440,209),Vector2(440,153),Vector2(505,130),Vector2(550,130),Vector2(600,130),Vector2(635,119),Vector2(675,104),Vector2(715,119),Vector2(760,130),Vector2(815,130),Vector2(850,195),Vector2(875,270),Vector2(905,270),Vector2(950,270),Vector2(1005,220),Vector2(1040,220),Vector2(1080,220),Vector2(1145,192),Vector2(1180,165),Vector2(1405,198),Vector2(1470,186),Vector2(1535,186),Vector2(1605,198),Vector2(1660,198),Vector2(1710,198),Vector2(1780,144),Vector2(1835,144),Vector2(1885,213),Vector2(1925,213),Vector2(1980,178),Vector2(2045,144),Vector2(2105,144),Vector2(2160,144),Vector2(2255,200),Vector2(2300,200),Vector2(2350,200),Vector2(2425,270),Vector2(2470,270),Vector2(2515,215),Vector2(2575,215),Vector2(2610,270),Vector2(2700,270),Vector2(2775,270),Vector2(2775,220),Vector2(2775,168),Vector2(2850,138),Vector2(2920,138),Vector2(3005,164),Vector2(3060,151),Vector2(3115,146),Vector2(3170,151),Vector2(3235,164),Vector2(3315,163),Vector2(3380,163),Vector2(3440,163),Vector2(3490,213),Vector2(3540,213),Vector2(3595,270),Vector2(3650,270),Vector2(3735,207),Vector2(3790,203),Vector2(3850,203),Vector2(3910,203),Vector2(3975,203),Vector2(4050,187),Vector2(4125,203),Vector2(4190,203),Vector2(4255,203),Vector2(4320,203),Vector2(4400,270),Vector2(4480,213),Vector2(4545,213),Vector2(4605,207),Vector2(4650,283),Vector2(4685,283),Vector2(4720,283),Vector2(4800,270),Vector2(4800,212),Vector2(4800,159),Vector2(5145,270),Vector2(5235,270),Vector2(1810,30),Vector2(1865,30),Vector2(1875,-88),Vector2(1920,-88),Vector2(1970,-88),Vector2(2025,-100),Vector2(2070,-78),Vector2(2135,-60),Vector2(2085,30),Vector2(2870,385),Vector2(2870,465),Vector2(2870,570),Vector2(2985,443),Vector2(3035,443),Vector2(3110,443),Vector2(3150,443),Vector2(3195,570),Vector2(3250,570),Vector2(3250,470),Vector2(3250,365),Vector2(510,-47),Vector2(550,-47),Vector2(600,-47),Vector2(635,-57),Vector2(675,-75),Vector2(715,-57),Vector2(755,-47),Vector2(800,-47),Vector2(835,-47),Vector2(1248,198),Vector2(1251,151),Vector2(1251,78),Vector2(1290,78),Vector2(1330,78),Vector2(1300,355),Vector2(1300,440),Vector2(1300,508),Vector2(1365,508),Vector2(1430,508),Vector2(1421,369),Vector2(1460,369),Vector2(1500,369),Vector2(1515,508),Vector2(1580,508),Vector2(1585,410),Vector2(1585,330),Vector2(4890,128),Vector2(4950,128),Vector2(5050,128),Vector2(5061,78),Vector2(4990,8),Vector2(5050,8),Vector2(5110,8),Vector2(5170,8),Vector2(5200,8)]
+	return [Vector2(165,270),Vector2(210,270),Vector2(255,216),Vector2(300,204),Vector2(345,216),Vector2(410,270),Vector2(440,270),Vector2(440,209),Vector2(440,153),Vector2(505,130),Vector2(550,130),Vector2(600,130),Vector2(635,119),Vector2(675,104),Vector2(715,119),Vector2(760,130),Vector2(815,130),Vector2(850,195),Vector2(875,270),Vector2(905,270),Vector2(950,270),Vector2(1005,220),Vector2(1040,220),Vector2(1080,220),Vector2(1145,192),Vector2(1180,165),Vector2(1405,198),Vector2(1470,186),Vector2(1535,186),Vector2(1605,198),Vector2(1660,198),Vector2(1710,198),Vector2(1780,144),Vector2(1835,144),Vector2(1885,213),Vector2(1925,213),Vector2(1980,178),Vector2(2045,144),Vector2(2105,144),Vector2(2160,144),Vector2(2255,200),Vector2(2300,200),Vector2(2350,200),Vector2(2425,270),Vector2(2470,270),Vector2(2515,215),Vector2(2575,215),Vector2(2610,270),Vector2(2700,270),Vector2(2775,270),Vector2(2775,220),Vector2(2775,168),Vector2(2850,138),Vector2(2920,138),Vector2(3005,164),Vector2(3060,151),Vector2(3115,146),Vector2(3170,151),Vector2(3235,164),Vector2(3315,163),Vector2(3380,163),Vector2(3440,163),Vector2(3490,213),Vector2(3540,213),Vector2(3595,270),Vector2(3650,270),Vector2(3735,207),Vector2(3790,203),Vector2(3850,203),Vector2(3910,203),Vector2(3975,203),Vector2(4050,187),Vector2(4125,203),Vector2(4190,203),Vector2(4255,203),Vector2(4320,203),Vector2(4450,270),Vector2(4480,213),Vector2(4545,213),Vector2(4605,207),Vector2(4655,277),Vector2(4690,277),Vector2(4725,277),Vector2(4800,270),Vector2(4800,212),Vector2(4800,159),Vector2(5145,270),Vector2(5235,270),Vector2(1810,30),Vector2(1865,30),Vector2(1875,-88),Vector2(1920,-88),Vector2(1970,-88),Vector2(2025,-100),Vector2(2070,-78),Vector2(2135,-60),Vector2(2085,30),Vector2(2870,385),Vector2(2870,465),Vector2(2870,570),Vector2(2985,443),Vector2(3035,443),Vector2(3110,443),Vector2(3150,443),Vector2(3195,570),Vector2(3250,570),Vector2(3250,470),Vector2(3250,365),Vector2(510,-47),Vector2(550,-47),Vector2(600,-47),Vector2(635,-57),Vector2(675,-75),Vector2(715,-57),Vector2(755,-47),Vector2(800,-47),Vector2(835,-47),Vector2(1248,198),Vector2(1251,151),Vector2(1251,78),Vector2(1215,78),Vector2(1330,78),Vector2(1300,355),Vector2(1300,440),Vector2(1300,508),Vector2(1365,508),Vector2(1430,508),Vector2(1421,369),Vector2(1460,369),Vector2(1500,369),Vector2(1515,508),Vector2(1580,508),Vector2(1585,410),Vector2(1585,330),Vector2(4890,128),Vector2(4950,128),Vector2(5050,128),Vector2(5061,78),Vector2(4990,8),Vector2(5050,8),Vector2(5110,8),Vector2(5170,8),Vector2(5200,8)]
 
 static func checkpoint() -> Vector2:
 	return Vector2(870,300)
@@ -65,13 +70,13 @@ static func exit_door() -> Rect2:
 	return Rect2(5280,200,65,100)
 
 static func enemy_patrols() -> Array[Vector3]:
-	return [Vector3(275,335,300),Vector3(5105,5180,40),Vector3(1015,1040,250),Vector3(1170,1230,300),Vector3(1875,1950,-56),Vector3(2080,2160,-28),Vector3(2340,2390,300),Vector3(2630,2700,300),Vector3(3330,3410,195),Vector3(2940,2980,600),Vector3(4470,4500,245),Vector3(5180,5240,300)]
+	return [Vector3(245,280,300),Vector3(5105,5180,40),Vector3(1015,1040,250),Vector3(1170,1230,300),Vector3(1875,1950,-56),Vector3(2080,2160,-28),Vector3(2340,2390,300),Vector3(2630,2700,300),Vector3(3330,3410,195),Vector3(2940,2980,600),Vector3(4470,4500,245),Vector3(5180,5240,300)]
 
 static func enemy_types() -> Array[String]:
 	return ["capanga_leve","capanga_leve","capanga_leve","capanga","capanga_leve","capanga_leve","capanga_leve","capanga_leve","capanga","capanga_leve","capanga_leve","capanga"]
 
 static func moving_obstacles() -> Array[Vector3]:
-	return [Vector3(1005,1140,300),Vector3(1870,1935,300),Vector3(2190,2240,300),Vector3(3105,3170,600),Vector3(3490,3550,300),Vector3(4330,4380,300),Vector3(5125,5160,300),Vector3(1505,1525,540)]
+	return [Vector3(1005,1140,300),Vector3(1870,1935,300),Vector3(2190,2240,300),Vector3(3105,3170,600),Vector3(3490,3550,300),Vector3(4280,4330,300),Vector3(5125,5160,300),Vector3(1310,1340,540)]
 
 static func combat_pickups() -> Array[Vector3]:
 	return [Vector3(130,270,1),Vector3(1650,198,2),Vector3(2445,270,4),Vector3(3550,270,3),Vector3(4435,270,4)]
@@ -138,7 +143,7 @@ static func lesson_at(x: float) -> Dictionary:
 
 # x, landing surface y, cycle seconds, phase offset.
 static func falling_props() -> Array[Vector4]:
-	return [Vector4(1110,250,5.6,0.5),Vector4(1210,110,5.8,1.5),Vector4(2345,232,5.7,2.1),Vector4(2905,170,5.6,0.8),Vector4(3500,245,5.3,1.2),Vector4(4550,245,5.4,2.4),Vector4(4900,160,5.7,1.1),Vector4(775,-15,5.8,1.9),Vector4(1990,-56,5.8,2),Vector4(3145,475,5.4,0.4)]
+	return [Vector4(1110,250,5.6,0.5),Vector4(1210,110,5.8,1.5),Vector4(2375,232,5.7,2.1),Vector4(2905,170,5.6,0.8),Vector4(3540,245,5.3,1.2),Vector4(4380,235,5.4,2.4),Vector4(4900,160,5.7,1.1),Vector4(775,-15,5.8,1.9),Vector4(1990,-56,5.8,2),Vector4(3145,475,5.4,0.4)]
 
 static func route_gates() -> Array[Dictionary]:
 	return [{"x":1350.0,"floor":230.0,"top":55.0,"id":"film","label":"FILME 1"},{"x":2580.0,"floor":300.0,"top":45.0,"id":"projector","label":"PROJETOR"}]

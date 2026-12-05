@@ -3545,7 +3545,7 @@ func _update_level_progress() -> void:
 	# As medalhas sao opcionais, coletadas ao tocar no corpo do heroi.
 	# O progresso permanece quando ele cai e retorna ao checkpoint.
 	for i in range(medals.size()):
-		if medal_collected[i]:
+		if medal_collected[i] or (stage_data.number==2 and not F02.medal_available(i,puzzle_gate_open)):
 			continue
 		var medal: Vector2 = medals[i]
 		if absf(hero_pos.x - medal.x) <= 19.0 and medal.y >= hero_pos.y - _hero_collision_height() - 5.0 and medal.y <= hero_pos.y + 9.0:
@@ -3971,7 +3971,7 @@ func _draw() -> void:
 		if not golden_heart_collected[i]:
 			_draw_golden_heart(golden_hearts[i])
 	for i in range(medals.size()):
-		if not medal_collected[i]:
+		if not medal_collected[i] and (stage_data.number!=2 or F02.medal_available(i,puzzle_gate_open)):
 			_draw_medal(medals[i])
 	for i in range(secret_rewards.size()):
 		if i < fragile_broken.size() and fragile_broken[i] and not secret_collected[i]:
@@ -4167,7 +4167,7 @@ func _tutorial_hint() -> String:
 			return "Agora! Contra-ataque."
 	if stage_data.number==2:
 		if hero_pos.y>330.0 and hero_pos.x>=1248.0 and hero_pos.x<=1642.0:
-			return "Empurre a caixa sobre a placa; ou suba pela escada."
+			return "Caixa sobre a placa: libera medalha. Escada: saída."
 		if hero_pos.y>385.0 and F02Vertical.in_lower_bay(hero_pos.x):
 			return "Acione o acesso; suba no elevador à direita." if not lever_states[0] else "Acesso aberto! Elevador à direita."
 		if hero_pos.y<=62.0 and hero_pos.x>=1700.0 and hero_pos.x<=2220.0:
