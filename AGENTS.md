@@ -11,3 +11,6 @@ Diretriz do diretor de 05/12/2026: primeiro percurso e gameplay (plataformas, ca
 
 ## Checkpoint único por fase (CA-CP-SYSTEM-002)
 Diretriz do diretor: exatamente um ponto de retorno/save por fase jogável, preferencialmente próximo ao meio do percurso, em piso seguro e fora de armadilhas. Antes de ativá-lo, retornar ao início; depois, retornar ao checkpoint. Manter progresso de missão, coletáveis, inventário e regras de vidas existentes. O autosave de dados não cria novos pontos de retorno. Cenas narrativas não são checkpoints. Toda nova fase deve testar esta regra, inclusive reinício e respawn; não substituir o checkpoint da F01.
+
+## Altura dos coletáveis (CA-COLLECT-HEIGHT-001)
+Diretriz do diretor: coletáveis normais na altura aproximada do peito do Chapolin em pé, centro 62 unidades acima do piso/plataforma (corpo 101 u). Exceções intencionais: trilhas de salto, escadas, máquinas, rotas baixas/nanicolina, espaço sob plataformas e objetivos com posicionamento próprio. Não deslocar apenas o desenho: posição de coleta e renderização devem coincidir. Conferir espaço livre e alcançabilidade; manter contagens e regras de recompensa até aprovação de mudanças no sistema de itens.

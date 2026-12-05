@@ -141,3 +141,8 @@ F02_LEVEL_LOG="$QA_DIR/f02-level-final.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_level_final_smoke.gd" 2>&1 | tee "$F02_LEVEL_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|F02LEVEL:' "$F02_LEVEL_LOG"; then exit 1; fi
 grep -F "CA-F02-LEVEL-FINAL-001: OK" "$F02_LEVEL_LOG"
+
+F02_HEIGHT_LOG="$QA_DIR/f02-collect-height.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_collect_height_smoke.gd" 2>&1 | tee "$F02_HEIGHT_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|COLLECTHEIGHT:' "$F02_HEIGHT_LOG"; then exit 1; fi
+grep -F "CA-COLLECT-HEIGHT-001: OK" "$F02_HEIGHT_LOG"
