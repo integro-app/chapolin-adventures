@@ -2186,7 +2186,24 @@ func _tick_f02_drop(index: int,delta: float) -> bool:
 	_set_enemy_state(index,"idle")
 	return true
 
+func _f02_enemy_barriers() -> Array[Rect2]:
+	var blocks: Array[Rect2]=[]
+	if stage_data.number!=2:
+		return blocks
+	blocks.append_array(crates)
+	blocks.append_array(_f02_solid_barrels())
+	for i in range(fragile_walls.size()):
+		if not fragile_broken[i]:
+			blocks.append(fragile_walls[i])
+	if not puzzle_gate_open:
+		blocks.append_array(puzzle_gates)
+	if not _lever_gate_open():
+		blocks.append(lever_gate)
+	return blocks
+
 func _update_enemy_patrols(delta: float) -> void:
+	# Build once per tick; no allocation of barrier lists per enemy.
+	var f02_blocks: Array[Rect2]=_f02_enemy_barriers()
 	for i in range(enemy_positions.size()):
 		if i < enemy_state_time.size():
 			enemy_state_time[i] += delta
@@ -2209,7 +2226,8 @@ func _update_enemy_patrols(delta: float) -> void:
 		if absf(enemy_knockback[i]) > 0.1:
 			var patrol_knock: Vector3 = enemy_patrols[i]
 			var knocked: Vector2 = enemy_positions[i]
-			knocked.x = clampf(knocked.x + enemy_knockback[i] * delta, patrol_knock.x, patrol_knock.y)
+			var next_knock: float=clampf(knocked.x + enemy_knockback[i] * delta, patrol_knock.x, patrol_knock.y)
+			knocked.x=F02Polish.clamp_patrol_x(knocked,next_knock,_enemy_collision_half_width(i),f02_blocks) if stage_data.number==2 else next_knock
 			enemy_positions[i] = knocked
 			enemy_knockback[i] = move_toward(enemy_knockback[i], 0.0, 420.0 * delta)
 
@@ -2254,10 +2272,12 @@ func _update_enemy_patrols(delta: float) -> void:
 				retreat_speed_mult = float(profile.get("phase_two_retreat_mult", 1.0))
 		var dx: float = hero_pos.x - enemy_pos.x
 		var same_floor: bool = absf(hero_pos.y - enemy_pos.y) <= 54.0
+		var clear_lane: bool=true
 		if stage_data.number==2:
 			same_floor=F02Polish.same_lane(hero_pos,enemy_pos)
 			var clear_x: float = F02Premium.clamp_x(f02_route_gates,film_reels,lever_states,enemy_pos.x,hero_pos.x,13.0)
-			same_floor=same_floor and absf(clear_x-hero_pos.x)<0.1
+			clear_lane=absf(clear_x-hero_pos.x)<0.1 and F02Polish.lane_clear(enemy_pos,hero_pos,f02_blocks)
+			same_floor=same_floor and clear_lane
 		var sees_hero: bool = absf(dx) <= alert_range and same_floor
 		if _is_demo_villain(i) and sees_hero and not enemy_engaged[i]:
 			enemy_engaged[i] = true
@@ -2301,6 +2321,19 @@ func _update_enemy_patrols(delta: float) -> void:
 			enemy_directions[i] = 1.0 if dx > 0.0 else -1.0
 			continue
 
+		# Skittish actors retreat only AFTER the visible recovery window.
+		if stage_data.number==2 and String(profile.get("role",""))=="skittish" and sees_hero and enemy_attack_windup[i]<=0.0 and enemy_attack_cooldown[i]>0.0 and absf(dx)<retreat_range:
+			var away: float=-1.0 if dx>0.0 else 1.0
+			var target: float=clampf(enemy_pos.x+away*retreat_speed*delta,patrol.x,patrol.y)
+			var moved: float=F02Polish.clamp_patrol_x(enemy_pos,target,_enemy_collision_half_width(i),f02_blocks)
+			f02_cast_running[i]=false
+			f02_cast_stride[i]=F02Cast.advance_stride(f02_cast_stride[i],moved-enemy_pos.x,F02Cast.actor_for(i,kind),false,_enemy_collision_height(i))
+			_set_enemy_state(i,"walk" if absf(moved-enemy_pos.x)>0.01 else "idle")
+			enemy_pos.x=moved
+			enemy_positions[i]=enemy_pos
+			enemy_directions[i]=away
+			continue
+
 		if enemy_attack_windup[i] > 0.0 or (same_floor and absf(dx) <= attack_range and enemy_attack_cooldown[i] <= 0.0):
 			if enemy_attack_windup[i] <= 0.0:
 				direction = 1.0 if dx > 0.0 else -1.0
@@ -2324,7 +2357,7 @@ func _update_enemy_patrols(delta: float) -> void:
 						_hero_collision_half_width(),
 						_hero_collision_height()
 					)
-					if CombatGeometry.overlaps(enemy_attack_box, hero_hurtbox) and (stage_data.number!=2 or absf(hero_pos.y-enemy_pos.y)<=52.0):
+					if CombatGeometry.overlaps(enemy_attack_box, hero_hurtbox) and (stage_data.number!=2 or (clear_lane and absf(hero_pos.y-enemy_pos.y)<=52.0)):
 						_take_damage(enemy_pos.x, _is_demo_villain(i))
 						feedback.burst(enemy_pos + Vector2(float(direction) * 28.0, -72.0), "enemy")
 						feedback.show_combat_caption("POW!")
@@ -2354,7 +2387,13 @@ func _update_enemy_patrols(delta: float) -> void:
 			enemy_pos.x = patrol.x
 			direction = 1.0
 		if stage_data.number==2:
-			f02_cast_running[i]=sees_hero
+			var desired: float=enemy_pos.x
+			enemy_pos.x=F02Polish.clamp_patrol_x(Vector2(old_x,enemy_pos.y),desired,_enemy_collision_half_width(i),f02_blocks)
+			if absf(enemy_pos.x-desired)>0.01:
+				direction=-direction
+			if absf(enemy_pos.x-old_x)<=0.01:
+				_set_enemy_state(i,"idle")
+			f02_cast_running[i]=sees_hero and absf(enemy_pos.x-old_x)>0.01
 			f02_cast_stride[i]=F02Cast.advance_stride(f02_cast_stride[i],enemy_pos.x-old_x,F02Cast.actor_for(i,kind),sees_hero,_enemy_collision_height(i))
 		enemy_positions[i] = enemy_pos
 		enemy_directions[i] = direction

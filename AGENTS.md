@@ -29,3 +29,6 @@ Desafios opcionais devem ter pista visual, resposta a ataque normal ou marreta, 
 
 ## Cenografia temporária (CA-F02-SCENERY-001)
 Plataformas frágeis opcionais com aviso antes de cair, suporte removido ao colapsar, retorno somente fora do corpo do herói e restauração no respawn; não exigir velocidade ou poder para concluir a fase. Cortinas usam segredos persistentes já existentes; nenhum prêmio duplicado.
+
+## Combate F02 (CA-F02-COMBAT-002)
+Variar comportamento com perfis por encontro, mantendo atores, HP, dano e sprites existentes. Ataques e perseguição respeitam barreiras sólidas; recuperação previsível antes de recuar. Sem salas bônus nesta etapa, sem novos poderes ou alteração de física global.

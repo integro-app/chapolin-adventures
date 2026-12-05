@@ -176,3 +176,8 @@ SCENERY_LOG="$QA_DIR/f02-scenery.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_scenery_smoke.gd" 2>&1 | tee "$SCENERY_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|SCENERY:' "$SCENERY_LOG"; then exit 1; fi
 grep -F "CA-F02-SCENERY-001: OK" "$SCENERY_LOG"
+
+COMBAT002_LOG="$QA_DIR/f02-combat-002.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_combat_002_smoke.gd" 2>&1 | tee "$COMBAT002_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|COMBAT002:' "$COMBAT002_LOG"; then exit 1; fi
+grep -F "CA-F02-COMBAT-002: OK" "$COMBAT002_LOG"

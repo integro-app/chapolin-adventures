@@ -1,6 +1,6 @@
 {
-  "id": "CA-F02-SCENERY-001",
-  "revision_base": "ce379c527dabb0264671b94610ef9a99ba95371a",
+  "id": "CA-F02-COMBAT-002",
+  "revision_base": "c192c3fb6166bc5c9d1c76777b06ff7f46b1ddbb",
   "world": [
     5400,
     -360,
@@ -1523,5 +1523,19 @@
       105
     ],
     "reward_index": 1
-  }
+  },
+  "enemy_roles": [
+    "patrol",
+    "patrol",
+    "ambush",
+    "patrol",
+    "skittish",
+    "skittish",
+    "patrol",
+    "ambush",
+    "guard",
+    "patrol",
+    "skittish",
+    "guard"
+  ]
 }

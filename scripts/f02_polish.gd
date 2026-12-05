@@ -49,7 +49,52 @@ static func profile(base: Dictionary,kind: String,index: int) -> Dictionary:
 		p["attack_hit_height"]=72.0
 		p["attack_hit_bottom_offset"]=4.0
 		p["preferred_range"]=38.0
+	# Keep the same actor IDs, HP, damage and cast atlas mapping.
+	p["role"]="patrol"
+	if index in [2,7]:
+		p["role"]="ambush"
+		p["attack_windup"]=0.65
+		p["post_attack_recovery"]=0.62
+	elif index in [4,5,10]:
+		p["role"]="skittish"
+		p["chase_speed"]=58.0
+		p["attack_windup"]=0.52
+		p["post_attack_recovery"]=0.65
+		p["retreat_speed"]=44.0
+		p["retreat_range"]=58.0
+	elif index in [8,11]:
+		p["role"]="guard"
+		p["walk_speed"]=26.0
+		p["chase_speed"]=44.0
+		p["attack_range"]=48.0
+		p["attack_windup"]=0.86
+		p["post_attack_recovery"]=0.82
+		p["attack_cooldown"]=2.05
+		p["preferred_range"]=42.0
 	return p
+
+# A waist-level obstacle blocks melee sight across its solid span.
+static func lane_clear(a: Vector2,b: Vector2,barriers: Array[Rect2]) -> bool:
+	var lo: float=minf(a.x,b.x)
+	var hi: float=maxf(a.x,b.x)
+	if hi-lo<0.1:
+		return true
+	var waist: float=a.y-32.0
+	for rect in barriers:
+		if waist>=rect.position.y and waist<rect.end.y and rect.position.x<hi and rect.end.x>lo:
+			return false
+	return true
+
+static func clamp_patrol_x(feet: Vector2,target: float,half_width: float,barriers: Array[Rect2]) -> float:
+	var result: float=target
+	for rect in barriers:
+		if feet.y<=rect.position.y+1.0 or feet.y-65.0>=rect.end.y:
+			continue
+		if target>feet.x and feet.x+half_width<=rect.position.x+0.01 and result+half_width>rect.position.x:
+			result=minf(result,rect.position.x-half_width)
+		elif target<feet.x and feet.x-half_width>=rect.end.x-0.01 and result-half_width<rect.end.x:
+			result=maxf(result,rect.end.x+half_width)
+	return result
 
 static func same_lane(hero: Vector2,enemy: Vector2) -> bool:
 	return absf(hero.y-enemy.y)<=28.0
