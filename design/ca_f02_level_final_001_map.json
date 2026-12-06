@@ -1,6 +1,6 @@
 {
   "id": "CA-F02-GAMEPLAY-BALANCE-001",
-  "revision_base": "acfc6e0240a08057c3c09bb219797f462afbdef4",
+  "revision_base": "ff61e780df47567fd2fdb707985697df82911661",
   "world": [
     5400,
     -360,
@@ -1583,5 +1583,14 @@
       "cin_wood_tile"
     ],
     "collision_unchanged": true
+  },
+  "presentation_art_master_004": {
+    "status": "runtime_candidate_visual_approval_pending",
+    "new_pngs": 0,
+    "meters": 3,
+    "light_motes_per_fixture": 5,
+    "machine_detail": "derived from actual travel",
+    "projector": "on flag only",
+    "legacy_lamps": "suppressed when new fixture artwork exists"
   }
 }

@@ -9,6 +9,7 @@ const F02Stunts = preload("res://scripts/f02_stunts.gd")
 const F02Mission = preload("res://scripts/f02_mission.gd")
 const F02ArtMaster2 = preload("res://scripts/f02_art_master_002.gd")
 const F02Structure = preload("res://scripts/f02_structure_art.gd")
+const F02LiveArt = preload("res://scripts/f02_live_art.gd")
 var f02_structure_members: Array[Dictionary] = []
 var f02_act_seen: Array[bool] = []
 const F02Scenery = preload("res://scripts/f02_scenery_challenge.gd")
@@ -4248,12 +4249,13 @@ func _draw() -> void:
 					f02_art.draw_cinematic_depth(self,camera_x)
 				F02Details.draw_portals(self,f02_art,camera_x,camera_y)
 				F02Details.draw_depth(self,f02_art,camera_x,camera_y,scene_ambience_clock)
-			F02Living.draw_background(self,f02_art,camera_x,camera_y,scene_ambience_clock,lever_states)
+			F02Living.draw_background(self,f02_art,camera_x,camera_y,scene_ambience_clock,lever_states,art_reference_mode or not f02_art.has("cin_spotlight"))
 		if not art_reference_mode:
 			draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 			F02ArtMaster2.draw_grade(self,camera_x+SCREEN_WIDTH*0.5)
 			_world_draw_transform(Vector2(-camera_x,0)+shake_offset,0.0,Vector2.ONE)
 			F02ArtMaster2.draw_lights(self,Vector2(camera_x,camera_y),scene_ambience_clock,lever_states,f02_master,f02_art)
+			F02LiveArt.draw_meters(self,Vector2(camera_x,camera_y),scene_ambience_clock,lever_states)
 			# Scenic/depth renderer does not supply structural members; older fallback does.
 			if f02_master.ready or f02_art.scenic_ready:
 				if f02_structure_members.is_empty():
@@ -6346,7 +6348,10 @@ func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> 
 				f02_master.machine(self,platform,spec,hazard_clock,camera_x,camera_y)
 			else:
 				F02Motion.draw_machine(self,platform,spec,f02_art,hazard_clock)
-			F02Details.machine_glint(self,platform,scene_ambience_clock)
+			if not art_reference_mode:
+				F02LiveArt.draw_machine_detail(self,platform,spec,hazard_clock,f02_master.ready)
+			else:
+				F02Details.machine_glint(self,platform,scene_ambience_clock)
 		return
 	# Trilho de estúdio com uma plataforma deslizante de madeira e ferro.
 	var min_center: float = float(spec["min_x"]) + platform.size.x * 0.5

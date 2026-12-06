@@ -46,7 +46,7 @@ static func draw_curtain(canvas: CanvasItem,art,x: float,clock: float) -> void:
 				canvas.draw_line(Vector2(xx,y),Vector2(x+side*(33.0+float(i)*6.0)+beam_tip(clock,2)*0.12,y+h),Color("#7b4549"),2.0)
 	canvas.draw_rect(Rect2(x-56,y-4,112,5),Color("#73564e"))
 
-static func draw_background(canvas: CanvasItem,art,camera: float,camera_y: float,clock: float,lights: Array[bool]) -> void:
+static func draw_background(canvas: CanvasItem,art,camera: float,camera_y: float,clock: float,lights: Array[bool],legacy_lamps: bool=true) -> void:
 	for x in [750.0,1650.0,2600.0,3800.0,4760.0]:
 		if art.depth_ready:
 			continue # curated depth pack already owns curtains
@@ -54,6 +54,8 @@ static func draw_background(canvas: CanvasItem,art,camera: float,camera_y: float
 			continue # New theater already has a curtain; do not double it.
 		if visible(x-60,-15,120,180,camera,camera_y):
 			draw_curtain(canvas,art,x,clock)
+	if not legacy_lamps:
+		return
 	for i in range(LAMPS.size()):
 		var lamp: Vector3 = LAMPS[i]
 		if not visible(lamp.x-125,lamp.y-32,250,lamp.z-lamp.y+40,camera,camera_y):

@@ -47,3 +47,6 @@ Candidato de acabamento por código com assets existentes; grade apenas no fundo
 
 ## Riqueza cenográfica F02 (CA-F02-ART-MASTER-003)
 Suportes decorativos são calculados pelas superfícies reais e desenhados atrás de colisões, sem falsas plataformas. Reusar texturas existentes para peças interativas e preservar indicadores de estado e retângulos físicos. Não produzir novos PNGs antes da homologação da cena mestre.
+
+## Ambientação viva F02 (CA-F02-ART-MASTER-004)
+Animação ambiental deriva do estado real das alavancas e deslocamento de máquinas; medidores apagados sem energia, engrenagens estacionárias nas docas, projeção só ligada com objetivo. Limitar partículas por luminária, culling de elementos, sem novos nós ou PNGs antes de homologação. Preservar geometria, personagem e HUD.

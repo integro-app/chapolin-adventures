@@ -10,6 +10,7 @@ const BOUNDS := [0.0,750.0,1650.0,2600.0,3800.0,5400.0]
 const DEPOTS := [Rect2(1260,300,370,240),Rect2(2830,300,460,300)]
 const Living = preload("res://scripts/f02_living.gd")
 const Motion = preload("res://scripts/f02_motion.gd")
+const LiveArt = preload("res://scripts/f02_live_art.gd")
 # Explicit niches: only one object occupies each reserved scenic bay.
 const PROPS := [
 	[82.0,300.0,86.0,"chair"],[195.0,300.0,95.0,"scenic_house"],[370.0,300.0,64.0,"camera"],
@@ -187,7 +188,9 @@ func architecture(canvas: CanvasItem,camera: float,camera_y: float,clock: float,
 		canvas.draw_string(ThemeDB.fallback_font,Vector2(4887,145),"A ÚLTIMA SESSÃO",HORIZONTAL_ALIGNMENT_CENTER,251,15,Color("#655150"))
 		feet(canvas,"projector_off",Vector2(4820,285),83.0)
 		if projector_on:
-			Living.gear(canvas,Vector2(4819,217),10.0,clock*4.1)
+			Living.gear(canvas,Vector2(4810,217),8.0,clock*4.1)
+			Living.gear(canvas,Vector2(4831,217),8.0,-clock*4.1)
+			LiveArt.draw_screen(canvas,Rect2(4887,91,251,105),clock,true,true)
 			canvas.draw_colored_polygon(PackedVector2Array([Vector2(4843,240),Vector2(4887,91),Vector2(4887,196),Vector2(4843,247)]),Color(1,0.85,0.57,0.11))
 	# The interactive clapper is rendered in the gameplay pass, not duplicated here.
 

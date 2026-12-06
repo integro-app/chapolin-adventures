@@ -1,6 +1,7 @@
 extends RefCounted
 const Scale = preload("res://scripts/character_scale.gd")
 const Living = preload("res://scripts/f02_living.gd")
+const LiveArt = preload("res://scripts/f02_live_art.gd")
 const Scenic = preload("res://scripts/f02_scenic.gd")
 const Depth = preload("res://scripts/f02_depth.gd")
 const Cast = preload("res://scripts/tutorial_cast.gd")
@@ -145,6 +146,7 @@ static func _draw_story_props(canvas: CanvasItem,camera: float,clock: float,hd,p
 		canvas.draw_rect(Rect2(4892,86,241,107),Color("#d8ccb5") if projector_on else Color("#817b79"))
 		canvas.draw_string(ThemeDB.fallback_font,Vector2(4892,141),"A ÚLTIMA SESSÃO",HORIZONTAL_ALIGNMENT_CENTER,241,15,Color("#6b5b59"))
 		Living.draw_projector(canvas,hd,clock,projector_on)
+		LiveArt.draw_screen(canvas,Rect2(4892,86,241,107),clock,projector_on,true)
 
 func draw_guests(canvas: CanvasItem, cast, camera: float, clock: float, body_height: float) -> void:
 	for i in range(GUESTS.size()):

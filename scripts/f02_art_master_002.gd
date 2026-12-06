@@ -3,6 +3,7 @@ extends RefCounted
 # Background grade is drawn before playable geometry and actors.
 const BOUNDARIES := [750.0,1650.0,2600.0,3800.0]
 const TRANSITION := 120.0
+const LiveArt = preload("res://scripts/f02_live_art.gd")
 const PALETTES := [Color("#70563c"),Color("#675879"),Color("#45677f"),Color("#665b46"),Color("#794b50")]
 const LIGHTS := [
 	[325.0,72.0,245.0,0], [1035.0,35.0,250.0,1], [1265.0,-88.0,110.0,1],
@@ -37,7 +38,7 @@ static func draw_lights(canvas: CanvasItem,camera: Vector2,clock: float,levers: 
 			continue
 		var on: bool=true
 		if i>=3 and i<=5:
-			on=levers.size()>i-1 and levers[i-1]
+			on=LiveArt.powered(levers,i-1)
 		var fixture:=Rect2(x-15,y-20,30,22)
 		var lamp_tint:=Color.WHITE if on else Color(0.58,0.55,0.57)
 		if master.ready:
@@ -52,3 +53,4 @@ static func draw_lights(canvas: CanvasItem,camera: Vector2,clock: float,levers: 
 			var half: float=68.0-float(j)*16.0
 			canvas.draw_colored_polygon(PackedVector2Array([Vector2(x-4,y),Vector2(x+4,y),Vector2(x+half,end_y-4),Vector2(x-half-16,end_y-4)]),Color(tint.r,tint.g,tint.b,strength))
 		canvas.draw_rect(Rect2(x-5,y-1,10,2),Color(tint.r,tint.g,tint.b,0.7))
+		LiveArt.draw_motes(canvas,Vector2(x,y),end_y,tint,clock,i)
