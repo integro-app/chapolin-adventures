@@ -64,6 +64,7 @@ const PremiumRebuild = preload("res://scripts/f01_premium_rebuild.gd")
 const Living = preload("res://scripts/f01_living.gd")
 const Cinematic = preload("res://scripts/f01_cinematic.gd")
 const AudioDirector = preload("res://scripts/f01_audio.gd")
+const F02Sound = preload("res://scripts/f02_sound_master.gd")
 const StoryDirector = preload("res://scripts/f01_story.gd")
 const SaveGuard = preload("res://scripts/f01_save_guard.gd")
 const CastPreview = preload("res://scripts/f02_cast_preview.gd")
@@ -442,6 +443,7 @@ var installed_build := "SEM MARCADOR"
 var sound_enabled := true
 var sfx_players: Dictionary = {}
 var audio_director = AudioDirector.new()
+var f02_sound = F02Sound.new()
 var audio_settings_open := false
 var audio_step_clock := 0.0
 var audio_was_swinging := false
@@ -732,6 +734,7 @@ func _ready() -> void:
 			push_error("REGRESSION_GUARD: %s" % regression_error)
 	_setup_sfx()
 	add_child(audio_director)
+	add_child(f02_sound)
 	# A tela inicial deixa o jogador escolher continuar ou iniciar a aventura.
 	if stage_data.number==2:
 		if test_run:
@@ -755,7 +758,11 @@ func _process(delta: float) -> void:
 	elif not story_active and (hero_pos.x >= 2040.0 and hero_pos.x < 2650.0 or hero_pos.x >= 3320.0 and hero_pos.x < 4530.0):
 		cue = "mischief"
 	var in_stage: bool = not title_active and not stage_complete and not game_over
-	audio_director.mix(delta,cue,in_stage,pause_menu_open or story_active,sound_enabled)
+	var f02_play: bool=stage_data.number==2 and in_stage and not stage_loading and not story_active and not pause_menu_open
+	if f02_play:
+		cue=F02Sound.music_cue(F02Sound.sector(hero_pos.x,f02_sound.sector_index))
+	f02_sound.mix(delta,hero_pos.x,f02_play and sound_enabled,float(audio_director.levels["ambience"]))
+	audio_director.mix(delta,cue,in_stage and stage_data.number!=2,pause_menu_open or story_active,sound_enabled)
 	for key in sfx_players:
 		var player: AudioStreamPlayer = sfx_players[key] as AudioStreamPlayer
 		if player != null:
@@ -769,7 +776,13 @@ func _process(delta: float) -> void:
 	audio_was_swinging = swinging
 	audio_step_clock = maxf(0.0,audio_step_clock-delta)
 	if grounded and not climbing and not swinging and absf(horizontal_velocity)>75.0 and audio_step_clock<=0.0:
-		_play_sfx("step_wood" if hero_pos.y < stage_data.FLOOR_Y-8.0 else "step_street")
+		if stage_data.number==2:
+			var wood: Array[Rect2]=crates.duplicate()
+			wood.append_array(_f02_solid_barrels())
+			wood.append_array(_f02_live_decks())
+			_play_sfx(F02Sound.material(hero_pos,ground_segments,raised_platforms,moving_platform_rects,wood))
+		else:
+			_play_sfx("step_wood" if hero_pos.y < stage_data.FLOOR_Y-8.0 else "step_street")
 		audio_step_clock = 0.17 if running else (0.34 if crawling else 0.25)
 
 func _physics_process(delta: float) -> void:
@@ -1255,6 +1268,12 @@ func _setup_sfx() -> void:
 		studio_player.volume_db=-16.0
 		add_child(studio_player)
 		sfx_players[name]=studio_player
+	for name in F02Sound.EFFECTS:
+		var effect_player:=AudioStreamPlayer.new()
+		effect_player.stream=F02Sound.effect(String(name))
+		effect_player.volume_db=-16.0
+		add_child(effect_player)
+		sfx_players[name]=effect_player
 	var whistle_player := AudioStreamPlayer.new()
 	whistle_player.stream = whistle
 	whistle_player.volume_db = -12.0
@@ -3302,7 +3321,7 @@ func _tick_f02_decks(delta: float) -> void:
 				f02_deck_recovery[i]=F02Scenery.RECOVERY_TIME
 				feedback.burst(surface.get_center(),"wood","CRAC!")
 				feedback.scenery_fragments(surface.get_center(),false)
-				_play_sfx("studio_impact")
+				_play_sfx("f02_crack")
 				# Remove support immediately, including while standing still.
 				if grounded and _on_surface(hero_pos.x,hero_pos.y,surface) and not _has_support(hero_pos.x,hero_pos.y):
 					grounded=false
@@ -3318,7 +3337,7 @@ func _hit_f02_stunts(hit: Rect2) -> bool:
 		f02_stunts_done[i]=true
 		changed=true
 		feedback.burst(F02Stunts.bounds(i).get_center(),"pickup",F02Stunts.caption(i))
-		_play_sfx("lever")
+		_play_sfx("f02_clapper" if i==0 else "studio_dock")
 		_mark_save_dirty()
 	return changed
 
@@ -3333,7 +3352,7 @@ func _break_f02_cardboard(hit: Rect2) -> bool:
 		break_effects[i]=BREAK_EFFECT_SECONDS
 		feedback.burst(fragile_walls[i].get_center(),"wood","CORTINA SECRETA!" if i==F02Scenery.CURTAIN_PANEL else "CENÁRIO FALSO!")
 		feedback.scenery_fragments(fragile_walls[i].get_center(),i==F02Scenery.CURTAIN_PANEL)
-		_play_sfx("hammer")
+		_play_sfx("f02_cloth" if i==F02Scenery.CURTAIN_PANEL else "f02_wood_break")
 		_mark_save_dirty()
 		changed=true
 	return changed
@@ -3361,7 +3380,7 @@ func _break_f02_barrels(hit: Rect2) -> bool:
 		feedback.burst(F02Items.bounds(i).get_center(),"wood","ITEM REVELADO!")
 		feedback.scenery_fragments(F02Items.bounds(i).get_center(),false)
 		_add_camera_shake(2.2,0.12)
-		_play_sfx("hammer")
+		_play_sfx("f02_wood_break")
 		_mark_save_dirty()
 	return broke
 
@@ -3502,7 +3521,7 @@ func _collect_secret_rewards() -> void:
 		secret_count += 1
 		lives = mini(MAX_STORED_LIVES, lives + 1)
 		feedback.burst(reward, "secret", "VIDA EXTRA")
-		_play_sfx("pickup")
+		_play_sfx("f02_discovery" if stage_data.number==2 else "pickup")
 		_mark_save_dirty()
 
 # A coleta fica reservada ate a mordida: a cura e a flag sao gravadas juntas.
@@ -3922,7 +3941,7 @@ func _update_level_progress() -> void:
 				if i==0:
 					feedback.burst(Vector2(1357,180),"checkpoint","ACESSO LIBERADO")
 				feedback.burst(reel,"pickup","LATA DE FILME %d/2" % film_reels.count(true))
-				_play_sfx("pickup")
+				_play_sfx("f02_discovery")
 	_update_comic_cues()
 	if stage_data.number==2:
 		_collect_dropped_hammer()
@@ -3941,7 +3960,7 @@ func _update_level_progress() -> void:
 			medal_count += 1
 			_mark_save_dirty()
 			feedback.burst(medal, "medal", "+ MEDALHA")
-			_play_sfx("pickup")
+			_play_sfx("f02_discovery" if stage_data.number==2 else "pickup")
 
 	if grounded and not _ability_pose_locked():
 		var checkpoints := stage_data.checkpoints()

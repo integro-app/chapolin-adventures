@@ -50,3 +50,6 @@ Suportes decorativos são calculados pelas superfícies reais e desenhados atrá
 
 ## Ambientação viva F02 (CA-F02-ART-MASTER-004)
 Animação ambiental deriva do estado real das alavancas e deslocamento de máquinas; medidores apagados sem energia, engrenagens estacionárias nas docas, projeção só ligada com objetivo. Limitar partículas por luminária, culling de elementos, sem novos nós ou PNGs antes de homologação. Preservar geometria, personagem e HUD.
+
+## Identidade sonora F02 (CA-F02-SOUND-MASTER-001)
+Ambientes originais PCM sintetizados por ato, carregados sob demanda, no máximo duas vozes com transição suave e histerese. Manter trilha original, preferências de volume, silêncio em pausa/mudo, efeitos por superfície e feedback distinto para destruição/descoberta. Não usar gravações da série sem autorização. Teste auditivo real e desempenho Android necessários antes de GOLD.

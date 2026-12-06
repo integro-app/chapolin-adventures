@@ -1,6 +1,6 @@
 {
   "id": "CA-F02-GAMEPLAY-BALANCE-001",
-  "revision_base": "ff61e780df47567fd2fdb707985697df82911661",
+  "revision_base": "b55a3a719cc6eba9fc465cc5a80ec3b852652aca",
   "world": [
     5400,
     -360,
@@ -1592,5 +1592,16 @@
     "machine_detail": "derived from actual travel",
     "projector": "on flag only",
     "legacy_lamps": "suppressed when new fixture artwork exists"
+  },
+  "sound_master_001": {
+    "status": "runtime_candidate_listening_pending",
+    "beds": 5,
+    "max_ambient_voices": 2,
+    "crossfade_seconds": 0.8,
+    "transition_hysteresis": 56,
+    "effects": 8,
+    "source": "original synthesized PCM",
+    "music": "existing licensed/authorized project tracks retained",
+    "physical_surface_steps": true
   }
 }
