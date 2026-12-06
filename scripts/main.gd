@@ -42,6 +42,7 @@ const F02AAA = preload("res://scripts/f02_aaa.gd")
 var f02_drop_elapsed: Array[float] = []
 var f02_route_gates: Array[Dictionary] = []
 var f02_falling_props: Array[Vector4] = []
+var f02_fall_age: Array[float] = []
 var f02_art = F02Art.new()
 var stage_loading := false
 var campaign_advance_pending := false
@@ -877,6 +878,7 @@ func _physics_process(delta: float) -> void:
 	hazard_clock += delta
 	_advance_moving_platforms(delta)
 	if stage_data.number==2:
+		_tick_f02_falls(delta)
 		_update_f02_foley(previous_hazard_clock,hazard_clock)
 	_update_enemy_patrols(delta)
 	if _defeat_active() or game_over:
@@ -1624,6 +1626,19 @@ func _setup_moving_platforms() -> void:
 		moving_platform_rects.append(Rect2(start_x, top_y, width, 14.0))
 		moving_platform_directions.append(1.0)
 
+func _reset_f02_falls() -> void:
+	f02_fall_age.resize(f02_falling_props.size())
+	f02_fall_age.fill(-1.0)
+
+func _tick_f02_falls(delta: float) -> void:
+	if f02_fall_age.size()!=f02_falling_props.size():
+		_reset_f02_falls()
+	for i in range(f02_falling_props.size()):
+		if not F02Stunts.hazard_enabled(f02_stunts_done,"fall",i):
+			f02_fall_age[i]=-1.0
+			continue
+		f02_fall_age[i]=F02Hazard.advance_local(f02_falling_props[i],f02_fall_age[i],hero_pos,delta)
+
 func _update_f02_foley(before: float,after: float) -> void:
 	if after<f02_foley_after:
 		return
@@ -1645,7 +1660,7 @@ func _update_f02_foley(before: float,after: float) -> void:
 			continue
 		var spec: Vector4=f02_falling_props[i]
 		var center := Vector2(spec.x,spec.y)
-		if F02Living.nearby(center,hero_pos) and F02Living.crossed_period(before,after,spec.z,spec.w,F02Hazard.WARNING+F02Hazard.FALL):
+		if i<f02_fall_age.size() and f02_fall_age[i]>=0.0 and F02Living.nearby(center,hero_pos) and F02Living.crossed_period(maxf(0.0,f02_fall_age[i]-(after-before)),f02_fall_age[i],spec.z,0.0,F02Hazard.WARNING+F02Hazard.FALL):
 			var distance: float = center.distance_squared_to(hero_pos)
 			if distance<best:
 				best=distance
@@ -2574,7 +2589,7 @@ func _check_threat_collisions(previous_foot_y: float, delta: float) -> bool:
 			if not F02Stunts.hazard_enabled(f02_stunts_done,"fall",i):
 				continue
 			var spec: Vector4=f02_falling_props[i]
-			if absf(hero_pos.x-spec.x)<55.0 and F02Hazard.hits(spec,hazard_clock,hero_box):
+			if i<f02_fall_age.size() and absf(hero_pos.x-spec.x)<55.0 and F02Hazard.hits_lane(spec,f02_fall_age[i],hero_box,hero_pos.y):
 				_take_damage(spec.x,false)
 				return true
 	for i in range(moving_obstacles.size()):
@@ -3242,6 +3257,7 @@ func _reset_f02_items() -> void:
 	f02_stunts_done.resize(F02Stunts.PROPS.size())
 	f02_stunts_done.fill(false)
 	_reset_f02_decks()
+	_reset_f02_falls()
 	f02_active_tool=""
 	f02_dropped_hammer=Vector2(-1,-1)
 	f02_hammer_recover_after=0.0
@@ -4058,6 +4074,7 @@ func _restart_stage() -> void:
 func _respawn() -> void:
 	if stage_data.number==2:
 		_reset_f02_decks()
+		_reset_f02_falls()
 	impulse_protect_time = 0.0
 	impulse_visual_time = 0.0
 	impulse_visual_index = -1
@@ -4408,8 +4425,8 @@ func _draw() -> void:
 			if not F02Stunts.hazard_enabled(f02_stunts_done,"fall",i):
 				continue
 			var spec: Vector4=f02_falling_props[i]
-			if _studio_visible(spec.x-30.0,60.0):
-				F02Hazard.draw_prop(self,spec,hazard_clock,f02_art)
+			if i<f02_fall_age.size() and f02_fall_age[i]>=0.0 and _studio_visible(spec.x-30.0,60.0):
+				F02Hazard.draw_prop(self,spec,F02Hazard.local_clock(spec,f02_fall_age[i]),f02_art)
 	if hurt_grace > 0.0 and not _hammer_special_active():
 		_draw_respawn_shield()
 	if hammer_tool_swinging and hammer_swing_time > 0.0 and combat_texture == null:

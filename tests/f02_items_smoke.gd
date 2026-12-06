@@ -39,7 +39,7 @@ func _run() -> void:
 	game.hero_pos=Vector2(1290,110)
 	game._update_level_progress()
 	check(game.film_reels[0],"film released")
-	game.hero_pos=Vector2(2400,300)
+	game.hero_pos=Vector2(Items.BARRELS[2][0],Items.BARRELS[2][1])
 	game.health=1
 	game._collect_combat_pickups()
 	check(not game.pickup_collected[2] and game.sandwich_pending_index<0,"sandwich hidden")

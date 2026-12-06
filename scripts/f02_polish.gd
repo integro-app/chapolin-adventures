@@ -51,6 +51,12 @@ static func profile(base: Dictionary,kind: String,index: int) -> Dictionary:
 		p["preferred_range"]=38.0
 	# Keep the same actor IDs, HP, damage and cast atlas mapping.
 	p["role"]="patrol"
+	if index==0:
+		# First encounter: teach the attack tell and counter without weakening later actors.
+		p["attack_windup"]=0.64
+		p["post_attack_recovery"]=0.64
+		p["chase_speed"]=60.0
+		p["attack_cooldown"]=1.55
 	if index in [2,7]:
 		p["role"]="ambush"
 		p["attack_windup"]=0.65

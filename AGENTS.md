@@ -38,3 +38,6 @@ HUD deriva progresso exclusivamente das flags da missão (2 filmes, 3 luzes, pro
 
 ## Gameplay Master F02 (CA-F02-GAMEPLAY-MASTER-001)
 Garantir saída de recuperação para quedas antes de bloqueios de missão, sem conceder objetivos ou ferramentas. Margens de pouso e trilhas de moedas devem guiar travessias. Testar movimento real em segmentos nos dois sentidos; não confundir com partida integral. Sem salas bônus nesta revisão.
+
+## Balanceamento F02 (CA-F02-GAMEPLAY-BALANCE-001)
+Armadilhas de queda iniciam aviso ao entrar em alcance, com histerese ao sair; desenho, dano e som usam o mesmo relógio local. Não atingir jogador em piso inferior ao piso de impacto. Reset de relógio no respawn não reativa segredos desativados. Preservar 3 HP, 5 vidas, conteúdo dos barris e quantidade de desafios.

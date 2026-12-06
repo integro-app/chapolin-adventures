@@ -191,3 +191,8 @@ GAMEPLAYMASTER_LOG="$QA_DIR/f02-gameplay-master.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_gameplay_master_smoke.gd" 2>&1 | tee "$GAMEPLAYMASTER_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|GAMEPLAYMASTER:' "$GAMEPLAYMASTER_LOG"; then exit 1; fi
 grep -F "CA-F02-GAMEPLAY-MASTER-001: OK" "$GAMEPLAYMASTER_LOG"
+
+BALANCE001_LOG="$QA_DIR/f02-balance-001.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_balance_001_smoke.gd" 2>&1 | tee "$BALANCE001_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|BALANCE001:' "$BALANCE001_LOG"; then exit 1; fi
+grep -F "CA-F02-GAMEPLAY-BALANCE-001: OK" "$BALANCE001_LOG"

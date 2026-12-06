@@ -80,7 +80,7 @@ static func moving_obstacles() -> Array[Vector3]:
 	return [Vector3(850,935,300),Vector3(1940,2010,300),Vector3(2075,2160,300),Vector3(3185,3240,600),Vector3(3400,3450,300),Vector3(4280,4330,300),Vector3(4810,4850,300),Vector3(1310,1340,540)]
 
 static func combat_pickups() -> Array[Vector3]:
-	return [Vector3(130,238,1),Vector3(1650,168,2),Vector3(2400,238,4),Vector3(3550,238,3),Vector3(4425,238,5)]
+	return [Vector3(130,238,1),Vector3(1650,168,2),Vector3(2430,238,4),Vector3(3550,238,3),Vector3(4425,238,5)]
 
 static func nano_pickups() -> Array[Vector2]:
 	return [Vector2(2150,238),Vector2(4460,183)]

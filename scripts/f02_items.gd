@@ -10,7 +10,7 @@ static var LIFE: Texture2D = BootTexture.load_texture("res://assets/art/items/ca
 # [feet_x, feet_y, reward group, index]. Stable indices, never reroll on respawn.
 const BARRELS := [
 	[1290,110,"film",0], [5000,40,"film",1],
-	[2400,300,"pickup",2], [4425,300,"pickup",4],
+	[2430,300,"pickup",2], [4425,300,"pickup",4],
 	[375,300,"pickup",5], [1848,300,"pickup",6], [3620,300,"pickup",7]
 ]
 const RANDOM_FIRST := 5

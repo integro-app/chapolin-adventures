@@ -1,6 +1,6 @@
 {
-  "id": "CA-F02-GAMEPLAY-MASTER-001",
-  "revision_base": "3017c99b421cb14470a814cdd344b62255fd2f9e",
+  "id": "CA-F02-GAMEPLAY-BALANCE-001",
+  "revision_base": "a512114c18939e5f97ab28e75721727f5dcb13c3",
   "world": [
     5400,
     -360,
@@ -1268,7 +1268,7 @@
       2
     ],
     [
-      2400,
+      2430,
       238,
       4
     ],
@@ -1443,7 +1443,7 @@
       1
     ],
     [
-      2400,
+      2430,
       300,
       "pickup",
       2
@@ -1552,5 +1552,14 @@
     "first_gap": 50,
     "recovery_ladder_index": 15,
     "notes": "pre-film recovery from storage bay; preserve stage geometry counts, mechanics and reward indices"
+  },
+  "balance_policy": {
+    "fall_activation_radius": 230,
+    "fall_reset_radius": 305,
+    "first_warning_seconds": 0.95,
+    "lower_floor_tolerance": 12,
+    "first_enemy_windup": 0.64,
+    "first_enemy_recovery": 0.64,
+    "food_barrel_x": 2430
   }
 }

@@ -3,6 +3,26 @@ const WARNING := 0.95
 const FALL := 0.65
 const IMPACT := 0.22
 const HALF := 11.0
+const ARM_RADIUS := 230.0
+const RESET_RADIUS := 305.0
+const LOWER_TOLERANCE := 12.0
+
+# A fresh approach always starts at the warning, never midway through impact.
+static func advance_local(spec: Vector4,age: float,hero: Vector2,delta: float) -> float:
+	var dx: float=absf(hero.x-spec.x)
+	var near_height: bool=hero.y>=spec.y-215.0 and hero.y<=spec.y+80.0
+	if age<0.0:
+		return 0.0 if dx<=ARM_RADIUS and near_height else -1.0
+	if dx>RESET_RADIUS or hero.y>spec.y+150.0 or hero.y<spec.y-285.0:
+		return -1.0
+	return age+maxf(0.0,delta)
+
+static func local_clock(spec: Vector4,age: float) -> float:
+	return age-spec.w
+
+static func hits_lane(spec: Vector4,age: float,hero: Rect2,feet_y: float) -> bool:
+	# A trap landing on an elevated deck must not hit a player on the floor below.
+	return age>=0.0 and feet_y<=spec.y+LOWER_TOLERANCE and hits(spec,local_clock(spec,age),hero)
 static func phase(spec: Vector4,clock: float) -> float:
 	return fposmod(clock+spec.w,spec.z)
 static func position(spec: Vector4,clock: float) -> Vector2:
