@@ -63,6 +63,8 @@ for rel in assets/chapolin/hero_rebuild_001/idle.png assets/chapolin/hero_rebuil
     printf 'Atlas externo presente: %s\n' "$rel" >> "$DEST_DIR/CHAPOLIN_VERSAO.txt"
   fi
 done
+# CA-F02-FINAL-QA-001: audit every master module, not just the sentinel.
+bash "$TEMP_DIR/tools/check-f02-master.sh" "$DEST_DIR" | tee -a "$DEST_DIR/CHAPOLIN_VERSAO.txt"
 # CA-F02-FINAL-001: report the two principal external visual packs.
 # A sentinel is presence only; the runtime still checks every required atlas.
 for rel in assets/art/f02/master_001/studio_far.png assets/characters/f02_cast_002/assistant_idle.png; do

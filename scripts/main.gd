@@ -65,6 +65,8 @@ const Living = preload("res://scripts/f01_living.gd")
 const Cinematic = preload("res://scripts/f01_cinematic.gd")
 const AudioDirector = preload("res://scripts/f01_audio.gd")
 const F02Sound = preload("res://scripts/f02_sound_master.gd")
+const F02CoinIndex = preload("res://scripts/f02_coin_index.gd")
+var f02_coin_index = F02CoinIndex.new()
 const StoryDirector = preload("res://scripts/f01_story.gd")
 const SaveGuard = preload("res://scripts/f01_save_guard.gd")
 const CastPreview = preload("res://scripts/f02_cast_preview.gd")
@@ -539,6 +541,7 @@ func _configure_stage_geometry() -> void:
 	for _medal in medals:
 		medal_collected.append(false)
 	golden_hearts = stage_data.golden_hearts()
+	f02_coin_index.rebuild(golden_hearts if stage_data.number==2 else [])
 	for _heart in golden_hearts:
 		golden_heart_collected.append(false)
 	low_beams = stage_data.low_beams()
@@ -3436,7 +3439,8 @@ func _collect_dropped_hammer() -> void:
 		_mark_save_dirty()
 
 func _collect_golden_hearts() -> void:
-	for i in range(golden_hearts.size()):
+	var indices: Array=f02_coin_index.within(hero_pos.x-18.0,hero_pos.x+18.0) if stage_data.number==2 else range(golden_hearts.size())
+	for i in indices:
 		if golden_heart_collected[i]:
 			continue
 		var heart: Vector2 = golden_hearts[i]
@@ -3874,7 +3878,7 @@ func _finish_story() -> void:
 
 func _tutorial_exit_ready() -> bool:
 	if stage_data.number==2:
-		return film_reels[0] and film_reels[1] and lever_states.size()==5 and lever_states[0] and lever_states[1]
+		return film_reels.size()==2 and film_reels.count(true)==2 and lever_states.size()==5 and lever_states.count(true)==5
 	return puzzle_gate_open and _lever_gate_open() and lever_states.size() >= 2 and lever_states[1]
 
 func _checkpoint_love_nearby() -> int:
@@ -4412,7 +4416,8 @@ func _draw() -> void:
 	_draw_checkpoint()
 	_draw_rescue_npc()
 	_draw_exit_door()
-	for i in range(golden_hearts.size()):
+	var visible_coins: Array=f02_coin_index.within(camera_x-264.0,camera_x+SCREEN_WIDTH+264.0) if stage_data.number==2 else range(golden_hearts.size())
+	for i in visible_coins:
 		if not golden_heart_collected[i]:
 			_draw_golden_heart(golden_hearts[i])
 	for i in range(medals.size()):
@@ -6766,9 +6771,18 @@ func _clear_gameplay_input() -> void:
 	gamepad_vertical_axis = 0.0
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT or what==NOTIFICATION_APPLICATION_PAUSED:
+		if not is_node_ready():
+			return
 		_clear_gameplay_input()
-		if is_node_ready() and save_dirty:
+		# Android interruption must not leave the hero moving or taking damage.
+		if stage_data.number==2 and not title_active and not story_active and not stage_loading and not stage_complete and not game_over:
+			pause_menu_open=true
+			f02_sound.mix(0.0,hero_pos.x,false,0.0)
+			for player in sfx_players.values():
+				if player is AudioStreamPlayer:
+					player.stop()
+		if save_dirty:
 			_save_game()
 
 func _open_phase_selector() -> void:

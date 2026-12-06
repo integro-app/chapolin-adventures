@@ -53,3 +53,6 @@ Animação ambiental deriva do estado real das alavancas e deslocamento de máqu
 
 ## Identidade sonora F02 (CA-F02-SOUND-MASTER-001)
 Ambientes originais PCM sintetizados por ato, carregados sob demanda, no máximo duas vozes com transição suave e histerese. Manter trilha original, preferências de volume, silêncio em pausa/mudo, efeitos por superfície e feedback distinto para destruição/descoberta. Não usar gravações da série sem autorização. Teste auditivo real e desempenho Android necessários antes de GOLD.
+
+## Pré-lançamento F02 (CA-F02-FINAL-QA-001)
+Indexar coletáveis mantendo índices de save, validar todas as sete condições de saída, pausar e limpar controles ao perder foco/suspender. Auditar todos os arquivos do pack master no sync (presença e assinatura, não homologação). Capturas reais do compositor com manifesto de packs ativos; sem sintetizar textura para evidência visual. Não prometer FPS ou qualidade sem medição no Android.

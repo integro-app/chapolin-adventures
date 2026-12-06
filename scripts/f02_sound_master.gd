@@ -62,10 +62,12 @@ static func bed(index: int) -> AudioStreamWAV:
 	var n: int=roundi(BED_SECONDS*RATE)
 	var pcm:=PackedByteArray()
 	pcm.resize(n*2)
-	var fundamental: float=[47.0,68.0,60.0,36.0,54.0][clampi(index,0,4)]
+	var safe_index: int=clampi(index,0,4)
+	var fundamental: float=[47.0,68.0,60.0,36.0,54.0][safe_index]
+	var modulation: float=[2.0,12.0,4.0,6.0,3.0][safe_index]
 	for i in range(n):
 		var t: float=float(i)/float(RATE)
-		var flutter: float=0.68+0.32*sin(TAU*t*float([2,12,4,6,3][index]))
+		var flutter: float=0.68+0.32*sin(TAU*t*modulation)
 		var sample: float=sin(TAU*t*fundamental)*0.20+sin(TAU*t*(fundamental*2.0+3.0))*0.075
 		sample+=sin(TAU*t*(fundamental*5.0+7.0))*0.035*flutter
 		pcm.encode_s16(i*2,roundi(sample*10000.0))
@@ -114,7 +116,7 @@ static func effect(name: String) -> AudioStreamWAV:
 		var noise: float=float(seed)/2147483647.0*2.0-1.0
 		var freq: float=hz*(1.0-u*0.45)
 		if name=="f02_discovery":
-			freq=hz*float([1.0,1.25,1.5][mini(2,floori(u*3.0))])
+			freq=hz*(1.0+0.25*float(mini(2,floori(u*3.0))))
 		phase+=TAU*freq/float(RATE)
 		var wave: float=(sin(phase)*0.72+sin(phase*2.03)*0.28)*(1.0-noise_mix)+noise*noise_mix
 		var envelope: float=minf(1.0,t/0.006)*minf(1.0,(duration-t)/0.035)*exp(-u*2.8)

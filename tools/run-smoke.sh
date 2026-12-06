@@ -216,3 +216,8 @@ SOUNDMASTER_LOG="$QA_DIR/f02-sound-master.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_sound_master_smoke.gd" 2>&1 | tee "$SOUNDMASTER_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|SOUNDMASTER:' "$SOUNDMASTER_LOG"; then exit 1; fi
 grep -F "CA-F02-SOUND-MASTER-001: OK" "$SOUNDMASTER_LOG"
+
+FINALQA_LOG="$QA_DIR/f02-final-qa.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_final_qa_smoke.gd" 2>&1 | tee "$FINALQA_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|FINALQA:' "$FINALQA_LOG"; then exit 1; fi
+grep -F "CA-F02-FINAL-QA-001: OK" "$FINALQA_LOG"
