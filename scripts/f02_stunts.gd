@@ -21,7 +21,7 @@ static func hint(index: int) -> String:
 	return "Ataque a claquete: corte a cena e revele uma medalha!" if index==0 else "Ataque o freio: pare o rolo e descubra o prêmio!"
 static func caption(index: int) -> String:
 	return "CORTA! MEDALHA REVELADA!" if index==0 else "FREIO ACIONADO!"
-static func draw_prop(canvas: CanvasItem,index: int,done: bool,clock: float) -> void:
+static func draw_prop(canvas: CanvasItem,index: int,done: bool,clock: float,master=null,art=null) -> void:
 	# Blockout only; eventual pixel art must use the same interaction rect.
 	var r: Rect2=bounds(index)
 	var c: Vector2=r.get_center()
@@ -31,7 +31,16 @@ static func draw_prop(canvas: CanvasItem,index: int,done: bool,clock: float) -> 
 	var indicator_color:=Color("#82cba0") if done else Color("#edc16b")
 	canvas.draw_rect(Rect2(c.x-3,r.end.y,6,feet-r.end.y),ink)
 	canvas.draw_rect(Rect2(c.x-12,feet-3,24,3),wood)
-	if index==0:
+	var textured: bool=false
+	if master!=null and master.ready:
+		master.piece(canvas,"clapper" if index==0 else "lift_control",r,Color(0.75,0.85,0.77) if done else Color.WHITE)
+		textured=true
+	elif art!=null and index==1:
+		textured=art.piece(canvas,"cin_lever",r,Color(0.75,0.85,0.77) if done else Color.WHITE)
+	if textured:
+		canvas.draw_rect(Rect2(r.position.x,r.end.y-9,r.size.x,9),ink)
+		canvas.draw_string(ThemeDB.fallback_font,Vector2(r.position.x,r.end.y-2),"OK" if done else ("CENA" if index==0 else "FREIO"),HORIZONTAL_ALIGNMENT_CENTER,r.size.x,8,indicator_color)
+	elif index==0:
 		canvas.draw_rect(r,ink)
 		canvas.draw_rect(r.grow(-2),Color("#4f4651"))
 		canvas.draw_rect(Rect2(r.position,Vector2(r.size.x,9)),wood)

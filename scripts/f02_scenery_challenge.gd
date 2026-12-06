@@ -6,16 +6,22 @@ const RECOVERY_TIME := 3.5
 const CURTAIN_PANEL := 1
 const CURTAIN := Rect2(4515,140,70,105)
 
-static func draw_deck(canvas: CanvasItem,rect: Rect2,age: float) -> void:
+static func draw_deck(canvas: CanvasItem,rect: Rect2,age: float,master=null,art=null) -> void:
 	var shake: float=sin(age*48.0)*1.6 if age>0.0 else 0.0
 	var r:=Rect2(rect.position+Vector2(shake,0),rect.size)
-	canvas.draw_rect(r,Color("#392b28"))
-	canvas.draw_rect(r.grow(-2),Color("#b4804e"))
+	var drawn: bool=false
+	if master!=null and master.ready:
+		master.tile(canvas,"deck_wood",r,Vector2(64,18),r.position.x,r.position.y,Color(0.88,0.78,0.72))
+		drawn=true
+	elif art!=null:
+		drawn=art.piece(canvas,"cin_wood_tile",r,Color(0.84,0.74,0.68))
+	if not drawn:
+		canvas.draw_rect(r,Color("#392b28"))
+		canvas.draw_rect(r.grow(-2),Color("#b4804e"))
 	canvas.draw_line(rect.position,Vector2(rect.end.x,rect.position.y),Color("#e7bc80"),1)
-	var count: int=maxi(1,ceili(r.size.x/18.0))
-	for i in range(count):
-		var x: float=r.position.x+r.size.x*float(i)/float(count)
-		canvas.draw_line(Vector2(x+2,r.position.y+2),Vector2(x+7,r.end.y-2),Color("#664331"),1)
+	# Always show a permanent fracture, not only when the timer starts.
+	var center: Vector2=r.get_center()
+	canvas.draw_polyline(PackedVector2Array([center+Vector2(-4,-6),center+Vector2(2,-2),center+Vector2(-2,2),center+Vector2(4,6)]),Color("#563832"),2)
 	if age>0.0:
 		var c:=r.get_center()
 		canvas.draw_line(c-Vector2(4,6),c+Vector2(2,0),Color("#442922"),2)

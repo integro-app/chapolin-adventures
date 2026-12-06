@@ -8,6 +8,8 @@ const F02Items = preload("res://scripts/f02_items.gd")
 const F02Stunts = preload("res://scripts/f02_stunts.gd")
 const F02Mission = preload("res://scripts/f02_mission.gd")
 const F02ArtMaster2 = preload("res://scripts/f02_art_master_002.gd")
+const F02Structure = preload("res://scripts/f02_structure_art.gd")
+var f02_structure_members: Array[Dictionary] = []
 var f02_act_seen: Array[bool] = []
 const F02Scenery = preload("res://scripts/f02_scenery_challenge.gd")
 var f02_deck_age: Array[float] = []
@@ -3990,6 +3992,7 @@ func _restart_stage() -> void:
 		film_reels.fill(false)
 		_reset_f02_items()
 		f02_act_seen.clear()
+		f02_structure_members.clear()
 		f02_env.reset()
 		f02_foley_after=0.0
 	comic_seen.fill(false)
@@ -4251,6 +4254,11 @@ func _draw() -> void:
 			F02ArtMaster2.draw_grade(self,camera_x+SCREEN_WIDTH*0.5)
 			_world_draw_transform(Vector2(-camera_x,0)+shake_offset,0.0,Vector2.ONE)
 			F02ArtMaster2.draw_lights(self,Vector2(camera_x,camera_y),scene_ambience_clock,lever_states,f02_master,f02_art)
+			# Scenic/depth renderer does not supply structural members; older fallback does.
+			if f02_master.ready or f02_art.scenic_ready:
+				if f02_structure_members.is_empty():
+					f02_structure_members=F02Structure.build(raised_platforms,ground_segments)
+				F02Structure.draw_members(self,f02_structure_members,Vector2(camera_x,camera_y),f02_master,f02_art)
 	else:
 		_draw_world01_background(shake_offset)
 
@@ -4300,7 +4308,7 @@ func _draw() -> void:
 		for i in range(f02_deck_recovery.size()):
 			var surface: Rect2=F02Scenery.DECKS[i]
 			if f02_deck_recovery[i]<=0.0 and _studio_visible(surface.position.x,surface.size.x):
-				F02Scenery.draw_deck(self,surface,f02_deck_age[i])
+				F02Scenery.draw_deck(self,surface,f02_deck_age[i],f02_master if not art_reference_mode else null,f02_art)
 	for i in range(impulse_pads.size()):
 		_draw_impulse_pad(i)
 	_draw_bonus_route_markers()
@@ -4379,7 +4387,7 @@ func _draw() -> void:
 		for i in range(F02Stunts.PROPS.size()):
 			var target: Rect2=F02Stunts.bounds(i)
 			if _studio_visible(target.position.x-15,target.size.x+30):
-				F02Stunts.draw_prop(self,i,F02Stunts.active(f02_stunts_done,i),scene_ambience_clock)
+				F02Stunts.draw_prop(self,i,F02Stunts.active(f02_stunts_done,i),scene_ambience_clock,f02_master if not art_reference_mode else null,f02_art)
 	_draw_checkpoint()
 	_draw_rescue_npc()
 	_draw_exit_door()
@@ -5844,6 +5852,7 @@ func _draw_story_scene() -> void:
 			f02_master.far(self,origin,80.0)
 			draw_set_transform(Vector2(-origin,-80),0.0,Vector2.ONE)
 			f02_master.architecture(self,origin,80.0,story_age,lever_states.size()>1 and lever_states[1],raised_platforms,ground_segments)
+			F02Structure.draw_members(self,F02Structure.build(raised_platforms,ground_segments),Vector2(origin,80.0),f02_master,f02_art)
 		else:
 			F02Env.background(self,premium_rebuild,origin,story_age,f02_art,lever_states.size()>1 and lever_states[1])
 		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)

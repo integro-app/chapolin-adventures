@@ -1,6 +1,6 @@
 {
   "id": "CA-F02-GAMEPLAY-BALANCE-001",
-  "revision_base": "08b2ea3e6a7c7322d5f824b375328b046a9a7431",
+  "revision_base": "acfc6e0240a08057c3c09bb219797f462afbdef4",
   "world": [
     5400,
     -360,
@@ -1570,5 +1570,18 @@
     "background_only_grade": true,
     "shadow_barrels": true,
     "shadow_temporary_decks": true
+  },
+  "presentation_art_master_003": {
+    "status": "runtime_candidate_visual_approval_pending",
+    "new_pngs": 0,
+    "structural_members": "anchored to fixed geometry, cached",
+    "interactive_material_reuse": [
+      "clapper",
+      "lift_control",
+      "cin_lever",
+      "deck_wood",
+      "cin_wood_tile"
+    ],
+    "collision_unchanged": true
   }
 }

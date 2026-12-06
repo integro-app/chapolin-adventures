@@ -201,3 +201,8 @@ ARTMASTER002_LOG="$QA_DIR/f02-art-master-002.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_art_master_002_smoke.gd" 2>&1 | tee "$ARTMASTER002_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|ARTMASTER002:' "$ARTMASTER002_LOG"; then exit 1; fi
 grep -F "CA-F02-ART-MASTER-002: OK" "$ARTMASTER002_LOG"
+
+ARTMASTER003_LOG="$QA_DIR/f02-art-master-003.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_art_master_003_smoke.gd" 2>&1 | tee "$ARTMASTER003_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|ARTMASTER003:' "$ARTMASTER003_LOG"; then exit 1; fi
+grep -F "CA-F02-ART-MASTER-003: OK" "$ARTMASTER003_LOG"

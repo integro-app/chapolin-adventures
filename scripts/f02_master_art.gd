@@ -179,22 +179,6 @@ func architecture(canvas: CanvasItem,camera: float,camera_y: float,clock: float,
 		feet(canvas,"lamp",Vector2(room.get_center().x,room.position.y+50.0),44.0)
 		# Niche title matches the existing mission, without changing it.
 		canvas.draw_string(ThemeDB.fallback_font,Vector2(room.position.x,room.position.y+27.0),"DEPÓSITO DE FILMES" if i==0 else "SUBSOLO • MECANISMOS",HORIZONTAL_ALIGNMENT_CENTER,room.size.x,10,Color("#e9c99b"))
-	# Real support positions. Separate artwork from the walkable top.
-	for rect in platforms:
-		if not visible(rect,camera,camera_y):
-			continue
-		var bottom: float = rect.end.y
-		var nearest: float = 9999.0
-		for floor in grounds:
-			if rect.position.x>=floor.position.x and rect.end.x<=floor.end.x and floor.position.y>=bottom:
-				nearest=minf(nearest,floor.position.y-bottom)
-		if nearest>=18.0 and nearest<=82.0:
-			for x in [rect.position.x+15.0,rect.end.x-15.0]:
-				feet(canvas,"support",Vector2(x,bottom+minf(42.0,nearest)),minf(42.0,nearest),Color(0.73,0.66,0.69))
-		elif rect.position.y<210.0:
-			# Thin suspended chains in the background, not fake ladders.
-			for x in [rect.position.x+11.0,rect.end.x-11.0]:
-				tile(canvas,"chain",Rect2(x-2.5,rect.position.y-90.0,5,90),Vector2(5,40),camera,camera_y,Color(0.65,0.56,0.58))
 	# Final screen and projector follow the already existing objective.
 	if visible(Rect2(4790,65,370,220),camera,camera_y):
 		piece(canvas,"marquee",Rect2(4880,44,265,42),near_tint)
