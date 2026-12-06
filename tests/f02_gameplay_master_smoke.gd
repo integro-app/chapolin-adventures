@@ -1,0 +1,71 @@
+extends SceneTree
+const Stage=preload("res://scripts/stage_f02.gd")
+const Mission=preload("res://scripts/f02_mission.gd")
+var failed:=false
+func check(ok: bool,label: String) -> void:
+	if not ok:
+		failed=true
+		push_error("GAMEPLAYMASTER: "+label)
+func _initialize() -> void:
+	call_deferred("_run")
+func jump_lane(game,start: Vector2,direction: float,destination: Rect2) -> bool:
+	game._clear_gameplay_input()
+	game.hero_pos=start
+	game.grounded=true
+	game.climbing=false
+	game.swinging=false
+	game.ledge_hanging=false
+	game.ledge_climbing=false
+	game.vertical_speed=0.0
+	game.horizontal_velocity=190.0*direction
+	game.move_axis=direction
+	game.jump_requested=true
+	game.hurt_grace=30.0
+	for i in range(65):
+		game._physics_process(1.0/60.0)
+		if i>5 and game.grounded:
+			return absf(game.hero_pos.y-destination.position.y)<1.1 and game.hero_pos.x>=destination.position.x and game.hero_pos.x<=destination.end.x
+	return false
+func _run() -> void:
+	var decks: Array[Rect2]=Stage.platforms()
+	var ladder: Rect2=Stage.ladders()[15]
+	check(decks.size()==30 and Stage.ladders().size()==17 and Stage.moving_platforms().size()==6,"unchanged structural counts")
+	check(decks[16].position.x-decks[1].end.x==50.0,"first gap narrowed")
+	check(decks[25].position.x-decks[24].end.x==50.0,"optional high gap narrowed")
+	check(decks[4].position.x<1610.0 and decks[12].position.x<4260.0,"carrier landing overlaps")
+	check(ladder.position.y==230.0 and ladder.end.y==540.0 and ladder.get_center().x<1350.0,"recovery ladder before closed gate")
+	set_meta("ca_start_test_stage",2)
+	var game=load("res://scenes/main.tscn").instantiate()
+	root.add_child(game)
+	game.set_physics_process(false)
+	game.set_process(false)
+	game._finish_story()
+	# Isolate traversal from enemy contact; this is not a combat playthrough.
+	game.enemy_active.fill(false)
+	game.f02_falling_props.clear()
+	game.moving_obstacles.clear()
+	check(jump_lane(game,Vector2(625,160),1.0,decks[16]),"normal jump first gap right")
+	check(jump_lane(game,Vector2(710,160),-1.0,decks[1]),"normal jump first gap return")
+	check(jump_lane(game,Vector2(625,-15),1.0,decks[25]),"normal jump optional high route")
+	game._clear_gameplay_input()
+	game.hero_pos=Vector2(ladder.get_center().x,540)
+	game.grounded=true
+	game.climbing=false
+	game.ledge_hanging=false
+	game.ledge_climbing=false
+	game.swinging=false
+	game.film_reels.fill(false)
+	game.gamepad_vertical_axis=-1.0
+	check(game._tutorial_hint().contains("Escada de retorno") or Mission.route_hint(game.film_reels,game.lever_states,game.hero_pos).contains("escada de retorno"),"recovery sign")
+	for i in range(420):
+		game._handle_ladder(1.0/60.0)
+		if game.grounded and not game.climbing and game.hero_pos.y<=231.0:
+			break
+	check(game.grounded and absf(game.hero_pos.y-230.0)<1.1 and game.hero_pos.x<1350.0 and not game.film_reels[0],"real ladder escape before first film")
+	check(game._has_support(game.hero_pos.x,game.hero_pos.y),"recovery ends on support")
+	check(game._move_x_with_crates(150.0)<1350.0,"mission gate still closed")
+	check(Stage.golden_hearts().size()==143 and Stage.medals().size()==11 and Stage.checkpoints().size()==1,"preserve rewards and save")
+	game.queue_free()
+	await process_frame
+	print("CA-F02-GAMEPLAY-MASTER-001: ","FALHA" if failed else "OK")
+	quit(1 if failed else 0)

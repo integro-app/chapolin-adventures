@@ -186,3 +186,8 @@ RELEASEPOLISH_LOG="$QA_DIR/f02-release-polish.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_release_polish_smoke.gd" 2>&1 | tee "$RELEASEPOLISH_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|RELEASEPOLISH:' "$RELEASEPOLISH_LOG"; then exit 1; fi
 grep -F "CA-F02-RELEASE-POLISH-001: OK" "$RELEASEPOLISH_LOG"
+
+GAMEPLAYMASTER_LOG="$QA_DIR/f02-gameplay-master.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_gameplay_master_smoke.gd" 2>&1 | tee "$GAMEPLAYMASTER_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|GAMEPLAYMASTER:' "$GAMEPLAYMASTER_LOG"; then exit 1; fi
+grep -F "CA-F02-GAMEPLAY-MASTER-001: OK" "$GAMEPLAYMASTER_LOG"

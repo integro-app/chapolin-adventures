@@ -49,6 +49,8 @@ static func route_hint(films: Array[bool],levers: Array[bool],hero: Vector2) -> 
 			return "Use o elevador para alcançar a passarela."
 		if hero.x<810.0:
 			return "Salte entre as passarelas."
+		if hero.x>=1260.0 and hero.x<1350.0 and hero.y>330.0:
+			return "Suba pela escada de retorno até o filme."
 		return "Suba ao mezanino; quebre o barril do filme."
 	if not levers[1]:
 		var lights: int=int(levers[2])+int(levers[3])+int(levers[4])

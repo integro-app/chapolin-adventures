@@ -4560,6 +4560,8 @@ func _tutorial_hint() -> String:
 			if not f02_barrels_broken[i] and absf(hero_pos.x-barrel.get_center().x)<85.0 and absf(hero_pos.y-barrel.end.y)<55.0:
 				return "Ataque ou marreta: quebre o barril; pule para subir."
 		if hero_pos.y>330.0 and hero_pos.x>=1248.0 and hero_pos.x<=1642.0:
+			if not film_reels[0] and hero_pos.x<1350.0:
+				return "Escada de retorno à esquerda: volte ao filme."
 			return "Caixa sobre a placa: libera medalha. Elevador à direita: saída."
 		if hero_pos.y>385.0 and F02Vertical.in_lower_bay(hero_pos.x):
 			return "Acione o acesso; suba no elevador à direita." if not lever_states[0] else "Acesso aberto! Elevador à direita."
