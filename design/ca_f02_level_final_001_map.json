@@ -1,6 +1,6 @@
 {
   "id": "CA-F02-GAMEPLAY-BALANCE-001",
-  "revision_base": "a512114c18939e5f97ab28e75721727f5dcb13c3",
+  "revision_base": "08b2ea3e6a7c7322d5f824b375328b046a9a7431",
   "world": [
     5400,
     -360,
@@ -1561,5 +1561,14 @@
     "first_enemy_windup": 0.64,
     "first_enemy_recovery": 0.64,
     "food_barrel_x": 2430
+  },
+  "presentation_art_master_002": {
+    "status": "runtime_candidate_visual_approval_pending",
+    "new_pngs": 0,
+    "light_count": 11,
+    "palette_blend_width": 240,
+    "background_only_grade": true,
+    "shadow_barrels": true,
+    "shadow_temporary_decks": true
   }
 }

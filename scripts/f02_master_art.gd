@@ -18,7 +18,7 @@ const PROPS := [
 	[1690.0,300.0,60.0,"rack"],[1840.0,300.0,61.0,"console"],[2190.0,300.0,61.0,"sound_console"],
 	[1930.0,-56.0,64.0,"rack"],[2165.0,-28.0,58.0,"console"],[2365.0,300.0,82.0,"screen"],
 	[2660.0,300.0,106.0,"facade_arch"],[2900.0,170.0,104.0,"scenic_village"],[3395.0,300.0,106.0,"scenic_city"],
-	[3560.0,300.0,48.0,"barrel"],[3830.0,235.0,56.0,"case"],
+	[3560.0,300.0,48.0,"case"],[3830.0,235.0,56.0,"case"],
 	[4360.0,300.0,73.0,"archive_shelf"],[4580.0,300.0,60.0,"theater_arch"],[4660.0,238.0,50.0,"film_stack"],[5270.0,300.0,55.0,"case"]]
 var textures: Dictionary = {}
 var missing: Array[String] = []
@@ -205,9 +205,7 @@ func architecture(canvas: CanvasItem,camera: float,camera_y: float,clock: float,
 		if projector_on:
 			Living.gear(canvas,Vector2(4819,217),10.0,clock*4.1)
 			canvas.draw_colored_polygon(PackedVector2Array([Vector2(4843,240),Vector2(4887,91),Vector2(4887,196),Vector2(4843,247)]),Color(1,0.85,0.57,0.11))
-	# Backstage clue decorations remain separate from the actual breakable walls.
-	if visible(Rect2(1010,175,80,70),camera,camera_y):
-		feet(canvas,"clapper",Vector2(1015,206),25.0,Color(0.78,0.71,0.71))
+	# The interactive clapper is rendered in the gameplay pass, not duplicated here.
 
 func surface(canvas: CanvasItem,rect: Rect2,is_floor: bool,camera: float,camera_y: float) -> void:
 	if not visible(rect,camera,camera_y):

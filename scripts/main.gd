@@ -7,6 +7,7 @@ const F02 = preload("res://scripts/stage_f02.gd")
 const F02Items = preload("res://scripts/f02_items.gd")
 const F02Stunts = preload("res://scripts/f02_stunts.gd")
 const F02Mission = preload("res://scripts/f02_mission.gd")
+const F02ArtMaster2 = preload("res://scripts/f02_art_master_002.gd")
 var f02_act_seen: Array[bool] = []
 const F02Scenery = preload("res://scripts/f02_scenery_challenge.gd")
 var f02_deck_age: Array[float] = []
@@ -3366,9 +3367,11 @@ func _draw_f02_barrels() -> void:
 		var rect: Rect2 = F02Items.bounds(i)
 		if f02_barrels_broken[i] or not _studio_visible(rect.position.x,rect.size.x):
 			continue
+		var feet:=Vector2(rect.get_center().x,rect.end.y)
+		F02Details.contact(self,feet,F02Details.shadow_surface(feet,[ground_segments,raised_platforms]),rect.size.x+12.0)
 		if not art_reference_mode and f02_master.ready:
 			f02_master.piece(self,"barrel",rect)
-		else:
+		elif not f02_art.piece(self,"cin_barrel",rect):
 			F02Items.draw_barrel(self,rect)
 
 func _award_f02_coins(amount: int,pos: Vector2) -> void:
@@ -4243,6 +4246,11 @@ func _draw() -> void:
 				F02Details.draw_portals(self,f02_art,camera_x,camera_y)
 				F02Details.draw_depth(self,f02_art,camera_x,camera_y,scene_ambience_clock)
 			F02Living.draw_background(self,f02_art,camera_x,camera_y,scene_ambience_clock,lever_states)
+		if not art_reference_mode:
+			draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+			F02ArtMaster2.draw_grade(self,camera_x+SCREEN_WIDTH*0.5)
+			_world_draw_transform(Vector2(-camera_x,0)+shake_offset,0.0,Vector2.ONE)
+			F02ArtMaster2.draw_lights(self,Vector2(camera_x,camera_y),scene_ambience_clock,lever_states,f02_master,f02_art)
 	else:
 		_draw_world01_background(shake_offset)
 
@@ -4331,7 +4339,10 @@ func _draw() -> void:
 	for i in range(fragile_walls.size()):
 		if stage_data.number==2 and i==F02Scenery.CURTAIN_PANEL:
 			if _studio_visible(F02Scenery.CURTAIN.position.x,F02Scenery.CURTAIN.size.x):
-				F02Scenery.draw_curtain(self,fragile_broken[i])
+				if not art_reference_mode and f02_master.ready and not fragile_broken[i]:
+					f02_master.piece(self,"curtain_left",F02Scenery.CURTAIN)
+				else:
+					F02Scenery.draw_curtain(self,fragile_broken[i])
 		elif not fragile_broken[i]:
 			_draw_fragile_wall(fragile_walls[i])
 		elif break_effects[i] > 0.0:
@@ -4436,7 +4447,7 @@ func _draw() -> void:
 
 	if stage_data.number==2:
 		if not swinging and not climbing and not ledge_hanging and not ledge_climbing:
-			F02Details.contact(self,hero_pos,F02Details.shadow_surface(hero_pos,[ground_segments,raised_platforms,moving_platform_rects,crates]),48.0*nano_body_scale)
+			F02Details.contact(self,hero_pos,F02Details.shadow_surface(hero_pos,[ground_segments,raised_platforms,moving_platform_rects,crates,_f02_solid_barrels(),_f02_live_decks()]),48.0*nano_body_scale)
 	elif premium_rebuild.ready:
 		_draw_cinematic_contact()
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.

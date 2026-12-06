@@ -41,3 +41,6 @@ Garantir saída de recuperação para quedas antes de bloqueios de missão, sem 
 
 ## Balanceamento F02 (CA-F02-GAMEPLAY-BALANCE-001)
 Armadilhas de queda iniciam aviso ao entrar em alcance, com histerese ao sair; desenho, dano e som usam o mesmo relógio local. Não atingir jogador em piso inferior ao piso de impacto. Reset de relógio no respawn não reativa segredos desativados. Preservar 3 HP, 5 vidas, conteúdo dos barris e quantidade de desafios.
+
+## Composição visual F02 (CA-F02-ART-MASTER-002)
+Candidato de acabamento por código com assets existentes; grade apenas no fundo, luzes motivadas e sincronizadas com refletores, sombras presas a superfícies reais. Não alterar sprites oficiais nem produzir novo lote antes da cena mestre homologada. Evitar duplicar props decorativos com identidade de interativos. Sem GOLD por teste headless.

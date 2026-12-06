@@ -11,7 +11,7 @@ static func draw_deck(canvas: CanvasItem,rect: Rect2,age: float) -> void:
 	var r:=Rect2(rect.position+Vector2(shake,0),rect.size)
 	canvas.draw_rect(r,Color("#392b28"))
 	canvas.draw_rect(r.grow(-2),Color("#b4804e"))
-	canvas.draw_line(r.position+Vector2(0,2),r.position+Vector2(r.size.x,2),Color("#e7bc80"),2)
+	canvas.draw_line(rect.position,Vector2(rect.end.x,rect.position.y),Color("#e7bc80"),1)
 	var count: int=maxi(1,ceili(r.size.x/18.0))
 	for i in range(count):
 		var x: float=r.position.x+r.size.x*float(i)/float(count)
