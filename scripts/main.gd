@@ -4595,8 +4595,8 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),"ART REFERENCE 001 | "+("13 PNGs REAIS" if art_reference.ready else "ASSETS AUSENTES"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else ("F02 BUNDLED" if _f02_bundled_active() else "F02 BASE"))))))+ ((" | WALK 004" if hero_walk.ready else (" | RUN 003" if hero_run.ready else (" | IDLE 001" if hero_idle.ready else " | HERO 002"))) if not art_reference_mode else " | TESTE") if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
-		if stage_data.number==2 and not art_reference_mode:
-			draw_string(ThemeDB.fallback_font,Vector2(472,343),"REF 001 %d/3" % hero_refined.textures.size(),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+	if not art_reference_mode and (title_active or stage_data.number==2) and not stage_complete and not game_over and not pause_menu_open:
+		draw_string(ThemeDB.fallback_font,Vector2(472,343),"REF 001 %d/3" % hero_refined.textures.size(),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#a6ceb4") if hero_refined.textures.size()==3 else Color("#e7a18d"))
 
 # CA-F02-FINAL-001: show the next required action, including after both reels.
 func _f02_next_objective() -> String:
@@ -7010,6 +7010,12 @@ func _enter_f02_test() -> void:
 		hero_alert_011.load_all()
 	if not art_reference_mode and not hero_jump_005.ready:
 		hero_jump_005.load_all()
+	if not art_reference_mode and hero_refined.textures.size()<HeroRefined.LIVE.size():
+		stage_loading_text="CARREGANDO CA16 REF 001"
+		hero_refined.load_all()
+		print("REF001 F02 | ",hero_refined.textures.size(),"/3")
+		queue_redraw()
+		await get_tree().process_frame
 	stage_loading_text="CARREGANDO ELENCO"
 	print("CA-F02-BOOT | 2: elenco; assets cenário ", f02_art.textures.size(), "/"+str(F02Art.total_keys()))
 	if not cast_preview.loaded:
