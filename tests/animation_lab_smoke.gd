@@ -101,7 +101,7 @@ func _run() -> void:
 		sample.fill(Color(0.7,0.3,0.2,0.8))
 		game.hero_refined.textures[action]=ImageTexture.create_from_image(sample)
 	game.hero_refined.exclusive=true
-	check(game._hero_pack_status()=="REF ONLY | LEGADO INATIVO","exclusive status")
+	check(game._hero_pack_status()=="REF PRIORITY | SEM POSE FIXA","exclusive status")
 	game.title_active=false
 	game.phase_selector_open=false
 	game.story_active=false
@@ -113,11 +113,23 @@ func _run() -> void:
 	game.hammer_swing_time=0.0
 	game.hurt_animation_timer=0.0
 	game.current_animation="idle"
-	check(game._refined_only_action()=="idle","exclusive idle mapping")
+	check(game._refined_only_action()=="idle","refined idle mapping")
+	game.animation_time=0.0
+	check(game._refined_frame("idle")==0,"idle first frame")
+	game.animation_time=0.51
+	check(game._refined_frame("idle")>=2,"idle progresses")
+	game.animation_time=0.3
+	check(game._refined_frame("ledge")>0 and game._refined_frame("ledge")<6,"ledge grab progresses")
 	game.queue_redraw()
 	await process_frame
 	game.current_animation="walk"
-	check(game._refined_only_action().is_empty(),"missing walk never selects legacy")
+	check(game._refined_only_action().is_empty(),"missing walk delegates to working renderer")
+	check(game._refined_frame("")==-1,"missing action has no frozen replacement")
+	check(game._approved_motion_state("walk")=="walk","walk retains calibrated CA16 atlas")
+	check(game._approved_motion_state("run")=="run","run retains calibrated CA16 atlas")
+	game.grounded=false
+	check(game._approved_motion_state("jump")=="jump","jump retains calibrated CA16 atlas")
+	game.grounded=true
 	game.queue_redraw()
 	await process_frame
 	game.current_animation="crouch"
@@ -125,7 +137,11 @@ func _run() -> void:
 	game.queue_redraw()
 	await process_frame
 	game.current_animation="crawl"
-	check(game._refined_only_action()=="crawl","exclusive crawl mapping")
+	check(game._refined_only_action()=="crawl","refined crawl mapping")
+	game.crawl_distance=0.0
+	check(game._refined_frame("crawl")==0,"crawl first")
+	game.crawl_distance=24.0
+	check(game._refined_frame("crawl")==4,"crawl advances with travel")
 	game.queue_redraw()
 	await process_frame
 	game.queue_free()
