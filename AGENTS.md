@@ -56,3 +56,6 @@ Ambientes originais PCM sintetizados por ato, carregados sob demanda, no máximo
 
 ## Pré-lançamento F02 (CA-F02-FINAL-QA-001)
 Indexar coletáveis mantendo índices de save, validar todas as sete condições de saída, pausar e limpar controles ao perder foco/suspender. Auditar todos os arquivos do pack master no sync (presença e assinatura, não homologação). Capturas reais do compositor com manifesto de packs ativos; sem sintetizar textura para evidência visual. Não prometer FPS ou qualidade sem medição no Android.
+
+## CA-F02-FINAL-QA-002
+Índice CH deve ser limpo explicitamente ao entrar F01, sem Array não tipado. Cobrir troca F02→F01→F02 e 128 combinações de flags da missão. Alertas de inimigo F02 indicam janela real de ataque/recuperação, respeitando barreiras. Capturas de QA são estados preparados, não partida; manifestar arquivos master ausentes mesmo quando o pack não chegou a carregar.

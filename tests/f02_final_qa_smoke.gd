@@ -2,6 +2,7 @@ extends SceneTree
 const Index=preload("res://scripts/f02_coin_index.gd")
 const Stage=preload("res://scripts/stage_f02.gd")
 const Sound=preload("res://scripts/f02_sound_master.gd")
+const Mission=preload("res://scripts/f02_mission.gd")
 var failed:=false
 func check(ok: bool,label: String) -> void:
 	if not ok:
@@ -26,6 +27,16 @@ func _run() -> void:
 		queries+=1
 	print("F02 COIN CANDIDATES: ",total," / ",queries*points.size()," full-scan candidates over ",queries," queries")
 	check(total<queries*8,"bounded nearby candidate workload")
+	for mask in range(128):
+		var films: Array[bool]=[]
+		var levers: Array[bool]=[]
+		for i in range(2):
+			films.append((mask & (1<<i))!=0)
+		for i in range(5):
+			levers.append((mask & (1<<(i+2)))!=0)
+		check(Mission.exit_ready(films,levers)==(mask==127),"all mission combinations")
+	idx.clear()
+	check(idx.points.is_empty() and idx.within(0,5400).is_empty(),"clear typed index")
 	set_meta("ca_start_test_stage",2)
 	var game=load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
@@ -48,6 +59,12 @@ func _run() -> void:
 	game.pause_menu_open=false
 	game._restart_stage()
 	check(not game._tutorial_exit_ready() and game.f02_coin_index.points==points,"restart retains static index")
+	game.stage_data.select_stage(1)
+	game._configure_stage_geometry()
+	check(game.f02_coin_index.points.is_empty() and game.enemy_types.size()==game.enemy_patrols.size() and game.golden_heart_collected.size()==game.golden_hearts.size(),"F01 reconfiguration completes")
+	game.stage_data.select_stage(2)
+	game._configure_stage_geometry()
+	check(game.f02_coin_index.points==points and game.enemy_types.size()==game.enemy_patrols.size(),"F02 reconfiguration completes")
 	game.queue_free()
 	await process_frame
 	print("CA-F02-FINAL-QA-001: ","FALHA" if failed else "OK")

@@ -3,6 +3,12 @@ const Stage = preload("res://scripts/stage_f02.gd")
 # Mission state is derived from existing save flags. No parallel progress state.
 const TOTAL := 7
 
+static func lights_ready(levers: Array[bool]) -> bool:
+	return levers.size()==5 and levers[2] and levers[3] and levers[4]
+
+static func exit_ready(films: Array[bool],levers: Array[bool]) -> bool:
+	return films.size()==2 and films.count(true)==2 and levers.size()==5 and levers.count(true)==5
+
 static func completed(films: Array[bool],levers: Array[bool]) -> int:
 	return films.count(true)+levers.count(true)
 
@@ -11,7 +17,7 @@ static func next_label(films: Array[bool],levers: Array[bool],finished: bool=fal
 		return "SESSÃO CONCLUÍDA"
 	if not films[0]:
 		return "PEGUE O FILME 1"
-	if not levers[1]:
+	if not levers[1] or not lights_ready(levers):
 		var lights: int=int(levers[2])+int(levers[3])+int(levers[4])
 		return "LUZES %d/3" % lights if lights<3 else "LIGUE O PROJETOR"
 	if not levers[0]:
@@ -24,7 +30,7 @@ static func target(films: Array[bool],levers: Array[bool],hero: Vector2) -> Vect
 	var points: Array[Vector3]=Stage.levers()
 	if not films[0]:
 		return Stage.REELS[0]+Vector2(0,32)
-	if not levers[1]:
+	if not levers[1] or not lights_ready(levers):
 		var best: float=INF
 		var result:=Vector2(points[1].x,points[1].y)
 		# Pick the nearest unfinished reflector with height taken into account.
@@ -52,7 +58,7 @@ static func route_hint(films: Array[bool],levers: Array[bool],hero: Vector2) -> 
 		if hero.x>=1260.0 and hero.x<1350.0 and hero.y>330.0:
 			return "Suba pela escada de retorno até o filme."
 		return "Suba ao mezanino; quebre o barril do filme."
-	if not levers[1]:
+	if not levers[1] or not lights_ready(levers):
 		var lights: int=int(levers[2])+int(levers[3])+int(levers[4])
 		if lights<3:
 			if hero.x<1630.0:

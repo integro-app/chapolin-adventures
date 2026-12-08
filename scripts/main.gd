@@ -541,7 +541,10 @@ func _configure_stage_geometry() -> void:
 	for _medal in medals:
 		medal_collected.append(false)
 	golden_hearts = stage_data.golden_hearts()
-	f02_coin_index.rebuild(golden_hearts if stage_data.number==2 else [])
+	if stage_data.number==2:
+		f02_coin_index.rebuild(golden_hearts)
+	else:
+		f02_coin_index.clear()
 	for _heart in golden_hearts:
 		golden_heart_collected.append(false)
 	low_beams = stage_data.low_beams()
@@ -3878,7 +3881,7 @@ func _finish_story() -> void:
 
 func _tutorial_exit_ready() -> bool:
 	if stage_data.number==2:
-		return film_reels.size()==2 and film_reels.count(true)==2 and lever_states.size()==5 and lever_states.count(true)==5
+		return F02Mission.exit_ready(film_reels,lever_states)
 	return puzzle_gate_open and _lever_gate_open() and lever_states.size() >= 2 and lever_states[1]
 
 func _checkpoint_love_nearby() -> int:
@@ -4419,7 +4422,9 @@ func _draw() -> void:
 	var visible_coins: Array=f02_coin_index.within(camera_x-264.0,camera_x+SCREEN_WIDTH+264.0) if stage_data.number==2 else range(golden_hearts.size())
 	for i in visible_coins:
 		if not golden_heart_collected[i]:
-			_draw_golden_heart(golden_hearts[i])
+			var point: Vector2=golden_hearts[i]
+			if stage_data.number!=2 or F02Details.visible(Rect2(point-Vector2(18,18),Vector2(36,36)),camera_x,camera_y):
+				_draw_golden_heart(point)
 	for i in range(medals.size()):
 		if not medal_collected[i] and (stage_data.number!=2 or _f02_medal_available(i)):
 			_draw_medal(medals[i])
@@ -4627,7 +4632,7 @@ func _tutorial_hint() -> String:
 			return "Caixa sobre a placa: libera medalha. Elevador à direita: saída."
 		if hero_pos.y>385.0 and F02Vertical.in_lower_bay(hero_pos.x):
 			return "Acione o acesso; suba no elevador à direita." if not lever_states[0] else "Acesso aberto! Elevador à direita."
-		if hero_pos.y<=62.0 and hero_pos.x>=1700.0 and hero_pos.x<=2220.0:
+		if hero_pos.y<=62.0 and hero_pos.x>=1700.0 and hero_pos.x<=2220.0 and not (lever_states[2] and lever_states[3] and lever_states[4]):
 			return "Acenda os refletores da cabine; desça pelo outro lado."
 		if hero_pos.x>=2700.0 and hero_pos.x<3290.0 and not lever_states[0]:
 			return "Desça ao subsolo. O acesso está no andar inferior."
@@ -4637,7 +4642,7 @@ func _tutorial_hint() -> String:
 		if absf(hero_pos.x-4680.0)<120.0 and hero_pos.y>268.0:
 			return "Nanicolina: passagem baixa. Ou siga pelo alto."
 		if hero_pos.x>5100.0 and not _tutorial_exit_ready():
-			return "Faltam filmes, projetor ou acesso. Retorne pelas máquinas."
+			return F02Mission.route_hint(film_reels,lever_states,hero_pos)
 		return F02Mission.route_hint(film_reels,lever_states,hero_pos)
 	if hero_pos.x > stage_data.exit_door().position.x - 120.0 and not _tutorial_exit_ready():
 		return "Ative a placa e as duas alavancas restantes."
@@ -5455,7 +5460,15 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 	var alert_range: float = float(profile.get("alert_range", ENEMY_ALERT_RANGE))
 	var alerting: bool = absf(hero_pos.x - pos.x) <= alert_range and absf(hero_pos.y - pos.y) <= 54.0 and not stunned
 	if stage_data.number==2:
-		alerting=alerting and F02Polish.same_lane(hero_pos,pos)
+		alerting=alerting and enemy_index>=0 and enemy_index<enemy_active.size() and enemy_active[enemy_index] and F02Polish.same_lane(hero_pos,pos) and F02Polish.lane_clear(pos,hero_pos,_f02_enemy_barriers())
+		# The warning is a reliable attack telegraph, not a permanent HUD icon.
+		if enemy_index>=0 and enemy_index<enemy_attack_windup.size():
+			if alerting and enemy_recovery[enemy_index]>0.0:
+				var c:=pos+Vector2(0,-_enemy_collision_height(enemy_index)-15.0)
+				draw_rect(Rect2(c-Vector2(9,2),Vector2(18,4)),Color("#302d39"))
+				var ratio: float=clampf(enemy_recovery[enemy_index]/maxf(0.01,float(profile["post_attack_recovery"])),0.0,1.0)
+				draw_rect(Rect2(c-Vector2(8,1),Vector2(16*ratio,2)),Color("#91bba0"))
+			alerting=alerting and enemy_attack_windup[enemy_index]>0.0
 	if alerting:
 		var alert_y: float = -_enemy_collision_height(enemy_index) - (21.0 if _is_demo_villain(enemy_index) else 16.0)
 		var pulse := 1.0 + sin(scene_ambience_clock * 10.0) * 0.08

@@ -3,9 +3,13 @@ extends RefCounted
 const CELL := 128.0
 var buckets: Dictionary={}
 var points: Array[Vector2]=[]
-func rebuild(source: Array[Vector2]) -> void:
-	points=source.duplicate()
+func clear() -> void:
+	points.clear()
 	buckets.clear()
+
+func rebuild(source: Array[Vector2]) -> void:
+	clear()
+	points.assign(source)
 	for i in range(points.size()):
 		var key: int=floori(points[i].x/CELL)
 		if not buckets.has(key):

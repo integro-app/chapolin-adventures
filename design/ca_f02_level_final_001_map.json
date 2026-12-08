@@ -1,6 +1,6 @@
 {
   "id": "CA-F02-GAMEPLAY-BALANCE-001",
-  "revision_base": "c189828d6a86be772bc9225847f4b1d6c1b1853e",
+  "revision_base": "d4a5801b80c39e967f541b0d5588af7d400b9541",
   "world": [
     5400,
     -360,
@@ -1611,5 +1611,14 @@
     "master_asset_audit": 54,
     "visual_capture_positions": 8,
     "status": "candidate_pending_ci_and_android"
+  },
+  "final_qa_002": {
+    "status": "candidate_pending_ci",
+    "base": "d4a5801b80c39e967f541b0d5588af7d400b9541",
+    "regression_fix": "typed index cleared on F01",
+    "mission_combinations": 128,
+    "visual_capture": "consistent objective flags and explicit missing master assets",
+    "enemy_alert": "windup and recovery with lane visibility",
+    "coin_vertical_culling": true
   }
 }
