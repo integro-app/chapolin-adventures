@@ -21,7 +21,8 @@ func _run() -> void:
 		var factor: float = dest.size.y / 192.0
 		check(factor>0.80 and factor<1.0,"scaled atlas")
 		check(is_equal_approx(atlas.SOURCE_BODY_PX*factor,target),"body height normalization")
-		check((dest.position+Vector2(96,176)*factor).is_equal_approx(Vector2.ZERO),"fixed foot pivot")
+		# Rect2/Vector2 components are single precision on standard Godot builds.
+		check((dest.position+Vector2(96,176)*factor).length()<=0.001,"fixed foot pivot")
 		check(is_equal_approx(dest.size.x,dest.size.y),"no anatomical stretch")
 		check(is_equal_approx(atlas.destination(50.5).size.y,dest.size.y*0.5),"proportional reference scaling")
 	for path in [Walk.PATH,Run.PATH,Jump.PATH,Start.PATH,Stop.PATH]:
