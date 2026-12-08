@@ -4,6 +4,7 @@ const Run=preload("res://scripts/hero_rebuild_006.gd")
 const Jump=preload("res://scripts/hero_rebuild_005.gd")
 const Start=preload("res://scripts/hero_rebuild_007.gd")
 const Stop=preload("res://scripts/hero_rebuild_009.gd")
+const Alert=preload("res://scripts/hero_rebuild_011.gd")
 const Scale=preload("res://scripts/character_scale.gd")
 var failed:=false
 func check(ok: bool,msg: String) -> void:
@@ -16,7 +17,7 @@ func _run() -> void:
 	# Source art is preserved; the draw rectangle alone changes. All poses share one factor.
 	var target := Scale.calibrated_pixels_for_actor("chapolin",101.0)
 	check(is_equal_approx(Scale.meters("chapolin"),1.55),"official stature")
-	for atlas in [Walk,Run,Jump,Start,Stop]:
+	for atlas in [Walk,Run,Jump,Start,Stop,Alert]:
 		var dest: Rect2 = atlas.destination(101.0)
 		var factor: float = dest.size.y / 192.0
 		check(factor>0.80 and factor<1.0,"scaled atlas")
@@ -25,7 +26,7 @@ func _run() -> void:
 		check((dest.position+Vector2(96,176)*factor).length()<=0.001,"fixed foot pivot")
 		check(is_equal_approx(dest.size.x,dest.size.y),"no anatomical stretch")
 		check(is_equal_approx(atlas.destination(50.5).size.y,dest.size.y*0.5),"proportional reference scaling")
-	for path in [Walk.PATH,Run.PATH,Jump.PATH,Start.PATH,Stop.PATH]:
+	for path in [Walk.PATH,Run.PATH,Jump.PATH,Start.PATH,Stop.PATH,Alert.PATH]:
 		var img:=Image.load_from_file(path)
 		check(img!=null and not img.is_empty(),"real PNG "+path)
 		if img==null or img.is_empty():
@@ -50,6 +51,9 @@ func _run() -> void:
 	for i in range(8):
 		check(Stop.frame_at(0.24*(1.0-(float(i)+0.5)/8.0),0.24)==i,"run stop frame "+str(i))
 	check(Stop.frame_at(0.24,0.24)==0 and Stop.frame_at(0.0,0.24)==7 and Stop.frame_at(-1.0,0.24)==7,"non-looping stop")
+	for i in range(8):
+		check(Alert.frame_at((float(i)+0.5)*Alert.FRAME_SECONDS)==i,"idle frame "+str(i))
+	check(Alert.frame_at(Alert.CYCLE_SECONDS)==0,"idle loop")
 	for stage in [1,2]:
 		set_meta("ca_start_test_stage",stage)
 		var game=load("res://scenes/main.tscn").instantiate()
@@ -59,9 +63,9 @@ func _run() -> void:
 		game._finish_story()
 		game.grounded=true
 		game.hurt_grace=0.0
-		check(game.hero_walk.ready and game.hero_run_006.ready and game.hero_jump_005.ready and game.hero_start_007.ready and game.hero_stop_009.ready,"all real atlases load in stage "+str(stage))
-		for state in ["walk","run_start","run","run_stop","jump","fall","land"]:
-			game.grounded=state in ["walk","run_start","run","run_stop","land"]
+		check(game.hero_walk.ready and game.hero_run_006.ready and game.hero_jump_005.ready and game.hero_start_007.ready and game.hero_stop_009.ready and game.hero_alert_011.ready,"all real atlases load in stage "+str(stage))
+		for state in ["idle","walk","run_start","run","run_stop","jump","fall","land"]:
+			game.grounded=state in ["idle","walk","run_start","run","run_stop","land"]
 			game.current_animation=state
 			check(game._approved_motion_state(state)==("jump" if state in ["jump","fall","land"] else state),"active pose "+state)
 			for side in [-1,1]:
@@ -70,6 +74,9 @@ func _run() -> void:
 				game.queue_redraw()
 				await process_frame
 		game.grounded=true
+		game.hero_alert_011.ready=false
+		check(game._approved_motion_state("idle")=="","legacy idle fallback")
+		game.hero_alert_011.ready=true
 		game.hero_start_007.ready=false
 		check(game._approved_motion_state("run_start")=="","legacy start fallback")
 		game.hero_start_007.ready=true

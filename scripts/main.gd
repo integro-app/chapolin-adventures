@@ -89,6 +89,8 @@ const HeroStart007 = preload("res://scripts/hero_rebuild_007.gd")
 var hero_start_007 = HeroStart007.new()
 const HeroStop009 = preload("res://scripts/hero_rebuild_009.gd")
 var hero_stop_009 = HeroStop009.new()
+const HeroAlert011 = preload("res://scripts/hero_rebuild_011.gd")
+var hero_alert_011 = HeroAlert011.new()
 const HeroJump005 = preload("res://scripts/hero_rebuild_005.gd")
 var hero_jump_005 = HeroJump005.new()
 var hero_gait_phase := 0.0
@@ -606,6 +608,7 @@ func _ready() -> void:
 	hero_run_006.load_all()
 	hero_start_007.load_all()
 	hero_stop_009.load_all()
+	hero_alert_011.load_all()
 	hero_jump_005.load_all()
 	var horn_rules: Dictionary = ItemProfiles.profile("horn")
 	var nano_rules: Dictionary = ItemProfiles.profile("nanicolina")
@@ -6046,6 +6049,8 @@ func _approved_motion_state(state_key: String) -> String:
 		return ""
 	if grounded and state_key=="walk" and hero_walk.ready:
 		return "walk"
+	if grounded and state_key=="idle" and hero_alert_011.ready:
+		return "idle"
 	if grounded and state_key=="run_stop" and hero_stop_009.ready:
 		return "run_stop"
 	if grounded and state_key=="run_start" and hero_start_007.ready:
@@ -6082,6 +6087,9 @@ func _draw_chapolin() -> void:
 		state_key = "ladder"
 	# Approved atlases share the existing physical transform; never move collision geometry.
 	match _approved_motion_state(state_key):
+		"idle":
+			hero_alert_011.draw_local(self,HeroAlert011.frame_at(animation_time),STAND_HEIGHT)
+			return
 		"walk":
 			hero_walk.draw_local(self,HeroWalk.frame_at(hero_gait_phase),STAND_HEIGHT)
 			return
@@ -6968,6 +6976,8 @@ func _enter_f02_test() -> void:
 		hero_start_007.load_all()
 	if not art_reference_mode and not hero_stop_009.ready:
 		hero_stop_009.load_all()
+	if not art_reference_mode and not hero_alert_011.ready:
+		hero_alert_011.load_all()
 	if not art_reference_mode and not hero_jump_005.ready:
 		hero_jump_005.load_all()
 	stage_loading_text="CARREGANDO ELENCO"
