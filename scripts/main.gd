@@ -91,6 +91,8 @@ const HeroStop009 = preload("res://scripts/hero_rebuild_009.gd")
 var hero_stop_009 = HeroStop009.new()
 const HeroAlert011 = preload("res://scripts/hero_rebuild_011.gd")
 var hero_alert_011 = HeroAlert011.new()
+const HeroRefined = preload("res://scripts/hero_ca16_refined_001.gd")
+var hero_refined = HeroRefined.new()
 const HeroJump005 = preload("res://scripts/hero_rebuild_005.gd")
 var hero_jump_005 = HeroJump005.new()
 var hero_gait_phase := 0.0
@@ -610,7 +612,8 @@ func _ready() -> void:
 	hero_stop_009.load_all()
 	hero_alert_011.load_all()
 	hero_jump_005.load_all()
-	print("CA16 MOTION | ",_hero_pack_status())
+	hero_refined.load_all()
+	print("CA16 MOTION | ",_hero_pack_status()," | REF001 ",hero_refined.textures.size(),"/3")
 	var horn_rules: Dictionary = ItemProfiles.profile("horn")
 	var nano_rules: Dictionary = ItemProfiles.profile("nanicolina")
 	horn_max_charges = int(horn_rules.get("max_charges", horn_max_charges))
@@ -4592,6 +4595,8 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),"ART REFERENCE 001 | "+("13 PNGs REAIS" if art_reference.ready else "ASSETS AUSENTES"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else ("F02 BUNDLED" if _f02_bundled_active() else "F02 BASE"))))))+ ((" | WALK 004" if hero_walk.ready else (" | RUN 003" if hero_run.ready else (" | IDLE 001" if hero_idle.ready else " | HERO 002"))) if not art_reference_mode else " | TESTE") if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		if stage_data.number==2 and not art_reference_mode:
+			draw_string(ThemeDB.fallback_font,Vector2(472,343),"REF 001 %d/3" % hero_refined.textures.size(),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 # CA-F02-FINAL-001: show the next required action, including after both reels.
 func _f02_next_objective() -> String:
@@ -6101,6 +6106,15 @@ func _draw_chapolin() -> void:
 	var state_key: String = current_animation
 	if state_key == "climb":
 		state_key = "ladder"
+	# Refined batch: only F02, grounded locomotion; special states keep their existing priority.
+	if stage_data.number==2 and not art_reference_mode and grounded and not stage_complete and not game_over and hammer_swing_time<=0.0 and hurt_animation_timer<=0.0 and not _ability_pose_locked() and not climbing and not swinging and not ledge_hanging and not ledge_climbing:
+		var refined_frame := -1
+		match state_key:
+			"idle": refined_frame=HeroRefined.idle_frame(animation_time)
+			"crouch": refined_frame=HeroRefined.crouch_frame(crouch_amount,is_crouching,crouch_reached_bottom)
+			"crawl": refined_frame=AnimCatalog.crawl_frame(crawl_distance)
+		if refined_frame>=0 and hero_refined.draw_local(self,state_key,refined_frame,STAND_HEIGHT):
+			return
 	# Approved atlases share the existing physical transform; never move collision geometry.
 	match _approved_motion_state(state_key):
 		"idle":
