@@ -20,11 +20,13 @@ func _run() -> void:
 	for i in range(5):
 		var track: AudioStreamWAV=Sound.bed(i)
 		check(track.loop_mode==AudioStreamWAV.LOOP_FORWARD and absf(track.get_length()-2.0)<0.02,"loop duration")
+		check(track.loop_end*2==track.data.size(),"PCM16 loop ends at sample count")
 		check(track.data!=old,"distinct ambience")
 		check(abs(track.data.decode_s16(0)-track.data.decode_s16(track.data.size()-2))<1000,"small loop seam")
 		old=track.data
 	for name in Sound.EFFECTS:
 		var fx: AudioStreamWAV=Sound.effect(name)
+		check(fx.data==Sound.effect(name).data,"deterministic effect "+name)
 		check(fx.get_length()>0.0 and fx.get_length()<0.6 and fx.loop_mode==AudioStreamWAV.LOOP_DISABLED,"short original effect "+name)
 	var mixer=Sound.new()
 	root.add_child(mixer)

@@ -58,11 +58,11 @@ func set_level(key: String, value: float) -> void:
 		cfg.set_value("volume",k,levels[k])
 	cfg.save(PREFS)
 
-func cue(name: String) -> void:
-	if name == current_cue or decks.size() != 2:
+func cue(cue_name: String) -> void:
+	if cue_name == current_cue or decks.size() != 2:
 		return
-	current_cue = name
-	var stream: AudioStream = streams.get(name) as AudioStream
+	current_cue = cue_name
+	var stream: AudioStream = streams.get(cue_name) as AudioStream
 	if stream == null:
 		active_deck = -1
 		return

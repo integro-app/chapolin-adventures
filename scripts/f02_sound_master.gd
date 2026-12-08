@@ -52,7 +52,7 @@ static func wav_from_pcm(pcm: PackedByteArray,looping: bool) -> AudioStreamWAV:
 	if looping:
 		wav.loop_mode=AudioStreamWAV.LOOP_FORWARD
 		wav.loop_begin=0
-		wav.loop_end=pcm.size()/2
+		wav.loop_end=pcm.size() >> 1 # Two bytes per mono PCM16 sample.
 	return wav
 
 static func bed(index: int) -> AudioStreamWAV:
@@ -73,11 +73,11 @@ static func bed(index: int) -> AudioStreamWAV:
 		pcm.encode_s16(i*2,roundi(sample*10000.0))
 	return wav_from_pcm(pcm,true)
 
-static func effect(name: String) -> AudioStreamWAV:
+static func effect(effect_name: String) -> AudioStreamWAV:
 	var duration: float=0.13
 	var hz: float=135.0
 	var noise_mix: float=0.45
-	match name:
+	match effect_name:
 		"f02_step_metal":
 			hz=420.0
 			noise_mix=0.25
@@ -107,15 +107,15 @@ static func effect(name: String) -> AudioStreamWAV:
 	var n: int=roundi(duration*RATE)
 	var pcm:=PackedByteArray()
 	pcm.resize(n*2)
-	var seed: int=39
+	var noise_state: int=39
 	var phase: float=0.0
 	for i in range(n):
 		var t: float=float(i)/float(RATE)
 		var u: float=t/duration
-		seed=(seed*16807)%2147483647
-		var noise: float=float(seed)/2147483647.0*2.0-1.0
+		noise_state=(noise_state*16807)%2147483647
+		var noise: float=float(noise_state)/2147483647.0*2.0-1.0
 		var freq: float=hz*(1.0-u*0.45)
-		if name=="f02_discovery":
+		if effect_name=="f02_discovery":
 			freq=hz*(1.0+0.25*float(mini(2,floori(u*3.0))))
 		phase+=TAU*freq/float(RATE)
 		var wave: float=(sin(phase)*0.72+sin(phase*2.03)*0.28)*(1.0-noise_mix)+noise*noise_mix
