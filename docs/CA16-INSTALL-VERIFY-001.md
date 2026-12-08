@@ -1,0 +1,7 @@
+# CA16-INSTALL-VERIFY-001 — verificação da instalação
+2026-12-07. Main 5234632 já continha seis atlas PNG e quatro workflows verdes. O Godot do telefone não é acessível remotamente. Causa concreta de divergência de apresentação: laboratório usava Idle001/Run003, sem escala em Walk004; tela inicial usava idle legado. Gameplay F01/F02 já selecionava seis PNGs calibrados; o modo referência não usa o pacote.
+- Laboratório inicia com as fontes reais de idle, walk, run, start, stop, jump/fall/land, mesmas escalas corporais e pivô do jogo. Comparação com legado disponível. Prévia aérea não simula física.
+- Tela inicial mostra o Idle011, com proporção uniforme, e indicador de carregamento CA16 n/6 | IDLE 011/LEGADO. Boot também registra o estado.
+- Sincronizador confirma bytes de seis atlas e scripts, preserva eventual pasta de candidato crouch010, registra sucesso no arquivo CHAPOLIN_VERSAO.txt. Não exige download manual dos seis PNGs. É necessário abrir o project.godot da pasta realmente sincronizada.
+- Nenhuma imagem, colisão, velocidade, escala do gameplay, física ou mecânica alterada nesta revisão. As demais animações legadas ainda requerem calibração artística específica de âncoras; crouch010 não está integrado.
+- Teste de laboratório exige seis atlas reais, seleção correta, comparação e retorno. Android visual pendente.

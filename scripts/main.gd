@@ -610,6 +610,7 @@ func _ready() -> void:
 	hero_stop_009.load_all()
 	hero_alert_011.load_all()
 	hero_jump_005.load_all()
+	print("CA16 MOTION | ",_hero_pack_status())
 	var horn_rules: Dictionary = ItemProfiles.profile("horn")
 	var nano_rules: Dictionary = ItemProfiles.profile("nanicolina")
 	horn_max_charges = int(horn_rules.get("max_charges", horn_max_charges))
@@ -4756,7 +4757,14 @@ func _draw_title_screen() -> void:
 	# Moldura vertical de poster televisivo.
 	draw_rect(Rect2(425.0, 55.0, 126.0, 219.0), Color("#48363d"))
 	draw_rect(Rect2(429.0, 59.0, 118.0, 211.0), Color("#7e5145"))
-	if idle_texture != null:
+	if hero_alert_011.ready:
+		# The title portrait is a separate composition, with uniform aspect ratio.
+		var portrait_factor := 1.35
+		var portrait_size := Vector2(HeroAlert011.CELL,HeroAlert011.CELL)
+		var portrait_dest := Rect2(Vector2(488,263)-HeroAlert011.PIVOT*portrait_factor,portrait_size*portrait_factor)
+		var portrait_frame := HeroAlert011.frame_at(title_clock)
+		draw_texture_rect_region(hero_alert_011.texture,portrait_dest,Rect2(Vector2(float(portrait_frame)*HeroAlert011.CELL,0),portrait_size),Color.WHITE,false,true)
+	elif idle_texture != null:
 		var frame_width: float = float(idle_texture.get_width()) / 8.0
 		var frame_height: float = float(idle_texture.get_height())
 		draw_texture_rect_region(idle_texture, Rect2(437.0, 74.0, 104.0, 190.0), Rect2(0.0, 0.0, frame_width, frame_height), Color.WHITE, false, true)
@@ -4776,6 +4784,7 @@ func _draw_title_screen() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(100.0, 280.0), main_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color("#fff2dc"))
 	draw_string(ThemeDB.fallback_font, Vector2(314.0, 280.0), "NOVO JOGO", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#f0d7bb"))
 	draw_string(ThemeDB.fallback_font, Vector2(68.0, 324.0), "AVENTURA 01  |  %s" % String(stage_metadata.get("stage_title", "CIDADE DE PAPELAO")), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c4aa94"))
+	draw_string(ThemeDB.fallback_font,Vector2(355,354),_hero_pack_status(),HORIZONTAL_ALIGNMENT_RIGHT,275,10,Color("#e0c18d"))
 	var stage_id: String = String(stage_metadata.get("id", "prologo_cidade_papelao"))
 	if stage_records.has(stage_id) and stage_records[stage_id] is Dictionary:
 		var record: Dictionary = stage_records[stage_id]
@@ -6043,6 +6052,13 @@ func _draw_hammer_special_flight() -> void:
 	_world_draw_transform(pos - Vector2(camera_x, 0.0) + offset, angle, Vector2(float(combat_facing), 1.0))
 	draw_texture_rect(hammer_flight_texture, Rect2(-size * 0.5, size), false)
 	_world_draw_transform(Vector2(-camera_x, 0.0) + offset, 0.0, Vector2.ONE)
+
+func _hero_pack_status() -> String:
+	var loaded_count := 0
+	for pack in [hero_alert_011,hero_walk,hero_run_006,hero_start_007,hero_stop_009,hero_jump_005]:
+		if pack.ready:
+			loaded_count+=1
+	return "CA16 %d/6 | IDLE %s" % [loaded_count,"011" if hero_alert_011.ready else "LEGADO"]
 
 func _approved_motion_state(state_key: String) -> String:
 	if art_reference_mode or stage_complete or game_over or hammer_swing_time>0.0 or hurt_animation_timer>0.0 or _ability_pose_locked() or climbing or swinging or ledge_hanging or ledge_climbing:

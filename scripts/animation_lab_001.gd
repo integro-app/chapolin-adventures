@@ -9,6 +9,13 @@ const Run = preload("res://scripts/hero_rebuild_003.gd")
 var candidate_run := true
 const Walk = preload("res://scripts/hero_rebuild_004.gd")
 var candidate_walk := true
+const Scale = preload("res://scripts/character_scale.gd")
+const Alert011 = preload("res://scripts/hero_rebuild_011.gd")
+const Run006 = preload("res://scripts/hero_rebuild_006.gd")
+const Jump005 = preload("res://scripts/hero_rebuild_005.gd")
+const Start007 = preload("res://scripts/hero_rebuild_007.gd")
+const Stop009 = preload("res://scripts/hero_rebuild_009.gd")
+var gameplay_pack := true
 var approved_idle := true
 const COMPARE := Rect2(500,78,120,32)
 var refined := true
@@ -77,6 +84,66 @@ static func spec_for(actor: String,state: String) -> Dictionary:
 	# Preview timing; event-controlled gameplay states retain their real timers.
 	return {"path":Cast.ROOT+actor+"_"+state+".png","first":0,"frames":count,"atlas_frames":count,"fps":fps,"loop":loop}
 
+# Inspect exactly the atlas and spatial calibration selected in gameplay.
+# Air poses here are an inspection sequence, not a simulated jump trajectory.
+static func gameplay_spec(action: String) -> Dictionary:
+	var atlas: GDScript
+	var first := 0
+	var count_frames := 8
+	var rate := 10.0
+	var loop := false
+	var label_id := ""
+	match action:
+		"idle":
+			atlas=Alert011
+			rate=1.0/Alert011.FRAME_SECONDS
+			loop=true
+			label_id="IDLE 011"
+		"walk":
+			atlas=Walk
+			rate=Walk.FPS
+			loop=true
+			label_id="WALK 004"
+		"run":
+			atlas=Run006
+			rate=Run006.FPS
+			loop=true
+			label_id="RUN 006"
+		"run_start":
+			atlas=Start007
+			rate=8.0/0.20
+			label_id="START 007"
+		"run_stop":
+			atlas=Stop009
+			rate=8.0/0.24
+			label_id="STOP 009"
+		"jump":
+			atlas=Jump005
+			count_frames=6
+			label_id="JUMP 005"
+		"fall":
+			atlas=Jump005
+			first=5
+			count_frames=1
+			label_id="FALL 005"
+		"land_approach":
+			atlas=Jump005
+			first=6
+			count_frames=1
+			label_id="LAND 005"
+		"land":
+			atlas=Jump005
+			first=6
+			count_frames=2
+			rate=2.0/0.24
+			label_id="LAND 005"
+		_:
+			return {}
+	return {"path":atlas.PATH,"first":first,"frames":count_frames,"atlas_frames":atlas.COUNT,"fps":rate,"loop":loop,"body_px":atlas.SOURCE_BODY_PX,"label":label_id}
+
+func is_gameplay_pack() -> bool:
+	return gameplay_pack and actor()=="chapolin" and not gameplay_spec(state()).is_empty()
+
 func actor() -> String:
 	return ACTORS[actor_index]
 
@@ -88,6 +155,8 @@ func count() -> int:
 
 func fps() -> float:
 	var original: float = float(spec.get("fps",1.0))
+	if is_gameplay_pack():
+		return original
 	return Motion.preview_fps(state(),original) if actor()=="chapolin" and refined and not is_candidate_run() and not is_candidate_walk() and not (new_art and Acting.COUNTS.has(state())) else original
 
 func enter(hero: Dictionary,tripa: Dictionary,scale: float) -> void:
@@ -100,6 +169,7 @@ func enter(hero: Dictionary,tripa: Dictionary,scale: float) -> void:
 	show_grid=true
 	refined=true
 	new_art=false
+	gameplay_pack=true
 	approved_idle=true
 	candidate_run=true
 	candidate_walk=true
@@ -133,6 +203,15 @@ func is_candidate_walk() -> bool:
 	return actor()=="chapolin" and state()=="walk" and candidate_walk
 
 func compare_mode() -> void:
+	if actor()=="chapolin" and not gameplay_spec(state()).is_empty():
+		gameplay_pack=not gameplay_pack
+		new_art=false
+		refined=gameplay_pack
+		approved_idle=false
+		candidate_run=false
+		candidate_walk=false
+		load_state()
+		return
 	if actor()=="chapolin" and state()=="walk":
 		new_art=false
 		if candidate_walk:
@@ -180,6 +259,19 @@ func load_state() -> void:
 	spec=spec_for(actor(),state())
 	looping=bool(spec.get("loop",false))
 	if spec.is_empty():
+		return
+	if is_gameplay_pack():
+		spec=gameplay_spec(state())
+		looping=bool(spec["loop"])
+		var current_path: String = String(spec["path"])
+		if ResourceLoader.exists(current_path,"Texture2D"):
+			tex=load(current_path) as Texture2D
+		elif FileAccess.file_exists(current_path):
+			var current_image := Image.load_from_file(current_path)
+			if current_image!=null and not current_image.is_empty():
+				tex=ImageTexture.create_from_image(current_image)
+		if tex!=null and tex.get_size()!=Vector2(192*int(spec["atlas_frames"]),192):
+			tex=null
 		return
 	if is_candidate_walk():
 		spec={"path":Walk.PATH,"first":0,"frames":Walk.COUNT,"atlas_frames":Walk.COUNT,"fps":Walk.FPS,"loop":true}
@@ -249,7 +341,7 @@ func toggle_play() -> void:
 func tick(delta: float) -> void:
 	if not playing or not available():
 		return
-	if is_approved_idle():
+	if not is_gameplay_pack() and is_approved_idle():
 		# The laboratory reproduces the exact approved GIF, without the gameplay wait.
 		elapsed+=maxf(0.0,delta)*float(SPEEDS[speed_index])
 		if looping:
@@ -352,9 +444,12 @@ func preview(canvas: CanvasItem,feet: Vector2) -> void:
 	var cell := Vector2(float(tex.get_width())/float(atlas),float(tex.get_height()))
 	var scale_factor: float = 101.0/cell.y
 	var anchor := Vector2(cell.x*0.5,cell.y)
-	if is_candidate_walk():
+	if is_gameplay_pack():
+		anchor=Vector2(96,176)
+		scale_factor=Scale.hero_atlas_scale(float(spec["body_px"]),101.0)
+	elif is_candidate_walk():
 		anchor=Walk.PIVOT
-		scale_factor=1.0
+		scale_factor=Scale.hero_atlas_scale(Walk.SOURCE_BODY_PX,101.0)
 	elif is_candidate_run():
 		anchor=Run.PIVOT
 		scale_factor=1.0
@@ -380,7 +475,7 @@ func preview(canvas: CanvasItem,feet: Vector2) -> void:
 	var size: Vector2 = cell*scale_factor
 	var offset: Vector2 = anchor*scale_factor
 	var dest := Rect2(feet-Vector2(offset.x if direction>0 else size.x-offset.x,offset.y),size)
-	if actor()=="chapolin" and refined and not new_art and not is_candidate_run() and not is_candidate_walk() and Motion.matches(state(),cell,atlas):
+	if actor()=="chapolin" and refined and not is_gameplay_pack() and not new_art and not is_candidate_run() and not is_candidate_walk() and Motion.matches(state(),cell,atlas):
 		var correction: Vector2 = Motion.offset(state(),frame_index,cell,101.0)
 		dest.position+=Vector2(correction.x*direction,correction.y)
 	var corners := PackedVector2Array([dest.position,Vector2(dest.end.x,dest.position.y),dest.end,Vector2(dest.position.x,dest.end.y)])
@@ -405,7 +500,7 @@ func draw_on(canvas: CanvasItem) -> void:
 	button(canvas,RESET,"REINICIAR")
 	label(canvas,Vector2(12,224),"QUADRO %02d / %02d" % [frame_index+1,count()],238,16,Color("#f1c98b"))
 	label(canvas,Vector2(12,244),"FPS da prévia: %.2f" % (fps()*float(SPEEDS[speed_index])),238,12)
-	label(canvas,Vector2(12,261),"Fonte: "+("atlas real" if available() else "ausente"),238,11,Color("#a6ceb4") if available() else Color("#e7a18d"))
+	label(canvas,Vector2(12,261),"Fonte: "+(String(spec.get("label","atlas real")) if available() else "ausente"),238,11,Color("#a6ceb4") if available() else Color("#e7a18d"))
 	label(canvas,Vector2(12,278),"A/D: ator  ↑/↓: ação",238,10)
 	label(canvas,Vector2(12,292),"F: espelhar  Espaço: reproduzir",238,10)
 	var region := Rect2(264,49,364,221)
@@ -421,7 +516,9 @@ func draw_on(canvas: CanvasItem) -> void:
 		canvas.draw_line(Vector2(feet.x,51),Vector2(feet.x,269),Color(0.86,0.70,0.45,0.42))
 		canvas.draw_circle(feet,2.5,Color("#f0cd91"))
 	label(canvas,Vector2(268,64),"PRÉVIA DE ATLAS • "+("DIREITA" if direction>0 else "ESQUERDA"),354,10,Color("#e0c09c"))
-	if actor()=="chapolin" and Acting.COUNTS.has(state()):
+	if actor()=="chapolin" and not gameplay_spec(state()).is_empty():
+		button(canvas,COMPARE,String(spec.get("label","ORIGINAL")),is_gameplay_pack())
+	elif actor()=="chapolin" and Acting.COUNTS.has(state()):
 		button(canvas,COMPARE,"WALK 004" if is_candidate_walk() else ("RUN 003" if is_candidate_run() else ("IDLE 001" if is_approved_idle() else ("002B ATLAS" if new_art else ("HERO 002" if refined else "ORIGINAL")))),refined or is_approved_idle() or is_candidate_run() or is_candidate_walk())
 	var slot: float = 358.0/float(count())
 	for i in range(count()):
