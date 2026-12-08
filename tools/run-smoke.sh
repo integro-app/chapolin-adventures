@@ -221,3 +221,8 @@ FINALQA_LOG="$QA_DIR/f02-final-qa.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_final_qa_smoke.gd" 2>&1 | tee "$FINALQA_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|FINALQA:' "$FINALQA_LOG"; then exit 1; fi
 grep -F "CA-F02-FINAL-QA-001: OK" "$FINALQA_LOG"
+
+BUNDLESCENERY_LOG="$QA_DIR/f02-bundled-scenery.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_bundled_scenery_smoke.gd" 2>&1 | tee "$BUNDLESCENERY_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|BUNDLESCENERY:' "$BUNDLESCENERY_LOG"; then exit 1; fi
+grep -F "CA-F02-BUNDLED-SCENERY-001: OK" "$BUNDLESCENERY_LOG"

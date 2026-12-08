@@ -59,3 +59,6 @@ Indexar coletáveis mantendo índices de save, validar todas as sete condições
 
 ## CA-F02-FINAL-QA-002
 Índice CH deve ser limpo explicitamente ao entrar F01, sem Array não tipado. Cobrir troca F02→F01→F02 e 128 combinações de flags da missão. Alertas de inimigo F02 indicam janela real de ataque/recuperação, respeitando barreiras. Capturas de QA são estados preparados, não partida; manifestar arquivos master ausentes mesmo quando o pack não chegou a carregar.
+
+## CA-F02-BUNDLED-SCENERY-001
+Fallback autocontido usa PNGs nativos já versionados, sem confundir com Master aprovado. Plano distante contínuo e piloto intermediário apenas no cinema/sala de som; cinco tipos de arquitetura modular e três alturas, estruturas atrás das colisões. Não substitui packs externos completos ou laboratório. Capturas reais e aprovação Android pendentes; sem PNG novo ou lote de arte.

@@ -23,7 +23,7 @@ func _run() -> void:
 	for key in Master.KEYS:
 		if not game.f02_master.textures.has(key):
 			missing.append(key)
-	var manifest: Dictionary={"master_ready":game.f02_master.ready,"master_missing":missing,"scenic_ready":game.f02_art.scenic_ready,"depth_ready":game.f02_art.depth_ready,"synthetic_textures":false,"captures":[]}
+	var manifest: Dictionary={"master_ready":game.f02_master.ready,"master_missing":missing,"scenic_ready":game.f02_art.scenic_ready,"depth_ready":game.f02_art.depth_ready,"synthetic_textures":false,"bundled_active":game._f02_bundled_active(),"captures":[]}
 	for i in range(POSITIONS.size()):
 		game.hero_pos=POSITIONS[i]
 		game.grounded=true

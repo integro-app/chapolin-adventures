@@ -1,6 +1,6 @@
 {
   "id": "CA-F02-GAMEPLAY-BALANCE-001",
-  "revision_base": "d4a5801b80c39e967f541b0d5588af7d400b9541",
+  "revision_base": "01d95f0828f32b0f2ed5be3b81ba7e77d5290bf6",
   "world": [
     5400,
     -360,
@@ -1620,5 +1620,22 @@
     "visual_capture": "consistent objective flags and explicit missing master assets",
     "enemy_alert": "windup and recovery with lane visibility",
     "coin_vertical_culling": true
+  },
+  "bundled_scenery_001": {
+    "status": "runtime_candidate_visual_approval_pending",
+    "base": "01d95f0828f32b0f2ed5be3b81ba7e77d5290bf6",
+    "existing_pngs": [
+      "studio_far.png",
+      "studio_mid.png"
+    ],
+    "new_pngs": 0,
+    "mid_pilot": [
+      660,
+      2510
+    ],
+    "priority": "only when optional external compositors absent",
+    "architecture_acts": 5,
+    "vertical_bands": 3,
+    "collisions_unchanged": true
   }
 }

@@ -44,8 +44,9 @@ static func draw_lights(canvas: CanvasItem,camera: Vector2,clock: float,levers: 
 		if master.ready:
 			master.piece(canvas,"spotlight",fixture,lamp_tint)
 		elif not art.piece(canvas,"cin_spotlight",fixture,lamp_tint):
-			# Existing art unavailable: no new pseudo-textured asset.
-			continue
+			canvas.draw_rect(Rect2(x-12,y-18,24,16),Color("#302a35"))
+			canvas.draw_rect(Rect2(x-10,y-16,20,3),Color("#85766d"))
+			canvas.draw_rect(Rect2(x-9,y-3,18,4),Color(tint.r,tint.g,tint.b,0.8) if on else Color("#65565c"))
 		if not on:
 			continue
 		var strength: float=0.047+0.005*sin(clock*0.8+float(i))

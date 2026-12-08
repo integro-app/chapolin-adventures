@@ -66,6 +66,8 @@ const Cinematic = preload("res://scripts/f01_cinematic.gd")
 const AudioDirector = preload("res://scripts/f01_audio.gd")
 const F02Sound = preload("res://scripts/f02_sound_master.gd")
 const F02CoinIndex = preload("res://scripts/f02_coin_index.gd")
+const F02Bundled = preload("res://scripts/f02_bundled_scenery.gd")
+var f02_bundled = F02Bundled.new()
 var f02_coin_index = F02CoinIndex.new()
 const StoryDirector = preload("res://scripts/f01_story.gd")
 const SaveGuard = preload("res://scripts/f01_save_guard.gd")
@@ -583,6 +585,7 @@ func _ready() -> void:
 		test_run=direct_test
 		cast_preview.prepare()
 		f02_art.load_all()
+		f02_bundled.prepare()
 		if F02Master.pack_present():
 			f02_master.load_all()
 		if F02Cast.pack_present():
@@ -4221,6 +4224,9 @@ func _nano_background_transform(position: Vector2, vertical_parallax: float, dep
 	var layer_zoom := AnimCatalog.nano_parallax_zoom(world_zoom, weight)
 	draw_set_transform((position - Vector2(0.0, camera_y * vertical_parallax)) * layer_zoom + world_offset * weight, 0.0, Vector2.ONE * layer_zoom)
 
+func _f02_bundled_active() -> bool:
+	return stage_data.number==2 and f02_bundled.active(f02_master.ready,art_reference_mode,f02_art.ready or f02_art.cinematic_ready or f02_art.scenic_ready or f02_art.depth_ready)
+
 func _draw() -> void:
 	if stage_loading:
 		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
@@ -4265,6 +4271,10 @@ func _draw() -> void:
 			f02_master.far(self,camera_x,camera_y)
 			_world_draw_transform(Vector2(-camera_x,0)+shake_offset,0.0,Vector2.ONE)
 			f02_master.architecture(self,camera_x,camera_y,scene_ambience_clock,lever_states.size()>1 and lever_states[1],raised_platforms,ground_segments)
+		elif _f02_bundled_active():
+			f02_bundled.draw_far(self,camera_x,camera_y)
+			_world_draw_transform(Vector2(-camera_x,0)+shake_offset,0.0,Vector2.ONE)
+			f02_bundled.draw_architecture(self,Vector2(camera_x,camera_y),scene_ambience_clock,f02_art,lever_states.size()>1 and lever_states[1])
 		else:
 			F02Env.background(self,premium_rebuild,camera_x,scene_ambience_clock,f02_art,lever_states.size()>1 and lever_states[1])
 			# Preserve the previous compositor outside the visual laboratory.
@@ -4283,7 +4293,7 @@ func _draw() -> void:
 			F02ArtMaster2.draw_lights(self,Vector2(camera_x,camera_y),scene_ambience_clock,lever_states,f02_master,f02_art)
 			F02LiveArt.draw_meters(self,Vector2(camera_x,camera_y),scene_ambience_clock,lever_states)
 			# Scenic/depth renderer does not supply structural members; older fallback does.
-			if f02_master.ready or f02_art.scenic_ready:
+			if f02_master.ready or f02_art.scenic_ready or _f02_bundled_active():
 				if f02_structure_members.is_empty():
 					f02_structure_members=F02Structure.build(raised_platforms,ground_segments)
 				F02Structure.draw_members(self,f02_structure_members,Vector2(camera_x,camera_y),f02_master,f02_art)
@@ -4559,7 +4569,7 @@ func _draw() -> void:
 	elif art_reference_mode and not stage_complete and not game_over and not pause_menu_open:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),"ART REFERENCE 001 | "+("13 PNGs REAIS" if art_reference.ready else "ASSETS AUSENTES"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else "F02 BASE")))))+ ((" | WALK 004" if hero_walk.ready else (" | RUN 003" if hero_run.ready else (" | IDLE 001" if hero_idle.ready else " | HERO 002"))) if not art_reference_mode else " | TESTE") if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else ("F02 BUNDLED" if _f02_bundled_active() else "F02 BASE"))))))+ ((" | WALK 004" if hero_walk.ready else (" | RUN 003" if hero_run.ready else (" | IDLE 001" if hero_idle.ready else " | HERO 002"))) if not art_reference_mode else " | TESTE") if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 
 # CA-F02-FINAL-001: show the next required action, including after both reels.
 func _f02_next_objective() -> String:
@@ -5150,6 +5160,13 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 					break
 			if f02_art.draw_platform(self,surface,false,suspended,support_y):
 				return
+	if _f02_bundled_active():
+		# Preserve the existing detailed playing-plane texture, but never draw old floating supports twice.
+		if premium_rebuild.ready:
+			premium_rebuild.draw_surface(self,surface,is_floor,camera_x,SCREEN_WIDTH)
+		else:
+			PremiumTiles.draw_surface(self,surface,is_floor,camera_x,SCREEN_WIDTH)
+		return
 	if premium_rebuild.ready:
 		if not is_floor:
 			premium_rebuild.draw_attached_platform(self, surface, stage_data.platform_kind(surface), camera_x, SCREEN_WIDTH)
@@ -5892,6 +5909,10 @@ func _draw_story_scene() -> void:
 			draw_set_transform(Vector2(-origin,-80),0.0,Vector2.ONE)
 			f02_master.architecture(self,origin,80.0,story_age,lever_states.size()>1 and lever_states[1],raised_platforms,ground_segments)
 			F02Structure.draw_members(self,F02Structure.build(raised_platforms,ground_segments),Vector2(origin,80.0),f02_master,f02_art)
+		elif _f02_bundled_active():
+			f02_bundled.draw_far(self,origin,80.0)
+			draw_set_transform(Vector2(-origin,-80),0.0,Vector2.ONE)
+			f02_bundled.draw_architecture(self,Vector2(origin,80),story_age,f02_art,lever_states.size()>1 and lever_states[1])
 		else:
 			F02Env.background(self,premium_rebuild,origin,story_age,f02_art,lever_states.size()>1 and lever_states[1])
 		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
@@ -6850,6 +6871,7 @@ func _enter_f02_test() -> void:
 	# Keep the original scene, hero textures and audio players. No reload.
 	await get_tree().process_frame
 	await get_tree().process_frame
+	f02_bundled.prepare()
 	print("CA-F02-BOOT | 1: carregando cenário")
 	if f02_art.attempted<F02Art.total_keys():
 		f02_art.begin_load()
