@@ -269,6 +269,7 @@ func load_state() -> void:
 		return
 	if actor()=="chapolin" and state().begins_with("refined_"):
 		tex=Refined001.load_atlas(state().trim_prefix("refined_"))
+		playing=tex!=null
 		return
 	if is_gameplay_pack():
 		spec=gameplay_spec(state())
