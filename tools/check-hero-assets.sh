@@ -13,7 +13,7 @@ fi
 root="${1:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)}"
 missing=0
 invalid=0
-for action in idle run walk run006 jump005; do
+for action in idle run walk run006 jump005 start007; do
   if [[ "$action" == idle ]]; then
     rel="assets/chapolin/hero_rebuild_001/idle.png"
     expected="492131efe0207a7008faeeb037c405cd7e8778e9fb2ac748bdd7d13296e7b613"
@@ -34,9 +34,14 @@ for action in idle run walk run006 jump005; do
     expected="5a4a98eb3fef3d66bbb794b966c7317ce07d63e47c31bdae532b6aeb52d42bd4"
     width=1536
     width_hex=00000600
-  else
+  elif [[ "$action" == jump005 ]]; then
     rel="assets/chapolin/hero_rebuild_005/jump.png"
     expected="c0747bcfd06f13e2d6bf9c6922a2bc13b7f0735de36900744a3a10391901aaf8"
+    width=1536
+    width_hex=00000600
+  else
+    rel="assets/chapolin/hero_rebuild_007/run_start.png"
+    expected="6468f4a4aaf267cba1e395b9b784447785777829c4ecad2b53345f9116eca315"
     width=1536
     width_hex=00000600
   fi

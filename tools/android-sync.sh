@@ -54,13 +54,20 @@ rsync -rc --delete --exclude='/.godot/' \
   --filter='P /assets/stage/ca_f02_parallax_006/***' \
   "$TEMP_DIR/" "$DEST_DIR/"
 # Nao confundir fallback funcional com instalacao das novas animacoes.
-for rel in assets/chapolin/hero_rebuild_001/idle.png assets/chapolin/hero_rebuild_003/run.png assets/chapolin/hero_rebuild_004/walk.png; do
+for rel in assets/chapolin/hero_rebuild_001/idle.png assets/chapolin/hero_rebuild_003/run.png assets/chapolin/hero_rebuild_004/walk.png assets/chapolin/hero_rebuild_005/jump.png assets/chapolin/hero_rebuild_006/run.png assets/chapolin/hero_rebuild_007/run_start.png; do
   if [[ ! -s "$DEST_DIR/$rel" ]]; then
     echo "AVISO: atlas externo ausente: $rel (jogo usa animacao anterior)." >&2
     printf 'Atlas externo ausente: %s\n' "$rel" >> "$DEST_DIR/CHAPOLIN_VERSAO.txt"
   else
     echo "Atlas externo presente: $rel (valide no Laboratorio de Animacoes)."
     printf 'Atlas externo presente: %s\n' "$rel" >> "$DEST_DIR/CHAPOLIN_VERSAO.txt"
+  fi
+done
+# Confirm all four tracked motion atlases reached the actual Godot project.
+for rel in assets/chapolin/hero_rebuild_004/walk.png assets/chapolin/hero_rebuild_005/jump.png assets/chapolin/hero_rebuild_006/run.png assets/chapolin/hero_rebuild_007/run_start.png; do
+  if [[ ! -s "$TEMP_DIR/$rel" ]] || ! cmp -s "$TEMP_DIR/$rel" "$DEST_DIR/$rel"; then
+    echo "ERRO: atlas oficial nao sincronizado: $rel" >&2
+    exit 1
   fi
 done
 # CA-F02-FINAL-QA-001: audit every master module, not just the sentinel.

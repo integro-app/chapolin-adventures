@@ -2,6 +2,7 @@ extends SceneTree
 const Walk=preload("res://scripts/hero_rebuild_004.gd")
 const Run=preload("res://scripts/hero_rebuild_006.gd")
 const Jump=preload("res://scripts/hero_rebuild_005.gd")
+const Start=preload("res://scripts/hero_rebuild_007.gd")
 var failed:=false
 func check(ok: bool,msg: String) -> void:
 	if not ok:
@@ -10,7 +11,7 @@ func check(ok: bool,msg: String) -> void:
 func _initialize() -> void:
 	call_deferred("_run")
 func _run() -> void:
-	for path in [Walk.PATH,Run.PATH,Jump.PATH]:
+	for path in [Walk.PATH,Run.PATH,Jump.PATH,Start.PATH]:
 		var img:=Image.load_from_file(path)
 		check(img!=null and not img.is_empty(),"real PNG "+path)
 		if img==null or img.is_empty():
@@ -29,6 +30,9 @@ func _run() -> void:
 	check(Jump.frame_at("jump",0.3,0.0,0.0,0.24)==4,"apex")
 	check(Jump.frame_at("fall",0.4,200.0,0.0,0.24)==5,"descent")
 	check(Jump.frame_at("land",0.0,0.0,0.23,0.24)==6 and Jump.frame_at("land",0.0,0.0,0.01,0.24)==7,"landing")
+	for i in range(8):
+		check(Start.frame_at(0.2*(1.0-(float(i)+0.5)/8.0),0.2)==i,"run start frame "+str(i))
+	check(Start.frame_at(0.2,0.2)==0 and Start.frame_at(0.0,0.2)==7 and Start.frame_at(-1.0,0.2)==7,"non-looping start")
 	for stage in [1,2]:
 		set_meta("ca_start_test_stage",stage)
 		var game=load("res://scenes/main.tscn").instantiate()
@@ -38,9 +42,9 @@ func _run() -> void:
 		game._finish_story()
 		game.grounded=true
 		game.hurt_grace=0.0
-		check(game.hero_walk.ready and game.hero_run_006.ready and game.hero_jump_005.ready,"all real atlases load in stage "+str(stage))
-		for state in ["walk","run","jump","fall","land"]:
-			game.grounded=state in ["walk","run","land"]
+		check(game.hero_walk.ready and game.hero_run_006.ready and game.hero_jump_005.ready and game.hero_start_007.ready,"all real atlases load in stage "+str(stage))
+		for state in ["walk","run_start","run","jump","fall","land"]:
+			game.grounded=state in ["walk","run_start","run","land"]
 			game.current_animation=state
 			check(game._approved_motion_state(state)==("jump" if state in ["jump","fall","land"] else state),"active pose "+state)
 			for side in [-1,1]:
@@ -48,6 +52,10 @@ func _run() -> void:
 				game.hero_gait_travel=float(side)*4.0
 				game.queue_redraw()
 				await process_frame
+		game.grounded=true
+		game.hero_start_007.ready=false
+		check(game._approved_motion_state("run_start")=="","legacy start fallback")
+		game.hero_start_007.ready=true
 		game.art_reference_mode=true
 		check(game._approved_motion_state("land")=="","reference mode preserved")
 		game.queue_free()

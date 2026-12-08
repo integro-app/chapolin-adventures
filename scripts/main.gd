@@ -85,6 +85,8 @@ const HeroWalk = preload("res://scripts/hero_rebuild_004.gd")
 var hero_walk = HeroWalk.new()
 const HeroRun006 = preload("res://scripts/hero_rebuild_006.gd")
 var hero_run_006 = HeroRun006.new()
+const HeroStart007 = preload("res://scripts/hero_rebuild_007.gd")
+var hero_start_007 = HeroStart007.new()
 const HeroJump005 = preload("res://scripts/hero_rebuild_005.gd")
 var hero_jump_005 = HeroJump005.new()
 var hero_gait_phase := 0.0
@@ -600,6 +602,7 @@ func _ready() -> void:
 	# Approved motion pack: available in both campaign stages; originals retained.
 	hero_walk.load_all()
 	hero_run_006.load_all()
+	hero_start_007.load_all()
 	hero_jump_005.load_all()
 	var horn_rules: Dictionary = ItemProfiles.profile("horn")
 	var nano_rules: Dictionary = ItemProfiles.profile("nanicolina")
@@ -1166,7 +1169,10 @@ func _physics_process(delta: float) -> void:
 		# Use actual player travel after collisions, excluding moving-floor carry.
 		# Keep phase through walk/run and their dedicated start/stop transitions.
 		desired=HeroMotion.stopped_pose(desired,hero_gait_travel)
-		if hero_run_006.ready and desired in ["run","run_start"]:
+		if hero_start_007.ready and hero_run_006.ready and desired=="run" and current_animation=="run_start":
+			# Final transition pose is airborne; continue on the first running contact.
+			hero_gait_phase=0.0
+		elif hero_run_006.ready and desired in ["run","run_start"]:
 			hero_gait_phase=HeroRun006.advance(hero_gait_phase,hero_gait_travel,nano_body_scale)
 		elif hero_run.ready and desired in ["run","run_start"]:
 			hero_gait_phase=HeroRun.advance(hero_gait_phase,hero_gait_travel,nano_body_scale)
@@ -6037,6 +6043,8 @@ func _approved_motion_state(state_key: String) -> String:
 		return ""
 	if grounded and state_key=="walk" and hero_walk.ready:
 		return "walk"
+	if grounded and state_key=="run_start" and hero_start_007.ready:
+		return "run_start"
 	if grounded and state_key=="run" and hero_run_006.ready:
 		return "run"
 	if hero_jump_005.ready:
@@ -6071,6 +6079,9 @@ func _draw_chapolin() -> void:
 	match _approved_motion_state(state_key):
 		"walk":
 			hero_walk.draw_local(self,HeroWalk.frame_at(hero_gait_phase))
+			return
+		"run_start":
+			hero_start_007.draw_local(self,HeroStart007.frame_at(run_start_timer,RUN_START_HOLD))
 			return
 		"run":
 			hero_run_006.draw_local(self,HeroRun006.frame_at(hero_gait_phase))
@@ -6945,6 +6956,8 @@ func _enter_f02_test() -> void:
 		await get_tree().process_frame
 	if not art_reference_mode and not hero_run_006.ready:
 		hero_run_006.load_all()
+	if not art_reference_mode and not hero_start_007.ready:
+		hero_start_007.load_all()
 	if not art_reference_mode and not hero_jump_005.ready:
 		hero_jump_005.load_all()
 	stage_loading_text="CARREGANDO ELENCO"
