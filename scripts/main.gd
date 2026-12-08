@@ -4531,9 +4531,7 @@ func _draw() -> void:
 		visual_facing=HeroMotion.travel_facing(hero_gait_travel,visual_facing)
 	if hurt_animation_timer > 0.0:
 		visual_facing = hurt_visual_facing
-	if hero_refined.exclusive and not art_reference_mode and _refined_only_action()=="":
-		_world_draw_transform(Vector2(hero_pos.x-camera_x,roundf(hero_pos.y))+shake_offset,0.0,Vector2(float(visual_facing)*hero_scale,hero_scale))
-	elif ledge_climbing and hero_animation_textures.has("ledge_climb"):
+	if ledge_climbing and hero_animation_textures.has("ledge_climb"):
 		# A borda permanece fixa durante todos os oito quadros.
 		_world_draw_transform(ledge_edge - Vector2(camera_x, 0.0) + shake_offset, 0.0, Vector2(float(ledge_side), 1.0))
 	elif ledge_hanging and hero_animation_textures.has("ledge"):
@@ -4600,12 +4598,16 @@ func _draw() -> void:
 	if not art_reference_mode and (title_active or stage_data.number==2 or hero_refined.exclusive) and not stage_complete and not game_over and not pause_menu_open:
 		var ref_label := "REF 001 %d/3" % hero_refined.textures.size()
 		if hero_refined.exclusive:
-			var action_label := "MENU" if title_active else _refined_only_action().to_upper()
-			if action_label.is_empty():
-				action_label="POSE FIXA / "+current_animation.to_upper()
-			ref_label="REF ONLY 9/9 | "+action_label
+			var action := _refined_only_action()
+			if title_active:
+				ref_label="REF PRIORITY 9/9 | MENU"
+			elif not action.is_empty() and hero_refined.has(action):
+				ref_label="REF "+action.to_upper()+" %02d/%02d" % [_refined_frame(action)+1,int(HeroRefined.spec(action)["frames"])]
+			else:
+				var source := "CA16" if not _approved_motion_state(current_animation).is_empty() else "ANTERIOR"
+				ref_label=source+" | "+current_animation.to_upper()
 		elif FileAccess.file_exists(HeroRefined.ONLY_FLAG):
-			ref_label="REF ONLY INCOMPLETO %d/9" % hero_refined.textures.size()
+			ref_label="REF PRIORITY INCOMPLETO %d/9" % hero_refined.textures.size()
 		draw_string(ThemeDB.fallback_font,Vector2(350,343),ref_label,HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#a6ceb4") if hero_refined.exclusive or hero_refined.textures.size()==3 else Color("#e7a18d"))
 
 # CA-F02-FINAL-001: show the next required action, including after both reels.
@@ -6075,7 +6077,7 @@ func _draw_hammer_special_flight() -> void:
 
 func _hero_pack_status() -> String:
 	if hero_refined.exclusive:
-		return "REF ONLY | LEGADO INATIVO"
+		return "REF PRIORITY | SEM POSE FIXA"
 	var loaded_count := 0
 	for pack in [hero_alert_011,hero_walk,hero_run_006,hero_start_007,hero_stop_009,hero_jump_005]:
 		if pack.ready:
@@ -6102,8 +6104,8 @@ func _approved_motion_state(state_key: String) -> String:
 			return "jump"
 	return ""
 
-# Exclusive art trial: only REF001 pixels. Missing actions use a still
-# REF001 idle pose, explicitly reported as pending.
+# REF001 priority: only replace actions with a matching refined atlas.
+# Missing actions continue through the working CA16/legacy animation pipeline.
 func _refined_only_action() -> String:
 	if ledge_climbing or swinging or _hammer_special_active() or _ability_pose_locked() or hurt_animation_timer>0.0 or _checkpoint_love_visible() or stage_complete or game_over:
 		return ""
@@ -6121,8 +6123,7 @@ func _refined_only_action() -> String:
 		return current_animation
 	return ""
 
-func _draw_refined_only() -> void:
-	var action := _refined_only_action()
+func _refined_frame(action: String) -> int:
 	var frame := 0
 	match action:
 		"idle":
@@ -6136,7 +6137,7 @@ func _draw_refined_only() -> void:
 			var progress := clampf(1.0-hammer_swing_time/maxf(duration,0.001),0.0,1.0)
 			frame=mini(7,int(floor(progress*8.0)))
 		"ledge":
-			frame=6
+			frame=clampi(int(floor(maxf(animation_time,0.0)*11.0)),0,6)
 		"ladder":
 			frame=clampi(int(floor(fposmod(ladder_cycle_phase,1.0)*8.0)),0,7)
 		"ladder_enter":
@@ -6144,13 +6145,18 @@ func _draw_refined_only() -> void:
 		"ladder_exit":
 			frame=clampi(roundi(float(AnimCatalog.ladder_exit_frame(ladder_exit_first,ladder_exit_elapsed))*13.0/6.0),0,13)
 		_:
-			hero_refined.draw_local(self,"idle",0,STAND_HEIGHT)
-			return
-	hero_refined.draw_local(self,action,frame,STAND_HEIGHT,action=="ladder")
+			return -1
+	return frame
+
+func _draw_refined_only() -> bool:
+	var action := _refined_only_action()
+	var frame := _refined_frame(action)
+	if frame<0 or not hero_refined.has(action):
+		return false
+	return hero_refined.draw_local(self,action,frame,STAND_HEIGHT,action=="ladder")
 
 func _draw_chapolin() -> void:
-	if hero_refined.exclusive and not art_reference_mode:
-		_draw_refined_only()
+	if hero_refined.exclusive and not art_reference_mode and _draw_refined_only():
 		return
 	if _hammer_special_active():
 		var special_state := AnimCatalog.hammer_special_state(hammer_special_elapsed)
