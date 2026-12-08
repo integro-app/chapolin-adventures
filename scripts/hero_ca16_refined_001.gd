@@ -1,0 +1,76 @@
+extends RefCounted
+# CA16-REFINED-001: external, reversible art trial. No changes to physics.
+const ROOT := "res://assets/chapolin/ca16_refined_001/"
+const Scale = preload("res://scripts/character_scale.gd")
+const BODY_PX := 100.0
+const LIVE := ["idle","crouch","crawl"]
+const SPECS := {
+	"idle": {"frames":12,"height":192,"pivot":Vector2(96,176),"fps":5.88,"loop":true,"label":"Parado"},
+	"crouch": {"frames":8,"height":192,"pivot":Vector2(96,176),"fps":10.00,"loop":false,"label":"Agachar"},
+	"crawl": {"frames":8,"height":192,"pivot":Vector2(96,176),"fps":10.00,"loop":true,"label":"Engatinhar"},
+	"crouch_attack": {"frames":8,"height":192,"pivot":Vector2(96,176),"fps":12.00,"loop":false,"label":"Ataque agachado"},
+	"ledge": {"frames":7,"height":192,"pivot":Vector2(138,82),"fps":11.00,"loop":false,"label":"Agarrar borda"},
+	"ladder": {"frames":8,"height":192,"pivot":Vector2(96,112),"fps":9.09,"loop":true,"label":"Escada vertical"},
+	"ladder_exit": {"frames":14,"height":256,"pivot":Vector2(96,129),"fps":11.00,"loop":false,"label":"Sair da escada"},
+	"ladder_enter": {"frames":12,"height":256,"pivot":Vector2(96,129),"fps":11.00,"loop":false,"label":"Entrar na escada"},
+	"stairs_down": {"frames":15,"height":192,"pivot":Vector2(96,176),"fps":11.11,"loop":true,"label":"Descer degraus"}
+}
+var textures: Dictionary = {}
+
+static func spec(action: String) -> Dictionary:
+	if not SPECS.has(action):
+		return {}
+	var s: Dictionary = SPECS[action].duplicate()
+	s["path"]=ROOT+action+".png"
+	s["first"]=0
+	s["atlas_frames"]=s["frames"]
+	s["body_px"]=BODY_PX
+	s["label"]="REF 001 • "+String(s["label"])
+	return s
+
+static func load_atlas(action: String) -> Texture2D:
+	var s := spec(action)
+	if s.is_empty():
+		return null
+	var path: String = s["path"]
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path,"Texture2D"):
+		tex=load(path) as Texture2D
+	elif FileAccess.file_exists(path):
+		var img := Image.load_from_file(path)
+		if img!=null and not img.is_empty():
+			tex=ImageTexture.create_from_image(img)
+	if tex==null or tex.get_size()!=Vector2(192*int(s["frames"]),int(s["height"])):
+		return null
+	return tex
+
+func load_all() -> void:
+	textures.clear()
+	for action in LIVE:
+		var tex := load_atlas(action)
+		if tex!=null:
+			textures[action]=tex
+
+func has(action: String) -> bool:
+	return textures.has(action)
+
+static func idle_frame(elapsed: float) -> int:
+	return int(floor(maxf(elapsed,0.0)/0.17))%12
+
+static func crouch_frame(amount: float, held: bool, reached_bottom: bool) -> int:
+	var p := clampf(amount,0.0,1.0)
+	if held:
+		return mini(4,int(floor(p*5.0)))
+	if reached_bottom:
+		return 5 if p>0.65 else (6 if p>0.25 else 7)
+	return mini(4,int(floor(p*5.0)))
+
+func draw_local(canvas: CanvasItem,action: String,index: int,collision_px: float) -> bool:
+	if not has(action):
+		return false
+	var s := spec(action)
+	var cell := Vector2(192,int(s["height"]))
+	var pivot: Vector2 = s["pivot"]
+	var dest := Scale.hero_atlas_rect(cell,pivot,BODY_PX,collision_px)
+	canvas.draw_texture_rect_region(textures[action] as Texture2D,dest,Rect2(Vector2(clampi(index,0,int(s["frames"])-1)*192,0),cell),Color.WHITE,false,true)
+	return true
