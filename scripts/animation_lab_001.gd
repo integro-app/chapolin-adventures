@@ -10,6 +10,7 @@ var candidate_run := true
 const Walk = preload("res://scripts/hero_rebuild_004.gd")
 var candidate_walk := true
 const Scale = preload("res://scripts/character_scale.gd")
+const Refined001 = preload("res://scripts/hero_ca16_refined_001.gd")
 const Alert011 = preload("res://scripts/hero_rebuild_011.gd")
 const Run006 = preload("res://scripts/hero_rebuild_006.gd")
 const Jump005 = preload("res://scripts/hero_rebuild_005.gd")
@@ -62,6 +63,8 @@ static func states_for(actor: String) -> Array[String]:
 	var list: Array[String] = []
 	if actor=="chapolin":
 		list.assign(Catalog.chapolin_states())
+		for action in Refined001.SPECS.keys():
+			list.append("refined_"+String(action))
 	elif actor=="tripa_seca":
 		list.assign(Catalog.enemy_states(actor))
 	else:
@@ -73,6 +76,8 @@ static func states_for(actor: String) -> Array[String]:
 
 static func spec_for(actor: String,state: String) -> Dictionary:
 	if actor=="chapolin":
+		if state.begins_with("refined_"):
+			return Refined001.spec(state.trim_prefix("refined_"))
 		return Catalog.chapolin_spec(state).duplicate()
 	if actor=="tripa_seca":
 		return Catalog.enemy_spec(actor,state).duplicate()
@@ -260,6 +265,9 @@ func load_state() -> void:
 	looping=bool(spec.get("loop",false))
 	if spec.is_empty():
 		return
+	if actor()=="chapolin" and state().begins_with("refined_"):
+		tex=Refined001.load_atlas(state().trim_prefix("refined_"))
+		return
 	if is_gameplay_pack():
 		spec=gameplay_spec(state())
 		looping=bool(spec["loop"])
@@ -444,7 +452,10 @@ func preview(canvas: CanvasItem,feet: Vector2) -> void:
 	var cell := Vector2(float(tex.get_width())/float(atlas),float(tex.get_height()))
 	var scale_factor: float = 101.0/cell.y
 	var anchor := Vector2(cell.x*0.5,cell.y)
-	if is_gameplay_pack():
+	if actor()=="chapolin" and state().begins_with("refined_"):
+		anchor=spec["pivot"]
+		scale_factor=Scale.hero_atlas_scale(float(spec["body_px"]),101.0)
+	elif is_gameplay_pack():
 		anchor=Vector2(96,176)
 		scale_factor=Scale.hero_atlas_scale(float(spec["body_px"]),101.0)
 	elif is_candidate_walk():
@@ -495,7 +506,7 @@ func draw_on(canvas: CanvasItem) -> void:
 	label(canvas,Vector2(12,119),"ANIMAÇÃO   %d/%d" % [state_index+1,states.size()],238,11)
 	button(canvas,STATE_PREV,"<")
 	button(canvas,STATE_NEXT,">")
-	label(canvas,Vector2(46,149),String(ACTION_NAMES.get(state(),state())),170,12,Color.WHITE,true)
+	label(canvas,Vector2(46,149),String(spec.get("label",state())) if state().begins_with("refined_") else String(ACTION_NAMES.get(state(),state())),170,12,Color.WHITE,true)
 	button(canvas,GRID,"GRADE",show_grid)
 	button(canvas,RESET,"REINICIAR")
 	label(canvas,Vector2(12,224),"QUADRO %02d / %02d" % [frame_index+1,count()],238,16,Color("#f1c98b"))
