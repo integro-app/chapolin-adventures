@@ -1,6 +1,7 @@
 extends SceneTree
 const Lab = preload("res://scripts/animation_lab_001.gd")
 const Selector = preload("res://scripts/stage_selector.gd")
+const Refined001 = preload("res://scripts/hero_ca16_refined_001.gd")
 var failed := false
 func check(ok: bool,description: String) -> void:
 	if not ok:
@@ -46,6 +47,19 @@ func _run() -> void:
 	check(not lab.is_gameplay_pack() and lab.spec["path"]=="res://assets/chapolin_idle.png","legacy comparison")
 	lab.compare_mode()
 	check(lab.is_gameplay_pack() and lab.spec.get("label")=="IDLE 011","return to installed atlas")
+	for action in Refined001.SPECS.keys():
+		var key := "refined_"+String(action)
+		check(lab.states.has(key),"refined state "+key)
+		lab.state_index=lab.states.find(key)
+		lab.load_state()
+		check(lab.count()==int(Refined001.spec(action)["frames"]),"refined count "+key)
+		if FileAccess.file_exists(String(lab.spec["path"])):
+			check(lab.available(),"refined real texture "+key)
+			game.queue_redraw()
+			await process_frame
+	check(Refined001.idle_frame(0.0)==0 and Refined001.idle_frame(2.05)==0,"idle loop")
+	check(Refined001.crouch_frame(1.0,true,true)==4,"crouch stays down")
+	check(Refined001.crouch_frame(0.0,false,true)==7,"crouch recovery")
 	lab.change_actor(1)
 	check(lab.actor()=="assistant","actor selection")
 	lab.change_state(1)
