@@ -73,7 +73,7 @@ for rel in assets/chapolin/hero_rebuild_004/walk.png assets/chapolin/hero_rebuil
   fi
 done
 # Verify the renderers and diagnostic laboratory as well as the PNG bytes.
-for rel in scripts/main.gd scripts/character_scale.gd scripts/animation_lab_001.gd scripts/hero_rebuild_004.gd scripts/hero_rebuild_005.gd scripts/hero_rebuild_006.gd scripts/hero_rebuild_007.gd scripts/hero_rebuild_009.gd scripts/hero_rebuild_011.gd; do
+for rel in scripts/main.gd scripts/character_scale.gd scripts/animation_lab_001.gd scripts/hero_rebuild_004.gd scripts/hero_rebuild_005.gd scripts/hero_rebuild_006.gd scripts/hero_rebuild_007.gd scripts/hero_rebuild_009.gd scripts/hero_rebuild_011.gd scripts/hero_ca16_refined_001.gd; do
   if [[ ! -s "$TEMP_DIR/$rel" ]] || ! cmp -s "$TEMP_DIR/$rel" "$DEST_DIR/$rel"; then
     echo "ERRO: codigo CA16 nao sincronizado: $rel" >&2
     exit 1
