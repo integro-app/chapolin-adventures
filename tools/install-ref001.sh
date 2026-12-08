@@ -48,6 +48,16 @@ if [[ ! -d "$REPO_DIR/.git" ]]; then
 fi
 git -C "$REPO_DIR" fetch --no-tags "$REMOTE" main
 git -C "$REPO_DIR" show FETCH_HEAD:tools/android-sync.sh > "$WORK/sync.sh"
+# Archive the current project, including locally installed legacy assets.
+BACKUP_ROOT="$HOME/storage/shared/Documents/ChapolinBackups"
+mkdir -p "$BACKUP_ROOT"
+if [[ -s "$DEST_DIR/project.godot" ]]; then
+  BACKUP="$BACKUP_ROOT/ChapolinAdventures-antes-ref-only-$(date +%Y%m%d-%H%M%S)-$.tar.gz"
+  tar --exclude='./.godot' --exclude='./.git' -czf "$BACKUP.tmp" -C "$DEST_DIR" .
+  tar -tzf "$BACKUP.tmp" >/dev/null
+  mv "$BACKUP.tmp" "$BACKUP"
+  echo "BACKUP LOCAL OK: $BACKUP"
+fi
 TARGET="$DEST_DIR/assets/chapolin/ca16_refined_001"
 mkdir -p "$TARGET"
 for action in idle crouch crawl crouch_attack ledge ladder ladder_exit ladder_enter stairs_down; do
@@ -61,9 +71,11 @@ grep -q 'hero_refined.draw_local' "$DEST_DIR/scripts/main.gd"
 grep -q 'Refined001.load_atlas' "$DEST_DIR/scripts/animation_lab_001.gd"
 echo "Conferindo os 9 arquivos DEPOIS da sincronizacao:"
 (cd "$TARGET" && sha256sum -c "$WORK/hashes.txt")
-printf '\nREF001: 9/9 PNGs verificados no disco; 3 estados de gameplay configurados.\n' >> "$DEST_DIR/CHAPOLIN_VERSAO.txt"
+printf 'REF ONLY\n' > "$TARGET/only.txt"
+printf '\nREF ONLY: 9/9 PNGs verificados no disco; modo de teste exclusivo.\n' >> "$DEST_DIR/CHAPOLIN_VERSAO.txt"
 echo "REF001: 9/9 PNGs verificados no disco."
 echo "Abra EXATAMENTE: $DEST_DIR/project.godot"
-echo "Na tela inicial: REF 001 3/3. Na fase 2: parado, agachar e engatinhar."
-echo "Outras 6 acoes no Animation Lab, com prefixo REF 001."
+echo "Na tela inicial: REF ONLY 9/9 | MENU."
+echo "Estados sem atlas refinado mostram POSE FIXA; sem sprites antigos no render do heroi."
+echo "Para voltar ao modo anterior, remova apenas $TARGET/only.txt e reinicie o jogo."
 echo "Validacao de carregamento e aparencia depende do Godot."
