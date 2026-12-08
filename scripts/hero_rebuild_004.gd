@@ -4,6 +4,9 @@ const PATH := "res://assets/chapolin/hero_rebuild_004/walk.png"
 const CELL := 192
 const PIVOT := Vector2(96,176)
 const COUNT := 8
+const Scale = preload("res://scripts/character_scale.gd")
+# One reference height for all eight poses; do not normalize alpha bounds per frame.
+const SOURCE_BODY_PX := 100.0
 const DISTANCE := 152.0
 const FPS := 10.0
 var texture: Texture2D
@@ -33,5 +36,8 @@ static func advance(phase: float,distance: float,body_scale: float=1.0) -> float
 static func frame_at(phase: float) -> int:
 	return clampi(floori(fposmod(phase,1.0)*COUNT),0,COUNT-1)
 
-func draw_local(canvas: CanvasItem,index: int) -> void:
-	canvas.draw_texture_rect_region(texture,Rect2(-PIVOT,Vector2(CELL,CELL)),Rect2(clampi(index,0,COUNT-1)*CELL,0,CELL,CELL),Color.WHITE,false,true)
+static func destination(collision_px: float=101.0) -> Rect2:
+	return Scale.hero_atlas_rect(Vector2(CELL,CELL),PIVOT,SOURCE_BODY_PX,collision_px)
+
+func draw_local(canvas: CanvasItem,index: int,collision_px: float=101.0) -> void:
+	canvas.draw_texture_rect_region(texture,destination(collision_px),Rect2(clampi(index,0,COUNT-1)*CELL,0,CELL,CELL),Color.WHITE,false,true)

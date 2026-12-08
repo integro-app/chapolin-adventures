@@ -29,6 +29,16 @@ const VISUAL_CALIBRATION := 1.77 / 1.95
 static func calibrated_pixels_for_actor(actor_id: String, chapolin_collision_pixels: float) -> float:
 	return pixels_for_actor(actor_id, chapolin_collision_pixels) * VISUAL_CALIBRATION
 
+# CA-HERO-SCALE-001: calibrate a whole atlas, never individual poses.
+# Source heights are standing/extended-body reference estimates, excluding antennae.
+# The collision box is NOT the body height of the sprite.
+static func hero_atlas_scale(source_body_px: float, collision_px: float) -> float:
+	return calibrated_pixels_for_actor("chapolin", collision_px) / maxf(source_body_px, 1.0)
+
+static func hero_atlas_rect(cell: Vector2, pivot: Vector2, source_body_px: float, collision_px: float) -> Rect2:
+	var factor := hero_atlas_scale(source_body_px, collision_px)
+	return Rect2(-pivot * factor, cell * factor)
+
 static func validate() -> Array[String]:
 	var errors: Array[String] = []
 	if absf(meters("chapolin") - 1.55) > 0.001:

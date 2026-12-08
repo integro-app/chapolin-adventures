@@ -4,6 +4,7 @@ const Run=preload("res://scripts/hero_rebuild_006.gd")
 const Jump=preload("res://scripts/hero_rebuild_005.gd")
 const Start=preload("res://scripts/hero_rebuild_007.gd")
 const Stop=preload("res://scripts/hero_rebuild_009.gd")
+const Scale=preload("res://scripts/character_scale.gd")
 var failed:=false
 func check(ok: bool,msg: String) -> void:
 	if not ok:
@@ -12,6 +13,17 @@ func check(ok: bool,msg: String) -> void:
 func _initialize() -> void:
 	call_deferred("_run")
 func _run() -> void:
+	# Source art is preserved; the draw rectangle alone changes. All poses share one factor.
+	var target := Scale.calibrated_pixels_for_actor("chapolin",101.0)
+	check(is_equal_approx(Scale.meters("chapolin"),1.55),"official stature")
+	for atlas in [Walk,Run,Jump,Start,Stop]:
+		var dest: Rect2 = atlas.destination(101.0)
+		var factor: float = dest.size.y / 192.0
+		check(factor>0.80 and factor<1.0,"scaled atlas")
+		check(is_equal_approx(atlas.SOURCE_BODY_PX*factor,target),"body height normalization")
+		check((dest.position+Vector2(96,176)*factor).is_equal_approx(Vector2.ZERO),"fixed foot pivot")
+		check(is_equal_approx(dest.size.x,dest.size.y),"no anatomical stretch")
+		check(is_equal_approx(atlas.destination(50.5).size.y,dest.size.y*0.5),"proportional reference scaling")
 	for path in [Walk.PATH,Run.PATH,Jump.PATH,Start.PATH,Stop.PATH]:
 		var img:=Image.load_from_file(path)
 		check(img!=null and not img.is_empty(),"real PNG "+path)

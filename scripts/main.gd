@@ -6083,19 +6083,19 @@ func _draw_chapolin() -> void:
 	# Approved atlases share the existing physical transform; never move collision geometry.
 	match _approved_motion_state(state_key):
 		"walk":
-			hero_walk.draw_local(self,HeroWalk.frame_at(hero_gait_phase))
+			hero_walk.draw_local(self,HeroWalk.frame_at(hero_gait_phase),STAND_HEIGHT)
 			return
 		"run_stop":
-			hero_stop_009.draw_local(self,HeroStop009.frame_at(run_stop_timer,RUN_STOP_HOLD))
+			hero_stop_009.draw_local(self,HeroStop009.frame_at(run_stop_timer,RUN_STOP_HOLD),STAND_HEIGHT)
 			return
 		"run_start":
-			hero_start_007.draw_local(self,HeroStart007.frame_at(run_start_timer,RUN_START_HOLD))
+			hero_start_007.draw_local(self,HeroStart007.frame_at(run_start_timer,RUN_START_HOLD),STAND_HEIGHT)
 			return
 		"run":
-			hero_run_006.draw_local(self,HeroRun006.frame_at(hero_gait_phase))
+			hero_run_006.draw_local(self,HeroRun006.frame_at(hero_gait_phase),STAND_HEIGHT)
 			return
 		"jump":
-			hero_jump_005.draw_local(self,HeroJump005.frame_at(state_key,air_time,vertical_speed,landing_timer,LAND_DURATION))
+			hero_jump_005.draw_local(self,HeroJump005.frame_at(state_key,air_time,vertical_speed,landing_timer,LAND_DURATION),STAND_HEIGHT)
 			return
 	# Existing transform already includes camera, facing and nano scale.
 	# Do not intercept any special ability, combat, aerial or traversal pose.
@@ -6106,7 +6106,7 @@ func _draw_chapolin() -> void:
 		hero_run.draw_local(self,HeroRun.frame_at(hero_gait_phase))
 		return
 	if HeroMotion.enabled(stage_data.number,art_reference_mode) and hero_walk.ready and state_key=="walk" and grounded and hammer_swing_time<=0.0 and hurt_animation_timer<=0.0 and not _ability_pose_locked() and not climbing and not swinging and not ledge_hanging and not ledge_climbing and not stage_complete and not game_over:
-		hero_walk.draw_local(self,HeroWalk.frame_at(hero_gait_phase))
+		hero_walk.draw_local(self,HeroWalk.frame_at(hero_gait_phase),STAND_HEIGHT)
 		return
 
 	var sprite: Texture2D = null
