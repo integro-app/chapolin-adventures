@@ -132,6 +132,11 @@ timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|RUN003:' "$RUN003_LOG"; then exit 1; fi
 grep -F "CA-HERO-REBUILD-003: OK" "$RUN003_LOG"
 
+WALK004_LOG="$QA_DIR/hero-rebuild-004.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/hero_rebuild_004_smoke.gd" 2>&1 | tee "$WALK004_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|WALK004:' "$WALK004_LOG"; then exit 1; fi
+grep -F "CA-HERO-REBUILD-004: OK" "$WALK004_LOG"
+
 F02_FINAL_LOG="$QA_DIR/f02-final.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_final_smoke.gd" 2>&1 | tee "$F02_FINAL_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|F02FINAL:' "$F02_FINAL_LOG"; then exit 1; fi
