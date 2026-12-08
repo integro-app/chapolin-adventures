@@ -192,6 +192,8 @@ func change_actor(delta: int) -> void:
 	actor_index=posmod(actor_index+delta,ACTORS.size())
 	states=states_for(actor())
 	state_index=0
+	if actor()=="chapolin" and FileAccess.file_exists(Refined001.ONLY_FLAG):
+		state_index=maxi(0,states.find("refined_idle"))
 	load_state()
 
 func change_state(delta: int) -> void:
