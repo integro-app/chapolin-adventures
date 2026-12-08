@@ -4531,7 +4531,9 @@ func _draw() -> void:
 		visual_facing=HeroMotion.travel_facing(hero_gait_travel,visual_facing)
 	if hurt_animation_timer > 0.0:
 		visual_facing = hurt_visual_facing
-	if ledge_climbing and hero_animation_textures.has("ledge_climb"):
+	if hero_refined.exclusive and not art_reference_mode and _refined_only_action()=="":
+		_world_draw_transform(Vector2(hero_pos.x-camera_x,roundf(hero_pos.y))+shake_offset,0.0,Vector2(float(visual_facing)*hero_scale,hero_scale))
+	elif ledge_climbing and hero_animation_textures.has("ledge_climb"):
 		# A borda permanece fixa durante todos os oito quadros.
 		_world_draw_transform(ledge_edge - Vector2(camera_x, 0.0) + shake_offset, 0.0, Vector2(float(ledge_side), 1.0))
 	elif ledge_hanging and hero_animation_textures.has("ledge"):
@@ -4595,8 +4597,16 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),"ART REFERENCE 001 | "+("13 PNGs REAIS" if art_reference.ready else "ASSETS AUSENTES"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else ("F02 BUNDLED" if _f02_bundled_active() else "F02 BASE"))))))+ ((" | WALK 004" if hero_walk.ready else (" | RUN 003" if hero_run.ready else (" | IDLE 001" if hero_idle.ready else " | HERO 002"))) if not art_reference_mode else " | TESTE") if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
-	if not art_reference_mode and (title_active or stage_data.number==2) and not stage_complete and not game_over and not pause_menu_open:
-		draw_string(ThemeDB.fallback_font,Vector2(472,343),"REF 001 %d/3" % hero_refined.textures.size(),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#a6ceb4") if hero_refined.textures.size()==3 else Color("#e7a18d"))
+	if not art_reference_mode and (title_active or stage_data.number==2 or hero_refined.exclusive) and not stage_complete and not game_over and not pause_menu_open:
+		var ref_label := "REF 001 %d/3" % hero_refined.textures.size()
+		if hero_refined.exclusive:
+			var action_label := "MENU" if title_active else _refined_only_action().to_upper()
+			if action_label.is_empty():
+				action_label="POSE FIXA / "+current_animation.to_upper()
+			ref_label="REF ONLY 9/9 | "+action_label
+		elif FileAccess.file_exists(HeroRefined.ONLY_FLAG):
+			ref_label="REF ONLY INCOMPLETO %d/9" % hero_refined.textures.size()
+		draw_string(ThemeDB.fallback_font,Vector2(350,343),ref_label,HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#a6ceb4") if hero_refined.exclusive or hero_refined.textures.size()==3 else Color("#e7a18d"))
 
 # CA-F02-FINAL-001: show the next required action, including after both reels.
 func _f02_next_objective() -> String:
@@ -4762,7 +4772,12 @@ func _draw_title_screen() -> void:
 	# Moldura vertical de poster televisivo.
 	draw_rect(Rect2(425.0, 55.0, 126.0, 219.0), Color("#48363d"))
 	draw_rect(Rect2(429.0, 59.0, 118.0, 211.0), Color("#7e5145"))
-	if hero_alert_011.ready:
+	if hero_refined.exclusive:
+		var portrait_cell := Vector2(192,192)
+		var portrait_dest := Rect2(Vector2(488,263)-Vector2(96,176)*1.35,portrait_cell*1.35)
+		var portrait_frame := HeroRefined.idle_frame(title_clock)
+		draw_texture_rect_region(hero_refined.textures["idle"] as Texture2D,portrait_dest,Rect2(Vector2(float(portrait_frame)*192,0),portrait_cell),Color.WHITE,false,true)
+	elif hero_alert_011.ready:
 		# The title portrait is a separate composition, with uniform aspect ratio.
 		var portrait_factor := 1.35
 		var portrait_size := Vector2(HeroAlert011.CELL,HeroAlert011.CELL)
@@ -6059,6 +6074,8 @@ func _draw_hammer_special_flight() -> void:
 	_world_draw_transform(Vector2(-camera_x, 0.0) + offset, 0.0, Vector2.ONE)
 
 func _hero_pack_status() -> String:
+	if hero_refined.exclusive:
+		return "REF ONLY | LEGADO INATIVO"
 	var loaded_count := 0
 	for pack in [hero_alert_011,hero_walk,hero_run_006,hero_start_007,hero_stop_009,hero_jump_005]:
 		if pack.ready:
@@ -6085,7 +6102,56 @@ func _approved_motion_state(state_key: String) -> String:
 			return "jump"
 	return ""
 
+# Exclusive art trial: only REF001 pixels. Missing actions use a still
+# REF001 idle pose, explicitly reported as pending.
+func _refined_only_action() -> String:
+	if ledge_climbing or swinging or _hammer_special_active() or _ability_pose_locked() or hurt_animation_timer>0.0 or _checkpoint_love_visible() or stage_complete or game_over:
+		return ""
+	if ledge_hanging:
+		return "ledge"
+	if climbing:
+		if ladder_enter_elapsed>=0.0:
+			return "ladder_enter"
+		if ladder_exit_elapsed>=0.0:
+			return "ladder_exit"
+		return "ladder"
+	if hammer_swing_time>0.0:
+		return "crouch_attack" if grounded and is_crouching and not hammer_tool_swinging else ""
+	if grounded and current_animation in ["idle","crouch","crawl"]:
+		return current_animation
+	return ""
+
+func _draw_refined_only() -> void:
+	var action := _refined_only_action()
+	var frame := 0
+	match action:
+		"idle":
+			frame=HeroRefined.idle_frame(animation_time)
+		"crouch":
+			frame=HeroRefined.crouch_frame(crouch_amount,is_crouching,crouch_reached_bottom)
+		"crawl":
+			frame=AnimCatalog.crawl_frame(crawl_distance)
+		"crouch_attack":
+			var duration := AnimCatalog.combo_duration(combat_attack_state,HAMMER_SWING_DURATION)
+			var progress := clampf(1.0-hammer_swing_time/maxf(duration,0.001),0.0,1.0)
+			frame=mini(7,int(floor(progress*8.0)))
+		"ledge":
+			frame=6
+		"ladder":
+			frame=clampi(int(floor(fposmod(ladder_cycle_phase,1.0)*8.0)),0,7)
+		"ladder_enter":
+			frame=clampi(roundi(float(AnimCatalog.ladder_enter_frame(ladder_enter_count,ladder_enter_elapsed))*11.0/6.0),0,11)
+		"ladder_exit":
+			frame=clampi(roundi(float(AnimCatalog.ladder_exit_frame(ladder_exit_first,ladder_exit_elapsed))*13.0/6.0),0,13)
+		_:
+			hero_refined.draw_local(self,"idle",0,STAND_HEIGHT)
+			return
+	hero_refined.draw_local(self,action,frame,STAND_HEIGHT,action=="ladder")
+
 func _draw_chapolin() -> void:
+	if hero_refined.exclusive and not art_reference_mode:
+		_draw_refined_only()
+		return
 	if _hammer_special_active():
 		var special_state := AnimCatalog.hammer_special_state(hammer_special_elapsed)
 		var special_tex := hero_animation_textures.get(special_state, null) as Texture2D
@@ -7010,7 +7076,7 @@ func _enter_f02_test() -> void:
 		hero_alert_011.load_all()
 	if not art_reference_mode and not hero_jump_005.ready:
 		hero_jump_005.load_all()
-	if not art_reference_mode and hero_refined.textures.size()<HeroRefined.LIVE.size():
+	if not art_reference_mode and (hero_refined.textures.size()<HeroRefined.LIVE.size() or (FileAccess.file_exists(HeroRefined.ONLY_FLAG) and not hero_refined.exclusive)):
 		stage_loading_text="CARREGANDO CA16 REF 001"
 		hero_refined.load_all()
 		print("REF001 F02 | ",hero_refined.textures.size(),"/3")
