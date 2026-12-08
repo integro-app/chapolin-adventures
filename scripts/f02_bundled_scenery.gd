@@ -54,7 +54,7 @@ static func panel(canvas: CanvasItem,r: Rect2,base: Color,rim: Color,kind: int,v
 		0:
 			# Dressing room woodwork and frosted transoms.
 			for i in range(2):
-				var v:=Rect2(r.position+Vector2(15+float(i)*(r.size.x-23)*0.5,19),maxf(8.0,(r.size.x-38)*0.5),57)
+				var v:=Rect2(r.position+Vector2(15+float(i)*(r.size.x-23)*0.5,19),Vector2(maxf(8.0,(r.size.x-38)*0.5),57.0))
 				canvas.draw_rect(v,rim.darkened(0.65))
 				canvas.draw_rect(v.grow(-3),Color("#424956"))
 				canvas.draw_rect(Rect2(v.position+Vector2(4,4),Vector2(v.size.x-8,2)),Color("#626574"))
