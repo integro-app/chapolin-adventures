@@ -4,6 +4,7 @@ const ROOT := "res://assets/chapolin/ca16_refined_001/"
 const Scale = preload("res://scripts/character_scale.gd")
 const BODY_PX := 100.0
 const LIVE := ["idle","crouch","crawl"]
+const ONLY_FLAG := ROOT+"only.txt"
 const SPECS := {
 	"idle": {"frames":12,"height":192,"pivot":Vector2(96,176),"fps":5.88,"loop":true,"label":"Parado"},
 	"crouch": {"frames":8,"height":192,"pivot":Vector2(96,176),"fps":10.00,"loop":false,"label":"Agachar"},
@@ -16,6 +17,7 @@ const SPECS := {
 	"stairs_down": {"frames":15,"height":192,"pivot":Vector2(96,176),"fps":11.11,"loop":true,"label":"Descer degraus"}
 }
 var textures: Dictionary = {}
+var exclusive := false
 
 static func spec(action: String) -> Dictionary:
 	if not SPECS.has(action):
@@ -51,11 +53,17 @@ static func load_atlas(action: String) -> Texture2D:
 
 func load_all() -> void:
 	textures.clear()
-	for action in LIVE:
+	exclusive=false
+	var requested := FileAccess.file_exists(ONLY_FLAG)
+	var actions: Array = SPECS.keys() if requested else LIVE
+	for action in actions:
 		var tex := load_atlas(action)
 		if tex!=null:
 			textures[action]=tex
 			print("REF001 | ",action," | OK ",tex.get_size())
+	exclusive=requested and textures.size()==SPECS.size()
+	if requested and not exclusive:
+		print("REF001 EXCLUSIVO INCOMPLETO: ",textures.size(),"/",SPECS.size())
 
 func has(action: String) -> bool:
 	return textures.has(action)
@@ -71,12 +79,12 @@ static func crouch_frame(amount: float, held: bool, reached_bottom: bool) -> int
 		return 5 if p>0.65 else (6 if p>0.25 else 7)
 	return mini(4,int(floor(p*5.0)))
 
-func draw_local(canvas: CanvasItem,action: String,index: int,collision_px: float) -> bool:
+func draw_local(canvas: CanvasItem,action: String,index: int,collision_px: float,feet_override: bool=false) -> bool:
 	if not has(action):
 		return false
 	var s := spec(action)
 	var cell := Vector2(192,int(s["height"]))
-	var pivot: Vector2 = s["pivot"]
+	var pivot: Vector2 = Vector2(96,176) if feet_override else s["pivot"]
 	var dest := Scale.hero_atlas_rect(cell,pivot,BODY_PX,collision_px)
 	canvas.draw_texture_rect_region(textures[action] as Texture2D,dest,Rect2(Vector2(clampi(index,0,int(s["frames"])-1)*192,0),cell),Color.WHITE,false,true)
 	return true
