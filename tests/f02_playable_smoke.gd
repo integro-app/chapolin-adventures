@@ -37,6 +37,10 @@ func _run() -> void:
 		game.film_reels.fill(true)
 		game.lever_states[0]=true
 		game.lever_states[1]=true
+		# The projector flag alone cannot bypass the three reflectors.
+		ok=ok and not game._tutorial_exit_ready()
+		for i in range(2,5):
+			game.lever_states[i]=true
 		ok=ok and game._tutorial_exit_ready()
 		game.queue_free()
 		await process_frame
