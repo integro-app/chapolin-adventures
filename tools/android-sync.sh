@@ -46,6 +46,7 @@ rsync -rc --delete --exclude='/.godot/' \
   --filter='P /assets/chapolin/hero_rebuild_003/***' \
   --filter='P /assets/chapolin/hero_rebuild_004/***' \
   --filter='P /assets/chapolin/hero_rebuild_010/***' \
+  --filter='P /assets/chapolin/ca16_refined_001/***' \
   --filter='P /assets/art/f02/master_001/***' \
   --filter='P /assets/characters/f02_cast_002/***' \
   --filter='P /assets/characters/film_guests/***' \
@@ -79,6 +80,14 @@ for rel in scripts/main.gd scripts/character_scale.gd scripts/animation_lab_001.
   fi
 done
 echo "CA16: 6/6 atlas oficiais e renderizadores conferidos byte a byte."
+for action in idle crouch crawl crouch_attack ledge ladder ladder_exit ladder_enter stairs_down; do
+  rel="assets/chapolin/ca16_refined_001/$action.png"
+  if [[ -s "$DEST_DIR/$rel" ]]; then
+    printf 'REF001 presente: %s\n' "$rel" >> "$DEST_DIR/CHAPOLIN_VERSAO.txt"
+  else
+    printf 'REF001 opcional ausente: %s\n' "$rel" >> "$DEST_DIR/CHAPOLIN_VERSAO.txt"
+  fi
+done
 printf 'CA16: 6/6 atlas oficiais e renderizadores conferidos byte a byte.\n' >> "$DEST_DIR/CHAPOLIN_VERSAO.txt"
 # CA-F02-FINAL-QA-001: audit every master module, not just the sentinel.
 bash "$TEMP_DIR/tools/check-f02-master.sh" "$DEST_DIR" | tee -a "$DEST_DIR/CHAPOLIN_VERSAO.txt"
