@@ -93,6 +93,41 @@ func _run() -> void:
 	event.pressed=true
 	game._input(event)
 	check(not game.animation_lab_open and game.phase_selector_open and game.test_run==before,"returns without stage change")
+	# Exercise the exclusive render path without requiring the Android-only ZIP.
+	# Synthetic textures prove routing/size safety, not visual fidelity.
+	for action in Refined001.SPECS.keys():
+		var rs: Dictionary = Refined001.spec(action)
+		var sample := Image.create(192*int(rs["frames"]),int(rs["height"]),false,Image.FORMAT_RGBA8)
+		sample.fill(Color(0.7,0.3,0.2,0.8))
+		game.hero_refined.textures[action]=ImageTexture.create_from_image(sample)
+	game.hero_refined.exclusive=true
+	check(game._hero_pack_status()=="REF ONLY | LEGADO INATIVO","exclusive status")
+	game.title_active=false
+	game.phase_selector_open=false
+	game.story_active=false
+	game.grounded=true
+	game.climbing=false
+	game.swinging=false
+	game.ledge_hanging=false
+	game.ledge_climbing=false
+	game.hammer_swing_time=0.0
+	game.hurt_animation_timer=0.0
+	game.current_animation="idle"
+	check(game._refined_only_action()=="idle","exclusive idle mapping")
+	game.queue_redraw()
+	await process_frame
+	game.current_animation="walk"
+	check(game._refined_only_action().is_empty(),"missing walk never selects legacy")
+	game.queue_redraw()
+	await process_frame
+	game.current_animation="crouch"
+	check(game._refined_only_action()=="crouch","exclusive crouch mapping")
+	game.queue_redraw()
+	await process_frame
+	game.current_animation="crawl"
+	check(game._refined_only_action()=="crawl","exclusive crawl mapping")
+	game.queue_redraw()
+	await process_frame
 	game.queue_free()
 	await process_frame
 	print("CA-ANIMATION-LAB-001: ","FALHA" if failed else "OK")
