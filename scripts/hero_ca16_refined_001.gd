@@ -34,13 +34,18 @@ static func load_atlas(action: String) -> Texture2D:
 		return null
 	var path: String = s["path"]
 	var tex: Texture2D = null
-	if ResourceLoader.exists(path,"Texture2D"):
-		tex=load(path) as Texture2D
-	elif FileAccess.file_exists(path):
-		var img := Image.load_from_file(path)
-		if img!=null and not img.is_empty():
+	# External ZIP PNGs may be present before the editor has imported them.
+	# Read actual bytes first, without depending on the Godot import cache.
+	if FileAccess.file_exists(path):
+		var img := Image.new()
+		var bytes := FileAccess.get_file_as_bytes(path)
+		if not bytes.is_empty() and img.load_png_from_buffer(bytes)==OK:
 			tex=ImageTexture.create_from_image(img)
-	if tex==null or tex.get_size()!=Vector2(192*int(s["frames"]),int(s["height"])):
+	elif ResourceLoader.exists(path,"Texture2D"):
+		tex=ResourceLoader.load(path,"Texture2D",ResourceLoader.CACHE_MODE_IGNORE) as Texture2D
+	var expected := Vector2(192*int(s["frames"]),int(s["height"]))
+	if tex==null or tex.get_size()!=expected:
+		print("REF001 | ",action," | ", "PNG ausente/invalido" if tex==null else "dimensao incorreta "+str(tex.get_size())," | esperado ",expected," | ",ProjectSettings.globalize_path(path))
 		return null
 	return tex
 
@@ -50,6 +55,7 @@ func load_all() -> void:
 		var tex := load_atlas(action)
 		if tex!=null:
 			textures[action]=tex
+			print("REF001 | ",action," | OK ",tex.get_size())
 
 func has(action: String) -> bool:
 	return textures.has(action)
