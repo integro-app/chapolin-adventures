@@ -13,7 +13,7 @@ fi
 root="${1:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)}"
 missing=0
 invalid=0
-for action in idle run walk; do
+for action in idle run walk run006 jump005; do
   if [[ "$action" == idle ]]; then
     rel="assets/chapolin/hero_rebuild_001/idle.png"
     expected="492131efe0207a7008faeeb037c405cd7e8778e9fb2ac748bdd7d13296e7b613"
@@ -24,9 +24,19 @@ for action in idle run walk; do
     expected=""
     width=2304
     width_hex=00000900
-  else
+  elif [[ "$action" == walk ]]; then
     rel="assets/chapolin/hero_rebuild_004/walk.png"
-    expected=""
+    expected="61fd8d0be160ed13cfd744f01d2d85eef3b0985014b1bcefdfad488e37c40371"
+    width=1536
+    width_hex=00000600
+  elif [[ "$action" == run006 ]]; then
+    rel="assets/chapolin/hero_rebuild_006/run.png"
+    expected="5a4a98eb3fef3d66bbb794b966c7317ce07d63e47c31bdae532b6aeb52d42bd4"
+    width=1536
+    width_hex=00000600
+  else
+    rel="assets/chapolin/hero_rebuild_005/jump.png"
+    expected="c0747bcfd06f13e2d6bf9c6922a2bc13b7f0735de36900744a3a10391901aaf8"
     width=1536
     width_hex=00000600
   fi
@@ -46,12 +56,12 @@ for action in idle run walk; do
   hash="$(sha256sum "$file")"
   hash="${hash%% *}"
   if [[ -n "$expected" && "$hash" != "$expected" ]]; then
-    printf 'INVALIDO: %s (SHA-256 diferente da arte Idle aprovada)\n' "$rel" >&2
+    printf 'INVALIDO: %s (SHA-256 diferente do manifesto de arte)\n' "$rel" >&2
     invalid=$((invalid+1))
     continue
   fi
   if [[ -n "$expected" ]]; then
-    printf 'IDLE ORIGINAL CONFIRMADO: %s\n' "$hash"
+    printf '%s ORIGINAL CONFIRMADO: %s\n' "${action^^}" "$hash"
   else
     printf '%s CANDIDATO: cabecalho valido; SHA-256 %s (comparar com manifesto original)\n' "${action^^}" "$hash"
   fi

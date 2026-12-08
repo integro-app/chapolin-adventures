@@ -1,0 +1,56 @@
+extends SceneTree
+const Walk=preload("res://scripts/hero_rebuild_004.gd")
+const Run=preload("res://scripts/hero_rebuild_006.gd")
+const Jump=preload("res://scripts/hero_rebuild_005.gd")
+var failed:=false
+func check(ok: bool,msg: String) -> void:
+	if not ok:
+		failed=true
+		push_error("MOTIONPACK: "+msg)
+func _initialize() -> void:
+	call_deferred("_run")
+func _run() -> void:
+	for path in [Walk.PATH,Run.PATH,Jump.PATH]:
+		var img:=Image.load_from_file(path)
+		check(img!=null and not img.is_empty(),"real PNG "+path)
+		if img==null or img.is_empty():
+			continue
+		check(img.get_size()==Vector2i(1536,192),"atlas geometry "+path)
+		for i in range(8):
+			var used:=img.get_region(Rect2i(i*192,0,192,192)).get_used_rect()
+			check(used.size.x>10 and used.size.y>30 and used.size.x<192 and used.size.y<192,"isolated frame "+str(i)+" "+path)
+	for i in range(8):
+		check(Run.frame_at((float(i)+0.5)/8.0)==i,"run frame "+str(i))
+	check(Run.frame_at(1.0)==0 and is_equal_approx(Run.advance(0.25,-40.0),0.5),"run loop/travel")
+	check(Jump.frame_at("jump",0.01,-300.0,0.0,0.24)==0,"anticipation")
+	check(Jump.frame_at("jump",0.05,-300.0,0.0,0.24)==1,"launch")
+	check(Jump.frame_at("jump",0.15,-250.0,0.0,0.24)==2,"ascent")
+	check(Jump.frame_at("jump",0.22,-100.0,0.0,0.24)==3,"rise")
+	check(Jump.frame_at("jump",0.3,0.0,0.0,0.24)==4,"apex")
+	check(Jump.frame_at("fall",0.4,200.0,0.0,0.24)==5,"descent")
+	check(Jump.frame_at("land",0.0,0.0,0.23,0.24)==6 and Jump.frame_at("land",0.0,0.0,0.01,0.24)==7,"landing")
+	for stage in [1,2]:
+		set_meta("ca_start_test_stage",stage)
+		var game=load("res://scenes/main.tscn").instantiate()
+		root.add_child(game)
+		game.set_physics_process(false)
+		game.set_process(false)
+		game._finish_story()
+		game.grounded=true
+		game.hurt_grace=0.0
+		check(game.hero_walk.ready and game.hero_run_006.ready and game.hero_jump_005.ready,"all real atlases load in stage "+str(stage))
+		for state in ["walk","run","jump","fall","land"]:
+			game.grounded=state in ["walk","run","land"]
+			game.current_animation=state
+			check(game._approved_motion_state(state)==("jump" if state in ["jump","fall","land"] else state),"active pose "+state)
+			for side in [-1,1]:
+				game.facing=side
+				game.hero_gait_travel=float(side)*4.0
+				game.queue_redraw()
+				await process_frame
+		game.art_reference_mode=true
+		check(game._approved_motion_state("land")=="","reference mode preserved")
+		game.queue_free()
+		await process_frame
+	print("CA-HERO-MOTION-PACK-001: ","FALHA" if failed else "OK")
+	quit(1 if failed else 0)

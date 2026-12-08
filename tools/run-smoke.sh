@@ -231,3 +231,8 @@ BUNDLESCENERY_LOG="$QA_DIR/f02-bundled-scenery.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f02_bundled_scenery_smoke.gd" 2>&1 | tee "$BUNDLESCENERY_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|BUNDLESCENERY:' "$BUNDLESCENERY_LOG"; then exit 1; fi
 grep -F "CA-F02-BUNDLED-SCENERY-001: OK" "$BUNDLESCENERY_LOG"
+
+MOTIONPACK_LOG="$QA_DIR/hero-motion-pack.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/hero_motion_pack_smoke.gd" 2>&1 | tee "$MOTIONPACK_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|MOTIONPACK:' "$MOTIONPACK_LOG"; then exit 1; fi
+grep -F "CA-HERO-MOTION-PACK-001: OK" "$MOTIONPACK_LOG"

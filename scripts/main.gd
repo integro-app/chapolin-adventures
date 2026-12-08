@@ -83,6 +83,10 @@ const HeroRun = preload("res://scripts/hero_rebuild_003.gd")
 var hero_run = HeroRun.new()
 const HeroWalk = preload("res://scripts/hero_rebuild_004.gd")
 var hero_walk = HeroWalk.new()
+const HeroRun006 = preload("res://scripts/hero_rebuild_006.gd")
+var hero_run_006 = HeroRun006.new()
+const HeroJump005 = preload("res://scripts/hero_rebuild_005.gd")
+var hero_jump_005 = HeroJump005.new()
 var hero_gait_phase := 0.0
 var hero_gait_travel := 0.0
 var animation_lab = AnimationLab.new()
@@ -592,8 +596,11 @@ func _ready() -> void:
 			f02_cast.load_all()
 		hero_idle.load_all()
 		hero_run.load_all()
-		hero_walk.load_all()
 		respawn_point=stage_data.RESPAWN
+	# Approved motion pack: available in both campaign stages; originals retained.
+	hero_walk.load_all()
+	hero_run_006.load_all()
+	hero_jump_005.load_all()
 	var horn_rules: Dictionary = ItemProfiles.profile("horn")
 	var nano_rules: Dictionary = ItemProfiles.profile("nanicolina")
 	horn_max_charges = int(horn_rules.get("max_charges", horn_max_charges))
@@ -1155,11 +1162,13 @@ func _physics_process(delta: float) -> void:
 	elif absf(horizontal_velocity) > 12.0:
 		desired = "walk"
 
-	if HeroMotion.enabled(stage_data.number,art_reference_mode):
+	if HeroMotion.enabled(stage_data.number,art_reference_mode) or (not art_reference_mode and (hero_walk.ready or hero_run_006.ready)):
 		# Use actual player travel after collisions, excluding moving-floor carry.
 		# Keep phase through walk/run and their dedicated start/stop transitions.
 		desired=HeroMotion.stopped_pose(desired,hero_gait_travel)
-		if hero_run.ready and desired in ["run","run_start"]:
+		if hero_run_006.ready and desired in ["run","run_start"]:
+			hero_gait_phase=HeroRun006.advance(hero_gait_phase,hero_gait_travel,nano_body_scale)
+		elif hero_run.ready and desired in ["run","run_start"]:
 			hero_gait_phase=HeroRun.advance(hero_gait_phase,hero_gait_travel,nano_body_scale)
 		elif hero_walk.ready and desired=="walk":
 			hero_gait_phase=HeroWalk.advance(hero_gait_phase,hero_gait_travel,nano_body_scale)
@@ -4502,7 +4511,7 @@ func _draw() -> void:
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.
 	var hero_scale: float = nano_body_scale
 	var visual_facing: int = 1 if climbing and hero_animation_textures.has("ladder") else (combat_facing if hammer_swing_time > 0.0 else facing)
-	if HeroMotion.enabled(stage_data.number,art_reference_mode) and HeroMotion.gait(current_animation) and hammer_swing_time<=0.0 and not climbing and not swinging and not ledge_hanging and not ledge_climbing:
+	if (HeroMotion.enabled(stage_data.number,art_reference_mode) or (not art_reference_mode and (hero_walk.ready or hero_run_006.ready))) and HeroMotion.gait(current_animation) and hammer_swing_time<=0.0 and not climbing and not swinging and not ledge_hanging and not ledge_climbing:
 		visual_facing=HeroMotion.travel_facing(hero_gait_travel,visual_facing)
 	if hurt_animation_timer > 0.0:
 		visual_facing = hurt_visual_facing
@@ -6023,6 +6032,20 @@ func _draw_hammer_special_flight() -> void:
 	draw_texture_rect(hammer_flight_texture, Rect2(-size * 0.5, size), false)
 	_world_draw_transform(Vector2(-camera_x, 0.0) + offset, 0.0, Vector2.ONE)
 
+func _approved_motion_state(state_key: String) -> String:
+	if art_reference_mode or stage_complete or game_over or hammer_swing_time>0.0 or hurt_animation_timer>0.0 or _ability_pose_locked() or climbing or swinging or ledge_hanging or ledge_climbing:
+		return ""
+	if grounded and state_key=="walk" and hero_walk.ready:
+		return "walk"
+	if grounded and state_key=="run" and hero_run_006.ready:
+		return "run"
+	if hero_jump_005.ready:
+		if not grounded and state_key in ["jump","fall","land_approach"]:
+			return "jump"
+		if grounded and state_key=="land":
+			return "jump"
+	return ""
+
 func _draw_chapolin() -> void:
 	if _hammer_special_active():
 		var special_state := AnimCatalog.hammer_special_state(hammer_special_elapsed)
@@ -6044,6 +6067,17 @@ func _draw_chapolin() -> void:
 	var state_key: String = current_animation
 	if state_key == "climb":
 		state_key = "ladder"
+	# Approved atlases share the existing physical transform; never move collision geometry.
+	match _approved_motion_state(state_key):
+		"walk":
+			hero_walk.draw_local(self,HeroWalk.frame_at(hero_gait_phase))
+			return
+		"run":
+			hero_run_006.draw_local(self,HeroRun006.frame_at(hero_gait_phase))
+			return
+		"jump":
+			hero_jump_005.draw_local(self,HeroJump005.frame_at(state_key,air_time,vertical_speed,landing_timer,LAND_DURATION))
+			return
 	# Existing transform already includes camera, facing and nano scale.
 	# Do not intercept any special ability, combat, aerial or traversal pose.
 	if HeroMotion.enabled(stage_data.number,art_reference_mode) and hero_idle.ready and state_key=="idle" and grounded and hammer_swing_time<=0.0 and hurt_animation_timer<=0.0 and not _ability_pose_locked() and not climbing and not swinging and not ledge_hanging and not ledge_climbing and not stage_complete and not game_over:
@@ -6909,6 +6943,10 @@ func _enter_f02_test() -> void:
 		hero_walk.load_all()
 		queue_redraw()
 		await get_tree().process_frame
+	if not art_reference_mode and not hero_run_006.ready:
+		hero_run_006.load_all()
+	if not art_reference_mode and not hero_jump_005.ready:
+		hero_jump_005.load_all()
 	stage_loading_text="CARREGANDO ELENCO"
 	print("CA-F02-BOOT | 2: elenco; assets cenário ", f02_art.textures.size(), "/"+str(F02Art.total_keys()))
 	if not cast_preview.loaded:
