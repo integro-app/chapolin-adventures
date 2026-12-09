@@ -87,6 +87,14 @@ func _run() -> void:
 	check(game.crates[0]==original,"no crate mutation without input")
 	check(is_equal_approx(game._move_x_with_crates(5.0,1),189.0),"intentional grounded push")
 	check(is_equal_approx(game.crates[0].position.x,200.0),"crate travels exact distance")
+	game.fragile_walls.append(Rect2(240,250,2,50))
+	game.fragile_broken.append(false)
+	game.hero_pos=Vector2(189,300)
+	var before_blocked: Rect2=game.crates[0]
+	check(is_equal_approx(game._move_x_with_crates(30.0,1),189.0),"crate cannot cross thin wall")
+	check(game.crates[0]==before_blocked,"blocked push has no side effect")
+	game.fragile_walls.pop_back()
+	game.fragile_broken.pop_back()
 	game.hero_pos=Vector2(189,300)
 	game.grounded=false
 	check(is_equal_approx(game._move_x_with_crates(5.0,1),189.0),"airborne contact cannot push")
