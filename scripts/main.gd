@@ -37,6 +37,7 @@ const F02Living = preload("res://scripts/f02_living.gd")
 const F02Details = preload("res://scripts/f02_details.gd")
 const F02Polish = preload("res://scripts/f02_polish.gd")
 var f02_ledge_machine := -1
+var f02_machine_delay: Array[float] = []
 var f02_foley_after := 0.0
 const F02Hazard = preload("res://scripts/f02_hazards.gd")
 const F02Motion = preload("res://scripts/f02_motion.gd")
@@ -1381,6 +1382,13 @@ func _handle_rope(delta: float) -> bool:
 		# Escadas continuam com prioridade se o Chapolin tocar nos dois objetos.
 		if _ladder_near(hero_pos.x, hero_pos.y).size.x > 0.0:
 			return false
+		# Reject a grab that would snap the body into a solid prop.
+		if stage_data.number==2:
+			var initial_grip := clampf(hero_pos.y-ROPE_FOOT_OFFSET-nearby.y,ROPE_MIN_GRIP,nearby.z)
+			var initial_angle := clampf((hero_pos.x-nearby.x)/maxf(initial_grip,1.0),-0.30,0.30)
+			var initial_feet := Vector2(nearby.x,nearby.y)+Vector2(sin(initial_angle),cos(initial_angle))*initial_grip+Vector2(0,ROPE_FOOT_OFFSET)
+			if not _f02_body_path_clear(hero_pos,initial_feet,_hero_collision_height(),_hero_collision_half_width()):
+				return false
 		# Agarra automaticamente; dispensa apertar CIMA.
 		swinging = true
 		horizontal_velocity = 0.0
@@ -1419,6 +1427,8 @@ func _handle_rope(delta: float) -> bool:
 		_update_climb_visuals(delta, "jump")
 		return true
 
+	var prior_grip := rope_grip_distance
+	var prior_angle := rope_angle
 	# Joystick vertical desloca as maos ao longo de toda a corda.
 	# Diagonais permitem escalar enquanto o corpo balanca.
 	var climb_axis := Input.get_axis("ui_up", "ui_down")
@@ -1444,7 +1454,15 @@ func _handle_rope(delta: float) -> bool:
 		rope_angular_velocity = maxf(0.0, rope_angular_velocity)
 
 	var rope_direction := Vector2(sin(rope_angle), cos(rope_angle))
-	hero_pos = rope_anchor + rope_direction * rope_grip_distance + Vector2(0.0, ROPE_FOOT_OFFSET)
+	var rope_feet := rope_anchor + rope_direction * rope_grip_distance + Vector2(0.0, ROPE_FOOT_OFFSET)
+	if stage_data.number==2 and not _f02_body_path_clear(hero_pos,rope_feet,_hero_collision_height(),_hero_collision_half_width()):
+		# Keep the grip on the same rope. Stop only the blocked angular/climb
+		# step; next input can retreat, or jump to release normally.
+		rope_grip_distance=prior_grip
+		rope_angle=prior_angle
+		rope_angular_velocity=0.0
+	else:
+		hero_pos=rope_feet
 	hero_pos.x = clampf(hero_pos.x, HERO_HALF_WIDTH, stage_data.WORLD_WIDTH - HERO_HALF_WIDTH)
 	vertical_speed = 0.0
 	air_time = 0.0
@@ -1670,6 +1688,8 @@ func _activate_nearby_lever() -> void:
 	queue_redraw()
 
 func _setup_moving_platforms() -> void:
+	f02_machine_delay.resize(moving_platform_specs.size())
+	f02_machine_delay.fill(0.0)
 	moving_platform_rects.clear()
 	moving_platform_directions.clear()
 	for spec in moving_platform_specs:
@@ -1726,13 +1746,22 @@ func _update_f02_foley(before: float,after: float) -> void:
 		f02_foley_after=after+F02Living.LIMIT
 		_play_sfx(event)
 
-func _advance_f02_machines() -> void:
+func _advance_f02_machines(delta: float) -> void:
 	var carried := false
+	if f02_machine_delay.size()!=moving_platform_specs.size():
+		f02_machine_delay.resize(moving_platform_specs.size())
+		f02_machine_delay.fill(0.0)
 	for i in range(moving_platform_rects.size()):
 		var previous: Rect2 = moving_platform_rects[i]
-		var next: Rect2 = F02Motion.rect_at(moving_platform_specs[i],hazard_clock)
+		var next: Rect2 = F02Motion.rect_at(moving_platform_specs[i],maxf(0.0,hazard_clock-f02_machine_delay[i]))
 		var displacement: Vector2 = next.position-previous.position
 		var riding: bool = not carried and grounded and not climbing and not swinging and _on_surface(hero_pos.x,hero_pos.y,previous) and hero_pos.x>=previous.position.x+2.0 and hero_pos.x<=previous.end.x-2.0
+		# Hold a loaded machine at its last safe position instead of crushing
+		# the rider or teleporting to a later clock position after release.
+		if riding and displacement.length_squared()>0.000001 and not _f02_carried_path_clear(displacement):
+			f02_machine_delay[i]+=maxf(0.0,delta)
+			carried=true
+			continue
 		moving_platform_rects[i]=next
 		if i==f02_ledge_machine and (ledge_hanging or ledge_climbing):
 			ledge_edge+=displacement
@@ -1751,7 +1780,7 @@ func _advance_f02_machines() -> void:
 
 func _advance_moving_platforms(delta: float) -> void:
 	if stage_data.number==2:
-		_advance_f02_machines()
+		_advance_f02_machines(delta)
 		return
 	# Translada o Chapolin junto com a plataforma em que ele esta apoiado.
 	# Nao altera a velocidade do pulo nem exige novo botao no celular.
@@ -1862,8 +1891,13 @@ func _handle_ladder(delta: float) -> bool:
 	var at_top := climb_dir < 0.0 and hero_pos.y <= climb_ladder.position.y + 0.01
 	var at_bottom := climb_dir > 0.0 and hero_pos.y >= climb_ladder.end.y - 0.01
 	if at_top or at_bottom:
+		if stage_data.number==2 and at_top and (not _has_support(hero_pos.x,hero_pos.y) or not _ledge_destination_is_clear(hero_pos)):
+			# No false grounded state at a blocked/open ladder top.
+			# Remain attached; down or jump still works.
+			_update_climb_visuals(delta,"climb")
+			return true
 		climbing = false
-		grounded = true
+		grounded = _has_support(hero_pos.x,hero_pos.y) if stage_data.number==2 else true
 		vertical_speed = 0.0
 		landing_timer = 0.0
 		_update_climb_visuals(delta, "idle")
@@ -2113,6 +2147,24 @@ func _f02_fixed_collision_solids() -> Array[Rect2]:
 	if not puzzle_gate_open:
 		solids.append_array(puzzle_gates)
 	return solids
+
+func _f02_body_path_clear(from: Vector2,to: Vector2,height: float,half: float) -> bool:
+	var solids := _f02_fixed_collision_solids()
+	solids.append_array(crates)
+	return F02Collision.body_path_clear(from,to,height,half,solids)
+
+func _f02_carried_path_clear(displacement: Vector2) -> bool:
+	var next := hero_pos+displacement
+	var half := _hero_collision_half_width()
+	if _refined_crawl_contact():
+		half=maxf(half,HeroRefined.CRAWL_SIDE_RADIUS)
+	if next.x<half or next.x>stage_data.WORLD_WIDTH-half:
+		return false
+	if not is_equal_approx(F02Premium.clamp_x(f02_route_gates,film_reels,lever_states,hero_pos.x,next.x,half),next.x):
+		return false
+	if not is_equal_approx(F02Vertical.clamp_lower_x(hero_pos.x,hero_pos.y,next.x,half),next.x):
+		return false
+	return _f02_body_path_clear(hero_pos,next,_hero_collision_height(),half)
 
 func _f02_ceiling_stop(from_y: float,to_y: float) -> float:
 	var solids := _f02_fixed_collision_solids()
