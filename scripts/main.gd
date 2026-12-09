@@ -4785,8 +4785,8 @@ func _draw_title_screen() -> void:
 	draw_rect(Rect2(429.0, 59.0, 118.0, 211.0), Color("#7e5145"))
 	if hero_refined.exclusive:
 		var portrait_cell := Vector2(192,192)
-		var portrait_dest := Rect2(Vector2(488,263)-Vector2(96,176)*1.35,portrait_cell*1.35)
 		var portrait_frame := HeroRefined.idle_frame(title_clock)
+		var portrait_dest := Rect2(Vector2(488,263)-HeroRefined.contact_pivot("idle",portrait_frame)*1.35,portrait_cell*1.35)
 		draw_texture_rect_region(hero_refined.textures["idle"] as Texture2D,portrait_dest,Rect2(Vector2(float(portrait_frame)*192,0),portrait_cell),Color.WHITE,false,true)
 	elif hero_alert_011.ready:
 		# The title portrait is a separate composition, with uniform aspect ratio.
