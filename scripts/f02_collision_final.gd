@@ -19,3 +19,22 @@ static func ceiling_stop(from_y: float,to_y: float,x: float,height: float,half: 
 
 static func swept_box(block: Rect2,dx: float) -> Rect2:
 	return block.merge(Rect2(block.position+Vector2(dx,0.0),block.size))
+
+# A bounded sweep of a body rectangle for short carried/swing steps.
+# Reject new contact, but permit retreat from a pre-existing overlap.
+static func body_path_clear(from: Vector2,to: Vector2,height: float,half: float,solids: Array[Rect2]) -> bool:
+	var a := Rect2(from-Vector2(half,height),Vector2(half*2.0,height-1.0))
+	var b := Rect2(to-Vector2(half,height),a.size)
+	var sweep := a.merge(b)
+	for solid in solids:
+		if solid.size.x<=0.0 or solid.size.y<=0.0 or not sweep.intersects(solid):
+			continue
+		if a.intersects(solid):
+			if b.intersects(solid):
+				var old_area := a.intersection(solid).get_area()
+				var new_area := b.intersection(solid).get_area()
+				if new_area>=old_area-0.001:
+					return false
+		else:
+			return false
+	return true
