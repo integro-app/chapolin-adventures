@@ -2083,6 +2083,9 @@ func _try_push_crate(crate_index: int, delta_x: float) -> bool:
 
 
 
+func _refined_crawl_contact() -> bool:
+	return not art_reference_mode and grounded and is_crouching and crawling and not _nano_active() and hero_refined.has("crawl") and (hero_refined.exclusive or stage_data.number==2) and hurt_animation_timer<=0.0 and hammer_swing_time<=0.0 and not _ability_pose_locked()
+
 func _move_x_with_crates(distance: float, push_direction: int = 0) -> float:
 	var half_width: float = _hero_collision_half_width()
 	var next_x: float = clampf(hero_pos.x + distance, half_width, stage_data.WORLD_WIDTH - half_width)
@@ -2097,6 +2100,12 @@ func _move_x_with_crates(distance: float, push_direction: int = 0) -> float:
 				next_x=minf(next_x,barrel.position.x-half_width)
 			elif distance<0.0 and hero_pos.x-half_width>=barrel.end.x-0.01 and next_x-half_width<barrel.end.x:
 				next_x=maxf(next_x,barrel.end.x+half_width)
+	# The refined crawling silhouette is horizontal; its feet/support radius
+	# remains unchanged, but its body must not pass through solid props.
+	var crawl_contact := _refined_crawl_contact()
+	if crawl_contact:
+		for solid in crates + _f02_solid_barrels():
+			next_x=HeroRefined.crawl_side_stop(hero_pos.x,next_x,hero_pos.y,_hero_collision_height(),solid)
 	for i in range(crates.size()):
 		var block: Rect2 = crates[i]
 		# Continua permitindo subir e aterrissar no topo das caixas.
@@ -2106,13 +2115,13 @@ func _move_x_with_crates(distance: float, push_direction: int = 0) -> float:
 			var push_right: float = next_x + half_width - block.position.x
 			if push_direction == 1:
 				push_animation_timer = PUSH_ANIMATION_HOLD
-			if not _try_push_crate(i, push_right):
+			if crawl_contact or not _try_push_crate(i, push_right):
 				next_x = block.position.x - half_width
 		elif distance < 0.0 and hero_pos.x - half_width >= block.end.x - 0.001 and next_x - half_width < block.end.x:
 			var push_left: float = next_x - half_width - block.end.x
 			if push_direction == -1:
 				push_animation_timer = PUSH_ANIMATION_HOLD
-			if not _try_push_crate(i, push_left):
+			if crawl_contact or not _try_push_crate(i, push_left):
 				next_x = block.end.x + half_width
 
 	# Obstaculos superiores usam a altura real: normal, agachado ou nano.
