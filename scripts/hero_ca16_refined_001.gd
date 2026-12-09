@@ -3,15 +3,19 @@ extends RefCounted
 const ROOT := "res://assets/chapolin/ca16_refined_001/"
 const Scale = preload("res://scripts/character_scale.gd")
 const BODY_PX := 100.0
+# Measured from REF001 alpha bounds; separate contact from support/collision height.
+const CRAWL_SIDE_RADIUS := 44.0
+const LEDGE_CONTACT := [Vector2(123,79),Vector2(123,79),Vector2(123,79),Vector2(130,85),Vector2(128,83),Vector2(126,83),Vector2(123,79)]
+const LADDER_FEET := Vector2(96,170)
 const LIVE := ["idle","crouch","crawl"]
 const ONLY_FLAG := ROOT+"only.txt"
 const SPECS := {
 	"idle": {"frames":12,"height":192,"pivot":Vector2(96,176),"fps":5.88,"loop":true,"label":"Parado"},
 	"crouch": {"frames":8,"height":192,"pivot":Vector2(96,176),"fps":10.00,"loop":false,"label":"Agachar"},
-	"crawl": {"frames":8,"height":192,"pivot":Vector2(96,176),"fps":10.00,"loop":true,"label":"Engatinhar"},
+	"crawl": {"frames":8,"height":192,"pivot":Vector2(111,176),"fps":10.00,"loop":true,"label":"Engatinhar"},
 	"crouch_attack": {"frames":8,"height":192,"pivot":Vector2(96,176),"fps":12.00,"loop":false,"label":"Ataque agachado"},
-	"ledge": {"frames":7,"height":192,"pivot":Vector2(138,82),"fps":11.00,"loop":false,"label":"Agarrar borda"},
-	"ladder": {"frames":8,"height":192,"pivot":Vector2(96,112),"fps":9.09,"loop":true,"label":"Escada vertical"},
+	"ledge": {"frames":7,"height":192,"pivot":Vector2(123,79),"fps":11.00,"loop":false,"label":"Agarrar borda"},
+	"ladder": {"frames":8,"height":192,"pivot":Vector2(96,170),"fps":9.09,"loop":true,"label":"Escada vertical"},
 	"ladder_exit": {"frames":14,"height":256,"pivot":Vector2(96,129),"fps":11.00,"loop":false,"label":"Sair da escada"},
 	"ladder_enter": {"frames":12,"height":256,"pivot":Vector2(96,129),"fps":11.00,"loop":false,"label":"Entrar na escada"},
 	"stairs_down": {"frames":15,"height":192,"pivot":Vector2(96,176),"fps":11.11,"loop":true,"label":"Descer degraus"}
@@ -79,12 +83,33 @@ static func crouch_frame(amount: float, held: bool, reached_bottom: bool) -> int
 		return 5 if p>0.65 else (6 if p>0.25 else 7)
 	return mini(4,int(floor(p*5.0)))
 
+static func contact_pivot(action: String,index: int) -> Vector2:
+	if action=="ledge":
+		return LEDGE_CONTACT[clampi(index,0,LEDGE_CONTACT.size()-1)]
+	if action=="ladder":
+		return LADDER_FEET
+	return Vector2(SPECS.get(action,{}).get("pivot",Vector2(96,176)))
+
+# Swept lateral body contact for the wide crawl pose. Do not change foot
+# support, enemy hitboxes or gate logic. If the stance expands beside a
+# solid, stop forward travel without teleporting the body or blocking retreat.
+static func crawl_side_stop(previous: float,proposed: float,feet_y: float,body_height: float,solid: Rect2,radius: float=CRAWL_SIDE_RADIUS) -> float:
+	if feet_y<=solid.position.y+4.0 or feet_y-body_height>=solid.end.y:
+		return proposed
+	if proposed>previous and previous<=solid.get_center().x and proposed+radius>solid.position.x:
+		return maxf(previous,minf(proposed,solid.position.x-radius))
+	if proposed<previous and previous>=solid.get_center().x and proposed-radius<solid.end.x:
+		return minf(previous,maxf(proposed,solid.end.x+radius))
+	return proposed
+
 func draw_local(canvas: CanvasItem,action: String,index: int,collision_px: float,feet_override: bool=false) -> bool:
 	if not has(action):
 		return false
 	var s := spec(action)
 	var cell := Vector2(192,int(s["height"]))
-	var pivot: Vector2 = Vector2(96,176) if feet_override else s["pivot"]
+	var pivot: Vector2 = contact_pivot(action,index)
+	if feet_override and action!="ladder":
+		pivot=Vector2(96,176)
 	var dest := Scale.hero_atlas_rect(cell,pivot,BODY_PX,collision_px)
 	canvas.draw_texture_rect_region(textures[action] as Texture2D,dest,Rect2(Vector2(clampi(index,0,int(s["frames"])-1)*192,0),cell),Color.WHITE,false,true)
 	return true
