@@ -15,6 +15,7 @@ func _run() -> void:
 	check(Collision.side_stop(180,50,100,64,11,solid)==151.0,"sweep left")
 	check(Collision.side_stop(95,99,100,64,11,solid)==95.0,"overlap does not teleport")
 	check(Collision.side_stop(95,80,100,64,11,solid)==80.0,"retreat from overlap")
+	check(Collision.side_stop(120,125,100,64,11,solid)==125.0 and Collision.side_stop(120,115,100,64,11,solid)==115.0,"center overlap permits escape")
 	check(Collision.side_stop(50,180,50,64,11,solid)==180.0,"top remains traversable")
 	check(Collision.side_stop(50,180,190,64,11,solid)==180.0,"no collision below prop")
 	check(Collision.ceiling_stop(220,130,120,64,11,solid)==164.0,"upward ceiling sweep")
