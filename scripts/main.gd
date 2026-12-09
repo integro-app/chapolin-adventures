@@ -1727,7 +1727,13 @@ func _update_f02_foley(before: float,after: float) -> void:
 		var center: Vector2 = rect.get_center()
 		if not F02Living.nearby(center,hero_pos):
 			continue
-		var cue: String = F02Living.machine_event(moving_platform_specs[i],before,after)
+		var delay: float = f02_machine_delay[i] if i<f02_machine_delay.size() else 0.0
+		var local_after := maxf(0.0,after-delay)
+		var local_before := maxf(0.0,before-delay)
+		# If the deck is held, no docking cue should be emitted from global time.
+		if delay>0.0 and F02Motion.rect_at(moving_platform_specs[i],local_before).position.distance_to(rect.position)<0.001:
+			continue
+		var cue: String = F02Living.machine_event(moving_platform_specs[i],local_before,local_after)
 		var distance: float = center.distance_squared_to(hero_pos)
 		if not cue.is_empty() and distance<best:
 			best=distance
@@ -1746,7 +1752,7 @@ func _update_f02_foley(before: float,after: float) -> void:
 		f02_foley_after=after+F02Living.LIMIT
 		_play_sfx(event)
 
-func _advance_f02_machines(delta: float) -> void:
+func _advance_f02_machines(delta: float=1.0/60.0) -> void:
 	var carried := false
 	if f02_machine_delay.size()!=moving_platform_specs.size():
 		f02_machine_delay.resize(moving_platform_specs.size())
@@ -4521,7 +4527,7 @@ func _draw() -> void:
 		_draw_ladder(ladder)
 	for i in range(moving_platform_rects.size()):
 		var powered: bool = i == 0 or (lever_states.size() > 1 and lever_states[1])
-		_draw_moving_platform(moving_platform_rects[i], moving_platform_specs[i], powered)
+		_draw_moving_platform(moving_platform_rects[i], moving_platform_specs[i], powered, i)
 	for plate in pressure_plates:
 		_draw_pressure_plate(plate)
 	for gate in puzzle_gates:
@@ -6691,18 +6697,21 @@ func _draw_lever_gate() -> void:
 			var y: float = gate.position.y + 15.0 + float(i) * 24.0
 			draw_line(Vector2(gate.position.x + 1.0, y), Vector2(gate.end.x - 1.0, y), Color("#e3bf8c"), 3.0)
 
-func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool) -> void:
+func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool, machine_index: int=-1) -> void:
 	if stage_data.number==2:
+		var machine_clock := hazard_clock
+		if machine_index>=0 and machine_index<f02_machine_delay.size():
+			machine_clock=maxf(0.0,hazard_clock-f02_machine_delay[machine_index])
 		if _studio_visible(float(spec["min_x"])-40.0,float(spec["max_x"])-float(spec["min_x"])+platform.size.x+80.0):
 			F02Premium.draw_dock(self,platform,spec,scene_ambience_clock)
 			if art_reference_mode and art_reference.ready:
 				art_reference.draw_machine(self,platform,spec)
 			elif not art_reference_mode and f02_master.ready:
-				f02_master.machine(self,platform,spec,hazard_clock,camera_x,camera_y)
+				f02_master.machine(self,platform,spec,machine_clock,camera_x,camera_y)
 			else:
-				F02Motion.draw_machine(self,platform,spec,f02_art,hazard_clock)
+				F02Motion.draw_machine(self,platform,spec,f02_art,machine_clock)
 			if not art_reference_mode:
-				F02LiveArt.draw_machine_detail(self,platform,spec,hazard_clock,f02_master.ready)
+				F02LiveArt.draw_machine_detail(self,platform,spec,machine_clock,f02_master.ready)
 			else:
 				F02Details.machine_glint(self,platform,scene_ambience_clock)
 		return
