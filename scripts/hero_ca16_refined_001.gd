@@ -7,6 +7,11 @@ const BODY_PX := 100.0
 const CRAWL_SIDE_RADIUS := 44.0
 const LEDGE_CONTACT := [Vector2(123,79),Vector2(123,79),Vector2(123,79),Vector2(130,85),Vector2(128,83),Vector2(126,83),Vector2(123,79)]
 const LADDER_FEET := Vector2(96,170)
+# Sole centroids measured from the last six opaque pixel rows. Keep the
+# original first-frame registration and compensate only lateral drift.
+const IDLE_FOOT_X := [96,94,95,95,96,96,97,97,98,98,99,99]
+const CROUCH_FOOT_X := [96,96,99,105,109,105,98,98]
+const CROUCH_ATTACK_FOOT_X := [96,99,96,96,96,98,96,100]
 const LIVE := ["idle","crouch","crawl"]
 const ONLY_FLAG := ROOT+"only.txt"
 const SPECS := {
@@ -84,6 +89,12 @@ static func crouch_frame(amount: float, held: bool, reached_bottom: bool) -> int
 	return mini(4,int(floor(p*5.0)))
 
 static func contact_pivot(action: String,index: int) -> Vector2:
+	if action=="idle":
+		return Vector2(IDLE_FOOT_X[clampi(index,0,IDLE_FOOT_X.size()-1)],176)
+	if action=="crouch":
+		return Vector2(CROUCH_FOOT_X[clampi(index,0,CROUCH_FOOT_X.size()-1)],176)
+	if action=="crouch_attack":
+		return Vector2(CROUCH_ATTACK_FOOT_X[clampi(index,0,CROUCH_ATTACK_FOOT_X.size()-1)],176)
 	if action=="ledge":
 		return LEDGE_CONTACT[clampi(index,0,LEDGE_CONTACT.size()-1)]
 	if action=="ladder":
