@@ -1,6 +1,8 @@
 extends SceneTree
 const Stage=preload("res://scripts/stage_f02.gd")
 const Mission=preload("res://scripts/f02_mission.gd")
+const Contact=preload("res://scripts/f02_collision_final.gd")
+const Motion=preload("res://scripts/f02_motion.gd")
 var failed:=false
 func check(ok: bool,label: String) -> void:
 	if not ok:
@@ -27,6 +29,11 @@ func jump_lane(game,start: Vector2,direction: float,destination: Rect2) -> bool:
 			return absf(game.hero_pos.y-destination.position.y)<1.1 and game.hero_pos.x>=destination.position.x and game.hero_pos.x<=destination.end.x
 	return false
 func _run() -> void:
+	var solids: Array[Rect2]=[Rect2(100,30,40,25)]
+	check(not Contact.body_path_clear(Vector2(120,170),Vector2(120,145),101,11,solids),"rider ceiling contact")
+	check(Contact.body_path_clear(Vector2(120,170),Vector2(120,180),101,11,solids),"rider retreat")
+	check(Contact.body_path_clear(Vector2(60,170),Vector2(60,145),101,11,solids),"clear lift lane")
+	check(not Contact.body_path_clear(Vector2(80,110),Vector2(100,110),82,11,solids),"rope body cannot cross prop")
 	var decks: Array[Rect2]=Stage.platforms()
 	var ladder: Rect2=Stage.ladders()[15]
 	check(decks.size()==30 and Stage.ladders().size()==17 and Stage.moving_platforms().size()==6,"unchanged structural counts")
@@ -65,6 +72,29 @@ func _run() -> void:
 	check(game._has_support(game.hero_pos.x,game.hero_pos.y),"recovery ends on support")
 	check(game._move_x_with_crates(150.0)<1350.0,"mission gate still closed")
 	check(Stage.golden_hearts().size()==143 and Stage.medals().size()==11 and Stage.checkpoints().size()==1,"preserve rewards and save")
+	# Controlled real-machine fixture: advance a loaded lift into a solid ceiling.
+	game._clear_gameplay_input()
+	game._setup_moving_platforms()
+	game.hazard_clock=1.3
+	game.moving_platform_rects[0]=Motion.rect_at(game.moving_platform_specs[0],game.hazard_clock)
+	var lift: Rect2=game.moving_platform_rects[0]
+	game.hero_pos=Vector2(lift.get_center().x,lift.position.y)
+	game.grounded=true
+	game.climbing=false
+	game.swinging=false
+	game.ledge_hanging=false
+	game.ledge_climbing=false
+	game.crates.append(Rect2(game.hero_pos.x-15,game.hero_pos.y-game.STAND_HEIGHT-24,30,22))
+	var previous_feet: Vector2=game.hero_pos
+	game.hazard_clock+=0.1
+	game._advance_f02_machines(0.1)
+	check(game.moving_platform_rects[0]==lift and game.hero_pos==previous_feet,"loaded lift holds before crushing")
+	check(is_equal_approx(game.f02_machine_delay[0],0.1),"blocked phase clock held")
+	game.crates.pop_back()
+	game.hazard_clock+=0.1
+	game._advance_f02_machines(0.1)
+	check(is_equal_approx(game.hero_pos.y,game.moving_platform_rects[0].position.y),"rider and deck resume together")
+	check(game.hero_pos.y<previous_feet.y and previous_feet.y-game.hero_pos.y<7.0,"resume no clock catchup jump")
 	game.queue_free()
 	await process_frame
 	print("CA-F02-GAMEPLAY-MASTER-001: ","FALHA" if failed else "OK")
