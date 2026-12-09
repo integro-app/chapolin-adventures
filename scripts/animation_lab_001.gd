@@ -456,7 +456,7 @@ func preview(canvas: CanvasItem,feet: Vector2) -> void:
 	var scale_factor: float = 101.0/cell.y
 	var anchor := Vector2(cell.x*0.5,cell.y)
 	if actor()=="chapolin" and state().begins_with("refined_"):
-		anchor=spec["pivot"]
+		anchor=Refined001.contact_pivot(state().trim_prefix("refined_"),frame_index)
 		scale_factor=Scale.hero_atlas_scale(float(spec["body_px"]),101.0)
 	elif is_gameplay_pack():
 		anchor=Vector2(96,176)
