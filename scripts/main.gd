@@ -42,6 +42,7 @@ const F02Hazard = preload("res://scripts/f02_hazards.gd")
 const F02Motion = preload("res://scripts/f02_motion.gd")
 const F02Premium = preload("res://scripts/f02_premium.gd")
 const F02Vertical = preload("res://scripts/f02_vertical.gd")
+const F02Collision = preload("res://scripts/f02_collision_final.gd")
 const F02AAA = preload("res://scripts/f02_aaa.gd")
 var f02_drop_elapsed: Array[float] = []
 var f02_route_gates: Array[Dictionary] = []
@@ -1090,13 +1091,12 @@ func _physics_process(delta: float) -> void:
 			else:
 				hero_pos.y = next_y
 		else:
-			# Block upward head contact with a solid barrel above the hero.
-			var body_h: float=_hero_collision_height()
-			var half_w: float=_hero_collision_half_width()
-			for barrel in _f02_solid_barrels():
-				if hero_pos.x+half_w>barrel.position.x and hero_pos.x-half_w<barrel.end.x and last_y-body_h>=barrel.end.y and next_y-body_h<barrel.end.y:
-					next_y=maxf(next_y,barrel.end.y+body_h)
+			# Solid props and ceilings only. Ordinary decks remain one-way.
+			if stage_data.number==2:
+				var limited_y := _f02_ceiling_stop(last_y,next_y)
+				if limited_y>next_y:
 					vertical_speed=0.0
+				next_y=limited_y
 			hero_pos.y = next_y
 
 	# Captura continua durante salto/queda; pousos normais tem prioridade.
@@ -2071,6 +2071,19 @@ func _try_push_crate(crate_index: int, delta_x: float) -> bool:
 	for i in range(fragile_walls.size()):
 		if not fragile_broken[i] and next_block.intersects(fragile_walls[i]):
 			return false
+	if stage_data.number==2:
+		# Validate the entire proposed displacement, not just the final rectangle.
+		var swept := F02Collision.swept_box(block,delta_x)
+		for solid in _f02_fixed_collision_solids():
+			if swept.intersects(solid):
+				return false
+		for i in range(crates.size()):
+			if i!=crate_index and swept.intersects(crates[i]):
+				return false
+		var cx := block.get_center().x
+		var target := cx+delta_x
+		if not is_equal_approx(F02Premium.clamp_x(f02_route_gates,film_reels,lever_states,cx,target,block.size.x*0.5),target):
+			return false
 	crates[crate_index] = next_block
 	_mark_save_dirty()
 	if _is_plate_pressed():
@@ -2086,20 +2099,78 @@ func _try_push_crate(crate_index: int, delta_x: float) -> bool:
 func _refined_crawl_contact() -> bool:
 	return not art_reference_mode and grounded and is_crouching and crawling and not _nano_active() and hero_refined.has("crawl") and (hero_refined.exclusive or stage_data.number==2) and hurt_animation_timer<=0.0 and hammer_swing_time<=0.0 and not _ability_pose_locked()
 
+# Physical props, shutters and breakable walls. Route gates also retain
+# their existing mission-wide horizontal progression check.
+func _f02_fixed_collision_solids() -> Array[Rect2]:
+	var solids: Array[Rect2]=_f02_solid_barrels()
+	solids.append_array(low_beams)
+	solids.append_array(nano_tunnels)
+	for i in range(fragile_walls.size()):
+		if not fragile_broken[i]:
+			solids.append(fragile_walls[i])
+	if not _lever_gate_open():
+		solids.append(lever_gate)
+	if not puzzle_gate_open:
+		solids.append_array(puzzle_gates)
+	return solids
+
+func _f02_ceiling_stop(from_y: float,to_y: float) -> float:
+	var solids := _f02_fixed_collision_solids()
+	solids.append_array(crates)
+	var limited := to_y
+	for solid in solids:
+		limited=F02Collision.ceiling_stop(from_y,limited,hero_pos.x,_hero_collision_height(),_hero_collision_half_width(),solid)
+	return limited
+
+func _move_f02_solids(distance: float,push_direction: int) -> float:
+	var x: float=hero_pos.x
+	var half := _hero_collision_half_width()
+	var height := _hero_collision_height()
+	var crawl_contact := _refined_crawl_contact()
+	var prop_half := maxf(half,HeroRefined.CRAWL_SIDE_RADIUS) if crawl_contact else half
+	var target := clampf(x+distance,half,stage_data.WORLD_WIDTH-half)
+	target=F02Vertical.clamp_lower_x(x,hero_pos.y,target,half)
+	target=F02Premium.clamp_x(f02_route_gates,film_reels,lever_states,x,target,half)
+	# Resolve immovable solids BEFORE mutating a movable crate.
+	for barrel in _f02_solid_barrels():
+		target=F02Collision.side_stop(x,target,hero_pos.y,height,prop_half,barrel,1.0)
+	for beam in low_beams+nano_tunnels:
+		if hero_pos.y-height>=beam.end.y-NANO_TUNNEL_MARGIN:
+			continue
+		target=F02Collision.side_stop(x,target,hero_pos.y,height,half,beam)
+	for i in range(fragile_walls.size()):
+		if not fragile_broken[i]:
+			target=F02Collision.side_stop(x,target,hero_pos.y,height,half,fragile_walls[i])
+	if not _lever_gate_open():
+		target=F02Collision.side_stop(x,target,hero_pos.y,height,half,lever_gate)
+	if not puzzle_gate_open:
+		for gate in puzzle_gates:
+			target=F02Collision.side_stop(x,target,hero_pos.y,height,half,gate)
+	# Find only the first crate in the direction of travel; never chain-push.
+	var contact := target
+	var first := -1
+	for i in range(crates.size()):
+		var stop := F02Collision.side_stop(x,contact,hero_pos.y,height,prop_half,crates[i],4.0)
+		if not is_equal_approx(stop,contact):
+			contact=stop
+			first=i
+	if first<0:
+		return target
+	var direction := 1 if target>x else -1
+	if not crawl_contact and grounded and push_direction==direction:
+		push_animation_timer=PUSH_ANIMATION_HOLD
+		var block: Rect2=crates[first]
+		var edge := block.position.x-half if direction>0 else block.end.x+half
+		# A pre-existing overlap must permit retreat, not push a prop at a distance.
+		if absf(contact-edge)<=0.01 and _try_push_crate(first,target-contact):
+			return target
+	return contact
+
 func _move_x_with_crates(distance: float, push_direction: int = 0) -> float:
+	if stage_data.number==2:
+		return _move_f02_solids(distance,push_direction)
 	var half_width: float = _hero_collision_half_width()
 	var next_x: float = clampf(hero_pos.x + distance, half_width, stage_data.WORLD_WIDTH - half_width)
-	if stage_data.number==2:
-		next_x=F02Vertical.clamp_lower_x(hero_pos.x,hero_pos.y,next_x,half_width)
-		next_x=F02Premium.clamp_x(f02_route_gates,film_reels,lever_states,hero_pos.x,next_x,half_width)
-		# Fixed barrel blocks from either side; top remains a support surface.
-		for barrel in _f02_solid_barrels():
-			if hero_pos.y<=barrel.position.y+1.0 or hero_pos.y-_hero_collision_height()>=barrel.end.y:
-				continue
-			if distance>0.0 and hero_pos.x+half_width<=barrel.position.x+0.01 and next_x+half_width>barrel.position.x:
-				next_x=minf(next_x,barrel.position.x-half_width)
-			elif distance<0.0 and hero_pos.x-half_width>=barrel.end.x-0.01 and next_x-half_width<barrel.end.x:
-				next_x=maxf(next_x,barrel.end.x+half_width)
 	# The refined crawling silhouette is horizontal; its feet/support radius
 	# remains unchanged, but its body must not pass through solid props.
 	var crawl_contact := _refined_crawl_contact()
