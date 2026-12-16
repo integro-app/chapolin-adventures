@@ -12,14 +12,9 @@ const FPS := 14.5
 var texture: Texture2D
 var ready := false
 
+const Safe = preload("res://scripts/safe_texture.gd")
 static func load_atlas() -> Texture2D:
-	var tex: Texture2D = null
-	if ResourceLoader.exists(PATH,"Texture2D"):
-		tex=load(PATH) as Texture2D
-	elif FileAccess.file_exists(PATH):
-		var img := Image.load_from_file(PATH)
-		if img!=null and not img.is_empty():
-			tex=ImageTexture.create_from_image(img)
+	var tex: Texture2D = Safe.load_texture(PATH)
 	if tex==null or tex.get_size()!=Vector2(CELL*COUNT,CELL):
 		return null
 	return tex

@@ -189,13 +189,13 @@ static func missing_planned_assets() -> Array[String]:
 	var missing: Array[String] = []
 	for state in CHAPOLIN.keys():
 		var path: String = String(CHAPOLIN[state].get("path", ""))
-		if not path.is_empty() and not ResourceLoader.exists(path):
+		if not path.is_empty() and not FileAccess.file_exists(path) and not ResourceLoader.exists(path):
 			missing.append("chapolin/%s -> %s" % [state, path])
 	for kind in ENEMIES.keys():
 		var actor: Dictionary = ENEMIES[kind]
 		for state in actor.keys():
 			var path: String = String(actor[state].get("path", ""))
-			if not path.is_empty() and not ResourceLoader.exists(path):
+			if not path.is_empty() and not FileAccess.file_exists(path) and not ResourceLoader.exists(path):
 				missing.append("%s/%s -> %s" % [kind, state, path])
 	return missing
 

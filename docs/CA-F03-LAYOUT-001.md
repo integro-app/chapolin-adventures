@@ -17,3 +17,10 @@ CA-F03-ART-001: 32 módulos PNG extraídos das cinco folhas de produção (tiles
 ## QA
 `godot --headless --path . --script tests/f03_layout_smoke.gd`
 Testa seletor, carregamento das 32 texturas, ausência de inimigos, apoios das escadas e seu controle, queda ao depósito, sete trampolins, quatro plataformas em movimento carregando o herói, câmera, checkpoint, saída e retorno a F01. Incluído na suíte de estabilidade. Validação visual e controles em Godot Android ainda pendentes; ajustar acabamento após teste no aparelho.
+
+## CA-F03-FIX-002 · carregamento e sprites
+- Fontes PNG e WebP decodificadas diretamente, mantendo o recurso importado como alternativa para exportação. O teste verifica todas as folhas também com o cache de importação ausente.
+- A F03 contém sete folhas originais do CA16-REFINED-001-LOTE1 em assets/art/f03/ca16. Não requer only.txt. Mantém os seis atlas de movimento oficiais e os arquivos opcionais de outras fases. O laboratório também pode abrir as sete folhas incluídas.
+- Entrada e saída da escada usam 12 e 14 quadros ao longo da duração existente. Pivôs de contato acompanham a posição física no mundo. Física, duração e dano preservados. Aprovação visual no Android pendente.
+- O rodapé da fase mostra a revisão instalada e a quantidade de texturas carregadas. Com o Godot fechado, execute no Termux a partir de ~/chapolin-adventures após git fetch origin main: git show FETCH_HEAD:tools/atualizar-f03.sh | bash
+- O atualizador verifica os blobs do Git, salva cópias dos arquivos a substituir e confere o conteúdo instalado no projeto Documents/ChapolinAdventures. Não limpa a pasta, os saves ou os pacotes opcionais.

@@ -106,7 +106,7 @@ static func validate(stage, enemy_types: Array[String]) -> Array[String]:
 		"res://assets/audio/ca_f01_audio_001/rope.wav"
 	]
 	for path in required_assets:
-		if not ResourceLoader.exists(path):
+		if not FileAccess.file_exists(path) and not ResourceLoader.exists(path):
 			errors.append("ASSET ESSENCIAL AUSENTE: %s" % path)
 
 	return errors

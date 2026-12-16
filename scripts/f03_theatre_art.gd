@@ -5,16 +5,22 @@ const KEYS := ["wood","stone","brick","plaster","deck","grate","ladder","lift","
 var textures: Dictionary = {}
 var ready := false
 
+const Safe = preload("res://scripts/safe_texture.gd")
+var missing: Array[String] = []
+
 func prepare() -> void:
 	if ready:
 		return
+	missing.clear()
 	for key in KEYS:
 		var path: String = ROOT+key+".png"
-		if ResourceLoader.exists(path):
-			var texture := load(path) as Texture2D
-			if texture!=null:
-				textures[key]=texture
-	ready = textures.size()==KEYS.size()
+		var texture: Texture2D = Safe.load_texture(path)
+		if texture!=null:
+			textures[key]=texture
+		else:
+			missing.append(path)
+	ready = missing.is_empty()
+	print("F03 ART | ",textures.size(),"/",KEYS.size()," | ausentes ",missing)
 
 func piece(canvas: CanvasItem,key: String,rect: Rect2,tint: Color=Color.WHITE) -> bool:
 	var texture: Texture2D = textures.get(key)
@@ -68,7 +74,7 @@ func prop(canvas: CanvasItem,key: String,rect: Rect2,cam: Vector2,tint: Color=Co
 
 func architecture(canvas: CanvasItem,cam: Vector2) -> void:
 	tile(canvas,"brick",Rect2(0,360,4800,180),Vector2(96,70),cam,Color(0.59,0.51,0.55))
-	tile(canvas,"plaster",Rect2(0,-205,4800,265),Vector2(96,70),cam,Color(0.40,0.38,0.51,0.67))
+	tile(canvas,"plaster",Rect2(0,-205,4800,265),Vector2(96,70),cam,Color(0.40,0.38,0.51,0.36))
 	# Each act has its own backstage composition. All scenery here is non-solid.
 	for x in [90,1060,2010,2990,4000]:
 		prop(canvas,"sconce",Rect2(x,110,30,44),cam)
@@ -81,7 +87,8 @@ func architecture(canvas: CanvasItem,cam: Vector2) -> void:
 		prop(canvas,"cases",Rect2(x+590,456,108,84),cam,Color(0.84,0.78,0.75))
 		prop(canvas,"masks",Rect2(x+25,410,51,35),cam,Color(0.65,0.60,0.63))
 	prop(canvas,"door",Rect2(30,192,75,108),cam)
-	prop(canvas,"bench",Rect2(325,254,72,46),cam)
+	prop(canvas,"bench",Rect2(297,254,72,46),cam)
+	prop(canvas,"tickets",Rect2(155,230,39,45),cam)
 	prop(canvas,"arch",Rect2(535,120,205,180),cam)
 	prop(canvas,"curtain",Rect2(1155,130,192,170),cam)
 	prop(canvas,"arch",Rect2(1148,120,205,180),cam)

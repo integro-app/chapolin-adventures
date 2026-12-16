@@ -269,18 +269,15 @@ func load_state() -> void:
 		return
 	if actor()=="chapolin" and state().begins_with("refined_"):
 		tex=Refined001.load_atlas(state().trim_prefix("refined_"))
+		if tex==null:
+			tex=Refined001.theatre_atlas(state().trim_prefix("refined_"))
 		playing=tex!=null
 		return
 	if is_gameplay_pack():
 		spec=gameplay_spec(state())
 		looping=bool(spec["loop"])
 		var current_path: String = String(spec["path"])
-		if ResourceLoader.exists(current_path,"Texture2D"):
-			tex=load(current_path) as Texture2D
-		elif FileAccess.file_exists(current_path):
-			var current_image := Image.load_from_file(current_path)
-			if current_image!=null and not current_image.is_empty():
-				tex=ImageTexture.create_from_image(current_image)
+		tex=Refined001.Safe.load_texture(current_path)
 		if tex!=null and tex.get_size()!=Vector2(192*int(spec["atlas_frames"]),192):
 			tex=null
 		return

@@ -28,10 +28,47 @@ func _run() -> void:
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.set_process(false)
+	game.sound_enabled=false # Headless layout frames run faster than the audio mixer.
 	check(game.stage_data.number==3 and game.test_run and not game.title_active,"direct launch")
 	check(game.f03_art.ready and game.f03_art.textures.size()==32,"all artwork loaded")
+	check(game._theatre_status().contains("ARTE 32/32 | CA16 6/6 | AÇÕES 7/7"),"all theatre and hero packs")
+	check(game._hud_v3_ready(),"HUD from real files")
+	for action in ["rope","ladder","ladder_enter","ladder_exit","push","ledge","ledge_climb","crawl","crouch"]:
+		check(game.hero_animation_textures.has(action),"shared traversal texture "+action)
+	for action in game.HeroRefined.THEATRE_ACTIONS:
+		var atlas: Texture2D=game.theatre_hero.textures.get(action)
+		var spec: Dictionary=game.HeroRefined.SPECS[action]
+		if atlas==null:
+			check(false,"missing "+action)
+			continue
+		var pixels:=atlas.get_image()
+		for frame in range(int(spec.frames)):
+			var rect:=Rect2i(192*frame,0,192,int(spec.height))
+			var bounds:=pixels.get_region(rect).get_used_rect()
+			check(bounds.size.x>10 and bounds.size.y>20 and bounds.size.x<192,"nonblank frame "+action+" "+str(frame))
+			if action in ["ladder_enter","ladder_exit"]:
+				check(game.HeroRefined.transition_frame(action,(frame+0.5)/int(spec.frames),1.0)==frame,"transition frame "+action)
 	check(game.hero_pos==Stage.RESPAWN and game.enemy_positions.is_empty(),"start and no actors")
 	var before_lives: int=game.lives
+	# Exercise the normal drawing path, including separate origin conventions.
+	for lane in [Vector2(1131,60),Vector2(2400,300),Vector2(3561,540)]:
+		game.hero_pos=lane
+		game._update_camera(0)
+		game.queue_redraw()
+		await process_frame
+	game.climb_ladder=Stage.ladders()[0]
+	game.climbing=true
+	game.grounded=false
+	game.ladder_enter_count=7
+	game.ladder_exit_first=0
+	game.hero_pos=Vector2(256,90)
+	for state in ["ladder_enter","climb","ladder_exit"]:
+		game.current_animation=state
+		game.ladder_enter_elapsed=0.20 if state=="ladder_enter" else -1.0
+		game.ladder_exit_elapsed=0.20 if state=="ladder_exit" else -1.0
+		game.queue_redraw()
+		await process_frame
+	game._restart_stage()
 	# Walkable levels, full travel with the actual ladder controller.
 	for ladder in Stage.ladders():
 		game.hero_pos=Vector2(ladder.get_center().x,ladder.end.y)
@@ -113,6 +150,8 @@ func _run() -> void:
 	game.hero_pos=Vector2(Stage.exit_door().get_center().x,300)
 	game._update_level_progress()
 	check(game.stage_complete and game.test_run,"test exit")
+	game._restart_stage()
+	check(not game.checkpoint_active and game.respawn_point==Stage.RESPAWN,"checkpoint reset")
 	game._select_test_phase(1)
 	check(game.stage_data.number==1 and game.test_run and not game.enemy_positions.is_empty(),"F01 selector regression")
 	game._select_test_phase(3)

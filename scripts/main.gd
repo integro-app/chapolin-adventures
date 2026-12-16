@@ -100,6 +100,8 @@ const HeroAlert011 = preload("res://scripts/hero_rebuild_011.gd")
 var hero_alert_011 = HeroAlert011.new()
 const HeroRefined = preload("res://scripts/hero_ca16_refined_001.gd")
 var hero_refined = HeroRefined.new()
+var theatre_hero = HeroRefined.new()
+const RawTexture = preload("res://scripts/safe_texture.gd")
 const HeroJump005 = preload("res://scripts/hero_rebuild_005.gd")
 var hero_jump_005 = HeroJump005.new()
 var hero_gait_phase := 0.0
@@ -603,8 +605,7 @@ func _ready() -> void:
 	if stage_data.number==3:
 		test_run=true
 		f03_art.prepare()
-		hero_idle.load_all()
-		hero_run.load_all()
+		theatre_hero.prepare_theatre()
 		respawn_point=stage_data.RESPAWN
 	if stage_data.number==2:
 		test_run=direct_test
@@ -699,38 +700,29 @@ func _ready() -> void:
 
 	# HUD v4 oficial: moldura sem icones ou dados gravados no fundo.
 	# Cada coracao, retrato, moeda e caixa e desenhado apenas uma vez.
-	if ResourceLoader.exists("res://assets/hud/v4/hud_bar_clean.webp"):
-		hud_v4_bar = load("res://assets/hud/v4/hud_bar_clean.webp")
-	if ResourceLoader.exists("res://assets/hud/v4/hud_status_icons.webp"):
-		hud_v4_status_icons = load("res://assets/hud/v4/hud_status_icons.webp")
-	if ResourceLoader.exists("res://assets/hud/v3/hud_icons.webp"):
-		hud_v3_icons = load("res://assets/hud/v3/hud_icons.webp")
-	if ResourceLoader.exists("res://assets/hud/v3/hud_controls.webp"):
-		hud_v3_controls = load("res://assets/hud/v3/hud_controls.webp")
+	hud_v4_bar = RawTexture.load_texture("res://assets/hud/v4/hud_bar_clean.webp")
+	hud_v4_status_icons = RawTexture.load_texture("res://assets/hud/v4/hud_status_icons.webp")
+	hud_v3_icons = RawTexture.load_texture("res://assets/hud/v3/hud_icons.webp")
+	hud_v3_controls = RawTexture.load_texture("res://assets/hud/v3/hud_controls.webp")
 	# Fallback v2 caso algum atlas ainda nao tenha importado no Godot.
-	if ResourceLoader.exists("res://assets/hud/icons_v2.svg"):
-		hud_icons = load("res://assets/hud/icons_v2.svg")
+	hud_icons = RawTexture.load_texture("res://assets/hud/icons_v2.svg")
 
 	# Mesmos sprites aprovados para idle, caminhada e salto.
-	if ResourceLoader.exists("res://assets/chapolin_idle.png"):
-		idle_texture = load("res://assets/chapolin_idle.png")
-	if ResourceLoader.exists("res://assets/chapolin/walk.png"):
-		walk_texture = load("res://assets/chapolin/walk.png")
-	if ResourceLoader.exists("res://assets/chapolin/run.png"):
-		run_texture = load("res://assets/chapolin/run.png")
-	if ResourceLoader.exists("res://assets/chapolin/jump.png"):
-		jump_texture = load("res://assets/chapolin/jump.png")
+	idle_texture = RawTexture.load_texture("res://assets/chapolin_idle.png")
+	walk_texture = RawTexture.load_texture("res://assets/chapolin/walk.png")
+	run_texture = RawTexture.load_texture("res://assets/chapolin/run.png")
+	jump_texture = RawTexture.load_texture("res://assets/chapolin/jump.png")
 	# Atlas de combate: 8 quadros, mesma altura oficial do Chapolin.
 	# R2: nao reintroduzir o atlas legado truncado.
 	combat_texture = null
 	print("CA-REGRESSION-R2 | base 063f9982c541 | build ", installed_build)
-	hammer_flight_texture = load("res://assets/chapolin/hammer_flight.webp") as Texture2D if ResourceLoader.exists("res://assets/chapolin/hammer_flight.webp") else null
+	hammer_flight_texture = RawTexture.load_texture("res://assets/chapolin/hammer_flight.webp")
 	hero_animation_textures.clear()
 	for state in AnimCatalog.chapolin_states():
 		var spec: Dictionary = AnimCatalog.chapolin_spec(String(state))
 		var path: String = String(spec.get("path", ""))
-		if not path.is_empty() and ResourceLoader.exists(path):
-			var tex = load(path)
+		if not path.is_empty() and (FileAccess.file_exists(path) or ResourceLoader.exists(path)):
+			var tex = RawTexture.load_texture(path)
 			if tex is Texture2D and AnimCatalog.valid_texture(tex, spec):
 				hero_animation_textures[String(state)] = tex
 			else:
@@ -739,10 +731,7 @@ func _ready() -> void:
 	# Tripa Seca oficial aprovado: WebP lossless, igual aos assets de HUD que
 	# ja sao carregados corretamente no Godot Android.
 	var tripa_webp_path := "res://assets/enemies/tripa_seca/idle.webp"
-	if ResourceLoader.exists(tripa_webp_path):
-		var tripa_resource = load(tripa_webp_path)
-		if tripa_resource is Texture2D:
-			tripa_seca_texture = tripa_resource
+	tripa_seca_texture=RawTexture.load_texture(tripa_webp_path)
 	if tripa_seca_texture == null:
 		push_error("TRIPA_SECA_ASSET_INVALIDO: falha ao carregar WebP oficial")
 	enemy_animation_textures.clear()
@@ -750,8 +739,8 @@ func _ready() -> void:
 		for state in AnimCatalog.enemy_states(String(kind)):
 			var spec: Dictionary = AnimCatalog.enemy_spec(String(kind), String(state))
 			var path: String = String(spec.get("path", ""))
-			if not path.is_empty() and ResourceLoader.exists(path):
-				var tex = load(path)
+			if not path.is_empty() and (FileAccess.file_exists(path) or ResourceLoader.exists(path)):
+				var tex = RawTexture.load_texture(path)
 				if tex is Texture2D and AnimCatalog.valid_texture(tex, spec):
 					enemy_animation_textures["%s:%s" % [String(kind), String(state)]] = tex
 				else:
@@ -2162,7 +2151,7 @@ func _try_push_crate(crate_index: int, delta_x: float) -> bool:
 
 
 func _refined_crawl_contact() -> bool:
-	return not art_reference_mode and grounded and is_crouching and crawling and not _nano_active() and hero_refined.has("crawl") and (hero_refined.exclusive or stage_data.number==2) and hurt_animation_timer<=0.0 and hammer_swing_time<=0.0 and not _ability_pose_locked()
+	return not art_reference_mode and grounded and is_crouching and crawling and not _nano_active() and ((hero_refined.has("crawl") and (hero_refined.exclusive or stage_data.number==2)) or (stage_data.number==3 and theatre_hero.has("crawl"))) and hurt_animation_timer<=0.0 and hammer_swing_time<=0.0 and not _ability_pose_locked()
 
 # Physical props, shutters and breakable walls. Route gates also retain
 # their existing mission-wide horizontal progression check.
@@ -4721,6 +4710,9 @@ func _draw() -> void:
 	elif ledge_hanging and hero_animation_textures.has("ledge"):
 		# Origem no ponto de apoio: os pes podem balancar, a mao nao desliza.
 		_world_draw_transform(ledge_edge - Vector2(camera_x, 0.0) + shake_offset, 0.0, Vector2(float(ledge_side), 1.0))
+	elif stage_data.number==3 and climbing and ((ladder_enter_elapsed>=0.0 and theatre_hero.has("ladder_enter")) or (ladder_exit_elapsed>=0.0 and theatre_hero.has("ladder_exit"))):
+		var side: int=ladder_enter_side if ladder_enter_elapsed>=0.0 else ladder_exit_side
+		_world_draw_transform(hero_pos.round()-Vector2(camera_x,0)+shake_offset,0.0,Vector2(float(side),1.0))
 	elif climbing and ladder_enter_elapsed >= 0.0 and hero_animation_textures.has("ladder_enter"):
 		# Origem na borda, com aproximacao suave pelo lado de chegada.
 		var offset := AnimCatalog.ladder_enter_offset(ladder_enter_start_x + float(ladder_enter_side) * 8.0, ladder_enter_elapsed)
@@ -4777,9 +4769,12 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(15.0, 354.0), "F02 MASTER 001 | "+installed_build, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#e0c18d"))
 	elif art_reference_mode and not stage_complete and not game_over and not pause_menu_open:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),"ART REFERENCE 001 | "+("13 PNGs REAIS" if art_reference.ready else "ASSETS AUSENTES"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
+	elif test_run and stage_data.number==3 and not stage_complete and not game_over and not pause_menu_open:
+		var status := _theatre_status()
+		draw_string(ThemeDB.fallback_font,Vector2(5,353),status,HORIZONTAL_ALIGNMENT_LEFT,625,10,Color("#efc482"))
 	elif test_run and not stage_complete and not game_over and not pause_menu_open:
 		draw_string(ThemeDB.fallback_font,Vector2(4,354),(("F02 MASTER HD" if f02_master.ready else ("F02 DEPTH HD" if f02_art.depth_ready else ("F02 POLISH HD" if f02_art.scenic_ready else ("F02 DETAILS HD" if f02_art.cinematic_ready else ("F02 AAA HD" if f02_art.ready else ("F02 BUNDLED" if _f02_bundled_active() else "F02 BASE"))))))+ ((" | WALK 004" if hero_walk.ready else (" | RUN 003" if hero_run.ready else (" | IDLE 001" if hero_idle.ready else " | HERO 002"))) if not art_reference_mode else " | TESTE") if stage_data.number==2 else "TESTE • SEM SALVAR"),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e8c38c"))
-	if not art_reference_mode and (title_active or stage_data.number==2 or hero_refined.exclusive) and not stage_complete and not game_over and not pause_menu_open:
+	if not art_reference_mode and (title_active or stage_data.number==2 or (hero_refined.exclusive and stage_data.number!=3)) and not stage_complete and not game_over and not pause_menu_open:
 		var ref_label := "REF 001 %d/3" % hero_refined.textures.size()
 		if hero_refined.exclusive:
 			var action := _refined_only_action()
@@ -6049,6 +6044,8 @@ func _draw_finish_screen() -> void:
 	draw_string(font,Vector2(476,76),"RANK",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#dabf99"))
 	draw_string(font,Vector2(479,134),rank,HORIZONTAL_ALIGNMENT_LEFT,-1,48,Color("#ffe09a"))
 	var rows := [["MEDALHAS","%d / %d" % [finish_medals,medals.size()]],(["FILMES","%d / 2" % film_reels.count(true)] if stage_data.number==2 else ["INIMIGOS","%d / %d" % [enemy_active.count(false),enemy_active.size()]]),["SEGREDOS","%d / %d" % [secret_count,secret_rewards.size()]],["TEMPO",_format_stage_time(stage_elapsed)]]
+	if stage_data.number==3:
+		rows=[rows[0],["CHECKPOINT","ATIVO" if checkpoint_active else "NÃO ATIVADO"],rows[3]]
 	for i in range(rows.size()):
 		var row: Array = rows[i]
 		var y: float = 123+float(i)*27
@@ -6288,6 +6285,13 @@ func _draw_hammer_special_flight() -> void:
 	draw_texture_rect(hammer_flight_texture, Rect2(-size * 0.5, size), false)
 	_world_draw_transform(Vector2(-camera_x, 0.0) + offset, 0.0, Vector2.ONE)
 
+func _theatre_status() -> String:
+	var count := 0
+	for pack in [hero_alert_011,hero_walk,hero_run_006,hero_start_007,hero_stop_009,hero_jump_005]:
+		if pack.ready:
+			count+=1
+	return "F03 • %s | ARTE %d/%d | CA16 %d/6 | AÇÕES %d/%d" % [installed_build,f03_art.textures.size(),F03Art.KEYS.size(),count,theatre_hero.textures.size(),HeroRefined.THEATRE_ACTIONS.size()]
+
 func _hero_pack_status() -> String:
 	if hero_refined.exclusive:
 		return "REF PRIORITY | SEM POSE FIXA"
@@ -6369,6 +6373,18 @@ func _draw_refined_only() -> bool:
 	return hero_refined.draw_local(self,action,frame,STAND_HEIGHT,action=="ladder")
 
 func _draw_chapolin() -> void:
+	if stage_data.number==3 and not art_reference_mode:
+		var action := _refined_only_action()
+		if theatre_hero.has(action):
+			if action in ["ladder_enter","ladder_exit"]:
+				var entering := action=="ladder_enter"
+				var duration := AnimCatalog.ladder_enter_duration(ladder_enter_count) if entering else AnimCatalog.ladder_exit_duration(ladder_exit_first)
+				var transition := HeroRefined.transition_frame(action,ladder_enter_elapsed if entering else ladder_exit_elapsed,duration)
+				theatre_hero.draw_transition(self,action,transition,STAND_HEIGHT)
+				return
+			var index := _refined_frame(action)
+			if index>=0 and theatre_hero.draw_local(self,action,index,STAND_HEIGHT):
+				return
 	if hero_refined.exclusive and not art_reference_mode and _draw_refined_only():
 		return
 	if _hammer_special_active():
@@ -6391,8 +6407,8 @@ func _draw_chapolin() -> void:
 	var state_key: String = current_animation
 	if state_key == "climb":
 		state_key = "ladder"
-	# Refined batch: only F02, grounded locomotion; special states keep their existing priority.
-	if stage_data.number==2 and not art_reference_mode and grounded and not stage_complete and not game_over and hammer_swing_time<=0.0 and hurt_animation_timer<=0.0 and not _ability_pose_locked() and not climbing and not swinging and not ledge_hanging and not ledge_climbing:
+	# External idle matches the F02 setup when present; other special states keep their existing priority.
+	if stage_data.number in [2,3] and not art_reference_mode and grounded and not stage_complete and not game_over and hammer_swing_time<=0.0 and hurt_animation_timer<=0.0 and not _ability_pose_locked() and not climbing and not swinging and not ledge_hanging and not ledge_climbing:
 		var refined_frame := -1
 		match state_key:
 			"idle": refined_frame=HeroRefined.idle_frame(animation_time)
@@ -7235,8 +7251,7 @@ func _select_test_phase(stage: int) -> void:
 		art_reference_mode=false
 		stage_data.select_stage(3)
 		f03_art.prepare()
-		hero_idle.load_all()
-		hero_run.load_all()
+		theatre_hero.prepare_theatre()
 		_configure_stage_geometry()
 		phase_selector_open=false
 		golden_heart_bank=0

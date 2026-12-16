@@ -39,6 +39,44 @@ static func spec(action: String) -> Dictionary:
 	s["label"]="REF 001 • "+String(s["label"])
 	return s
 
+# The theatre includes only existing, supplied action sheets. Never activate
+# the external only.txt switch or replace global campaign textures.
+const THEATRE_ROOT := "res://assets/art/f03/ca16/"
+const THEATRE_ACTIONS := ["crouch","crawl","crouch_attack","ladder","ladder_enter","ladder_exit","ledge"]
+const Safe = preload("res://scripts/safe_texture.gd")
+
+# In the theatre the real feet are the transform origin during transitions.
+# Sole/centre positions measured on the supplied 192x256 cells. Animation
+# offsets stay visual, body size and the ladder's collision profile stay fixed.
+const ENTER_CONTACT := [Vector2(72,129),Vector2(76,129),Vector2(93,130),Vector2(106,129),Vector2(105,137),Vector2(103,168),Vector2(98,175),Vector2(101,177),Vector2(104,182),Vector2(105,192),Vector2(104,197),Vector2(101,210)]
+const EXIT_CONTACT := [Vector2(95,225),Vector2(95,222),Vector2(94,217),Vector2(93,217),Vector2(96,217),Vector2(101,219),Vector2(102,209),Vector2(88,181),Vector2(93,180),Vector2(86,160),Vector2(91,160),Vector2(104,129),Vector2(111,130),Vector2(107,129)]
+static func transition_frame(action: String,elapsed: float,duration: float) -> int:
+	var count: int=int(SPECS[action].frames)
+	return clampi(floori(maxf(elapsed,0.0)*count/maxf(0.001,duration)),0,count-1)
+
+func draw_transition(canvas: CanvasItem,action: String,index: int,collision_px: float) -> void:
+	var pivot: Vector2=ENTER_CONTACT[index] if action=="ladder_enter" else EXIT_CONTACT[index]
+	var cell:=Vector2(192,256)
+	canvas.draw_texture_rect_region(textures[action],Scale.hero_atlas_rect(cell,pivot,BODY_PX,collision_px),Rect2(Vector2(index*192,0),cell),Color.WHITE,false,true)
+
+static func theatre_atlas(action: String) -> Texture2D:
+	if not action in THEATRE_ACTIONS:
+		return null
+	var texture: Texture2D=Safe.load_texture(THEATRE_ROOT+action+".png")
+	var specs: Dictionary=SPECS[action]
+	if texture!=null and texture.get_size()==Vector2(192*int(specs.frames),int(specs.height)):
+		return texture
+	return null
+
+func prepare_theatre() -> void:
+	for action in THEATRE_ACTIONS:
+		var tex := theatre_atlas(action)
+		if tex!=null:
+			textures[action]=tex
+		else:
+			push_warning("F03 CA16 | folha ausente ou inválida: "+action)
+	print("F03 CA16 | ",textures.size(),"/",THEATRE_ACTIONS.size())
+
 static func load_atlas(action: String) -> Texture2D:
 	var s := spec(action)
 	if s.is_empty():
