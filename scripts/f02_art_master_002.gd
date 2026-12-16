@@ -52,6 +52,9 @@ static func draw_lights(canvas: CanvasItem,camera: Vector2,clock: float,levers: 
 		var strength: float=0.047+0.005*sin(clock*0.8+float(i))
 		for j in range(3):
 			var half: float=68.0-float(j)*16.0
-			canvas.draw_colored_polygon(PackedVector2Array([Vector2(x-4,y),Vector2(x+4,y),Vector2(x+half,end_y-4),Vector2(x-half-16,end_y-4)]),Color(tint.r,tint.g,tint.b,strength))
+			# Feather the far edge with per-vertex alpha, before the playable plane.
+			var near_color:=Color(tint.r,tint.g,tint.b,strength*1.3)
+			var far_color:=Color(tint.r,tint.g,tint.b,strength*0.28)
+			canvas.draw_polygon(PackedVector2Array([Vector2(x-4,y),Vector2(x+4,y),Vector2(x+half,end_y-4),Vector2(x-half-16,end_y-4)]),PackedColorArray([near_color,near_color,far_color,far_color]))
 		canvas.draw_rect(Rect2(x-5,y-1,10,2),Color(tint.r,tint.g,tint.b,0.7))
 		LiveArt.draw_motes(canvas,Vector2(x,y),end_y,tint,clock,i)

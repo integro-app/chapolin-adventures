@@ -15,6 +15,12 @@ func _run() -> void:
 	for x in range(0,5401,60):
 		var src: Rect2 = Master.source_window(Vector2(2172,724),float(x),-360)
 		check(src.position.x>=0 and src.position.y>=0 and src.end.x<=2172 and src.end.y<=724 and src.size==Vector2(640,360),"native source bounds")
+	var camera:=Vector2(783.5,-237.8)
+	var mid: Vector2=Master.depth_origin(camera,Master.MID_SPEED)
+	var near: Vector2=Master.depth_origin(camera,Master.NEAR_SPEED)
+	check(mid==mid.round() and near==near.round(),"pixel-aligned parallax")
+	check(absf(mid.y)>absf(near.y) and mid.x>near.x,"separate horizontal and vertical depth")
+	check(Master.depth_origin(Vector2.ZERO,Master.MID_SPEED)==Vector2.ZERO,"stable origin")
 	check(Stage.platforms().size()==30 and Stage.moving_platforms().size()==6 and Stage.ladders().size()==17 and Stage.fragile_walls().size()==3,"approved geometry")
 	var art = Master.new()
 	art.load_all()

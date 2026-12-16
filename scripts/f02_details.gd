@@ -39,21 +39,65 @@ static func shadow_rect(feet: Vector2,surface: Rect2,width: float) -> Rect2:
 	var height: float = maxf(0.0,surface.position.y-feet.y)
 	if height>MAX_SHADOW_DROP or surface.position.y<feet.y-1.0:
 		return Rect2()
-	var half: float = width*0.5*(1.0+height/180.0)
+	var half: float = maxf(0.0,width)*0.5*(1.0+height/180.0)
 	var left: float = maxf(surface.position.x,feet.x-half)
 	var right: float = minf(surface.end.x,feet.x+half)
 	return Rect2(left,surface.position.y,maxf(0.0,right-left),minf(6.0,surface.size.y))
+
+# Each band is centered on the actor BEFORE clipping, never re-centered
+# on a narrow ledge. The central contact stays at the true foot position.
+static func shadow_band(feet: Vector2,surface: Rect2,width: float,band: int) -> Rect2:
+	if band<0 or band>=4 or width<=0.0:
+		return Rect2()
+	var footprint: Rect2=shadow_rect(feet,surface,width)
+	if not footprint.has_area():
+		return Rect2()
+	var drop: float=maxf(0.0,surface.position.y-feet.y)
+	var half: float=width*0.5*(1.0+drop/180.0)*(1.0-float(band)*0.20)
+	var left: float=maxf(surface.position.x,feet.x-half)
+	var right: float=minf(surface.end.x,feet.x+half)
+	return Rect2(left,surface.position.y,maxf(0.0,right-left),footprint.size.y*(1.0-float(band)*0.22))
+
+static func shadow_with_pads(feet: Vector2,groups: Array,pads: Array) -> Rect2:
+	var best: Rect2=shadow_surface(feet,groups)
+	for pad in pads:
+		var surface: Rect2=pad["rect"]
+		if not shadow_rect(feet,surface,1.0).has_area():
+			continue
+		if not best.has_area() or surface.position.y<best.position.y:
+			best=surface
+	return best
 
 static func contact(canvas: CanvasItem,feet: Vector2,surface: Rect2,width: float) -> void:
 	var footprint: Rect2 = shadow_rect(feet,surface,width)
 	if footprint.size.x<1.0 or footprint.size.y<=0.0:
 		return
 	var fade: float = 1.0-clampf((surface.position.y-feet.y)/MAX_SHADOW_DROP,0.0,1.0)
-	# Tapered pixel rows clipped to solid material. No floating shadows in pits.
-	for i in range(3):
-		var inset: float = footprint.size.x*float(i)*0.10
-		var height: float = footprint.size.y/3.0
-		canvas.draw_rect(Rect2(footprint.position+Vector2(inset,float(i)*height),Vector2(footprint.size.x-inset*2.0,height)),Color(0.06,0.035,0.075,(0.31-float(i)*0.055)*fade))
+	# A soft penumbra with a denser core; no filters or texture allocation.
+	for i in range(4):
+		var band: Rect2=shadow_band(feet,surface,width,i)
+		if band.has_area():
+			canvas.draw_rect(band,Color(0.055,0.035,0.075,(0.10+float(i)*0.025)*fade))
+
+# The existing tiles remain the base art. Only the exact solid lip and
+# underside receive a restrained material bevel, clipped to the viewport.
+static func finish_surface(canvas: CanvasItem,surface: Rect2,is_floor: bool,camera: float,camera_y: float) -> void:
+	if not visible(surface,camera,camera_y):
+		return
+	var left: float=maxf(surface.position.x,camera-240.0)
+	var right: float=minf(surface.end.x,camera+880.0)
+	if right<=left or surface.size.y<4.0:
+		return
+	var tint: Color=PALETTE[sector(surface.get_center().x)]
+	if surface.position.y>300.0:
+		tint=Color("#9eaab2")
+	var y: float=surface.position.y
+	canvas.draw_rect(Rect2(left,y,right-left,1.0),Color(tint.r,tint.g,tint.b,0.85))
+	canvas.draw_rect(Rect2(left,y+1.0,right-left,1.0),Color(0.08,0.05,0.09,0.18))
+	var depth: float=minf(surface.size.y-2.0,19.0 if is_floor else surface.size.y-2.0)
+	canvas.draw_rect(Rect2(left,y+depth,right-left,2.0),Color(0.08,0.055,0.09,0.21))
+	if not is_floor:
+		canvas.draw_rect(Rect2(left,y+surface.size.y-1.0,right-left,1.0),Color(0.09,0.065,0.10,0.42))
 
 static func trim(canvas: CanvasItem,surface: Rect2,is_floor: bool,camera: float,camera_y: float,clock: float) -> void:
 	if not visible(surface,camera,camera_y):

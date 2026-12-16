@@ -41,10 +41,13 @@ static func machine_travel(rect: Rect2,spec: Dictionary) -> float:
 static func machine_moving(rect: Rect2,spec: Dictionary,clock: float) -> bool:
 	return Motion.rect_at(spec,maxf(0.0,clock-0.04)).position.distance_to(rect.position)>0.08
 
-static func draw_machine_detail(canvas: CanvasItem,rect: Rect2,spec: Dictionary,clock: float,master_ready: bool) -> void:
+static func machine_tint(moving: bool,held: bool) -> Color:
+	return Color("#d97460") if held else (Color("#e2aa5c") if moving else Color("#9dd294"))
+
+static func draw_machine_detail(canvas: CanvasItem,rect: Rect2,spec: Dictionary,clock: float,master_ready: bool,held: bool=false) -> void:
 	var vertical: bool=String(spec.get("axis","x"))=="y"
 	var travel: float=machine_travel(rect,spec)
-	var moving: bool=machine_moving(rect,spec,clock)
+	var moving: bool=not held and machine_moving(rect,spec,clock)
 	if master_ready:
 		if vertical:
 			Living.gear(canvas,Vector2(rect.get_center().x,float(spec["min_y"])-164),6.0,travel/7.0)
@@ -52,8 +55,16 @@ static func draw_machine_detail(canvas: CanvasItem,rect: Rect2,spec: Dictionary,
 			for dx in [-19.0,19.0]:
 				Living.gear(canvas,Vector2(rect.get_center().x+dx,rect.position.y-40),4.0,travel/6.0)
 	# Tiny indicators within the deck, never above its contact edge.
-	var tint:=Color("#d0a267") if moving else Color("#91ba91")
-	canvas.draw_rect(Rect2(rect.end.x-9,rect.position.y+7,3,3),tint)
+	var tint: Color=machine_tint(moving,held)
+	# A recessed status lamp, two fasteners and a narrow shadow below the deck.
+	# The collision edge stays unchanged, including during a safety hold.
+	if rect.size.x>=26.0 and rect.size.y>=11.0:
+		for x in [rect.position.x+4.0,rect.end.x-15.0]:
+			canvas.draw_rect(Rect2(x,rect.position.y+7,3,3),Color("#3d3340"))
+			canvas.draw_rect(Rect2(x,rect.position.y+7,2,1),Color("#ae9580"))
+		canvas.draw_rect(Rect2(rect.position.x+1,rect.end.y-2,rect.size.x-2,1),Color(0.09,0.065,0.10,0.40))
+		canvas.draw_rect(Rect2(rect.end.x-10,rect.position.y+6,5,5),Color("#352a35"))
+		canvas.draw_rect(Rect2(rect.end.x-9,rect.position.y+7,3,3),tint)
 	if moving:
 		var x: float=rect.position.x+5.0+fposmod(absf(travel)*0.7,maxf(1.0,rect.size.x-18.0))
 		canvas.draw_rect(Rect2(x,rect.position.y+3,5,1),Color("#e5c79c"))

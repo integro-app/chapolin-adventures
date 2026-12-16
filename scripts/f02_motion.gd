@@ -21,7 +21,7 @@ static func rect_at(spec: Dictionary,clock: float) -> Rect2:
 	var pos: float = lerpf(start,finish,clampf(u,0.0,1.0))
 	return Rect2(float(spec["min_x"]) if vertical else pos,pos if vertical else float(spec["y"]),float(spec["width"]),14.0)
 
-static func draw_machine(canvas: CanvasItem,rect: Rect2,spec: Dictionary,art,clock: float=0.0) -> void:
+static func draw_machine(canvas: CanvasItem,rect: Rect2,spec: Dictionary,art,clock: float=0.0,held: bool=false) -> void:
 	var vertical: bool = String(spec.get("axis","x"))=="y"
 	var x: float = rect.get_center().x
 	if vertical:
@@ -33,8 +33,8 @@ static func draw_machine(canvas: CanvasItem,rect: Rect2,spec: Dictionary,art,clo
 		canvas.draw_rect(Rect2(rect.position.x-3,top-43,rect.size.x+6,11),Color("#61515a"))
 		Living.gear(canvas,Vector2(x,top-38),7.0,(rect.position.y-top)/8.0)
 		var previous: Rect2 = rect_at(spec,maxf(0.0,clock-0.04))
-		var moving: bool = previous.position.distance_to(rect.position)>0.08
-		canvas.draw_circle(Vector2(rect.end.x-4,rect.position.y-14),3.0,Color("#d5a75d") if moving else Color("#9ccc91"))
+		var moving: bool = not held and previous.position.distance_to(rect.position)>0.08
+		canvas.draw_circle(Vector2(rect.end.x-4,rect.position.y-14),3.0,Color("#d97460") if held else (Color("#e2aa5c") if moving else Color("#9dd294")))
 		canvas.draw_line(Vector2(x,top-30),Vector2(x,rect.position.y),Color("#b8a18c"),2.0)
 	else:
 		var left: float = float(spec["min_x"])+rect.size.x*0.5

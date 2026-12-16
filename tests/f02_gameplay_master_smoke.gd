@@ -3,6 +3,7 @@ const Stage=preload("res://scripts/stage_f02.gd")
 const Mission=preload("res://scripts/f02_mission.gd")
 const Contact=preload("res://scripts/f02_collision_final.gd")
 const Motion=preload("res://scripts/f02_motion.gd")
+const LiveArt=preload("res://scripts/f02_live_art.gd")
 var failed:=false
 func check(ok: bool,label: String) -> void:
 	if not ok:
@@ -90,10 +91,13 @@ func _run() -> void:
 	game._advance_f02_machines(0.1)
 	check(game.moving_platform_rects[0]==lift and game.hero_pos==previous_feet,"loaded lift holds before crushing")
 	check(is_equal_approx(game.f02_machine_delay[0],0.1),"blocked phase clock held")
+	check(game.f02_machine_held[0],"safety hold visible state")
+	check(LiveArt.machine_tint(true,true)==LiveArt.machine_tint(false,true) and LiveArt.machine_tint(true,true)!=LiveArt.machine_tint(false,false),"hold lamp overrides movement")
 	game.crates.pop_back()
 	game.hazard_clock+=0.1
 	game._advance_f02_machines(0.1)
 	check(is_equal_approx(game.hero_pos.y,game.moving_platform_rects[0].position.y),"rider and deck resume together")
+	check(not game.f02_machine_held[0],"hold lamp clears on resume")
 	check(game.hero_pos.y<previous_feet.y and previous_feet.y-game.hero_pos.y<7.0,"resume no clock catchup jump")
 	game.queue_free()
 	await process_frame

@@ -11,6 +11,7 @@ const DEPOTS := [Rect2(1260,300,370,240),Rect2(2830,300,460,300)]
 const Living = preload("res://scripts/f02_living.gd")
 const Motion = preload("res://scripts/f02_motion.gd")
 const LiveArt = preload("res://scripts/f02_live_art.gd")
+const Detail = preload("res://scripts/f02_details.gd")
 # Explicit niches: only one object occupies each reserved scenic bay.
 const PROPS := [
 	[82.0,300.0,86.0,"chair"],[195.0,300.0,95.0,"scenic_house"],[370.0,300.0,64.0,"camera"],
@@ -122,27 +123,35 @@ func tile(canvas: CanvasItem,key: String,rect: Rect2,step: Vector2,camera: float
 			var origin: Vector2 = rect.position+Vector2(float(i)*step.x,float(j)*step.y)
 			clipped(canvas,key,Rect2(origin,step),rect,tint)
 
+# Pixel-aligned parallax on free background modules only; fixed portals,
+# props, basements and all playable surfaces retain world coordinates.
+static func depth_origin(camera: Vector2,speed: float) -> Vector2:
+	return ((1.0-clampf(speed,0.0,1.0))*camera).round()
+
 func architecture(canvas: CanvasItem,camera: float,camera_y: float,clock: float,projector_on: bool,platforms: Array[Rect2],grounds: Array[Rect2]) -> void:
 	# Only the transparent new modules occupy the intermediate plane.
-	var mid_origin: float = camera*(1.0-MID_SPEED)
-	var mid_tint := Color(0.64,0.63,0.73)
+	var mid_origin: Vector2 = depth_origin(Vector2(camera,camera_y),MID_SPEED)
+	var near_origin: Vector2 = depth_origin(Vector2(camera,camera_y),NEAR_SPEED)
+	var mid_tint := Color(0.60,0.60,0.70)
 	var near_tint := Color(0.80,0.75,0.75)
-	var first: int = floori((camera-200.0-mid_origin)/320.0)
+	var first: int = floori((camera-200.0-mid_origin.x)/320.0)
 	for i in range(first,first+5):
-		var x: float = mid_origin+float(i)*320.0
-		# Structural bays extend behind the character, not only above the screen.
-		for y in [-360.0,-130.0,100.0]:
+		var x: float = mid_origin.x+float(i)*320.0
+		# Only the backdrop structure slides vertically; the functional rig is fixed.
+		for base_y in [-360.0,-130.0,100.0]:
+			var y: float=float(base_y)+mid_origin.y
 			if visible(Rect2(x,y,25,230),camera,camera_y):
 				piece(canvas,"column",Rect2(x,y,25,230),mid_tint)
-		for y in [-120.0,110.0]:
+		for base_y in [-120.0,110.0]:
+			var y: float=float(base_y)+mid_origin.y
 			if visible(Rect2(x,y,320,34),camera,camera_y):
 				piece(canvas,"truss",Rect2(x,y,320,34),mid_tint)
-	# Near layer: spaced overhead details. World y remains tied to room ceilings.
-	var near_origin: float = camera*(1.0-NEAR_SPEED)
-	var ni: int = floori((camera-120.0-near_origin)/320.0)
+	# Near scenic rig moves more quickly than the distant structural layer.
+	var ni: int = floori((camera-120.0-near_origin.x)/320.0)
 	for i in range(ni,ni+4):
-		var x: float = near_origin+float(i)*320.0
-		for y in [-228.0,0.0]:
+		var x: float = near_origin.x+float(i)*320.0
+		for base_y in [-228.0,0.0]:
+			var y: float=float(base_y)+near_origin.y
 			if not visible(Rect2(x,y,160,110),camera,camera_y):
 				continue
 			piece(canvas,"cables",Rect2(x,y,150,28),near_tint)
@@ -208,7 +217,7 @@ func surface(canvas: CanvasItem,rect: Rect2,is_floor: bool,camera: float,camera_
 		var key: String = "deck_hazard" if rect.position.x in [2820.0,3750.0] else ("deck_metal" if rect.position.y<235.0 or sector(rect.position.x)==2 else "deck_wood")
 		tile(canvas,key,rect,Vector2(64,18),camera,camera_y)
 	# The visual top is the actual collision top.
-	canvas.draw_line(rect.position,Vector2(rect.end.x,rect.position.y),Color("#e2bd85") if is_floor else Color("#b7a5a2"),1.0)
+	Detail.finish_surface(canvas,rect,is_floor,camera,camera_y)
 
 func ladder(canvas: CanvasItem,rect: Rect2) -> void:
 	var y: float = rect.position.y
@@ -218,7 +227,7 @@ func ladder(canvas: CanvasItem,rect: Rect2) -> void:
 		canvas.draw_texture_rect_region(textures["ladder_unit"],Rect2(rect.position.x,y,22,h),Rect2(0,source_y,22,h),Color.WHITE,false,true)
 		y+=h
 
-func machine(canvas: CanvasItem,rect: Rect2,spec: Dictionary,clock: float,camera: float,camera_y: float) -> void:
+func machine(canvas: CanvasItem,rect: Rect2,spec: Dictionary,clock: float,camera: float,camera_y: float,held: bool=false) -> void:
 	var x: float = rect.get_center().x
 	if String(spec.get("axis","x"))=="y":
 		var top: float = float(spec["min_y"])
@@ -234,8 +243,8 @@ func machine(canvas: CanvasItem,rect: Rect2,spec: Dictionary,clock: float,camera
 			piece(canvas,"lift_post",Rect2(sx,rect.position.y-132.0,5,132))
 		piece(canvas,"lift_deck",rect)
 		feet(canvas,"lift_control",Vector2(rect.end.x+13.0,rect.position.y-32.0),29.0)
-		var moving: bool = Motion.rect_at(spec,maxf(0.0,clock-0.04)).position.distance_to(rect.position)>0.08
-		canvas.draw_circle(Vector2(rect.end.x-9,rect.position.y-139),2.5,Color("#e2aa5c") if moving else Color("#9dd294"))
+		var moving: bool = not held and Motion.rect_at(spec,maxf(0.0,clock-0.04)).position.distance_to(rect.position)>0.08
+		canvas.draw_circle(Vector2(rect.end.x-9,rect.position.y-139),2.5,LiveArt.machine_tint(moving,held))
 	else:
 		var l: float = float(spec["min_x"])
 		var r: float = float(spec["max_x"])+rect.size.x

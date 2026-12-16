@@ -17,6 +17,10 @@ func _run() -> void:
 		for y in [-360.0,0.0,300.0]:
 			var r: Rect2=Bundled.window(x,y,0.12)
 			check(Rect2(0,0,1536,512).encloses(r),"native bounded view")
+	check(Bundled.window(1000.0,-100.0,0.26).position.y<Bundled.window(1000.0,-100.0,0.12).position.y,"mid camera rises faster than far")
+	check(Bundled.window(1000.0,100.0,0.26).position.y>Bundled.window(1000.0,100.0,0.12).position.y,"mid camera descends faster than far")
+	for y in [-500.0,500.0]:
+		check(Rect2(0,0,1536,512).encloses(Bundled.window(1400.0,y,0.26)),"mid source stays within PNG")
 	check(Bundled.pilot_weight(400.0)==0.0 and Bundled.pilot_weight(1400.0)==1.0 and Bundled.pilot_weight(4500.0)==0.0,"one pilot, not repeated mural")
 	set_meta("ca_start_test_stage",2)
 	var game=load("res://scenes/main.tscn").instantiate()

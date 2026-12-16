@@ -38,6 +38,8 @@ const F02Details = preload("res://scripts/f02_details.gd")
 const F02Polish = preload("res://scripts/f02_polish.gd")
 var f02_ledge_machine := -1
 var f02_machine_delay: Array[float] = []
+# Visual state only: records whether the existing safety hold blocked this tick.
+var f02_machine_held: Array[bool] = []
 var f02_foley_after := 0.0
 const F02Hazard = preload("res://scripts/f02_hazards.gd")
 const F02Motion = preload("res://scripts/f02_motion.gd")
@@ -1690,6 +1692,8 @@ func _activate_nearby_lever() -> void:
 func _setup_moving_platforms() -> void:
 	f02_machine_delay.resize(moving_platform_specs.size())
 	f02_machine_delay.fill(0.0)
+	f02_machine_held.resize(moving_platform_specs.size())
+	f02_machine_held.fill(false)
 	moving_platform_rects.clear()
 	moving_platform_directions.clear()
 	for spec in moving_platform_specs:
@@ -1757,6 +1761,9 @@ func _advance_f02_machines(delta: float=1.0/60.0) -> void:
 	if f02_machine_delay.size()!=moving_platform_specs.size():
 		f02_machine_delay.resize(moving_platform_specs.size())
 		f02_machine_delay.fill(0.0)
+	if f02_machine_held.size()!=moving_platform_specs.size():
+		f02_machine_held.resize(moving_platform_specs.size())
+	f02_machine_held.fill(false)
 	for i in range(moving_platform_rects.size()):
 		var previous: Rect2 = moving_platform_rects[i]
 		var next: Rect2 = F02Motion.rect_at(moving_platform_specs[i],maxf(0.0,hazard_clock-f02_machine_delay[i]))
@@ -1766,6 +1773,7 @@ func _advance_f02_machines(delta: float=1.0/60.0) -> void:
 		# the rider or teleporting to a later clock position after release.
 		if riding and displacement.length_squared()>0.000001 and not _f02_carried_path_clear(displacement):
 			f02_machine_delay[i]+=maxf(0.0,delta)
+			f02_machine_held[i]=true
 			carried=true
 			continue
 		moving_platform_rects[i]=next
@@ -4659,7 +4667,8 @@ func _draw() -> void:
 
 	if stage_data.number==2:
 		if not swinging and not climbing and not ledge_hanging and not ledge_climbing:
-			F02Details.contact(self,hero_pos,F02Details.shadow_surface(hero_pos,[ground_segments,raised_platforms,moving_platform_rects,crates,_f02_solid_barrels(),_f02_live_decks()]),48.0*nano_body_scale)
+			var support: Rect2=F02Details.shadow_with_pads(hero_pos,[ground_segments,raised_platforms,moving_platform_rects,crates,_f02_solid_barrels(),_f02_live_decks()],impulse_pads)
+			F02Details.contact(self,hero_pos,support,48.0*nano_body_scale)
 	elif premium_rebuild.ready:
 		_draw_cinematic_contact()
 	# O Chapolin usa os sprites oficiais: nenhum pixel dele foi alterado.
@@ -6700,6 +6709,7 @@ func _draw_lever_gate() -> void:
 func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool, machine_index: int=-1) -> void:
 	if stage_data.number==2:
 		var machine_clock := hazard_clock
+		var held: bool=machine_index>=0 and machine_index<f02_machine_held.size() and f02_machine_held[machine_index]
 		if machine_index>=0 and machine_index<f02_machine_delay.size():
 			machine_clock=maxf(0.0,hazard_clock-f02_machine_delay[machine_index])
 		if _studio_visible(float(spec["min_x"])-40.0,float(spec["max_x"])-float(spec["min_x"])+platform.size.x+80.0):
@@ -6707,11 +6717,11 @@ func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool, mac
 			if art_reference_mode and art_reference.ready:
 				art_reference.draw_machine(self,platform,spec)
 			elif not art_reference_mode and f02_master.ready:
-				f02_master.machine(self,platform,spec,machine_clock,camera_x,camera_y)
+				f02_master.machine(self,platform,spec,machine_clock,camera_x,camera_y,held)
 			else:
-				F02Motion.draw_machine(self,platform,spec,f02_art,machine_clock)
+				F02Motion.draw_machine(self,platform,spec,f02_art,machine_clock,held)
 			if not art_reference_mode:
-				F02LiveArt.draw_machine_detail(self,platform,spec,machine_clock,f02_master.ready)
+				F02LiveArt.draw_machine_detail(self,platform,spec,machine_clock,f02_master.ready,held)
 			else:
 				F02Details.machine_glint(self,platform,scene_ambience_clock)
 		return

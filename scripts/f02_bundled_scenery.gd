@@ -27,7 +27,7 @@ func active(master_ready: bool,reference_mode: bool,external_ready: bool) -> boo
 	return ready and not reference_mode and not master_ready and not external_ready
 
 static func window(camera_x: float,camera_y: float,speed: float) -> Rect2:
-	return Rect2(roundf(clampf(camera_x*speed,0.0,896.0)),roundf(clampf(76.0+camera_y*0.12,0.0,152.0)),640,360)
+	return Rect2(roundf(clampf(camera_x*speed,0.0,896.0)),roundf(clampf(76.0+camera_y*clampf(speed,0.0,1.0),0.0,152.0)),640,360)
 
 static func pilot_weight(x: float) -> float:
 	# Only the cinema/sound transition uses the experimental intermediate mural.
