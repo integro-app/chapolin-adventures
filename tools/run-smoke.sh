@@ -236,3 +236,11 @@ MOTIONPACK_LOG="$QA_DIR/hero-motion-pack.log"
 timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/hero_motion_pack_smoke.gd" 2>&1 | tee "$MOTIONPACK_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|MOTIONPACK:' "$MOTIONPACK_LOG"; then exit 1; fi
 grep -F "CA-HERO-MOTION-PACK-001: OK" "$MOTIONPACK_LOG"
+
+
+F03_LAYOUT_LOG="$QA_DIR/f03-layout.log"
+timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/f03_layout_smoke.gd" 2>&1 | tee "$F03_LAYOUT_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|F03LAYOUT:' "$F03_LAYOUT_LOG"; then exit 1; fi
+grep -F "CA-F03-LAYOUT-001: OK" "$F03_LAYOUT_LOG"
+timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/stage_selector_smoke.gd"
+

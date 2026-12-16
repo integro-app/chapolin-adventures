@@ -14,7 +14,7 @@ const EPSILON := 0.01
 static func gait(state: String) -> bool:
 	return state in ["walk","run"]
 static func enabled(stage: int,reference: bool) -> bool:
-	return stage==2 and not reference
+	return stage in [2,3] and not reference
 static func matches(state: String,cell: Vector2,frames: int) -> bool:
 	return CELLS.has(state) and cell==CELLS[state] and frames==8
 static func advance(phase: float,distance: float,state: String,body_scale: float=1.0) -> float:

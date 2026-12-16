@@ -4,6 +4,9 @@ extends Node2D
 const Stage = preload("res://scripts/stage_test.gd")
 const StageRuntime = preload("res://scripts/stage_runtime.gd")
 const F02 = preload("res://scripts/stage_f02.gd")
+const F03 = preload("res://scripts/stage_f03.gd")
+const F03Art = preload("res://scripts/f03_theatre_art.gd")
+var f03_art = F03Art.new()
 const F02Items = preload("res://scripts/f02_items.gd")
 const F02Stunts = preload("res://scripts/f02_stunts.gd")
 const F02Mission = preload("res://scripts/f02_mission.gd")
@@ -596,7 +599,13 @@ func _ready() -> void:
 	var start_stage: int = int(get_tree().get_meta("ca_start_test_stage",1)) if direct_test else int(saved_campaign.get("stage_number",1))
 	if direct_test:
 		get_tree().remove_meta("ca_start_test_stage")
-	stage_data.select_stage(start_stage)
+	stage_data.select_stage(start_stage if direct_test or start_stage in [1,2] else 1)
+	if stage_data.number==3:
+		test_run=true
+		f03_art.prepare()
+		hero_idle.load_all()
+		hero_run.load_all()
+		respawn_point=stage_data.RESPAWN
 	if stage_data.number==2:
 		test_run=direct_test
 		cast_preview.prepare()
@@ -769,6 +778,9 @@ func _ready() -> void:
 	add_child(audio_director)
 	add_child(f02_sound)
 	# A tela inicial deixa o jogador escolher continuar ou iniciar a aventura.
+	if stage_data.number==3:
+		_restart_stage()
+		return
 	if stage_data.number==2:
 		if test_run:
 			_restart_stage()
@@ -1131,7 +1143,7 @@ func _physics_process(delta: float) -> void:
 		air_time += delta
 
 	# Cair num vao consome uma vida (sem apagar o checkpoint ou medalhas).
-	if hero_pos.y > (F02Vertical.fall_limit(hero_pos.x) if stage_data.number==2 else 435.0):
+	if hero_pos.y > _stage_fall_limit():
 		_lose_life(true)
 		queue_redraw()
 		return
@@ -1347,6 +1359,9 @@ func _active_duel_enemy_index() -> int:
 			return i
 	return -1
 
+func _stage_fall_limit() -> float:
+	return 675.0 if stage_data.number==3 else (F02Vertical.fall_limit(hero_pos.x) if stage_data.number==2 else 435.0)
+
 func _update_camera(_delta: float) -> void:
 	# X acompanha cada passo; Y tem uma transicao suave para revelar as
 	# plataformas altas sem tirar o piso da vista durante saltos pequenos.
@@ -1358,6 +1373,8 @@ func _update_camera(_delta: float) -> void:
 	camera_y = AnimCatalog.vertical_camera_y(framing_y, 360.0)
 	if stage_data.number==2:
 		camera_y=F02Vertical.camera_offset(hero_pos.x,hero_pos.y,camera_y)
+	elif stage_data.number==3:
+		camera_y=F03.camera_y(hero_pos.y)
 
 func _rope_near(x: float, y: float) -> Vector3:
 	# Colisao real com o corpo: pode agarrar no meio da corda ou na ponta.
@@ -1697,7 +1714,7 @@ func _setup_moving_platforms() -> void:
 	moving_platform_rects.clear()
 	moving_platform_directions.clear()
 	for spec in moving_platform_specs:
-		if stage_data.number==2:
+		if stage_data.number in [2,3]:
 			moving_platform_rects.append(F02Motion.rect_at(spec,0.0))
 			moving_platform_directions.append(1.0)
 			continue
@@ -1793,7 +1810,7 @@ func _advance_f02_machines(delta: float=1.0/60.0) -> void:
 			carried=true
 
 func _advance_moving_platforms(delta: float) -> void:
-	if stage_data.number==2:
+	if stage_data.number in [2,3]:
 		_advance_f02_machines(delta)
 		return
 	# Translada o Chapolin junto com a plataforma em que ele esta apoiado.
@@ -1841,7 +1858,7 @@ func _handle_ladder(delta: float) -> bool:
 		climb_dir = gamepad_vertical_axis
 	if not climbing and grounded and absf(climb_dir) > 0.1:
 		var possible := _ladder_near(hero_pos.x, hero_pos.y)
-		if stage_data.number==2:
+		if stage_data.number in [2,3]:
 			possible=F02AAA.ladder_for_direction(ladders,hero_pos.x,hero_pos.y,climb_dir)
 		var ascending := climb_dir < 0.0 and hero_pos.y > possible.position.y + 1.0
 		var descending := climb_dir > 0.0 and hero_pos.y < possible.end.y - 1.0
@@ -1905,13 +1922,13 @@ func _handle_ladder(delta: float) -> bool:
 	var at_top := climb_dir < 0.0 and hero_pos.y <= climb_ladder.position.y + 0.01
 	var at_bottom := climb_dir > 0.0 and hero_pos.y >= climb_ladder.end.y - 0.01
 	if at_top or at_bottom:
-		if stage_data.number==2 and at_top and (not _has_support(hero_pos.x,hero_pos.y) or not _ledge_destination_is_clear(hero_pos)):
+		if stage_data.number in [2,3] and at_top and (not _has_support(hero_pos.x,hero_pos.y) or not _ledge_destination_is_clear(hero_pos)):
 			# No false grounded state at a blocked/open ladder top.
 			# Remain attached; down or jump still works.
 			_update_climb_visuals(delta,"climb")
 			return true
 		climbing = false
-		grounded = _has_support(hero_pos.x,hero_pos.y) if stage_data.number==2 else true
+		grounded = _has_support(hero_pos.x,hero_pos.y) if stage_data.number in [2,3] else true
 		vertical_speed = 0.0
 		landing_timer = 0.0
 		_update_climb_visuals(delta, "idle")
@@ -2176,7 +2193,7 @@ func _f02_carried_path_clear(displacement: Vector2) -> bool:
 		return false
 	if not is_equal_approx(F02Premium.clamp_x(f02_route_gates,film_reels,lever_states,hero_pos.x,next.x,half),next.x):
 		return false
-	if not is_equal_approx(F02Vertical.clamp_lower_x(hero_pos.x,hero_pos.y,next.x,half),next.x):
+	if stage_data.number==2 and not is_equal_approx(F02Vertical.clamp_lower_x(hero_pos.x,hero_pos.y,next.x,half),next.x):
 		return false
 	return _f02_body_path_clear(hero_pos,next,_hero_collision_height(),half)
 
@@ -2958,7 +2975,7 @@ func _update_defeat(delta: float) -> void:
 			grounded = true
 		else:
 			hero_pos.y = next_y
-		if hero_pos.y > (F02Vertical.fall_limit(hero_pos.x) if stage_data.number==2 else 435.0):
+		if hero_pos.y > _stage_fall_limit():
 			_finish_defeat()
 			return
 	var previous := defeat_elapsed
@@ -3994,6 +4011,8 @@ func _load_game() -> void:
 	camera_y = AnimCatalog.vertical_camera_y(hero_pos.y, 360.0)
 	if stage_data.number==2:
 		camera_y=F02Vertical.camera_offset(hero_pos.x,hero_pos.y,camera_y)
+	elif stage_data.number==3:
+		camera_y=F03.camera_y(hero_pos.y)
 	hurt_grace = DAMAGE_GRACE
 
 func _exit_tree() -> void:
@@ -4054,6 +4073,8 @@ func _finish_story() -> void:
 	queue_redraw()
 
 func _tutorial_exit_ready() -> bool:
+	if stage_data.number==3:
+		return true
 	if stage_data.number==2:
 		return F02Mission.exit_ready(film_reels,lever_states)
 	return puzzle_gate_open and _lever_gate_open() and lever_states.size() >= 2 and lever_states[1]
@@ -4074,6 +4095,8 @@ func _checkpoint_love_safe() -> bool:
 	return grounded and not running and not is_crouching and not crawling and not climbing and not swinging and not ledge_hanging and not ledge_climbing and not _nano_active() and not _ability_pose_locked() and not _hammer_special_active() and not _defeat_active() and not _get_up_active() and hurt_animation_timer <= 0.0 and hammer_swing_time <= 0.0 and not story_active and not game_over and not stage_complete and absf(horizontal_velocity) < CheckpointLove.STILL_SPEED
 
 func _update_checkpoint_love(delta: float, direction: int, desired: String) -> void:
+	if stage_data.number==3:
+		return
 	if stage_data.number==2 and f02_cast.ready and not art_reference_mode:
 		var marks := stage_data.checkpoints()
 		for i in range(marks.size()):
@@ -4308,6 +4331,8 @@ func _respawn() -> void:
 	camera_y = AnimCatalog.vertical_camera_y(hero_pos.y, 360.0)
 	if stage_data.number==2:
 		camera_y=F02Vertical.camera_offset(hero_pos.x,hero_pos.y,camera_y)
+	elif stage_data.number==3:
+		camera_y=F03.camera_y(hero_pos.y)
 	feedback.clear_combat_caption()
 	nano_remaining = 0.0
 	nano_body_scale = 1.0
@@ -4468,6 +4493,8 @@ func _draw() -> void:
 				if f02_structure_members.is_empty():
 					f02_structure_members=F02Structure.build(raised_platforms,ground_segments)
 				F02Structure.draw_members(self,f02_structure_members,Vector2(camera_x,camera_y),f02_master,f02_art)
+	elif stage_data.number==3:
+		f03_art.background(self,Vector2(camera_x,camera_y))
 	else:
 		_draw_world01_background(shake_offset)
 
@@ -4492,7 +4519,9 @@ func _draw() -> void:
 		if ca_env_003_ready:
 			_draw_ca_env_003_rig()
 
-	else:
+	elif stage_data.number==3:
+		f03_art.architecture(self,Vector2(camera_x,camera_y))
+	elif stage_data.number==2:
 		F02Vertical.draw_pits(self,ground_segments,camera_x)
 		f02_env.draw_guests(self,cast_preview,camera_x,scene_ambience_clock,STAND_HEIGHT)
 		F02Env.draw_route_signs(self,camera_x)
@@ -4523,6 +4552,8 @@ func _draw() -> void:
 	_draw_bonus_route_markers()
 	# Edge markings belong to solid floor, not the chasm.
 	for i in range(ground_segments.size() - 1):
+		if stage_data.number==3:
+			break
 		if stage_data.number==2 and (ground_segments[i].position.y!=300.0 or ground_segments[i+1].position.y!=300.0):
 			continue
 		var left_edge: float = ground_segments[i].end.x
@@ -4534,13 +4565,14 @@ func _draw() -> void:
 	for ladder in ladders:
 		_draw_ladder(ladder)
 	for i in range(moving_platform_rects.size()):
-		var powered: bool = i == 0 or (lever_states.size() > 1 and lever_states[1])
+		var powered: bool = stage_data.number==3 or i == 0 or (lever_states.size() > 1 and lever_states[1])
 		_draw_moving_platform(moving_platform_rects[i], moving_platform_specs[i], powered, i)
 	for plate in pressure_plates:
 		_draw_pressure_plate(plate)
 	for gate in puzzle_gates:
 		_draw_puzzle_gate(gate)
-	_draw_lever_gate()
+	if stage_data.number!=3:
+		_draw_lever_gate()
 	if stage_data.number==2:
 		for route_gate in f02_route_gates:
 			if _studio_visible(float(route_gate["x"])-65,90):
@@ -4598,7 +4630,8 @@ func _draw() -> void:
 			if _studio_visible(target.position.x-15,target.size.x+30):
 				F02Stunts.draw_prop(self,i,F02Stunts.active(f02_stunts_done,i),scene_ambience_clock,f02_master if not art_reference_mode else null,f02_art)
 	_draw_checkpoint()
-	_draw_rescue_npc()
+	if stage_data.number!=3:
+		_draw_rescue_npc()
 	_draw_exit_door()
 	var visible_coins: Array=f02_coin_index.within(camera_x-264.0,camera_x+SCREEN_WIDTH+264.0) if stage_data.number==2 else range(golden_hearts.size())
 	for i in visible_coins:
@@ -4668,6 +4701,10 @@ func _draw() -> void:
 	if stage_data.number==2:
 		if not swinging and not climbing and not ledge_hanging and not ledge_climbing:
 			var support: Rect2=F02Details.shadow_with_pads(hero_pos,[ground_segments,raised_platforms,moving_platform_rects,crates,_f02_solid_barrels(),_f02_live_decks()],impulse_pads)
+			F02Details.contact(self,hero_pos,support,48.0*nano_body_scale)
+	elif stage_data.number==3:
+		if not swinging and not climbing and not ledge_hanging and not ledge_climbing:
+			var support: Rect2=F02Details.shadow_with_pads(hero_pos,[ground_segments,raised_platforms,moving_platform_rects,crates],impulse_pads)
 			F02Details.contact(self,hero_pos,support,48.0*nano_body_scale)
 	elif premium_rebuild.ready:
 		_draw_cinematic_contact()
@@ -4762,6 +4799,8 @@ func _f02_next_objective() -> String:
 	return F02Mission.next_label(film_reels,lever_states,stage_complete)
 
 func _tutorial_objective() -> String:
+	if stage_data.number==3:
+		return "EXPLORE O TEATRO" if not stage_complete else "PERCURSO CONCLUÍDO"
 	if stage_data.number==2:
 		return _f02_next_objective()
 	if stage_complete:
@@ -4798,7 +4837,7 @@ func _tutorial_hint() -> String:
 	for pad in impulse_pads:
 		var spring: Rect2 = pad["rect"]
 		if absf(hero_pos.x - spring.get_center().x) < 65.0 and absf(hero_pos.y - spring.position.y) < 90.0:
-			return "Segure PULO e caia no toldo para quicar!"
+			return "Pule sobre o trampolim para ganhar altura!" if stage_data.number==3 else "Segure PULO e caia no toldo para quicar!"
 	for i in range(enemy_positions.size()):
 		if not enemy_active[i] or absf(hero_pos.x - enemy_positions[i].x) > 135.0 or absf(hero_pos.y - enemy_positions[i].y) > 55.0:
 			continue
@@ -4808,6 +4847,12 @@ func _tutorial_hint() -> String:
 			return "Vai atacar! Recue ou pule."
 		if enemy_recovery[i] > 0.0:
 			return "Agora! Contra-ataque."
+	if stage_data.number==3:
+		if hero_pos.y>390.0:
+			return "SUBSOLO: use as escadas ou os montacargas."
+		if hero_pos.y<=180.0:
+			return "PASSARELAS: atravesse as pontes e os vãos."
+		return "PALCO: explore acima e abaixo; saída à direita."
 	if stage_data.number==2:
 		if not fragile_broken[F02Scenery.CURTAIN_PANEL] and absf(hero_pos.x-F02Scenery.CURTAIN.position.x)<75.0 and absf(hero_pos.y-F02Scenery.CURTAIN.end.y)<15.0:
 			return "Uma cortina suspeita... tente atacar!"
@@ -4855,6 +4900,8 @@ func _draw_tutorial_hint() -> void:
 	var heading := "TRECHO %02d/%02d  %s" % [int(lesson["number"]), int(lesson["total"]), String(lesson["title"])]
 	if stage_data.number==2:
 		heading=F02Vertical.band(hero_pos.y)+"  •  "+String(lesson["title"])
+	elif stage_data.number==3:
+		heading=F03.band(hero_pos.y)+"  •  "+String(lesson["title"])
 	var font := ThemeDB.fallback_font
 	var width := maxf(font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, font.get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x) + 24.0
 	var left := (SCREEN_WIDTH - width) * 0.5
@@ -5338,6 +5385,9 @@ func _draw_art_platform_top(surface: Rect2) -> void:
 		offset += step
 
 func _draw_stone(surface: Rect2, is_floor: bool) -> void:
+	if stage_data.number==3:
+		f03_art.surface(self,surface,is_floor,Vector2(camera_x,camera_y))
+		return
 	if not _studio_visible(surface.position.x, surface.size.x):
 		return
 	if stage_data.number==2:
@@ -5392,6 +5442,9 @@ func _draw_impulse_pad(index: int) -> void:
 	if not _studio_visible(surface.position.x, surface.size.x):
 		return
 	var pulse: float = sin(clampf(impulse_visual_time / 0.24, 0.0, 1.0) * PI) if index == impulse_visual_index else 0.0
+	if stage_data.number==3:
+		f03_art.spring(self,surface,pulse)
+		return
 	if stage_data.number==2 and not art_reference_mode and f02_master.ready:
 		f02_master.impulse(self,surface,String(pad["kind"]))
 	elif stage_data.number==2 and f02_art.cinematic_ready:
@@ -5909,6 +5962,12 @@ func _draw_checkpoint() -> void:
 		_draw_checkpoint_marker(checkpoints[i], i <= tutorial_checkpoint_index, i)
 
 func _draw_checkpoint_marker(mark: Vector2, active: bool, index: int = 0) -> void:
+	if stage_data.number==3:
+		if _studio_visible(mark.x-30,60):
+			draw_rect(Rect2(mark.x-16,mark.y-70,32,70),Color("#47363c"))
+			draw_circle(mark-Vector2(0,58),8,Color("#9cce93") if active else Color("#d9ac67"))
+			draw_string(ThemeDB.fallback_font,mark-Vector2(27,78),"CHECKPOINT",HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color("#e2c49b"))
+		return
 	if not _studio_visible(mark.x-120.0,240.0):
 		return
 	if stage_data.number==2 and f02_art.cinematic_ready:
@@ -5963,7 +6022,9 @@ func _draw_exit_door() -> void:
 	if not _studio_visible(door.position.x, door.size.x):
 		return
 	var ready: bool = _tutorial_exit_ready()
-	if stage_data.number==2 and f02_art.piece(self,"door_double",door,Color.WHITE if ready else Color(0.65,0.58,0.60)):
+	if stage_data.number==3 and f03_art.piece(self,"door",door):
+		pass
+	elif stage_data.number==2 and f02_art.piece(self,"door_double",door,Color.WHITE if ready else Color(0.65,0.58,0.60)):
 		pass
 	elif premium_rebuild.ready:
 		premium_rebuild.draw_exit(self, door, ready)
@@ -5980,8 +6041,8 @@ func _draw_finish_screen() -> void:
 	draw_rect(Rect2(58,37,524,246),Color("#453541"))
 	draw_rect(Rect2(63,42,514,236),Color("#24283a"))
 	draw_rect(Rect2(63,42,514,3),Color("#d8a15d"))
-	draw_string(font,Vector2(84,67),("MUNDO 01  /  EPISÓDIO 02" if stage_data.number==2 else "MUNDO 01  /  EPISÓDIO 01"),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#d6af7e"))
-	draw_string(font,Vector2(84,94),("SESSÃO CONCLUÍDA!" if stage_data.number==2 else "RESGATE CONCLUÍDO!"),HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color("#fff0ce"))
+	draw_string(font,Vector2(84,67),("MUNDO 01  /  EPISÓDIO %02d" % stage_data.number),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#d6af7e"))
+	draw_string(font,Vector2(84,94),("PERCURSO CONCLUÍDO!" if stage_data.number==3 else ("SESSÃO CONCLUÍDA!" if stage_data.number==2 else "RESGATE CONCLUÍDO!")),HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color("#fff0ce"))
 	var result: Dictionary = _current_stage_result()
 	var rank: String = String(result.get("rank","C"))
 	draw_rect(Rect2(458,56,96,105),Color("#3c3645"))
@@ -5995,15 +6056,17 @@ func _draw_finish_screen() -> void:
 		draw_string(font,Vector2(94,y),String(row[0]),HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#d5c3b2"))
 		draw_string(font,Vector2(302,y),String(row[1]),HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("#fff0ce"))
 	draw_string(font,Vector2(84,239),"NÃO CONTAVAM COM A MINHA ASTÚCIA!",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#f2c98f"))
-	draw_string(font,Vector2(84,263),"PRÓXIMO: "+("O VENTRÍLOQUO" if stage_data.number==2 else StoryDirector.NEXT_TITLE),HORIZONTAL_ALIGNMENT_LEFT,470,12,Color("#d9bb92"))
+	draw_string(font,Vector2(84,263),("CENÁRIO EM TESTE" if stage_data.number==3 else "PRÓXIMO: "+("O VENTRÍLOQUO" if stage_data.number==2 else StoryDirector.NEXT_TITLE)),HORIZONTAL_ALIGNMENT_LEFT,470,12,Color("#d9bb92"))
 	draw_rect(Rect2(12,298,128,51),Color("#554958"))
 	draw_string(font,Vector2(12,329),"FASES" if test_run else "MENU",HORIZONTAL_ALIGNMENT_CENTER,128,16,Color.WHITE)
 	draw_rect(Rect2(509,298,120,51),Color("#634b40"))
 	draw_string(font,Vector2(519,329),"PRÓXIMA" if stage_data.number==1 and not test_run else "REINICIAR",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color.WHITE)
-	draw_string(font,Vector2(156,326),("EPISÓDIO 03 EM PREPARAÇÃO" if stage_data.number==2 else ("EPISÓDIO 02 DISPONÍVEL PARA TESTE" if test_run else "CONTINUE A AVENTURA")),HORIZONTAL_ALIGNMENT_LEFT,340,12,Color("#b7a69e"))
+	draw_string(font,Vector2(156,326),("FASE 03 • TESTE SEM SALVAR" if stage_data.number==3 else ("EPISÓDIO 03 DISPONÍVEL PARA TESTE" if stage_data.number==2 else ("EPISÓDIO 02 DISPONÍVEL PARA TESTE" if test_run else "CONTINUE A AVENTURA"))),HORIZONTAL_ALIGNMENT_LEFT,340,12,Color("#b7a69e"))
 
 
 func _draw_crate(block: Rect2) -> void:
+	if stage_data.number==3 and f03_art.piece(self,"crate",block):
+		return
 	if art_reference_mode and art_reference.ready:
 		art_reference.draw_crate(self,block)
 		return
@@ -6044,6 +6107,9 @@ func _draw_rope(rope: Vector3) -> void:
 		draw_circle(grip_point, 4.0, Color("#f0cf9e"))
 
 func _draw_ladder(ladder: Rect2) -> void:
+	if stage_data.number==3:
+		f03_art.ladder(self,ladder,Vector2(camera_x,camera_y))
+		return
 	if _studio_visible(ladder.position.x, ladder.size.x):
 		if art_reference_mode and art_reference.ready:
 			art_reference.draw_ladder(self,ladder)
@@ -6707,6 +6773,10 @@ func _draw_lever_gate() -> void:
 			draw_line(Vector2(gate.position.x + 1.0, y), Vector2(gate.end.x - 1.0, y), Color("#e3bf8c"), 3.0)
 
 func _draw_moving_platform(platform: Rect2, spec: Dictionary, powered: bool, machine_index: int=-1) -> void:
+	if stage_data.number==3:
+		if _studio_visible(float(spec["min_x"])-50,float(spec["max_x"])-float(spec["min_x"])+platform.size.x+100):
+			f03_art.machine(self,platform,spec,Vector2(camera_x,camera_y),machine_index>=0 and f02_machine_held[machine_index])
+		return
 	if stage_data.number==2:
 		var machine_clock := hazard_clock
 		var held: bool=machine_index>=0 and machine_index<f02_machine_held.size() and f02_machine_held[machine_index]
@@ -7157,6 +7227,20 @@ func _select_test_phase(stage: int) -> void:
 		phase_selector_open = false
 		golden_heart_bank = 0
 		stage_records = {}
+		_restart_stage()
+	elif StageSelector.kind(stage)=="play" and stage==3 and not stage_loading:
+		if save_dirty and not test_run:
+			_save_game()
+		test_run=true
+		art_reference_mode=false
+		stage_data.select_stage(3)
+		f03_art.prepare()
+		hero_idle.load_all()
+		hero_run.load_all()
+		_configure_stage_geometry()
+		phase_selector_open=false
+		golden_heart_bank=0
+		stage_records={}
 		_restart_stage()
 	elif (stage==StageSelector.ART_REFERENCE or (StageSelector.kind(stage) == "play" and stage == 2)) and not stage_loading:
 		art_reference_mode=stage==StageSelector.ART_REFERENCE
