@@ -18,7 +18,7 @@ const WORLDS := [
 	{"name":"O Reino de Alma Negra","short":"ALMA NEGRA","first":95,"last":100}
 ]
 const TITLES := {1:"Quem poderá me defender?",2:"O show deve continuar",3:"O ventríloquo",4:"Irmãos gêmeos",5:"A construção",6:"A oficina dos atrapalhados",7:"Operação Tripa Seca",8:"Um bairro muito tranquilo",50:"Ser pequeno tem as suas vantagens",100:"Não contavam com a minha astúcia!"}
-const AVAILABLE := {1:"play",2:"play",3:"play",4:"play"}
+const AVAILABLE := {1:"play",2:"play",3:"play",4:"play",5:"play"}
 const BACK := Rect2(14,312,104,36)
 const WORLDS_BUTTON := Rect2(126,312,116,36)
 const PREV := Rect2(392,312,112,36)
@@ -93,7 +93,7 @@ func draw_on(canvas: CanvasItem, record: Dictionary) -> void:
 		canvas.draw_string(font,rect.position+Vector2(10,21),"%02d" % stage,HORIZONTAL_ALIGNMENT_LEFT,40,20,accent)
 		canvas.draw_string(font,rect.position+Vector2(51,19),title(stage),HORIZONTAL_ALIGNMENT_LEFT,242,13,Color("#eee1d4"))
 		var status: String = ("GOLD  •  TESTAR FASE" if stage==1 else "MASTER / RUN 003  •  TESTAR FASE") if type=="play" else "PLANEJADA"
-		if stage in [3,4]:
+		if stage in [3,4,5]:
 			status = "CENÁRIO / TESTE DE PERCURSO"
 		if stage==1 and not record.is_empty():
 			status += "  |  RANK "+String(record.get("best_rank","--"))

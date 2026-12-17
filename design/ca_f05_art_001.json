@@ -1,0 +1,679 @@
+[
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.0",
+    "id": "F05-ANDAIMES",
+    "version": "1",
+    "family": "folhas",
+    "stage_or_global": "f05_a_construcao",
+    "reference": {
+      "master_scene": "CA-F05-ART-001.zip/CA-F05-ART-001/referencia/CA-F05-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "CA-F05-ART-001.zip/CA-F05-ART-001/folhas/01_pisos.png",
+    "png_path": "res://assets/art/f05/andaimes.png",
+    "png_size": [
+      256,
+      18
+    ],
+    "logical_size": "scripts/f05_construction_art.gd • REGIONS",
+    "pivot": "bottom_center",
+    "alpha": true,
+    "layer": "world",
+    "parallax": 1.0,
+    "palette_family": "terracota, turquesa, mel e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Geometria em scripts/stage_f05.gd. Adereços de fundo sem colisão.",
+    "placement": "scripts/f05_construction_art.gd e scripts/main.gd",
+    "states": [
+      "andaime_esquerda",
+      "andaime_centro",
+      "andaime_direita",
+      "andaime_gasto"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "Godot 4.8 • CA-F05-LAYOUT-001 e CA-F05-RUN • sha256 71b9fe317f3e81aec1b011136673a31fac21abee0a8afe547754bdac3feaa47b",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "candidate",
+      "director": null,
+      "notes": "Integrado para teste de cenário. Pendente de avaliação visual no Android."
+    },
+    "exception": null
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.0",
+    "id": "F05-BAIRRO",
+    "version": "1",
+    "family": "parallax",
+    "stage_or_global": "f05_a_construcao",
+    "reference": {
+      "master_scene": "CA-F05-ART-001.zip/CA-F05-ART-001/referencia/CA-F05-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "CA-F05-ART-001.zip/CA-F05-ART-001/parallax/02_bairro.png",
+    "png_path": "res://assets/art/f05/bairro.png",
+    "png_size": [
+      1536,
+      512
+    ],
+    "logical_size": [
+      1536,
+      512
+    ],
+    "pivot": "top_left",
+    "alpha": true,
+    "layer": "background",
+    "parallax": 0.26,
+    "palette_family": "terracota, turquesa, mel e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Decorativo",
+    "placement": "Exterior, bairro sobre o céu",
+    "states": [
+      "bairro"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "Godot 4.8 • CA-F05-LAYOUT-001 e CA-F05-RUN • sha256 a4324678aa3d16299c3058e058e0d878dcaf29f75d57d8f68b5ff851480dcc4c",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "candidate",
+      "director": null,
+      "notes": "Integrado para teste de cenário. Pendente de avaliação visual no Android."
+    },
+    "exception": null
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.0",
+    "id": "F05-CASA",
+    "version": "1",
+    "family": "folhas",
+    "stage_or_global": "f05_a_construcao",
+    "reference": {
+      "master_scene": "CA-F05-ART-001.zip/CA-F05-ART-001/referencia/CA-F05-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "CA-F05-ART-001.zip/CA-F05-ART-001/folhas/02_casa.png",
+    "png_path": "res://assets/art/f05/casa.png",
+    "png_size": [
+      640,
+      480
+    ],
+    "logical_size": "scripts/f05_construction_art.gd • REGIONS",
+    "pivot": "bottom_center",
+    "alpha": true,
+    "layer": "world",
+    "parallax": 1.0,
+    "palette_family": "terracota, turquesa, mel e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Geometria em scripts/stage_f05.gd. Adereços de fundo sem colisão.",
+    "placement": "scripts/f05_construction_art.gd e scripts/main.gd",
+    "states": [
+      "porta_fechada",
+      "porta_aberta",
+      "vao_tijolo",
+      "arco_rebocado",
+      "janela_bruta",
+      "janela_florida",
+      "pilar_armado",
+      "pilar_pronto",
+      "frontao",
+      "parede_inacabada",
+      "sacada",
+      "caixa_dagua"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "Godot 4.8 • CA-F05-LAYOUT-001 e CA-F05-RUN • sha256 c4e1253fcc2f06d5447a5913dc92a484acacf1512625f1ef7d327824ff552060",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "candidate",
+      "director": null,
+      "notes": "Integrado para teste de cenário. Pendente de avaliação visual no Android."
+    },
+    "exception": null
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.0",
+    "id": "F05-CEU",
+    "version": "1",
+    "family": "parallax",
+    "stage_or_global": "f05_a_construcao",
+    "reference": {
+      "master_scene": "CA-F05-ART-001.zip/CA-F05-ART-001/referencia/CA-F05-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "CA-F05-ART-001.zip/CA-F05-ART-001/parallax/01_ceu.png",
+    "png_path": "res://assets/art/f05/ceu.png",
+    "png_size": [
+      1536,
+      512
+    ],
+    "logical_size": [
+      1536,
+      512
+    ],
+    "pivot": "top_left",
+    "alpha": false,
+    "layer": "background",
+    "parallax": 0.12,
+    "palette_family": "terracota, turquesa, mel e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Decorativo",
+    "placement": "Exterior, céu e serras",
+    "states": [
+      "ceu"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "Godot 4.8 • CA-F05-LAYOUT-001 e CA-F05-RUN • sha256 01d7f0e61a6b2c242cb85dcfcfee1ac8f9aaafb749f05bfdd90c805a2e53dfbe",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "candidate",
+      "director": null,
+      "notes": "Integrado para teste de cenário. Pendente de avaliação visual no Android."
+    },
+    "exception": null
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.0",
+    "id": "F05-FIOS",
+    "version": "1",
+    "family": "parallax",
+    "stage_or_global": "f05_a_construcao",
+    "reference": {
+      "master_scene": "CA-F05-ART-001.zip/CA-F05-ART-001/referencia/CA-F05-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "CA-F05-ART-001.zip/CA-F05-ART-001/parallax/03_fios.png",
+    "png_path": "res://assets/art/f05/fios.png",
+    "png_size": [
+      1536,
+      512
+    ],
+    "logical_size": [
+      1536,
+      512
+    ],
+    "pivot": "top_left",
+    "alpha": true,
+    "layer": "background",
+    "parallax": 0.44,
+    "palette_family": "terracota, turquesa, mel e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Decorativo",
+    "placement": "Exterior, lâmpadas suspensas sobre o bairro",
+    "states": [
+      "fios"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "Godot 4.8 • CA-F05-LAYOUT-001 e CA-F05-RUN • sha256 624c67d2b44b606891cbde0f4b296400da2f7edee7d686105b4376c6b2b91c43",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "candidate",
+      "director": null,
+      "notes": "Integrado para teste de cenário. Pendente de avaliação visual no Android."
+    },
+    "exception": null
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.0",
+    "id": "F05-FUNDACOES",
+    "version": "1",
+    "family": "folhas",
+    "stage_or_global": "f05_a_construcao",
+    "reference": {
+      "master_scene": "CA-F05-ART-001.zip/CA-F05-ART-001/referencia/CA-F05-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "CA-F05-ART-001.zip/CA-F05-ART-001/folhas/06_fundacoes.png",
+    "png_path": "res://assets/art/f05/fundacoes.png",
+    "png_size": [
+      640,
+      480
+    ],
+    "logical_size": "scripts/f05_construction_art.gd • REGIONS",
+    "pivot": "bottom_center",
+    "alpha": true,
+    "layer": "world",
+    "parallax": 1.0,
+    "palette_family": "terracota, turquesa, mel e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Geometria em scripts/stage_f05.gd. Adereços de fundo sem colisão.",
+    "placement": "scripts/f05_construction_art.gd e scripts/main.gd",
+    "states": [
+      "cano_reto",
+      "cotovelo",
+      "registro",
+      "bomba",
+      "luminaria",
+      "escoramento",
+      "grelha",
+      "agua",
+      "vergalhoes",
+      "estrutura_andaime",
+      "aviso",
+      "argamassa"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "Godot 4.8 • CA-F05-LAYOUT-001 e CA-F05-RUN • sha256 81497bec2ff4ea6a7ad6dc2762202c19bb1f982bf36713c2a873d1879c1a33d1",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "candidate",
+      "director": null,
+      "notes": "Integrado para teste de cenário. Pendente de avaliação visual no Android."
+    },
+    "exception": null
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.0",
+    "id": "F05-INTERIOR",
+    "version": "1",
+    "family": "parallax",
+    "stage_or_global": "f05_a_construcao",
+    "reference": {
+      "master_scene": "CA-F05-ART-001.zip/CA-F05-ART-001/referencia/CA-F05-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "CA-F05-ART-001.zip/CA-F05-ART-001/parallax/04_interior.png",
+    "png_path": "res://assets/art/f05/interior.png",
+    "png_size": [
+      1536,
+      512
+    ],
+    "logical_size": [
+      1536,
+      512
+    ],
+    "pivot": "top_left",
+    "alpha": false,
+    "layer": "background",
+    "parallax": 0.26,
+    "palette_family": "terracota, turquesa, mel e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Decorativo",
+    "placement": "Piso intermediário, parede e janelas",
+    "states": [
+      "interior"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "Godot 4.8 • CA-F05-LAYOUT-001 e CA-F05-RUN • sha256 22f5402fbef65713e50f720bbaec0008ed6793d97db8d1b54ba8d59c7f798b8e",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "candidate",
+      "director": null,
+      "notes": "Integrado para teste de cenário. Pendente de avaliação visual no Android."
+    },
+    "exception": null
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.0",
+    "id": "F05-LAJES",
+    "version": "1",
+    "family": "folhas",
+    "stage_or_global": "f05_a_construcao",
+    "reference": {
+      "master_scene": "CA-F05-ART-001.zip/CA-F05-ART-001/referencia/CA-F05-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "CA-F05-ART-001.zip/CA-F05-ART-001/folhas/01_pisos.png",
+    "png_path": "res://assets/art/f05/lajes.png",
+    "png_size": [
+      256,
+      60
+    ],
+    "logical_size": "scripts/f05_construction_art.gd • REGIONS",
+    "pivot": "bottom_center",
+    "alpha": true,
+    "layer": "world",
+    "parallax": 1.0,
+    "palette_family": "terracota, turquesa, mel e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Geometria em scripts/stage_f05.gd. Adereços de fundo sem colisão.",
+    "placement": "scripts/f05_construction_art.gd e scripts/main.gd",
+    "states": [
+      "laje_esquerda",
+      "laje_centro",
+      "laje_direita",
+      "laje_rachada"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "Godot 4.8 • CA-F05-LAYOUT-001 e CA-F05-RUN • sha256 cef5245c3f73102603bb2cec35fac69c8f4159ba3230e852bed097213cd4f7cf",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "candidate",
+      "director": null,
+      "notes": "Integrado para teste de cenário. Pendente de avaliação visual no Android."
+    },
+    "exception": null
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.0",
+    "id": "F05-MECANISMOS",
+    "version": "1",
+    "family": "folhas",
+    "stage_or_global": "f05_a_construcao",
+    "reference": {
+      "master_scene": "CA-F05-ART-001.zip/CA-F05-ART-001/referencia/CA-F05-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "CA-F05-ART-001.zip/CA-F05-ART-001/folhas/05_mecanismos.png",
+    "png_path": "res://assets/art/f05/mecanismos.png",
+    "png_size": [
+      640,
+      480
+    ],
+    "logical_size": "scripts/f05_construction_art.gd • REGIONS",
+    "pivot": "bottom_center",
+    "alpha": true,
+    "layer": "world",
+    "parallax": 1.0,
+    "palette_family": "terracota, turquesa, mel e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Geometria em scripts/stage_f05.gd. Adereços de fundo sem colisão.",
+    "placement": "scripts/f05_construction_art.gd e scripts/main.gd",
+    "states": [
+      "alavanca_esq",
+      "alavanca_dir",
+      "placa_alta",
+      "placa_baixa",
+      "portao_fechado",
+      "portao_aberto",
+      "guincho",
+      "contrapeso",
+      "checkpoint_apagado",
+      "checkpoint_aceso",
+      "caixa_inteira",
+      "caixa_quebrada"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "Godot 4.8 • CA-F05-LAYOUT-001 e CA-F05-RUN • sha256 5b3b12330bbbb5562c588d9c5b1d2102bd2f9b15baad08bea65c943bd2b776cb",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "candidate",
+      "director": null,
+      "notes": "Integrado para teste de cenário. Pendente de avaliação visual no Android."
+    },
+    "exception": null
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.0",
+    "id": "F05-OBRA",
+    "version": "1",
+    "family": "folhas",
+    "stage_or_global": "f05_a_construcao",
+    "reference": {
+      "master_scene": "CA-F05-ART-001.zip/CA-F05-ART-001/referencia/CA-F05-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "CA-F05-ART-001.zip/CA-F05-ART-001/folhas/04_obra.png",
+    "png_path": "res://assets/art/f05/obra.png",
+    "png_size": [
+      640,
+      480
+    ],
+    "logical_size": "scripts/f05_construction_art.gd • REGIONS",
+    "pivot": "bottom_center",
+    "alpha": true,
+    "layer": "world",
+    "parallax": 1.0,
+    "palette_family": "terracota, turquesa, mel e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Geometria em scripts/stage_f05.gd. Adereços de fundo sem colisão.",
+    "placement": "scripts/f05_construction_art.gd e scripts/main.gd",
+    "states": [
+      "betoneira",
+      "carrinho_massa",
+      "tijolos",
+      "sacos_cimento",
+      "mesa_planta",
+      "tabuas",
+      "carretel",
+      "ferramentas",
+      "balde_massa",
+      "cavalete",
+      "garrafa_lanche",
+      "capacete"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "Godot 4.8 • CA-F05-LAYOUT-001 e CA-F05-RUN • sha256 6d7af2744179ebbbea557665c1f836b45b849c3bd892082a537166127baa4bec",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "candidate",
+      "director": null,
+      "notes": "Integrado para teste de cenário. Pendente de avaliação visual no Android."
+    },
+    "exception": null
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.0",
+    "id": "F05-PAREDES",
+    "version": "1",
+    "family": "folhas",
+    "stage_or_global": "f05_a_construcao",
+    "reference": {
+      "master_scene": "CA-F05-ART-001.zip/CA-F05-ART-001/referencia/CA-F05-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "CA-F05-ART-001.zip/CA-F05-ART-001/folhas/01_pisos.png",
+    "png_path": "res://assets/art/f05/paredes.png",
+    "png_size": [
+      256,
+      64
+    ],
+    "logical_size": "scripts/f05_construction_art.gd • REGIONS",
+    "pivot": "bottom_center",
+    "alpha": true,
+    "layer": "world",
+    "parallax": 1.0,
+    "palette_family": "terracota, turquesa, mel e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Geometria em scripts/stage_f05.gd. Adereços de fundo sem colisão.",
+    "placement": "scripts/f05_construction_art.gd e scripts/main.gd",
+    "states": [
+      "tijolo",
+      "reboco_azulejo",
+      "pedra",
+      "terra"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "Godot 4.8 • CA-F05-LAYOUT-001 e CA-F05-RUN • sha256 743523375efd9294a5680daf1782622394282276d8350c27f3e797dc591f63c3",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "candidate",
+      "director": null,
+      "notes": "Integrado para teste de cenário. Pendente de avaliação visual no Android."
+    },
+    "exception": null
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.0",
+    "id": "F05-SUBSOLO",
+    "version": "1",
+    "family": "parallax",
+    "stage_or_global": "f05_a_construcao",
+    "reference": {
+      "master_scene": "CA-F05-ART-001.zip/CA-F05-ART-001/referencia/CA-F05-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "CA-F05-ART-001.zip/CA-F05-ART-001/parallax/05_subsolo.png",
+    "png_path": "res://assets/art/f05/subsolo.png",
+    "png_size": [
+      1536,
+      244
+    ],
+    "logical_size": [
+      1536,
+      244
+    ],
+    "pivot": "top_left",
+    "alpha": false,
+    "layer": "background",
+    "parallax": 0.26,
+    "palette_family": "terracota, turquesa, mel e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Decorativo",
+    "placement": "Piso inferior, galeria de pedra",
+    "states": [
+      "subsolo"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "Godot 4.8 • CA-F05-LAYOUT-001 e CA-F05-RUN • sha256 2df50e8e0de86c8639f4e3a634507dc5ed57ea1e950750ac5de2611d1364bda5",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "candidate",
+      "director": null,
+      "notes": "Integrado para teste de cenário. Pendente de avaliação visual no Android."
+    },
+    "exception": null
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.0",
+    "id": "F05-TRAVESSIA",
+    "version": "1",
+    "family": "folhas",
+    "stage_or_global": "f05_a_construcao",
+    "reference": {
+      "master_scene": "CA-F05-ART-001.zip/CA-F05-ART-001/referencia/CA-F05-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "CA-F05-ART-001.zip/CA-F05-ART-001/folhas/03_travessia.png",
+    "png_path": "res://assets/art/f05/travessia.png",
+    "png_size": [
+      640,
+      480
+    ],
+    "logical_size": "scripts/f05_construction_art.gd • REGIONS",
+    "pivot": "bottom_center",
+    "alpha": true,
+    "layer": "world",
+    "parallax": 1.0,
+    "palette_family": "terracota, turquesa, mel e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Geometria em scripts/stage_f05.gd. Adereços de fundo sem colisão.",
+    "placement": "scripts/f05_construction_art.gd e scripts/main.gd",
+    "states": [
+      "escada_madeira",
+      "escada_ferro",
+      "escada_corda",
+      "corda",
+      "elevador",
+      "tablado_suspenso",
+      "carro_trilho",
+      "ponte",
+      "trampolim_alto",
+      "trampolim_baixo",
+      "alcapao_fechado",
+      "alcapao_aberto"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "Godot 4.8 • CA-F05-LAYOUT-001 e CA-F05-RUN • sha256 ddb8312e2ce3b3a9f42bd227ef1a1db94875f20b47e2b06103ccb90247c1f6c6",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "candidate",
+      "director": null,
+      "notes": "Integrado para teste de cenário. Pendente de avaliação visual no Android."
+    },
+    "exception": null
+  }
+]

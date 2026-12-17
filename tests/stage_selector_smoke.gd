@@ -10,7 +10,7 @@ func _initialize() -> void:
 		expected = int(w["last"])+1
 		selector.choose_world(i)
 		ok = ok and selector.stage_count()>0 and selector.stage_count()<=8
-	ok = ok and expected==101 and Selector.kind(1)=="play" and Selector.kind(2)=="play" and Selector.kind(3)=="play" and Selector.kind(4)=="play" and Selector.kind(5)=="planned"
+	ok = ok and expected==101 and Selector.kind(1)=="play" and Selector.kind(2)=="play" and Selector.kind(3)=="play" and Selector.kind(4)=="play" and Selector.kind(5)=="play" and Selector.kind(6)=="planned"
 	selector.choose_world(0)
 	ok = ok and selector.activate()==1
 	selector.navigate(1,0)
@@ -20,6 +20,8 @@ func _initialize() -> void:
 	selector.navigate(1,0)
 	ok = ok and selector.activate()==4
 	selector.navigate(-1,1)
+	ok = ok and selector.activate()==5
+	selector.navigate(1,0)
 	ok = ok and selector.activate()==Selector.NO_ACTION
 	print("CA-STAGE-SELECTOR-001: ", "OK" if ok else "FALHA")
 	quit(0 if ok else 1)
