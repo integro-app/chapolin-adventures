@@ -2,6 +2,7 @@ extends RefCounted
 const First = preload("res://scripts/stage_test.gd")
 const Second = preload("res://scripts/stage_f02.gd")
 const Third = preload("res://scripts/stage_f03.gd")
+const Fourth = preload("res://scripts/stage_f04.gd")
 var number: int = 1
 var WORLD_WIDTH: float = First.WORLD_WIDTH
 var FLOOR_Y: float = First.FLOOR_Y
@@ -10,7 +11,14 @@ var STORY_EVENT: Vector2 = First.STORY_EVENT
 var CHECKPOINT_LAYOUT_VERSION: int = First.CHECKPOINT_LAYOUT_VERSION
 
 func select_stage(value: int) -> void:
-	number = value if value in [1,2,3] else 1
+	number = value if value in [1,2,3,4] else 1
+	if number==4:
+		WORLD_WIDTH=Fourth.WORLD_WIDTH
+		FLOOR_Y=Fourth.FLOOR_Y
+		RESPAWN=Fourth.RESPAWN
+		STORY_EVENT=Fourth.STORY_EVENT
+		CHECKPOINT_LAYOUT_VERSION=Fourth.CHECKPOINT_LAYOUT_VERSION
+		return
 	if number==3:
 		WORLD_WIDTH=Third.WORLD_WIDTH
 		FLOOR_Y=Third.FLOOR_Y
@@ -25,11 +33,15 @@ func select_stage(value: int) -> void:
 	CHECKPOINT_LAYOUT_VERSION = Second.CHECKPOINT_LAYOUT_VERSION if number==2 else First.CHECKPOINT_LAYOUT_VERSION
 
 func metadata() -> Dictionary:
+	if number==4:
+		return Fourth.metadata()
 	if number==3:
 		return Third.metadata()
 	return Second.metadata() if number==2 else First.metadata()
 
 func sections() -> Array[Dictionary]:
+	if number==4:
+		return Fourth.sections()
 	if number==3:
 		return Third.sections()
 	if number==2:
@@ -37,6 +49,8 @@ func sections() -> Array[Dictionary]:
 	return First.sections()
 
 func ground() -> Array[Rect2]:
+	if number==4:
+		return Fourth.ground()
 	if number==3:
 		return Third.ground()
 	if number==2:
@@ -44,6 +58,8 @@ func ground() -> Array[Rect2]:
 	return First.ground()
 
 func platforms() -> Array[Rect2]:
+	if number==4:
+		return Fourth.platforms()
 	if number==3:
 		return Third.platforms()
 	if number==2:
@@ -51,11 +67,15 @@ func platforms() -> Array[Rect2]:
 	return First.platforms()
 
 func platform_kind(surface: Rect2) -> String:
+	if number==4:
+		return Fourth.platform_kind(surface)
 	if number==3:
 		return Third.platform_kind(surface)
 	return Second.platform_kind(surface) if number==2 else First.platform_kind(surface)
 
 func impulse_pads() -> Array[Dictionary]:
+	if number==4:
+		return Fourth.impulse_pads()
 	if number==3:
 		return Third.impulse_pads()
 	if number==2:
@@ -63,6 +83,8 @@ func impulse_pads() -> Array[Dictionary]:
 	return First.impulse_pads()
 
 func bonus_routes() -> Array[Dictionary]:
+	if number==4:
+		return Fourth.bonus_routes()
 	if number==3:
 		return Third.bonus_routes()
 	if number==2:
@@ -70,6 +92,8 @@ func bonus_routes() -> Array[Dictionary]:
 	return First.bonus_routes()
 
 func comic_cues() -> Array[Dictionary]:
+	if number==4:
+		return Fourth.comic_cues()
 	if number==3:
 		return Third.comic_cues()
 	if number==2:
@@ -77,6 +101,8 @@ func comic_cues() -> Array[Dictionary]:
 	return First.comic_cues()
 
 func crates() -> Array[Rect2]:
+	if number==4:
+		return Fourth.crates()
 	if number==3:
 		return Third.crates()
 	if number==2:
@@ -84,6 +110,8 @@ func crates() -> Array[Rect2]:
 	return First.crates()
 
 func low_beams() -> Array[Rect2]:
+	if number==4:
+		return Fourth.low_beams()
 	if number==3:
 		return Third.low_beams()
 	if number==2:
@@ -91,6 +119,8 @@ func low_beams() -> Array[Rect2]:
 	return First.low_beams()
 
 func ladders() -> Array[Rect2]:
+	if number==4:
+		return Fourth.ladders()
 	if number==3:
 		return Third.ladders()
 	if number==2:
@@ -98,6 +128,8 @@ func ladders() -> Array[Rect2]:
 	return First.ladders()
 
 func ropes() -> Array[Vector3]:
+	if number==4:
+		return Fourth.ropes()
 	if number==3:
 		return Third.ropes()
 	if number==2:
@@ -105,6 +137,8 @@ func ropes() -> Array[Vector3]:
 	return First.ropes()
 
 func pressure_plates() -> Array[Rect2]:
+	if number==4:
+		return Fourth.pressure_plates()
 	if number==3:
 		return Third.pressure_plates()
 	if number==2:
@@ -112,6 +146,8 @@ func pressure_plates() -> Array[Rect2]:
 	return First.pressure_plates()
 
 func puzzle_gates() -> Array[Rect2]:
+	if number==4:
+		return Fourth.puzzle_gates()
 	if number==3:
 		return Third.puzzle_gates()
 	if number==2:
@@ -119,6 +155,8 @@ func puzzle_gates() -> Array[Rect2]:
 	return First.puzzle_gates()
 
 func medals() -> Array[Vector2]:
+	if number==4:
+		return Fourth.medals()
 	if number==3:
 		return Third.medals()
 	if number==2:
@@ -126,6 +164,8 @@ func medals() -> Array[Vector2]:
 	return First.medals()
 
 func golden_hearts() -> Array[Vector2]:
+	if number==4:
+		return Fourth.golden_hearts()
 	if number==3:
 		return Third.golden_hearts()
 	if number==2:
@@ -133,16 +173,22 @@ func golden_hearts() -> Array[Vector2]:
 	return First.golden_hearts()
 
 func checkpoint() -> Vector2:
+	if number==4:
+		return Fourth.checkpoint()
 	if number==3:
 		return Third.checkpoint()
 	return Second.checkpoint() if number==2 else First.checkpoint()
 
 func exit_door() -> Rect2:
+	if number==4:
+		return Fourth.exit_door()
 	if number==3:
 		return Third.exit_door()
 	return Second.exit_door() if number==2 else First.exit_door()
 
 func enemy_patrols() -> Array[Vector3]:
+	if number==4:
+		return Fourth.enemy_patrols()
 	if number==3:
 		return Third.enemy_patrols()
 	if number==2:
@@ -150,6 +196,8 @@ func enemy_patrols() -> Array[Vector3]:
 	return First.enemy_patrols()
 
 func enemy_types() -> Array[String]:
+	if number==4:
+		return Fourth.enemy_types()
 	if number==3:
 		return Third.enemy_types()
 	if number==2:
@@ -157,6 +205,8 @@ func enemy_types() -> Array[String]:
 	return First.enemy_types()
 
 func moving_obstacles() -> Array[Vector3]:
+	if number==4:
+		return Fourth.moving_obstacles()
 	if number==3:
 		return Third.moving_obstacles()
 	if number==2:
@@ -164,6 +214,8 @@ func moving_obstacles() -> Array[Vector3]:
 	return First.moving_obstacles()
 
 func combat_pickups() -> Array[Vector3]:
+	if number==4:
+		return Fourth.combat_pickups()
 	if number==3:
 		return Third.combat_pickups()
 	if number==2:
@@ -171,6 +223,8 @@ func combat_pickups() -> Array[Vector3]:
 	return First.combat_pickups()
 
 func nano_pickups() -> Array[Vector2]:
+	if number==4:
+		return Fourth.nano_pickups()
 	if number==3:
 		return Third.nano_pickups()
 	if number==2:
@@ -178,6 +232,8 @@ func nano_pickups() -> Array[Vector2]:
 	return First.nano_pickups()
 
 func nano_tunnels() -> Array[Rect2]:
+	if number==4:
+		return Fourth.nano_tunnels()
 	if number==3:
 		return Third.nano_tunnels()
 	if number==2:
@@ -185,6 +241,8 @@ func nano_tunnels() -> Array[Rect2]:
 	return First.nano_tunnels()
 
 func ledge_grab_points() -> Array[Vector3]:
+	if number==4:
+		return Fourth.ledge_grab_points()
 	if number==3:
 		return Third.ledge_grab_points()
 	if number==2:
@@ -192,6 +250,8 @@ func ledge_grab_points() -> Array[Vector3]:
 	return First.ledge_grab_points()
 
 func moving_platforms() -> Array[Dictionary]:
+	if number==4:
+		return Fourth.moving_platforms()
 	if number==3:
 		return Third.moving_platforms()
 	if number==2:
@@ -199,6 +259,8 @@ func moving_platforms() -> Array[Dictionary]:
 	return First.moving_platforms()
 
 func levers() -> Array[Vector3]:
+	if number==4:
+		return Fourth.levers()
 	if number==3:
 		return Third.levers()
 	if number==2:
@@ -206,11 +268,15 @@ func levers() -> Array[Vector3]:
 	return First.levers()
 
 func lever_gate() -> Rect2:
+	if number==4:
+		return Fourth.lever_gate()
 	if number==3:
 		return Third.lever_gate()
 	return Second.lever_gate() if number==2 else First.lever_gate()
 
 func fragile_walls() -> Array[Rect2]:
+	if number==4:
+		return Fourth.fragile_walls()
 	if number==3:
 		return Third.fragile_walls()
 	if number==2:
@@ -218,6 +284,8 @@ func fragile_walls() -> Array[Rect2]:
 	return First.fragile_walls()
 
 func secret_rewards() -> Array[Vector2]:
+	if number==4:
+		return Fourth.secret_rewards()
 	if number==3:
 		return Third.secret_rewards()
 	if number==2:
@@ -225,6 +293,8 @@ func secret_rewards() -> Array[Vector2]:
 	return First.secret_rewards()
 
 func story_dialogue(scene_id: String) -> Array[Dictionary]:
+	if number==4:
+		return Fourth.story_dialogue(scene_id)
 	if number==3:
 		return Third.story_dialogue(scene_id)
 	if number==2:
@@ -232,11 +302,15 @@ func story_dialogue(scene_id: String) -> Array[Dictionary]:
 	return First.story_dialogue(scene_id)
 
 func rescue_npc() -> Vector2:
+	if number==4:
+		return Fourth.rescue_npc()
 	if number==3:
 		return Third.rescue_npc()
 	return Second.rescue_npc() if number==2 else First.rescue_npc()
 
 func checkpoints() -> Array[Vector2]:
+	if number==4:
+		return Fourth.checkpoints()
 	if number==3:
 		return Third.checkpoints()
 	if number==2:
@@ -244,11 +318,15 @@ func checkpoints() -> Array[Vector2]:
 	return First.checkpoints()
 
 func checkpoint_index_from_save(data: Dictionary) -> int:
+	if number==4:
+		return Fourth.checkpoint_index_from_save(data)
 	if number==3:
 		return Third.checkpoint_index_from_save(data)
 	return Second.checkpoint_index_from_save(data) if number==2 else First.checkpoint_index_from_save(data)
 
 func lessons() -> Array[Dictionary]:
+	if number==4:
+		return Fourth.lessons()
 	if number==3:
 		return Third.lessons()
 	if number==2:
@@ -256,6 +334,8 @@ func lessons() -> Array[Dictionary]:
 	return First.lessons()
 
 func lesson_at(x: float) -> Dictionary:
+	if number==4:
+		return Fourth.lesson_at(x)
 	if number==3:
 		return Third.lesson_at(x)
 	return Second.lesson_at(x) if number==2 else First.lesson_at(x)
