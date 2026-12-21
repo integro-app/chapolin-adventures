@@ -8,20 +8,52 @@ const PROPS := ["vaso","telha","janela","porta","mesa","caixote","lampiao","port
 const NIGHT := {"ceu":"ceu_noite","bairro":"bairro_noite","casa":"casa_noite","porao":"porao_noite"}
 # Luminárias e móveis acompanham os quatro atos, não um padrão repetido.
 const DECOR := [
-	["janela",Rect2(148,149,70,96)],
-	["vaso",Rect2(367,273,26,27)],["janela",Rect2(548,48,77,108)],
-	["caixote",Rect2(744,270,32,30)],["janela",Rect2(949,149,61,102)],
+
+	["vaso",Rect2(367,273,26,27)],
+	["caixote",Rect2(744,270,32,30)],
 	["caixote",Rect2(1067,460,42,40)],["mesa",Rect2(1227,440,99,60)],
-	["janela",Rect2(1527,130,72,110)],["janela",Rect2(1655,130,70,111)],
+
 	["mesa",Rect2(1813,244,116,56)],["caixote",Rect2(2065,263,39,37)],
-	["janela",Rect2(2260,55,83,110)],["mesa",Rect2(2310,249,103,51)],
-	["janela",Rect2(2800,147,76,102)],
+	["mesa",Rect2(2310,249,103,51)],
+
 	["vaso",Rect2(3052,75,22,25)],["vaso",Rect2(3110,75,23,25)],
 	["caixote",Rect2(3435,68,36,32)],["vaso",Rect2(3727,76,19,24)],
 	["lampiao",Rect2(3831,121,31,57)],["vaso",Rect2(3890,155,20,23)],
-	["janela",Rect2(3923,153,86,95)],["janela",Rect2(4178,163,74,83)],
+
 	["vaso",Rect2(4310,77,19,23)]
 ]
+# World-fixed façades. x/y are tied to the walkable building, not to parallax.
+const FACADE_BAYS := [
+	{"wall":Rect2(194,118,846,182),"sample_x":14.0,"tone":Color("#f2d6bd")},
+	{"wall":Rect2(1264,111,722,189),"sample_x":720.0,"tone":Color("#d2c3c8")},
+	{"wall":Rect2(1986,100,716,200),"sample_x":508.0,"tone":Color("#f5dac3")},
+	{"wall":Rect2(2702,100,898,200),"sample_x":1174.0,"tone":Color("#cbc1d0")},
+	{"wall":Rect2(3704,100,865,200),"sample_x":210.0,"tone":Color("#b8b8d5")}
+]
+
+static func facade_openings() -> Array[Rect2]:
+	return [Stage.ENTRY_ARCH,Stage.lever_gate(),Stage.RESCUE_ARCH]
+
+static func facade_faces(wall: Rect2) -> Array[Rect2]:
+	var faces: Array[Rect2]=[wall]
+	for aperture in facade_openings():
+		var next: Array[Rect2]=[]
+		for face in faces:
+			var cut := face.intersection(aperture)
+			if not cut.has_area():
+				next.append(face)
+				continue
+			for segment in [
+				Rect2(face.position,Vector2(face.size.x,cut.position.y-face.position.y)),
+				Rect2(face.position.x,cut.end.y,face.size.x,face.end.y-cut.end.y),
+				Rect2(face.position.x,cut.position.y,cut.position.x-face.position.x,cut.size.y),
+				Rect2(cut.end.x,cut.position.y,face.end.x-cut.end.x,cut.size.y)
+			]:
+				if segment.has_area():
+					next.append(segment)
+		faces=next
+	return faces
+
 const LIGHTS := [
 	[196,154,112], [610,50,108], [978,162,82], [1090,381,112], [1264,382,96],
 	[1700,163,116], [1970,148,86], [2346,120,104], [2526,151,129],
@@ -77,7 +109,6 @@ func background(c: CanvasItem,cam: Vector2) -> void:
 	c.draw_rect(Rect2(0,0,640,360),Color("#12182e"))
 	_strip(c,"ceu",cam,555,-246,0.12,Color("#d1d9ed"))
 	_strip(c,"bairro",cam,367,-67,0.26,Color("#b7bbd5"))
-	_strip(c,"casa",cam,330,-30,0.44,Color.WHITE)
 	_strip(c,"porao",cam,235,300,0.44,Color("#d9bec6"))
 
 func _lit_area(c: CanvasItem,origin: Vector2,depth: float,amount: float=1.0) -> void:
@@ -94,6 +125,26 @@ func _lamp(c: CanvasItem,origin: Vector2,depth: float,clock: float) -> void:
 	_lit_area(c,origin+Vector2(0,10),depth,flicker)
 	piece(c,"lampiao",Rect2(origin-Vector2(18,14),Vector2(34,46)))
 
+func _fixed_facade(c: CanvasItem,view: Rect2) -> void:
+	var texture: Texture2D=textures.get("casa")
+	for bay in FACADE_BAYS:
+		var wall: Rect2=bay.wall
+		if not wall.intersects(view):
+			continue
+		for bounds in facade_faces(wall):
+			var face := bounds.intersection(view)
+			if not face.has_area():
+				continue
+			if texture!=null:
+				var y_scale := float(texture.get_height()-185)/wall.size.y
+				var rel := face.position-wall.position
+				var uv := Rect2(float(bay.sample_x)+rel.x*1.12,185.0+rel.y*y_scale,face.size.x*1.12,face.size.y*y_scale)
+				c.draw_texture_rect_region(texture,face,uv,bay.tone,false,true)
+			else:
+				c.draw_rect(face,Color("#6b4a50"))
+		# Roof/skirting belong to the wall itself; no highlight implying a floor.
+		c.draw_rect(Rect2(wall.position,Vector2(wall.size.x,3)),Color("#45374c"))
+
 func _masonry(c: CanvasItem,r: Rect2,pale: bool=false) -> void:
 	c.draw_rect(r,Color("#684650") if pale else Color("#4d3850"))
 	c.draw_rect(Rect2(r.position,Vector2(2,r.size.y)),Color("#a47471") if pale else Color("#785566"))
@@ -101,7 +152,12 @@ func _masonry(c: CanvasItem,r: Rect2,pale: bool=false) -> void:
 		c.draw_rect(Rect2(r.position+Vector2(1,row),Vector2(r.size.x-1,1)),Color(0.12,0.09,0.17,0.39))
 
 func _open_arch(c: CanvasItem,arch: Rect2) -> void:
-	c.draw_rect(arch,Color(0.12,0.085,0.14,0.77))
+	c.draw_rect(arch,Color("#282039"))
+	c.draw_rect(arch.grow(-5),Color("#413043"))
+	var vanishing := arch.get_center()+Vector2(0,15)
+	c.draw_colored_polygon(PackedVector2Array([Vector2(arch.position.x,arch.end.y),Vector2(arch.end.x,arch.end.y),vanishing+Vector2(13,14),vanishing+Vector2(-13,14)]),Color("#5f434e"))
+	c.draw_line(Vector2(arch.position.x,arch.end.y-4),vanishing+Vector2(-15,14),Color("#846052"))
+	c.draw_line(Vector2(arch.end.x,arch.end.y-4),vanishing+Vector2(15,14),Color("#846052"))
 	_masonry(c,Rect2(arch.position-Vector2(11,0),Vector2(12,arch.size.y)),true)
 	_masonry(c,Rect2(arch.end.x-1,arch.position.y,12,arch.size.y),true)
 	_masonry(c,Rect2(arch.position-Vector2(13,11),Vector2(arch.size.x+26,12)),true)
@@ -140,7 +196,6 @@ func partition(c: CanvasItem,gate: Rect2,opened: bool,cam: Vector2,sala: bool=fa
 	var view := Rect2(cam,Vector2(640,360))
 	if not gate.grow(32).intersects(view):
 		return
-	_open_arch(c,gate)
 	_masonry(c,Rect2(gate.position-Vector2(14,32),Vector2(gate.size.x+28,22)),true)
 	if not opened:
 		if not piece(c,"portao",gate):
@@ -205,9 +260,10 @@ func _guidance(c: CanvasItem,view: Rect2) -> void:
 
 func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 	var view := Rect2(cam,Vector2(640,360))
+	_fixed_facade(c,view)
 	for deck in Stage.decks():
 		_attached_deck(c,deck,view)
-	for arch in [Stage.ENTRY_ARCH,Stage.RESCUE_ARCH]:
+	for arch in facade_openings():
 		if arch.grow(16).intersects(view):
 			_open_arch(c,arch)
 	for info in [[277,139,"ENTRADA"],[932,247,"PORÃO  ↓"],[2070,229,"CHAVE NA GALERIA  ↑"],[2471,139,"SALA DO RESGATE"],[2877,224,"TELHADOS  ↑"],[3468,83,"SALTE O VÃO  →"],[3646,166,"VARANDA DE CONTORNO  →"],[3871,162,"VOLTE AO TELHADO  ↑"]]:
@@ -216,6 +272,11 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 	for lamp in LIGHTS:
 		var origin := Vector2(lamp[0],lamp[1])
 		if view.grow(float(lamp[2])).has_point(origin):
+			if origin.y<100.0 or origin.x<205.0:
+				var floor_y := 300.0 if origin.x<205.0 else (159.0 if origin.x<1000.0 else 100.0)
+				var pole := Rect2(origin.x-15,origin.y-10,7,floor_y-origin.y+10)
+				_masonry(c,pole)
+				c.draw_rect(Rect2(pole.position.x-3,pole.end.y-4,13,4),Color("#594051"))
 			_lamp(c,origin,float(lamp[2]),c.scene_ambience_clock)
 	_guidance(c,view)
 	_key_cabinet(c,view,c.lever_states.size()==3 and c.lever_states[0],c.f07_has_key)

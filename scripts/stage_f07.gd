@@ -27,11 +27,11 @@ const ROOF_TILE_EDGES := [3750.0,3808.0,4000.0,4066.0,4250.0,4308.0]
 
 # Architectural openings connect the street entrance and the rescue-room threshold.
 const ENTRY_ARCH := Rect2(280,151,94,149)
-const RESCUE_ARCH := Rect2(2498,150,82,150)
+const RESCUE_ARCH := Rect2(2454,155,82,145)
 const RECOVERY_BALCONIES := [Rect2(3585,178,375,18),Rect2(3954,173,144,18),Rect2(4222,170,108,18)]
 
 static func metadata() -> Dictionary:
-	return {"id":"f07_operacao_tripa_seca","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":7,"stage_title":"OPERAÇÃO TRIPA SECA","environment":"CA-F07-LEVEL-003","boss_required":false,"test_only":true}
+	return {"id":"f07_operacao_tripa_seca","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":7,"stage_title":"OPERAÇÃO TRIPA SECA","environment":"CA-F07-FACHADAS-001","boss_required":false,"test_only":true}
 
 static func sections() -> Array[Dictionary]:
 	return [
@@ -82,7 +82,7 @@ static func lever_gate() -> Rect2:
 	return Rect2(1986,175,48,125)
 
 static func rescue_gate() -> Rect2:
-	return Rect2(2454,175,40,125)
+	return RESCUE_ARCH
 
 static func checkpoints() -> Array[Vector2]:
 	return [MAIN_CHECKPOINT]
