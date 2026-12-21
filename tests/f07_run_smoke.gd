@@ -100,26 +100,22 @@ func jump_roof_gap() -> bool:
 	return false
 
 func route() -> bool:
+	for x in range(3210,4400,5):
+		var hold_x := Stage.villain_position(Stage.chase_limit(Vector2(x,100))).x
+		if hold_x-float(x)>302.0:
+			print("F07RUN: a waiting beat can leave frame at ",x)
+			return false
 	var markers: Array[Vector3] = Stage.levers()
 	if game._tutorial_exit_ready() or game.stage_data.checkpoints().size()!=1:
 		return false
 	if not cross_vase(Setpieces.VASES[0]) or not walk_to(markers[0].x,markers[0].y):
 		return false
-	use_station()
-	if not game.lever_states[0] or not game._lever_gate_open():
+	if not game.f07_has_key or not game.lever_states[0] or not game._lever_gate_open():
+		print("F07RUN: no combined cellar-key pickup")
 		return false
-	if not walk_to(1284.0,500.0) or not climb_to(300.0,true):
+	if not walk_to(Stage.FORWARD_HATCH.x,500.0) or not climb_to(300.0,true):
 		return false
-	# The balcony is now part of the mandatory rescue route: both ladders
-	# are used with normal input and the key is collected by actual contact.
-	if not walk_to(2143.0,300.0) or not climb_to(174.0,true):
-		return false
-	if not walk_to(Stage.RESCUE_KEY.x,174.0) or not game.f07_has_key:
-		print("F07RUN: gallery key not acquired at ",game.hero_pos)
-		return false
-	if game.hero_pos.x>float(Setpieces.VASES[1].x) and game.hero_pos.y<float(Setpieces.VASES[1].source):
-		avoided_vases+=1
-	if not walk_to(2405.0,174.0) or not climb_to(300.0,false):
+	if not cross_vase(Setpieces.VASES[1]):
 		return false
 	if not walk_to(markers[1].x,markers[1].y):
 		return false
@@ -136,6 +132,12 @@ func route() -> bool:
 		return false
 	use_station()
 	if not game.lever_states[2] or game._tutorial_exit_ready():
+		return false
+	game.move_axis=0.0
+	for _beat in range(ceili(2*Stage.CHASE_DURATION/DT)):
+		tick()
+	if game._tutorial_exit_ready() or game.stage_complete or game.f07_chase_clock>0.61:
+		print("F07RUN: villain left before the hero pursued")
 		return false
 	# No bridge spans the opening; cross by an actual player-input running jump.
 	if not jump_roof_gap():

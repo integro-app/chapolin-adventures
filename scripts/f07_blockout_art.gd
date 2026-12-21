@@ -36,7 +36,7 @@ static func facade_openings() -> Array[Rect2]:
 
 static func facade_faces(wall: Rect2) -> Array[Rect2]:
 	var faces: Array[Rect2]=[wall]
-	for aperture in facade_openings():
+	for aperture in facade_openings()+[Stage.LOOKOUT_WINDOW]:
 		var next: Array[Rect2]=[]
 		for face in faces:
 			var cut := face.intersection(aperture)
@@ -56,6 +56,7 @@ static func facade_faces(wall: Rect2) -> Array[Rect2]:
 
 const LIGHTS := [
 	[196,154,112], [610,50,108], [978,162,82], [1090,381,112], [1264,382,96],
+	[1455,391,102], [1765,392,95], [2018,385,117],
 	[1700,163,116], [1970,148,86], [2346,120,104], [2526,151,129],
 	[2828,160,104], [3004,-25,122], [3264,14,96], [3712,106,81], [4230,-8,106], [4462,6,126]
 ]
@@ -222,6 +223,44 @@ func escape_edge(c: CanvasItem,r: Rect2,ready_to_leave: bool,cam: Vector2) -> vo
 		c.draw_line(p-Vector2(4,-2),p,tone)
 	_sign(c,r.position+Vector2(-1,63),"FUGA PELO BEIRAL" if ready_to_leave else "SIGA AS PEGADAS",96)
 
+func _lookout_window(c: CanvasItem,view: Rect2,hero: Vector2) -> void:
+	var r := Stage.LOOKOUT_WINDOW
+	if not r.grow(18.0).intersects(view):
+		return
+	# This inset is a narrative glimpse, never a ledge or an opening for the player.
+	c.draw_rect(r,Color("#352938"))
+	var inside := r.grow(-7.0)
+	c.draw_rect(inside,Color("#81593f"))
+	_masonry(c,Rect2(r.position-Vector2(4,0),Vector2(10,r.size.y)),true)
+	_masonry(c,Rect2(r.end.x-6,r.position.y,10,r.size.y),true)
+	_masonry(c,Rect2(r.position-Vector2(6,7),Vector2(r.size.x+12,8)),true)
+	c.draw_rect(Rect2(r.position.x-5,r.end.y-3,r.size.x+10,6),Color("#c3946d"))
+	if not c.f07_has_key and hero.x<r.end.x+8.0:
+		var frames: Dictionary=c.tripa_frame_textures.get("idle",{})
+		var right: Array=frames.get("left",[])
+		if not right.is_empty():
+			var tex: Texture2D=right[0]
+			if tex!=null:
+				var size := tex.get_size()
+				var source := Rect2(size*Vector2(0.25,0.10),size*Vector2(0.50,0.46))
+				c.draw_texture_rect_region(tex,inside,source,Color("#d19d85"),false,true)
+		else:
+			c.draw_circle(inside.get_center()-Vector2(0,8),11,Color("#362835"))
+			c.draw_rect(Rect2(inside.get_center()-Vector2(12,4),Vector2(24,24)),Color("#463343"))
+	c.draw_rect(Rect2(r.get_center().x-1,inside.position.y,2,inside.size.y),Color("#5a393d"))
+	c.draw_rect(Rect2(inside.position.x,inside.position.y+17,inside.size.x,2),Color("#5a393d"))
+
+func _service_hatch(c: CanvasItem,view: Rect2,hero: Vector2) -> void:
+	var exit := Stage.FORWARD_HATCH
+	var lip := Rect2(exit-Vector2(33,9),Vector2(66,9))
+	if not lip.grow(74.0).intersects(view):
+		return
+	var approach: bool=absf(hero.x-exit.x)<35.0 and hero.y>=exit.y-10.0
+	c.draw_rect(lip,Color("#302938") if approach else Color("#76525c"))
+	c.draw_rect(Rect2(lip.position,Vector2(lip.size.x,2)),Color("#ce9a6e"))
+	_sign(c,exit-Vector2(46,28),"SAÍDA DO PORÃO",96)
+	_sign(c,exit+Vector2(-62,102),"SUBA PARA A SALA",124)
+
 func _key_cabinet(c: CanvasItem,view: Rect2,ready_to_open: bool,has_key: bool) -> void:
 	var key := Stage.RESCUE_KEY
 	var case_rect := Rect2(key-Vector2(18,19),Vector2(36,81))
@@ -266,7 +305,7 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 	for arch in facade_openings():
 		if arch.grow(16).intersects(view):
 			_open_arch(c,arch)
-	for info in [[277,139,"ENTRADA"],[932,247,"PORÃO  ↓"],[2070,229,"CHAVE NA GALERIA  ↑"],[2471,139,"SALA DO RESGATE"],[2877,224,"TELHADOS  ↑"],[3468,83,"SALTE O VÃO  →"],[3646,166,"VARANDA DE CONTORNO  →"],[3871,162,"VOLTE AO TELHADO  ↑"]]:
+	for info in [[277,139,"ENTRADA"],[932,247,"CHAVE NO PORÃO  ↓"],[1360,447,"SIGA PELO PORÃO  →"],[1760,436,"SAÍDA PARA A SALA  →"],[2471,139,"SALA DO RESGATE"],[2877,224,"TELHADOS  ↑"],[3468,83,"SALTE O VÃO  →"],[3646,166,"VARANDA DE CONTORNO  →"],[3871,162,"VOLTE AO TELHADO  ↑"]]:
 		if view.grow(95).has_point(Vector2(info[0],info[1])):
 			_sign(c,Vector2(info[0],info[1]),info[2])
 	for lamp in LIGHTS:
@@ -279,7 +318,8 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 				c.draw_rect(Rect2(pole.position.x-3,pole.end.y-4,13,4),Color("#594051"))
 			_lamp(c,origin,float(lamp[2]),c.scene_ambience_clock)
 	_guidance(c,view)
-	_key_cabinet(c,view,c.lever_states.size()==3 and c.lever_states[0],c.f07_has_key)
+	_key_cabinet(c,view,true,c.f07_has_key)
+	_lookout_window(c,view,_hero)
 	for entry in DECOR:
 		var r: Rect2=entry[1]
 		if view.intersects(r):
@@ -301,7 +341,8 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 	if c.lever_states.size()==3 and c.lever_states[2] and c.f07_chase_clock<Stage.CHASE_DURATION:
 		var p := Stage.villain_position(c.f07_chase_clock)
 		if view.grow(75).has_point(p):
-			if not c._draw_tripa_frame(p,1.0,"run",-1,0.0,c.f07_chase_clock):
+			var waiting := Stage.villain_waiting(c.f07_chase_clock)
+			if not c._draw_tripa_frame(p,-1.0 if waiting else 1.0,"idle" if waiting else "run",-1,0.0,c.f07_chase_clock):
 				c.draw_rect(Rect2(p-Vector2(14,78),Vector2(28,78)),Color("#252133"))
 			c.draw_string(ThemeDB.fallback_font,p-Vector2(47,118),"TRIPA SECA",HORIZONTAL_ALIGNMENT_CENTER,94,10,Color("#f1be83"))
 

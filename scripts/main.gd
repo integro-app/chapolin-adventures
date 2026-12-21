@@ -916,7 +916,9 @@ func _physics_process(delta: float) -> void:
 	stage_elapsed += delta
 	if stage_data.number==7 and lever_states.size()==3 and lever_states[2]:
 		var before := f07_chase_clock
-		f07_chase_clock=minf(F07.CHASE_DURATION,f07_chase_clock+delta)
+		var limit := F07.chase_limit(hero_pos)
+		var step := delta*(1.75 if hero_pos.x>=4040.0 and hero_pos.y<=135.0 else 1.0)
+		f07_chase_clock=maxf(before,minf(limit,before+step))
 		if before<F07.CHASE_DURATION and f07_chase_clock>=F07.CHASE_DURATION:
 			feedback.burst(F07.villain_position(F07.CHASE_DURATION)-Vector2(0,110),"land","TRIPA SECA ESCAPOU!")
 	if stage_data.number==6 and lever_states.size()==4 and lever_states[2] and f06_test_elapsed<F06.TEST_DURATION:
@@ -1724,7 +1726,7 @@ func _nearby_lever_index() -> int:
 	if pause_menu_open or title_active or story_active or stage_complete or game_over or ledge_hanging or ledge_climbing or swinging or climbing:
 		return -1
 	for i in range(lever_points.size()):
-		if lever_states[i] or (stage_data.number==2 and i>=2):
+		if lever_states[i] or (stage_data.number==2 and i>=2) or (stage_data.number==7 and i==0):
 			continue
 		var lever: Vector3 = lever_points[i]
 		if absf(hero_pos.x - lever.x) <= LEVER_REACH and absf(hero_pos.y - lever.y) <= LEVER_HEIGHT_REACH:
@@ -1742,7 +1744,7 @@ func _activate_nearby_lever() -> void:
 			feedback.burst(hero_pos-Vector2(0,100),"land","LIBERE O PORÃO" if index==1 else "AJUDE A MORADORA PRIMEIRO")
 			return
 		if index==1 and not f07_has_key:
-			feedback.burst(hero_pos-Vector2(0,96),"land","A CHAVE ESTÁ NA GALERIA")
+			feedback.burst(hero_pos-Vector2(0,96),"land","A CHAVE ESTÁ NO PORÃO")
 			return
 		lever_states[index]=true
 		feedback.burst(hero_pos-Vector2(0,82),"checkpoint",F07.MESSAGES[index])
@@ -4249,13 +4251,14 @@ func _update_comic_cues() -> void:
 			break
 
 func _update_level_progress() -> void:
-	if stage_data.number==7 and not f07_has_key and lever_states.size()==3 and lever_states[0]:
+	if stage_data.number==7 and not f07_has_key and lever_states.size()==3:
 		var key := F07.RESCUE_KEY
 		var touch := Rect2(key-Vector2(12,9),Vector2(24,18))
 		var hero := CombatGeometry.hurtbox(hero_pos,_hero_collision_half_width(),_hero_collision_height())
 		if touch.intersects(hero):
 			f07_has_key=true
-			feedback.burst(key,"pickup","CHAVE DA SALA")
+			lever_states[0]=true
+			feedback.burst(key,"pickup","CHAVE DA SALA • SAÍDA À DIREITA")
 			_play_sfx("pickup")
 	if stage_data.number==2:
 		f02_env.update(hero_pos.x,scene_ambience_clock)
@@ -4691,6 +4694,8 @@ func _draw() -> void:
 		F06Hazards.draw(self,Vector2(camera_x,camera_y),hazard_clock)
 	if stage_data.number==7:
 		F07Setpieces.draw(self,f07_art,Vector2(camera_x,camera_y),hazard_clock,f07_tile_elapsed)
+	if stage_data.number==7:
+		f07_art._service_hatch(self,Rect2(camera_x,camera_y,640,360),hero_pos)
 	for i in range(impulse_pads.size()):
 		_draw_impulse_pad(i)
 	_draw_bonus_route_markers()
@@ -4952,10 +4957,8 @@ func _tutorial_objective() -> String:
 	if stage_data.number==7:
 		if stage_complete:
 			return "MORADORA A SALVO"
-		if not lever_states[0]:
-			return "ABRA O TRINCO NO PORÃO"
 		if not f07_has_key:
-			return "PEGUE A CHAVE NA GALERIA"
+			return "PEGUE A CHAVE NO PORÃO"
 		if not lever_states[1]:
 			return "ABRA A SALA E RESGATE A MORADORA"
 		if not lever_states[2]:

@@ -28,6 +28,9 @@ func _run() -> void:
 		check(backed(Vector2(aperture.get_center().x,aperture.position.y-4)),"lintel is attached to wall")
 		check(backed(Vector2(aperture.position.x-3,aperture.get_center().y)),"left jamb is backed by masonry")
 		check(backed(Vector2(aperture.end.x+3,aperture.get_center().y)),"right jamb is backed by masonry")
+	var window := Stage.LOOKOUT_WINDOW
+	check(not backed(window.get_center()),"lookout is a real cut in the fixed facade")
+	check(backed(Vector2(window.position.x-3,window.get_center().y)) and backed(Vector2(window.end.x+3,window.get_center().y)),"lookout attached on both sides")
 	for item in Art.DECOR:
 		check(item[0]!="janela" and item[0]!="porta","no loose scene doors/windows")
 	set_meta("ca_start_test_stage",7)

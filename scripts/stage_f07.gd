@@ -4,14 +4,16 @@ const WORLD_WIDTH := 4720.0
 const FLOOR_Y := 300.0
 const RESPAWN := Vector2(116,300)
 const STORY_EVENT := Vector2(-1000,-1000)
-const CHECKPOINT_LAYOUT_VERSION := 2
+const CHECKPOINT_LAYOUT_VERSION := 3
 const MAIN_CHECKPOINT := Vector2(2704,300)
-const RESCUE_KEY := Vector2(2300,112)
+const RESCUE_KEY := Vector2(1180,438)
 const CHASE_DURATION := 5.2
+const LOOKOUT_WINDOW := Rect2(710,135,71,60)
+const FORWARD_HATCH := Vector2(2070,300)
 const CHASE_START_X := 3350.0
 const CHASE_END_X := 4525.0
 const ROOF_Y := 100.0
-const LABELS := ["ABRIR O TRINCO","RESGATAR A MORADORA","SEGUIR AS PEGADAS"]
+const LABELS := ["CHAVE NO PORÃO","RESGATAR A MORADORA","SEGUIR AS PEGADAS"]
 const MESSAGES := ["PORTÃO DA SALA ABERTO","MORADORA RESGATADA","TRIPA SECA À VISTA!"]
 
 # Contact tops share coordinates with the artwork. One-way; not required for the chase.
@@ -31,7 +33,7 @@ const RESCUE_ARCH := Rect2(2454,155,82,145)
 const RECOVERY_BALCONIES := [Rect2(3585,178,375,18),Rect2(3954,173,144,18),Rect2(4222,170,108,18)]
 
 static func metadata() -> Dictionary:
-	return {"id":"f07_operacao_tripa_seca","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":7,"stage_title":"OPERAÇÃO TRIPA SECA","environment":"CA-F07-FACHADAS-001","boss_required":false,"test_only":true}
+	return {"id":"f07_operacao_tripa_seca","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":7,"stage_title":"OPERAÇÃO TRIPA SECA","environment":"CA-F07-CASA-FUGA-001","boss_required":false,"test_only":true}
 
 static func sections() -> Array[Dictionary]:
 	return [
@@ -42,7 +44,7 @@ static func sections() -> Array[Dictionary]:
 	]
 
 static func ground() -> Array[Rect2]:
-	return [Rect2(0,300,1040,60),Rect2(1264,300,3456,60),Rect2(980,500,365,60)]
+	return [Rect2(0,300,1040,60),Rect2(1264,300,3456,60),Rect2(980,500,1195,60)]
 
 static func decks() -> Array[Rect2]:
 	var result: Array[Rect2] = [
@@ -65,7 +67,7 @@ static func platform_kind(_surface: Rect2) -> String:
 static func ladders() -> Array[Rect2]:
 	return [
 		Rect2(525,159,22,141),Rect2(873,159,22,141),
-		Rect2(1016,300,22,200),Rect2(1273,300,22,200),
+		Rect2(1016,300,22,200),Rect2(1273,300,22,200),Rect2(2059,300,22,200),
 		Rect2(2132,174,22,126),Rect2(2394,174,22,126),
 		Rect2(2939,100,22,200),Rect2(4129,100,22,200),
 		Rect2(3736,100,22,78),Rect2(3805,100,22,78),Rect2(3905,100,22,78),
@@ -97,7 +99,7 @@ static func medals() -> Array[Vector2]:
 	var result: Array[Vector2] = []
 	for x in [230,345,782,907,1335,1512,1755,1850,2120,2250,2460,2780,3050,3570,4050]:
 		result.append(Vector2(x,238))
-	for x in [1058,1130,1235]:
+	for x in [1058,1130,1235,1410,1640,1860,1988]:
 		result.append(Vector2(x,438))
 	for x in [575,630,734,828]:
 		result.append(Vector2(x,97))
@@ -111,12 +113,39 @@ static func medals() -> Array[Vector2]:
 		result.append(Vector2(x,38))
 	return result
 
+# Time is allowed to advance only far enough for the next beat to be on camera.
+static func chase_limit(feet: Vector2) -> float:
+	if feet.y>135.0 or feet.x<3260.0:
+		return 0.60
+	if feet.x<3480.0:
+		return 1.35
+	if feet.x<3780.0:
+		return 2.58
+	if feet.x<3990.0:
+		return 4.10
+	if feet.x<4235.0:
+		return 4.70
+	return CHASE_DURATION
+
 static func villain_position(seconds: float) -> Vector2:
-	var x := lerpf(CHASE_START_X,CHASE_END_X,clampf(seconds/CHASE_DURATION,0.0,1.0))
+	var x := CHASE_START_X
+	if seconds >= 0.60 and seconds < 2.58:
+		x=lerpf(CHASE_START_X,3760.0,clampf((seconds-0.60)/1.98,0.0,1.0))
+	elif seconds >= 2.58 and seconds < 3.21:
+		x=3760.0
+	elif seconds >= 3.21 and seconds<4.10:
+		x=lerpf(3760.0,4030.0,clampf((seconds-3.21)/0.89,0.0,1.0))
+	elif seconds >= 4.10 and seconds<4.70:
+		x=lerpf(4030.0,4247.0,clampf((seconds-4.10)/0.60,0.0,1.0))
+	elif seconds >= 4.70:
+		x=lerpf(4247.0,CHASE_END_X,clampf((seconds-4.70)/(CHASE_DURATION-4.70),0.0,1.0))
 	var arc := 0.0
-	if x>3560.0 and x<3744.0:
-		arc=sin(PI*(x-3560.0)/184.0)*51.0
+	if x>3566.0 and x<3745.0:
+		arc=sin(PI*(x-3566.0)/179.0)*51.0
 	return Vector2(x,ROOF_Y-arc)
+
+static func villain_waiting(seconds: float) -> bool:
+	return seconds<=0.605 or (seconds>=2.58 and seconds<=3.215) or absf(seconds-4.10)<0.006 or absf(seconds-4.70)<0.006
 
 static func ledge_grab_points() -> Array[Vector3]:
 	var result: Array[Vector3] = []
