@@ -21,9 +21,9 @@ paths=(
 )
 art=(ceu rua oficina fosso lajes andaimes paredes oficina_props)
 for name in "${art[@]}"; do paths+=("assets/art/f06/$name.png"); done
-stage_art=(ceu bairro casa porao pisos telhados objetos)
+stage_art=(ceu_noite bairro_noite casa_noite porao_noite pisos telhados objetos)
 for name in "${stage_art[@]}"; do paths+=("assets/art/f07/$name.png"); done
-tracks=(suspense resgate perseguicao)
+tracks=(suspense_noite resgate_noite perseguicao_noite fuga_noite)
 for name in "${tracks[@]}"; do paths+=("assets/audio/ca_f07_audio_001/$name.wav"); done
 
 work=$(mktemp -d "$HOME/.f07.XXXXXXXX")
@@ -118,5 +118,5 @@ if ((${#changed[@]} > 0)); then
     set +E
 fi
 
-printf 'F07 OK | %s | ARTE %s/7 | MÚSICAS %s/3\n' "${rev:0:12}" "${#stage_art[@]}" "${#tracks[@]}"
+printf 'F07 NOITE OK | %s | ARTE %s/7 | ÁUDIO %s/4\n' "${rev:0:12}" "${#stage_art[@]}" "${#tracks[@]}"
 echo 'No Godot, abra ChapolinAdventures e entre em Selecionar fase → Mundo 01 → Fase 07.'

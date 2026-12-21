@@ -85,12 +85,14 @@ func route() -> bool:
 		return false
 	if not walk_to(1284.0,500.0) or not climb_to(300.0,true):
 		return false
-	if not cross_vase(Setpieces.VASES[1]) or not walk_to(Stage.MAIN_CHECKPOINT.x,300.0) or not game.checkpoint_active:
+	if not cross_vase(Setpieces.VASES[1]) or not walk_to(markers[1].x,markers[1].y):
 		return false
-	if not walk_to(markers[1].x,markers[1].y):
+	if game.checkpoint_active or game.respawn_point!=Stage.RESPAWN:
 		return false
 	use_station()
-	if not game.lever_states[1] or game._tutorial_exit_ready():
+	if not game.lever_states[1] or game._tutorial_exit_ready() or game.checkpoint_active:
+		return false
+	if not walk_to(Stage.MAIN_CHECKPOINT.x,Stage.MAIN_CHECKPOINT.y) or not game.checkpoint_active or game.respawn_point!=Stage.MAIN_CHECKPOINT:
 		return false
 	if not walk_to(2950.0,300.0) or not climb_to(100.0,true):
 		return false

@@ -806,20 +806,18 @@ func _f07_music_cue() -> String:
 		return "street"
 	if lever_states[2]:
 		if f07_chase_clock>=F07.CHASE_DURATION:
-			return ""
+			return audio_director.f07_preferred("f07_fuga","")
 		return audio_director.f07_preferred("f07_perseguicao","mischief")
 	if lever_states[1]:
 		return audio_director.f07_preferred("f07_resgate","street")
-	if hero_pos.y>382.0:
-		return audio_director.f07_preferred("f07_suspense","")
-	return "street"
+	return audio_director.f07_preferred("f07_suspense","" if hero_pos.y>382.0 else "street")
 
 func _process(delta: float) -> void:
 	var cue: String = "street"
 	if title_active or game_over:
 		cue = "menu"
 	elif stage_complete:
-		cue = "victory"
+		cue = audio_director.f07_preferred("f07_fuga","victory") if stage_data.number==7 else "victory"
 	elif stage_data.number==7:
 		cue=_f07_music_cue()
 	elif not story_active and (hero_pos.x >= 2040.0 and hero_pos.x < 2650.0 or hero_pos.x >= 3320.0 and hero_pos.x < 4530.0):
@@ -4276,7 +4274,8 @@ func _update_level_progress() -> void:
 			feedback.burst(medal, "medal", "+ MEDALHA")
 			_play_sfx("f02_discovery" if stage_data.number==2 else "pickup")
 
-	if grounded and not _ability_pose_locked():
+	var can_activate_checkpoint := stage_data.number!=7 or (lever_states.size()==3 and lever_states[1])
+	if grounded and not _ability_pose_locked() and can_activate_checkpoint:
 		var checkpoints := stage_data.checkpoints()
 		for index in range(tutorial_checkpoint_index + 1, checkpoints.size()):
 			var mark: Vector2 = checkpoints[index]
@@ -4936,7 +4935,7 @@ func _tutorial_objective() -> String:
 		if not lever_states[1]:
 			return "RESGATE A MORADORA"
 		if not lever_states[2]:
-			return "SIGA TRIPA SECA ATÉ O TELHADO"
+			return "PASSE PELO PONTO SEGURO" if not checkpoint_active else "SIGA TRIPA SECA ATÉ O TELHADO"
 		return "SIGA ATÉ A BORDA DO TELHADO" if _tutorial_exit_ready() else "PERSIGA TRIPA SECA"
 	if stage_data.number==6:
 		if stage_complete:
@@ -6533,7 +6532,7 @@ func _theatre_art():
 
 func _theatre_status() -> String:
 	if stage_data.number==7:
-		return "F07 | ARTE %d/7 | TESTE SEM SALVAR" % maxi(0,f07_art.textures.size()-int(f07_art.textures.has("moradora")))
+		return "F07 NOITE | ARTE %d/7 | TESTE SEM SALVAR" % maxi(0,f07_art.textures.size()-int(f07_art.textures.has("moradora")))
 	var count := 0
 	for pack in [hero_alert_011,hero_walk,hero_run_006,hero_start_007,hero_stop_009,hero_jump_005]:
 		if pack.ready:

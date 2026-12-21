@@ -4,17 +4,24 @@ const WORLD_WIDTH := 4720.0
 const FLOOR_Y := 300.0
 const RESPAWN := Vector2(116,300)
 const STORY_EVENT := Vector2(-1000,-1000)
-const CHECKPOINT_LAYOUT_VERSION := 1
-const MAIN_CHECKPOINT := Vector2(2350,300)
+const CHECKPOINT_LAYOUT_VERSION := 2
+const MAIN_CHECKPOINT := Vector2(2704,300)
 const CHASE_DURATION := 5.2
 const CHASE_START_X := 3350.0
 const CHASE_END_X := 4525.0
 const ROOF_Y := 100.0
-const LABELS := ["TRINCO DO PORÃO","MORADORA","RASTRO NOS TELHADOS"]
+const LABELS := ["ABRIR O TRINCO","RESGATAR A MORADORA","SEGUIR O RASTRO"]
 const MESSAGES := ["ACESSO INTERNO LIBERADO","MORADORA RESGATADA","TRIPA SECA À VISTA!"]
 
+# Contact tops share coordinates with the artwork. One-way; not required for the chase.
+const FURNITURE := [
+	{"asset":"mesa","art":Rect2(398,246,109,54),"top":Rect2(404,250,96,1)},
+	{"asset":"caixote","art":Rect2(1424,262,37,38),"top":Rect2(1427,265,30,1)},
+	{"asset":"caixote","art":Rect2(4068,64,36,36),"top":Rect2(4071,67,30,1)}
+]
+
 static func metadata() -> Dictionary:
-	return {"id":"f07_operacao_tripa_seca","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":7,"stage_title":"OPERAÇÃO TRIPA SECA","environment":"CA-F07-BLOCKOUT-001","boss_required":false,"test_only":true}
+	return {"id":"f07_operacao_tripa_seca","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":7,"stage_title":"OPERAÇÃO TRIPA SECA","environment":"CA-F07-NOITE-001","boss_required":false,"test_only":true}
 
 static func sections() -> Array[Dictionary]:
 	return [
@@ -27,11 +34,18 @@ static func sections() -> Array[Dictionary]:
 static func ground() -> Array[Rect2]:
 	return [Rect2(0,300,1040,60),Rect2(1264,300,3456,60),Rect2(980,500,365,60)]
 
-static func platforms() -> Array[Rect2]:
+static func decks() -> Array[Rect2]:
 	return [
-		Rect2(510,159,236,18),Rect2(1460,183,306,18),
+		Rect2(510,159,236,18),Rect2(1460,183,306,18),Rect2(2096,174,348,18),
+		Rect2(3654,178,145,18),
 		Rect2(2848,100,752,18),Rect2(3704,100,865,18)
 	]
+
+static func platforms() -> Array[Rect2]:
+	var result := decks()
+	for prop in FURNITURE:
+		result.append(prop.top)
+	return result
 
 static func platform_kind(_surface: Rect2) -> String:
 	return "residence_roof"
@@ -41,6 +55,7 @@ static func ladders() -> Array[Rect2]:
 		Rect2(525,159,22,141),Rect2(690,159,22,141),
 		Rect2(1016,300,22,200),Rect2(1273,300,22,200),
 		Rect2(1489,183,22,117),Rect2(1690,183,22,117),
+		Rect2(2132,174,22,126),Rect2(2394,174,22,126),Rect2(3736,100,22,78),
 		Rect2(2939,100,22,200),Rect2(4129,100,22,200)
 	]
 
@@ -66,7 +81,7 @@ static func exit_door() -> Rect2:
 
 static func medals() -> Array[Vector2]:
 	var result: Array[Vector2] = []
-	for x in [230,345,782,907,1335,1512,1755,1850,2120,2250,2460,2700,3050,3570,4050]:
+	for x in [230,345,782,907,1335,1512,1755,1850,2120,2250,2460,2780,3050,3570,4050]:
 		result.append(Vector2(x,238))
 	for x in [1058,1130,1235]:
 		result.append(Vector2(x,438))
@@ -74,6 +89,10 @@ static func medals() -> Array[Vector2]:
 		result.append(Vector2(x,97))
 	for x in [1550,1624]:
 		result.append(Vector2(x,121))
+	for x in [2200,2310,2354]:
+		result.append(Vector2(x,112))
+	for x in [3690,3774]:
+		result.append(Vector2(x,116))
 	for x in [3020,3110,3320,3450,3525,3775,3940,4040,4200,4325]:
 		result.append(Vector2(x,38))
 	return result
@@ -87,7 +106,7 @@ static func villain_position(seconds: float) -> Vector2:
 
 static func ledge_grab_points() -> Array[Vector3]:
 	var result: Array[Vector3] = []
-	for surface in platforms()+ground():
+	for surface in decks()+ground():
 		if surface.position.x>12:
 			result.append(Vector3(surface.position.x,surface.position.y,1))
 		if surface.end.x<WORLD_WIDTH-12:

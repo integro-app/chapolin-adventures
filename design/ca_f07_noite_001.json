@@ -1,0 +1,238 @@
+[
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.1",
+    "id": "F07-CEU-NOITE",
+    "version": "1",
+    "family": "backgrounds/far",
+    "stage_or_global": "f07_operacao_tripa_seca",
+    "reference": {
+      "master_scene": "CA-ART-MASTER-001.png",
+      "approved_character_or_material": "CA-16",
+      "original_f07": "res://assets/art/f07/ceu.png"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "Prancha noturna ImageGen da fase de trabalho; recortes e máscaras produzidos localmente; prancha bruta não publicada.",
+    "png_path": "res://assets/art/f07/ceu_noite.png",
+    "png_size": [
+      2896,
+      270
+    ],
+    "logical_size": [
+      2896,
+      270
+    ],
+    "pivot": "top_left",
+    "alpha": false,
+    "layer": "far",
+    "parallax": 0.12,
+    "palette_family": "azul-marinho, índigo, ameixa e pontos de luz âmbar",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Fundos decorativos; toda colisão de pisos, telhados ou adereços aplicável é dada pela geometria da fase.",
+    "placement": "Céu noturno com lua, estrelas esparsas e nuvens iluminadas",
+    "states": [
+      "ceu_noite"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "PNG RGBA8; dimensões, bordas, transparência e contraste verificados. SHA-256 7062ac14dd23bd8b2fd1fa287de66efb756f9af316972183c4704c0c89493fdb",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": "Prancha final e recortes inspecionados; composição em jogo deve ser revisada."
+    },
+    "approval": {
+      "status": "technical_qa",
+      "director": null,
+      "notes": "Candidata noturna da fase; não homologada no dispositivo."
+    },
+    "exception": {
+      "status": "candidate_only",
+      "reason": "Pastas planas mantêm o contrato técnico desta versão de teste."
+    },
+    "anchor_world": {
+      "x": 0,
+      "y": -243,
+      "draw_height": 565,
+      "loop": "mirror_native_horizontally"
+    }
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.1",
+    "id": "F07-BAIRRO-NOITE",
+    "version": "1",
+    "family": "backgrounds/mid",
+    "stage_or_global": "f07_operacao_tripa_seca",
+    "reference": {
+      "master_scene": "CA-ART-MASTER-001.png",
+      "approved_character_or_material": "CA-16",
+      "original_f07": "res://assets/art/f07/bairro.png"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "Prancha noturna ImageGen da fase de trabalho; recortes e máscaras produzidos localmente; prancha bruta não publicada.",
+    "png_path": "res://assets/art/f07/bairro_noite.png",
+    "png_size": [
+      2896,
+      270
+    ],
+    "logical_size": [
+      2896,
+      270
+    ],
+    "pivot": "top_left",
+    "alpha": true,
+    "layer": "mid",
+    "parallax": 0.26,
+    "palette_family": "azul-marinho, índigo, ameixa e pontos de luz âmbar",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Fundos decorativos; toda colisão de pisos, telhados ou adereços aplicável é dada pela geometria da fase.",
+    "placement": "Telhados e jacarandás em azul-lua com janelas âmbar e horizonte vazado",
+    "states": [
+      "bairro_noite"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "PNG RGBA8; dimensões, bordas, transparência e contraste verificados. SHA-256 c94175e7943c859362b8c06dac0f034c7d86e42318417798405f1d6d9a5d28f6",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": "Prancha final e recortes inspecionados; composição em jogo deve ser revisada."
+    },
+    "approval": {
+      "status": "technical_qa",
+      "director": null,
+      "notes": "Candidata noturna da fase; não homologada no dispositivo."
+    },
+    "exception": {
+      "status": "candidate_only",
+      "reason": "Pastas planas mantêm o contrato técnico desta versão de teste."
+    },
+    "anchor_world": {
+      "x": 0,
+      "y": -62,
+      "draw_height": 362,
+      "loop": "mirror_native_horizontally"
+    }
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.1",
+    "id": "F07-CASA-NOITE",
+    "version": "1",
+    "family": "backgrounds/near",
+    "stage_or_global": "f07_operacao_tripa_seca",
+    "reference": {
+      "master_scene": "CA-ART-MASTER-001.png",
+      "approved_character_or_material": "CA-16",
+      "original_f07": "res://assets/art/f07/casa.png"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "Prancha noturna ImageGen da fase de trabalho; recortes e máscaras produzidos localmente; prancha bruta não publicada.",
+    "png_path": "res://assets/art/f07/casa_noite.png",
+    "png_size": [
+      2896,
+      456
+    ],
+    "logical_size": [
+      2896,
+      456
+    ],
+    "pivot": "top_left",
+    "alpha": true,
+    "layer": "near",
+    "parallax": 0.44,
+    "palette_family": "azul-marinho, índigo, ameixa e pontos de luz âmbar",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Fundos decorativos; toda colisão de pisos, telhados ou adereços aplicável é dada pela geometria da fase.",
+    "placement": "Interior noturno, arandelas quentes, rodapé verde-sálvia e vidros vazados",
+    "states": [
+      "casa_noite"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "PNG RGBA8; dimensões, bordas, transparência e contraste verificados. SHA-256 ca75b3cf5e1889035a5a1d81634013480410ce762c76d9fd07a2c5b1f12c0e2e",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": "Prancha final e recortes inspecionados; composição em jogo deve ser revisada."
+    },
+    "approval": {
+      "status": "technical_qa",
+      "director": null,
+      "notes": "Candidata noturna da fase; não homologada no dispositivo."
+    },
+    "exception": {
+      "status": "candidate_only",
+      "reason": "Pastas planas mantêm o contrato técnico desta versão de teste."
+    },
+    "anchor_world": {
+      "x": 0,
+      "y": -164,
+      "draw_height": 464,
+      "loop": "mirror_native_horizontally"
+    }
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.1",
+    "id": "F07-PORAO-NOITE",
+    "version": "1",
+    "family": "backgrounds/near",
+    "stage_or_global": "f07_operacao_tripa_seca",
+    "reference": {
+      "master_scene": "CA-ART-MASTER-001.png",
+      "approved_character_or_material": "CA-16",
+      "original_f07": "res://assets/art/f07/porao.png"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "Prancha noturna ImageGen da fase de trabalho; recortes e máscaras produzidos localmente; prancha bruta não publicada.",
+    "png_path": "res://assets/art/f07/porao_noite.png",
+    "png_size": [
+      2896,
+      267
+    ],
+    "logical_size": [
+      2896,
+      267
+    ],
+    "pivot": "top_left",
+    "alpha": false,
+    "layer": "near",
+    "parallax": 0.44,
+    "palette_family": "azul-marinho, índigo, ameixa e pontos de luz âmbar",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "Fundos decorativos; toda colisão de pisos, telhados ou adereços aplicável é dada pela geometria da fase.",
+    "placement": "Alvenaria fresca do porão, canos e focos quentes das lâmpadas",
+    "states": [
+      "porao_noite"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "PNG RGBA8; dimensões, bordas, transparência e contraste verificados. SHA-256 9a21fa77b71bee435a50f478773dc6ed04675e15d4dfb09c719b6f8f7cac29a1",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": "Prancha final e recortes inspecionados; composição em jogo deve ser revisada."
+    },
+    "approval": {
+      "status": "technical_qa",
+      "director": null,
+      "notes": "Candidata noturna da fase; não homologada no dispositivo."
+    },
+    "exception": {
+      "status": "candidate_only",
+      "reason": "Pastas planas mantêm o contrato técnico desta versão de teste."
+    },
+    "anchor_world": {
+      "x": 0,
+      "y": 300,
+      "draw_height": 235,
+      "loop": "mirror_native_horizontally"
+    }
+  }
+]

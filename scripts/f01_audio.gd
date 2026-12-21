@@ -3,7 +3,7 @@ extends Node
 # Optional authorized masters can replace the WAVs via these paths.
 const ROOT := "res://assets/audio/ca_f01_audio_001/"
 const F07_ROOT := "res://assets/audio/ca_f07_audio_001/"
-const F07_TRACKS := {"f07_suspense":"suspense.wav","f07_resgate":"resgate.wav","f07_perseguicao":"perseguicao.wav"}
+const F07_TRACKS := {"f07_suspense":"suspense_noite.wav","f07_resgate":"resgate_noite.wav","f07_perseguicao":"perseguicao_noite.wav","f07_fuga":"fuga_noite.wav"}
 const PREFS := "user://ca_audio.cfg"
 const TRACKS := {"menu":"menu.wav","street":"street.wav","mischief":"mischief.wav","victory":"victory.wav"}
 const LEVEL_KEYS := ["music","ambience","sfx"]
@@ -69,12 +69,13 @@ func f07_preferred(key: String, fallback: String) -> String:
 	if not f07_checked.has(key):
 		f07_checked[key]=true
 		var path := F07_ROOT+String(F07_TRACKS[key])
-		var stream := read_stream(path,true)
+		var looping := key!="f07_fuga"
+		var stream := read_stream(path,looping)
 		# Termux may copy an original WAV before the Godot editor imported it.
 		if stream==null and FileAccess.file_exists(path):
 			var wav := AudioStreamWAV.load_from_file(path)
 			if wav!=null:
-				wav.loop_mode=AudioStreamWAV.LOOP_FORWARD
+				wav.loop_mode=AudioStreamWAV.LOOP_FORWARD if looping else AudioStreamWAV.LOOP_DISABLED
 				wav.loop_begin=0
 				wav.loop_end=maxi(1,roundi(wav.get_length()*wav.mix_rate))
 				stream=wav

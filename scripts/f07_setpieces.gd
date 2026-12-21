@@ -2,7 +2,7 @@ extends RefCounted
 # A mesma fase/caixa guia arte e contato. Tudo usa tempo de gameplay.
 const VASES := [
 	{"x":837.0,"floor":300.0,"source":157.0,"period":5.2,"offset":0.1},
-	{"x":2216.0,"floor":300.0,"source":157.0,"period":5.95,"offset":1.68},
+	{"x":2216.0,"floor":300.0,"source":226.0,"period":5.95,"offset":1.68},
 	{"x":3850.0,"floor":100.0,"source":-24.0,"period":5.4,"offset":2.0}
 ]
 const TILES := [Rect2(3750,56,58,11),Rect2(4000,54,66,11),Rect2(4250,63,58,11)]
@@ -55,8 +55,8 @@ static func draw(c: CanvasItem,art,camera: Vector2,clock: float,tiles: Array[flo
 			continue
 		var state := vase_state(spec,clock)
 		# An actual shelf remains behind the vase when it falls.
-		c.draw_rect(Rect2(origin-Vector2(23,19),Vector2(46,5)),Color("#5e3b45"))
-		c.draw_rect(Rect2(origin-Vector2(23,19),Vector2(46,1)),Color("#c28b61"))
+		c.draw_rect(Rect2(origin+Vector2(-23,14),Vector2(46,5)),Color("#5e3b45"))
+		c.draw_rect(Rect2(origin+Vector2(-23,14),Vector2(46,1)),Color("#c28b61"))
 		if state.phase!="broken":
 			if not art.piece(c,"vaso",state.sprite):
 				c.draw_rect(state.sprite,Color("#ba774d"))

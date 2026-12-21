@@ -12,7 +12,7 @@ func _run() -> void:
 	game.sound_enabled=false
 	var ok: bool=game.stage_data.number==7
 	game._process(0.01)
-	ok=ok and game.audio_director.current_cue=="street"
+	ok=ok and game.audio_director.current_cue=="f07_suspense"
 	game.hero_pos=Vector2(1180,500)
 	game._process(0.01)
 	ok=ok and game.audio_director.current_cue=="f07_suspense"
@@ -30,13 +30,15 @@ func _run() -> void:
 	game.pause_menu_open=false
 	game.f07_chase_clock=game.F07.CHASE_DURATION
 	game._process(0.01)
-	ok=ok and game.audio_director.current_cue==""
+	ok=ok and game.audio_director.current_cue=="f07_fuga"
+	var escape_deck: int=game.audio_director.active_deck
 	game.stage_complete=true
 	game._process(0.01)
-	ok=ok and game.audio_director.current_cue=="victory"
+	ok=ok and game.audio_director.current_cue=="f07_fuga" and game.audio_director.active_deck==escape_deck
 	for slot in game.AudioDirector.F07_TRACKS:
 		var wav: AudioStreamWAV=game.audio_director.streams.get(slot) as AudioStreamWAV
-		ok=ok and wav!=null and not wav.stereo and wav.mix_rate==16000 and wav.loop_mode==AudioStreamWAV.LOOP_FORWARD and wav.loop_end>0
+		var loop_mode := AudioStreamWAV.LOOP_DISABLED if slot=="f07_fuga" else AudioStreamWAV.LOOP_FORWARD
+		ok=ok and wav!=null and not wav.stereo and wav.mix_rate==16000 and wav.loop_mode==loop_mode
 	# Exercise graceful fallback without touching the imported files.
 	for slot in game.AudioDirector.F07_TRACKS:
 		game.audio_director.streams.erase(slot)
@@ -44,6 +46,9 @@ func _run() -> void:
 	game.f07_chase_clock=0.0
 	game._process(0.01)
 	ok=ok and game.audio_director.current_cue=="mischief"
+	game.f07_chase_clock=game.F07.CHASE_DURATION
+	game._process(0.01)
+	ok=ok and game.audio_director.current_cue==""
 	game.lever_states[2]=false
 	game._process(0.01)
 	ok=ok and game.audio_director.current_cue=="street"

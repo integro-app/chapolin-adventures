@@ -2,6 +2,7 @@ extends SceneTree
 
 const Stage = preload("res://scripts/stage_f07.gd")
 const Setpieces = preload("res://scripts/f07_setpieces.gd")
+const Safe = preload("res://scripts/safe_texture.gd")
 const DT := 1.0 / 60.0
 const KEYS := ["ceu","bairro","casa","porao","pisos","telhados","objetos","moradora"]
 var failures: Array[String] = []
@@ -33,6 +34,14 @@ func artwork(game) -> void:
 	for key in KEYS:
 		var texture: Texture2D=game.f07_art.textures.get(key)
 		check(texture!=null and texture.get_width()>0 and texture.get_height()>0,"decoded texture: "+key)
+	for key in ["ceu","bairro","casa","porao"]:
+		var target := "res://assets/art/f07/%s_noite.png" % key
+		var source := Safe.read_pixels(target)
+		var texture: Texture2D=game.f07_art.textures.get(key)
+		check(source!=null and texture!=null,"night parallax file loaded: "+key)
+		if source!=null and texture!=null:
+			var pixels := texture.get_image()
+			check(pixels!=null and pixels.get_size()==source.get_size() and pixels.get_data()==source.get_data(),"active layer uses night PNG, not daytime version: "+key)
 	var atlases := {"pisos":Vector2(256,60),"telhados":Vector2(256,18),"objetos":Vector2(512,256)}
 	for key in atlases:
 		var texture: Texture2D=game.f07_art.textures.get(key)
@@ -118,6 +127,68 @@ func check_tiles(game) -> void:
 		check(game._f07_supports().has(tile) and game._has_support(feet.x,feet.y),"unused breakaway tile reforms after its wait")
 	game._restart_stage()
 
+func check_furniture(game) -> void:
+	check(Stage.FURNITURE.size()>=3,"table and crates have optional working tops")
+	for prop in Stage.FURNITURE:
+		game._restart_stage()
+		var top: Rect2=prop.top
+		var art_rect: Rect2=prop.art
+		var ground_y := art_rect.end.y
+		var x := top.get_center().x
+		var name: String=prop.asset
+		check(art_rect.encloses(top) and game._has_support(x,top.position.y),"aligned furniture support: "+name)
+		check(game._has_support(x,ground_y),"permanent floor stays passable below: "+name)
+		var before := Vector2(top.position.x-15.0,ground_y)
+		place(game,before)
+		check(game._move_x_with_crates(top.size.x+30.0)>top.end.x,"furniture is never a horizontal barrier: "+name)
+		place(game,Vector2(x,ground_y))
+		game.jump_requested=true
+		var above := false
+		var landed := false
+		for _tick in range(120):
+			game._physics_process(DT)
+			above=above or game.hero_pos.y<top.position.y-4.0
+			if above and game.grounded and absf(game.hero_pos.y-top.position.y)<1.0:
+				landed=true
+				break
+		check(above and landed,"jump passes through one-way top and lands visibly: "+name)
+	game._restart_stage()
+
+func interact_at_station(game, station: Vector3) -> void:
+	place(game,Vector2(station.x,station.y))
+	var event := InputEventKey.new()
+	event.keycode=KEY_E
+	event.pressed=true
+	game._input(event)
+
+func check_rescue_checkpoint(game) -> void:
+	game._restart_stage()
+	var stations := Stage.levers()
+	var checkpoint := Stage.MAIN_CHECKPOINT
+	check(checkpoint==Vector2(2704,300) and game.stage_data.checkpoints()==[checkpoint],"only checkpoint is just beyond the rescue at x2704")
+	place(game,checkpoint)
+	game._update_level_progress()
+	check(not game.checkpoint_active and game.respawn_point==Stage.RESPAWN,"new checkpoint is locked before rescue")
+	interact_at_station(game,stations[0])
+	check(game.lever_states[0] and not game.lever_states[1],"cellar gate unlocks before rescue but does not validate the checkpoint")
+	place(game,checkpoint)
+	game._update_level_progress()
+	check(not game.checkpoint_active and game.respawn_point==Stage.RESPAWN,"visiting checkpoint after cellar but before rescue does not activate")
+	game._respawn()
+	check(game.hero_pos==Stage.RESPAWN and game.lever_states[0] and not game.lever_states[1],"pre-rescue respawn returns to start without undoing cellar objective")
+	interact_at_station(game,stations[1])
+	check(game.lever_states[0] and game.lever_states[1] and not game.checkpoint_active,"rescuing the resident preserves the earlier goal without activating a remote checkpoint")
+	place(game,Vector2(2350,300))
+	game._update_level_progress()
+	check(not game.checkpoint_active,"old x2350 checkpoint no longer exists")
+	place(game,checkpoint)
+	game._update_level_progress()
+	check(game.checkpoint_active and game.respawn_point==checkpoint,"checkpoint activates only after rescue and contact")
+	game._respawn()
+	check(game.hero_pos==checkpoint and game.lever_states[0] and game.lever_states[1],"post-rescue respawn returns to x2704 with both objectives intact")
+	game._restart_stage()
+	check(not game.checkpoint_active and game.respawn_point==Stage.RESPAWN and game.lever_states.count(true)==0,"manual restart resets the night attempt")
+
 func _run() -> void:
 	var game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
@@ -134,6 +205,8 @@ func _run() -> void:
 			await redraw_at(game,point)
 		await check_vases(game)
 		await check_tiles(game)
+		check_furniture(game)
+		check_rescue_checkpoint(game)
 		check(game.stage_data.checkpoints()==[Stage.MAIN_CHECKPOINT] and game.health==3 and game.lives==5,"hazards preserve regular restart, checkpoint count, and life policy")
 		game._select_test_phase(6)
 		check(game.stage_data.number==6 and game.f06_art.ready,"F06 remains selectable with original art")
