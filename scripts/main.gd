@@ -4933,7 +4933,7 @@ func _tutorial_objective() -> String:
 		if not lever_states[0]:
 			return "ABRA O TRINCO NO PORÃO"
 		if not lever_states[1]:
-			return "RESGATE A MORADORA"
+			return "ENTRE NA SALA E RESGATE A MORADORA"
 		if not lever_states[2]:
 			return "PASSE PELO PONTO SEGURO" if not checkpoint_active else "SIGA TRIPA SECA ATÉ O TELHADO"
 		return "SIGA ATÉ A BORDA DO TELHADO" if _tutorial_exit_ready() else "PERSIGA TRIPA SECA"
@@ -6222,9 +6222,10 @@ func _draw_exit_door() -> void:
 	if not _studio_visible(door.position.x, door.size.x):
 		return
 	var ready: bool = _tutorial_exit_ready()
-	if stage_data.number==7 and f07_art.piece(self,"porta",door,Color.WHITE if ready else Color("#ae939d")):
-		pass
-	elif stage_data.number==6 and f06_art.piece(self,"portao_aberto" if ready else "portao_fechado",door):
+	if stage_data.number==7:
+		f07_art.escape_edge(self,door,ready,Vector2(camera_x,camera_y))
+		return
+	if stage_data.number==6 and f06_art.piece(self,"portao_aberto" if ready else "portao_fechado",door):
 		pass
 	elif stage_data.number==5 and f05_art.piece(self,"porta_aberta",door):
 		pass
@@ -7037,14 +7038,8 @@ func _draw_lever_gate() -> void:
 	var gate: Rect2 = lever_gate
 	var opened: bool = _lever_gate_open()
 	if stage_data.number==7:
-		if not _studio_visible(gate.position.x-16.0,gate.size.x+32.0):
-			return
-		if opened:
-			f07_art.piece(self,"porta",Rect2(gate.position-Vector2(14,0),Vector2(17,gate.size.y)),Color("#bd9ea5"))
-			draw_rect(Rect2(gate.position,Vector2(gate.size.x,4)),Color("#96b28c"))
-			return
-		if f07_art.piece(self,"portao",gate):
-			return
+		f07_art.partition(self,gate,opened,Vector2(camera_x,camera_y))
+		return
 	if stage_data.number==6:
 		if _studio_visible(gate.position.x,gate.size.x):
 			f06_art.piece(self,"portao_aberto" if opened else "portao_fechado",gate)

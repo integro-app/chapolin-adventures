@@ -6,6 +6,7 @@ const DT := 1.0/60.0
 var game
 var ticks := 0
 var crossed_roof := false
+var jumped_roof_gap := false
 var avoided_vases := 0
 
 func _initialize() -> void:
@@ -55,10 +56,10 @@ func use_station() -> void:
 	game._input(event)
 
 
-func cross_vase(spec: Dictionary) -> bool:
+func cross_vase(spec: Dictionary, approach := 57.0) -> bool:
 	var x := float(spec.x)
 	var floor_y := float(spec.floor)
-	if not walk_to(x-57.0,floor_y):
+	if not walk_to(x-approach,floor_y):
 		return false
 	game.move_axis=0.0
 	for _frame in range(ceili(float(spec.period)/DT)+5):
@@ -72,6 +73,30 @@ func cross_vase(spec: Dictionary) -> bool:
 			return false
 		tick()
 	print("F07RUN: no safe window at vase x=",x)
+	return false
+
+func jump_roof_gap() -> bool:
+	game.desktop_run_held=true
+	var issued := false
+	var rose := false
+	for _tick in range(400):
+		game.move_axis=1.0
+		if not issued and game.grounded and game.hero_pos.x>=3588.0 and game.hero_pos.x<3603.0:
+			game.jump_requested=true
+			issued=true
+		elif issued and game.ledge_hanging:
+			game.jump_requested=true
+		tick()
+		rose=rose or (issued and game.hero_pos.y<95.0)
+		if game.grounded and game.hero_pos.x>3709.0 and absf(game.hero_pos.y-100.0)<1.0:
+			game.desktop_run_held=false
+			game.move_axis=0.0
+			jumped_roof_gap=issued and rose
+			return jumped_roof_gap
+		if issued and game.hero_pos.y>105.0:
+			break
+	game.desktop_run_held=false
+	print("F07RUN: failed running jump across physical roof gap from ",game.hero_pos," jump=",issued," rose=",rose)
 	return false
 
 func route() -> bool:
@@ -101,22 +126,25 @@ func route() -> bool:
 	use_station()
 	if not game.lever_states[2] or game._tutorial_exit_ready():
 		return false
-	# Normal movement over the roof connector. Jump only if needed.
-	for _frame in range(950):
+	# No bridge spans the opening; cross by an actual player-input running jump.
+	if not jump_roof_gap():
+		return false
+	crossed_roof=true
+	# The left waiting spot must be beyond the first breakaway section ending
+	# at x3808, otherwise waiting for the vase would drop Chapolin to the balcony.
+	if not cross_vase(Setpieces.VASES[2],30.0):
+		return false
+	var exit_rect := Stage.exit_door()
+	if not walk_to(exit_rect.get_center().x,exit_rect.end.y,true):
+		return false
+	game.move_axis=0.0
+	# A fast jump can reach the beiral before the villain's escape concludes.
+	for _tick in range(ceili(Stage.CHASE_DURATION/DT)+10):
 		if game.stage_complete:
 			return crossed_roof
-		if game.hero_pos.x>=3760.0 and game.hero_pos.x<3793.0 and game.hero_pos.y<=101.0 and not crossed_roof:
-			crossed_roof=true
-			if not cross_vase(Setpieces.VASES[2]):
-				return false
-		game.move_axis=1.0
-		if game.ledge_hanging or (game.grounded and game.hero_pos.x>3570.0 and game.hero_pos.x<3611.0):
-			game.jump_requested=true
 		tick()
-		if absf(game.hero_pos.y-300.0)<1.0 and game.hero_pos.x>3970.0:
-			if not walk_to(4140.0,300.0) or not climb_to(100.0,true):
-				return false
 	return false
+
 
 func _run() -> void:
 	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
@@ -127,7 +155,7 @@ func _run() -> void:
 	game._pointer_pressed(game.CAST_PREVIEW_RECT.get_center(),1)
 	game._pointer_pressed(game.phase_selector.stage_rect(6).get_center(),1)
 	var ok: bool = game.stage_data.number==7 and game.test_run and route() and game.lives==5 and game.health==3 and game.damage_taken_count==0 and avoided_vases==3 and game.checkpoint_active and is_equal_approx(game.f07_chase_clock,Stage.CHASE_DURATION)
-	var result := "%s flags=%s checkpoint=%s lives=%d hearts=%d damage=%d vases=%d/3 ticks=%d" % [game.hero_pos,game.lever_states,game.checkpoint_active,game.lives,game.health,game.damage_taken_count,avoided_vases,ticks]
+	var result := "%s flags=%s checkpoint=%s lives=%d hearts=%d damage=%d vases=%d/3 roof_jump=%s ticks=%d" % [game.hero_pos,game.lever_states,game.checkpoint_active,game.lives,game.health,game.damage_taken_count,avoided_vases,jumped_roof_gap,ticks]
 	game.queue_redraw()
 	await process_frame
 	game._restart_stage()

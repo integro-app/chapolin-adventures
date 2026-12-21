@@ -1,11 +1,12 @@
 extends RefCounted
 # A mesma fase/caixa guia arte e contato. Tudo usa tempo de gameplay.
+const Stage = preload("res://scripts/stage_f07.gd")
 const VASES := [
-	{"x":837.0,"floor":300.0,"source":157.0,"period":5.2,"offset":0.1},
+	{"x":837.0,"floor":300.0,"source":226.0,"period":5.2,"offset":0.1},
 	{"x":2216.0,"floor":300.0,"source":226.0,"period":5.95,"offset":1.68},
 	{"x":3850.0,"floor":100.0,"source":-24.0,"period":5.4,"offset":2.0}
 ]
-const TILES := [Rect2(3750,56,58,11),Rect2(4000,54,66,11),Rect2(4250,63,58,11)]
+const TILES := Stage.ROOF_TILES
 const VASE_WARN := 1.38
 const VASE_FALL := 2.24
 const TILE_BREAK := 0.55
@@ -82,7 +83,11 @@ static func draw(c: CanvasItem,art,camera: Vector2,clock: float,tiles: Array[flo
 			shifted.position.x+=roundf(sin(age*42.0)*2.0)
 		if not settled:
 			shifted.position.y+=roundf(pow(age-TILE_BREAK,2.0)*299.0)
-		if not art.piece(c,"telha",shifted):
-			c.draw_rect(shifted,Color("#aa6654"))
+		# Fragile sections use the same fitted roof tiles as the solid roof.
+		art.surface(c,shifted,false,camera)
+		for seam in [13.0,35.0]:
+			var tip := shifted.position+Vector2(seam,3)
+			c.draw_line(tip,tip+Vector2(6,3),Color("#684051"))
+			c.draw_line(tip+Vector2(6,3),tip+Vector2(4,8),Color("#684051"))
 		if settled:
 			c.draw_rect(Rect2(top.position,Vector2(top.size.x,1)),Color("#fad58d") if age>=0.0 else Color("#c69270"))

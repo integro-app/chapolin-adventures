@@ -8,14 +8,14 @@ const PROPS := ["vaso","telha","janela","porta","mesa","caixote","lampiao","port
 const NIGHT := {"ceu":"ceu_noite","bairro":"bairro_noite","casa":"casa_noite","porao":"porao_noite"}
 # Luminárias e móveis acompanham os quatro atos, não um padrão repetido.
 const DECOR := [
-	["porta",Rect2(140,165,66,135)],["janela",Rect2(276,130,85,105)],
+	["janela",Rect2(148,149,70,96)],
 	["vaso",Rect2(367,273,26,27)],["janela",Rect2(548,48,77,108)],
-	["caixote",Rect2(744,270,32,30)],["porta",Rect2(913,169,59,131)],
+	["caixote",Rect2(744,270,32,30)],["janela",Rect2(949,149,61,102)],
 	["caixote",Rect2(1067,460,42,40)],["mesa",Rect2(1227,440,99,60)],
-	["janela",Rect2(1527,65,72,110)],["janela",Rect2(1655,66,70,111)],
+	["janela",Rect2(1527,130,72,110)],["janela",Rect2(1655,130,70,111)],
 	["mesa",Rect2(1813,244,116,56)],["caixote",Rect2(2065,263,39,37)],
 	["janela",Rect2(2260,55,83,110)],["mesa",Rect2(2310,249,103,51)],
-	["porta",Rect2(2487,163,72,135)],["janela",Rect2(2800,147,76,102)],
+	["janela",Rect2(2800,147,76,102)],
 	["vaso",Rect2(3052,75,22,25)],["vaso",Rect2(3110,75,23,25)],
 	["caixote",Rect2(3435,68,36,32)],["vaso",Rect2(3727,76,19,24)],
 	["janela",Rect2(3923,153,86,95)],["janela",Rect2(4178,163,74,83)],
@@ -76,7 +76,7 @@ func background(c: CanvasItem,cam: Vector2) -> void:
 	c.draw_rect(Rect2(0,0,640,360),Color("#12182e"))
 	_strip(c,"ceu",cam,555,-246,0.12,Color("#d1d9ed"))
 	_strip(c,"bairro",cam,367,-67,0.26,Color("#b7bbd5"))
-	_strip(c,"casa",cam,464,-164,0.44,Color.WHITE)
+	_strip(c,"casa",cam,330,-30,0.44,Color.WHITE)
 	_strip(c,"porao",cam,235,300,0.44,Color("#d9bec6"))
 
 func _lit_area(c: CanvasItem,origin: Vector2,depth: float,amount: float=1.0) -> void:
@@ -93,8 +93,82 @@ func _lamp(c: CanvasItem,origin: Vector2,depth: float,clock: float) -> void:
 	_lit_area(c,origin+Vector2(0,10),depth,flicker)
 	piece(c,"lampiao",Rect2(origin-Vector2(18,14),Vector2(34,46)))
 
+func _masonry(c: CanvasItem,r: Rect2,pale: bool=false) -> void:
+	c.draw_rect(r,Color("#684650") if pale else Color("#4d3850"))
+	c.draw_rect(Rect2(r.position,Vector2(2,r.size.y)),Color("#a47471") if pale else Color("#785566"))
+	for row in range(9,int(r.size.y),15):
+		c.draw_rect(Rect2(r.position+Vector2(1,row),Vector2(r.size.x-1,1)),Color(0.12,0.09,0.17,0.39))
+
+func _open_arch(c: CanvasItem,arch: Rect2) -> void:
+	c.draw_rect(arch,Color(0.12,0.085,0.14,0.77))
+	_masonry(c,Rect2(arch.position-Vector2(11,0),Vector2(12,arch.size.y)),true)
+	_masonry(c,Rect2(arch.end.x-1,arch.position.y,12,arch.size.y),true)
+	_masonry(c,Rect2(arch.position-Vector2(13,11),Vector2(arch.size.x+26,12)),true)
+	c.draw_rect(Rect2(arch.position.x,arch.end.y-3,arch.size.x,3),Color("#ad7d60"))
+
+func _attached_deck(c: CanvasItem,r: Rect2,view: Rect2) -> void:
+	# The dark wall or timber bents are behind the actual walking surface.
+	if not view.intersects(Rect2(r.position,Vector2(r.size.x,300.0-r.position.y))):
+		return
+	var from_y := r.end.y-3.0
+	var height := 300.0-from_y
+	if height<=0.0:
+		return
+	if r.position.y==100.0:
+		c.draw_rect(Rect2(r.position.x,from_y,r.size.x,12),Color("#3c3047"))
+		# Avoid false bearings on the narrow roof landing itself.
+		if r.size.x>49.0:
+			for x in [r.position.x+12.0,r.end.x-24.0]:
+				_masonry(c,Rect2(float(x),from_y,11,height))
+		return
+	for x in [r.position.x+11.0,r.end.x-20.0]:
+		var xx := float(x)
+		_masonry(c,Rect2(xx,from_y,9,height),true)
+		c.draw_line(Vector2(xx+4,from_y+38),Vector2(xx+(24 if xx<r.get_center().x else -24),from_y+4),Color("#8c655c"),3)
+		c.draw_rect(Rect2(xx-3,295,15,5),Color("#6b4953"))
+
+func _sign(c: CanvasItem,p: Vector2,text: String,w: float=106.0) -> void:
+	c.draw_rect(Rect2(p-Vector2(0,10),Vector2(w,14)),Color(0.22,0.14,0.19,0.92))
+	c.draw_rect(Rect2(p-Vector2(0,11),Vector2(w,1)),Color("#af7e64"))
+	c.draw_string(ThemeDB.fallback_font,p+Vector2(1,0),text,HORIZONTAL_ALIGNMENT_CENTER,w-2,9,Color("#ffd29a"))
+
+func partition(c: CanvasItem,gate: Rect2,opened: bool,cam: Vector2) -> void:
+	var view := Rect2(cam,Vector2(640,360))
+	if not gate.grow(32).intersects(view):
+		return
+	_open_arch(c,gate)
+	_masonry(c,Rect2(gate.position-Vector2(14,32),Vector2(gate.size.x+28,22)),true)
+	if not opened:
+		if not piece(c,"portao",gate):
+			c.draw_rect(gate.grow(-2),Color("#624958"))
+	else:
+		c.draw_rect(Rect2(gate.position.x+1,gate.position.y+2,gate.size.x-2,8),Color("#96ad80"))
+	_sign(c,gate.position+Vector2(-20,-17),"SALA ABERTA" if opened else "TRINCO NO PORÃO",gate.size.x+40)
+
+func escape_edge(c: CanvasItem,r: Rect2,ready_to_leave: bool,cam: Vector2) -> void:
+	var view := Rect2(cam,Vector2(640,360))
+	if not r.grow(32).intersects(view):
+		return
+	# No door at the roof: only a low parapet and the direction of the escape.
+	for x in [r.position.x-11,r.end.x+3]:
+		_masonry(c,Rect2(x,r.end.y-17,8,17))
+	var tone := Color("#f1bd87") if ready_to_leave else Color("#ad8ca0")
+	for n in range(3):
+		var p := Vector2(r.position.x+22.0+float(n)*20,r.end.y-5)
+		c.draw_line(p-Vector2(4,5),p, tone)
+		c.draw_line(p-Vector2(4,-2),p,tone)
+	_sign(c,r.position+Vector2(-1,63),"FUGA PELO BEIRAL" if ready_to_leave else "SIGA AS PEGADAS",96)
+
 func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 	var view := Rect2(cam,Vector2(640,360))
+	for deck in Stage.decks():
+		_attached_deck(c,deck,view)
+	for arch in [Stage.ENTRY_ARCH,Stage.RESCUE_ARCH]:
+		if arch.grow(16).intersects(view):
+			_open_arch(c,arch)
+	for info in [[277,139,"ENTRADA"],[932,247,"PORÃO  ↓"],[2125,163,"GALERIA  →"],[2471,139,"SALA DO RESGATE"],[2877,224,"TELHADOS  ↑"],[3468,83,"SALTE O VÃO  →"],[3646,166,"VOLTA AO TELHADO"]]:
+		if view.grow(95).has_point(Vector2(info[0],info[1])):
+			_sign(c,Vector2(info[0],info[1]),info[2])
 	for lamp in LIGHTS:
 		var origin := Vector2(lamp[0],lamp[1])
 		if view.grow(float(lamp[2])).has_point(origin):
@@ -184,6 +258,10 @@ func station(c: CanvasItem,base: Vector2,index: int,active: bool,cam: Vector2) -
 	var label: String = ["TRINCO ABERTO","MORADORA A SALVO","RASTRO SEGUIDO"][index] if active else Stage.LABELS[index]
 	c.draw_rect(Rect2(base+Vector2(-70,y-12),Vector2(140,16)),Color(0.17,0.11,0.17,0.90))
 	c.draw_string(ThemeDB.fallback_font,base+Vector2(-67,y),label,HORIZONTAL_ALIGNMENT_CENTER,134,10,color)
-	if index!=1:
-		c.draw_rect(Rect2(base-Vector2(10,32),Vector2(20,32)),Color("#654b58"))
-		c.draw_rect(Rect2(base-Vector2(4,26),Vector2(8,5)),color)
+	if index==2:
+		for offset in [22,38,59]:
+			c.draw_rect(Rect2(base+Vector2(offset,-2),Vector2(7,2)),color)
+	elif index==0:
+		_masonry(c,Rect2(base-Vector2(11,40),Vector2(22,40)))
+		c.draw_line(base-Vector2(0,32),base-Vector2(-12,46),color,3)
+		c.draw_rect(Rect2(base-Vector2(-9,49),Vector2(6,5)),color)

@@ -1,5 +1,5 @@
 extends RefCounted
-# CA-F07-BLOCKOUT-001 • Operação Tripa Seca (protótipo isolado).
+# CA-F07-LEVEL-002 • Operação Tripa Seca (seletor de testes).
 const WORLD_WIDTH := 4720.0
 const FLOOR_Y := 300.0
 const RESPAWN := Vector2(116,300)
@@ -10,8 +10,8 @@ const CHASE_DURATION := 5.2
 const CHASE_START_X := 3350.0
 const CHASE_END_X := 4525.0
 const ROOF_Y := 100.0
-const LABELS := ["ABRIR O TRINCO","RESGATAR A MORADORA","SEGUIR O RASTRO"]
-const MESSAGES := ["ACESSO INTERNO LIBERADO","MORADORA RESGATADA","TRIPA SECA À VISTA!"]
+const LABELS := ["ABRIR O TRINCO","RESGATAR A MORADORA","SEGUIR AS PEGADAS"]
+const MESSAGES := ["PORTÃO DA SALA ABERTO","MORADORA RESGATADA","TRIPA SECA À VISTA!"]
 
 # Contact tops share coordinates with the artwork. One-way; not required for the chase.
 const FURNITURE := [
@@ -20,8 +20,17 @@ const FURNITURE := [
 	{"asset":"caixote","art":Rect2(4068,64,36,36),"top":Rect2(4071,67,30,1)}
 ]
 
+# Roof tiles are the real flush surface (not extra floating platforms).
+const ROOF_TILES := [Rect2(3750,100,58,14),Rect2(4000,100,66,14),Rect2(4250,100,58,14)]
+const ROOF_TILE_EDGES := [3750.0,3808.0,4000.0,4066.0,4250.0,4308.0]
+
+# Architectural openings connect the street entrance and the rescue-room threshold.
+const ENTRY_ARCH := Rect2(280,151,94,149)
+const RESCUE_ARCH := Rect2(2477,150,96,150)
+const RECOVERY_BALCONIES := [Rect2(3585,178,253,18),Rect2(3954,173,144,18),Rect2(4222,170,108,18)]
+
 static func metadata() -> Dictionary:
-	return {"id":"f07_operacao_tripa_seca","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":7,"stage_title":"OPERAÇÃO TRIPA SECA","environment":"CA-F07-NOITE-001","boss_required":false,"test_only":true}
+	return {"id":"f07_operacao_tripa_seca","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":7,"stage_title":"OPERAÇÃO TRIPA SECA","environment":"CA-F07-LEVEL-002","boss_required":false,"test_only":true}
 
 static func sections() -> Array[Dictionary]:
 	return [
@@ -35,11 +44,13 @@ static func ground() -> Array[Rect2]:
 	return [Rect2(0,300,1040,60),Rect2(1264,300,3456,60),Rect2(980,500,365,60)]
 
 static func decks() -> Array[Rect2]:
-	return [
-		Rect2(510,159,236,18),Rect2(1460,183,306,18),Rect2(2096,174,348,18),
-		Rect2(3654,178,145,18),
-		Rect2(2848,100,752,18),Rect2(3704,100,865,18)
+	var result: Array[Rect2] = [
+		Rect2(510,159,404,18),Rect2(2096,174,348,18),
+		Rect2(2848,100,752,18),Rect2(3704,100,46,18),Rect2(3808,100,192,18),
+		Rect2(4066,100,184,18),Rect2(4308,100,261,18)
 	]
+	result.append_array(RECOVERY_BALCONIES)
+	return result
 
 static func platforms() -> Array[Rect2]:
 	var result := decks()
@@ -52,17 +63,16 @@ static func platform_kind(_surface: Rect2) -> String:
 
 static func ladders() -> Array[Rect2]:
 	return [
-		Rect2(525,159,22,141),Rect2(690,159,22,141),
+		Rect2(525,159,22,141),Rect2(873,159,22,141),
 		Rect2(1016,300,22,200),Rect2(1273,300,22,200),
-		Rect2(1489,183,22,117),Rect2(1690,183,22,117),
-		Rect2(2132,174,22,126),Rect2(2394,174,22,126),Rect2(3736,100,22,78),
-		Rect2(2939,100,22,200),Rect2(4129,100,22,200)
+		Rect2(2132,174,22,126),Rect2(2394,174,22,126),
+		Rect2(2939,100,22,200),Rect2(4129,100,22,200),
+		Rect2(3736,100,22,78),Rect2(3805,100,22,78),
+		Rect2(4067,100,22,73),Rect2(4309,100,22,70)
 	]
 
 static func moving_platforms() -> Array[Dictionary]:
-	return [
-		{"axis":"x","min_x":3596,"max_x":3620,"y":100,"width":88,"speed":40,"dwell":1.4,"label":"PASSARELA"}
-	]
+	return []
 
 static func levers() -> Array[Vector3]:
 	return [Vector3(1180,500,0),Vector3(2525,300,0),Vector3(3210,100,0)]
@@ -85,10 +95,10 @@ static func medals() -> Array[Vector2]:
 		result.append(Vector2(x,238))
 	for x in [1058,1130,1235]:
 		result.append(Vector2(x,438))
-	for x in [575,630]:
+	for x in [575,630,734,828]:
 		result.append(Vector2(x,97))
 	for x in [1550,1624]:
-		result.append(Vector2(x,121))
+		result.append(Vector2(x,238))
 	for x in [2200,2310,2354]:
 		result.append(Vector2(x,112))
 	for x in [3690,3774]:
@@ -107,9 +117,9 @@ static func villain_position(seconds: float) -> Vector2:
 static func ledge_grab_points() -> Array[Vector3]:
 	var result: Array[Vector3] = []
 	for surface in decks()+ground():
-		if surface.position.x>12:
+		if surface.position.x>12 and not (surface.position.y==ROOF_Y and surface.position.x in ROOF_TILE_EDGES):
 			result.append(Vector3(surface.position.x,surface.position.y,1))
-		if surface.end.x<WORLD_WIDTH-12:
+		if surface.end.x<WORLD_WIDTH-12 and not (surface.position.y==ROOF_Y and surface.end.x in ROOF_TILE_EDGES):
 			result.append(Vector3(surface.end.x,surface.position.y,-1))
 	return result
 

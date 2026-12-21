@@ -95,36 +95,43 @@ func check_vases(game) -> void:
 		game._restart_stage()
 
 func check_tiles(game) -> void:
-	check(not Setpieces.TILES.is_empty(),"optional breakaway roof route is present")
-	for i in range(Setpieces.TILES.size()):
+	var lower_floors := [178.0,173.0,170.0]
+	check(Setpieces.TILES.size()==lower_floors.size(),"three embedded roof breakaways each have a recovery landing")
+	for i in range(mini(Setpieces.TILES.size(),lower_floors.size())):
 		game._restart_stage()
 		var tile: Rect2=Setpieces.TILES[i]
 		var feet := Vector2(tile.get_center().x,tile.position.y)
-		check(tile.position.y<Stage.ROOF_Y,"tile is distinct from the permanent roof route")
-		check(game._has_support(feet.x,Stage.ROOF_Y),"permanent roof remains reachable below each optional tile")
+		var landing_y: float=lower_floors[i]
+		check(tile.position.y==Stage.ROOF_Y,"breakaway tile belongs to the actual roof surface")
+		check(game._has_support(tile.position.x-10.0,tile.position.y) and game._has_support(tile.end.x+10.0,tile.position.y),"breakaway span has permanent roof on both sides")
+		check(game._has_support(feet.x,landing_y),"real balcony supports a safe recovery below the slot")
 		check(game._f07_supports().has(tile) and game._has_support(feet.x,feet.y),"intact tile is a real collision surface")
 		place(game,feet)
 		for _tick in range(18):
 			game._physics_process(DT)
-		check(game.f07_tile_elapsed[i]>0.0 and game.f07_tile_elapsed[i]<Setpieces.TILE_BREAK and game._f07_supports().has(tile),"tile first warns while retaining support")
+		check(game.f07_tile_elapsed[i]>0.0 and game.f07_tile_elapsed[i]<Setpieces.TILE_BREAK and game._f07_supports().has(tile),"tile first cracks while retaining support")
 		await redraw_at(game,feet)
 		for _tick in range(28):
 			game._physics_process(DT)
-		check(not game._f07_supports().has(tile) and not game._has_support(feet.x,feet.y),"tile drops out of actual collision")
+		check(not game._f07_supports().has(tile) and not game._has_support(feet.x,feet.y),"broken slot has no invisible roof collision")
 		check(game.hero_pos.y>feet.y+1.0 or not game.grounded,"Chapolin falls through the broken tile")
+		for _tick in range(50):
+			game._physics_process(DT)
+			if game.grounded and absf(game.hero_pos.y-landing_y)<1.0:
+				break
+		check(game.grounded and absf(game.hero_pos.y-landing_y)<1.0,"fall from actual roof settles on the recovery balcony")
 		await redraw_at(game,game.hero_pos)
-		# The permanent route runs directly beneath. A restored tile must not
-		# appear inside a player waiting on that route.
-		place(game,Vector2(feet.x,Stage.ROOF_Y))
+		# The optional recovery balcony runs directly beneath. A restored tile
+		# must not appear inside a player waiting on that route.
 		for _tick in range(ceili((Setpieces.TILE_RESET+0.2)/DT)):
 			game._physics_process(DT)
-		check(not game._f07_supports().has(tile) and game.grounded and absf(game.hero_pos.y-Stage.ROOF_Y)<1.0,"tile does not reform around a player below")
+		check(not game._f07_supports().has(tile) and game.grounded and absf(game.hero_pos.y-landing_y)<1.0,"tile does not reform around a player below")
 		place(game,Stage.RESPAWN)
 		for _tick in range(480):
 			game._physics_process(DT)
 			if game._f07_supports().has(tile):
 				break
-		check(game._f07_supports().has(tile) and game._has_support(feet.x,feet.y),"unused breakaway tile reforms after its wait")
+		check(game._f07_supports().has(tile) and game._has_support(feet.x,feet.y),"roof tile reforms after leaving the lower balcony")
 	game._restart_stage()
 
 func check_furniture(game) -> void:
