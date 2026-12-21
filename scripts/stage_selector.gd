@@ -18,7 +18,7 @@ const WORLDS := [
 	{"name":"O Reino de Alma Negra","short":"ALMA NEGRA","first":95,"last":100}
 ]
 const TITLES := {1:"Quem poderá me defender?",2:"O show deve continuar",3:"O ventríloquo",4:"Irmãos gêmeos",5:"A construção",6:"A oficina dos atrapalhados",7:"Operação Tripa Seca",8:"Um bairro muito tranquilo",50:"Ser pequeno tem as suas vantagens",100:"Não contavam com a minha astúcia!"}
-const AVAILABLE := {1:"play",2:"play",3:"play",4:"play",5:"play",6:"play"}
+const AVAILABLE := {1:"play",2:"play",3:"play",4:"play",5:"play",6:"play",7:"play"}
 const BACK := Rect2(14,312,104,36)
 const WORLDS_BUTTON := Rect2(126,312,116,36)
 const PREV := Rect2(392,312,112,36)
