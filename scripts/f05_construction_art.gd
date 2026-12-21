@@ -1,5 +1,6 @@
 extends RefCounted
 # CA-F05-001 • A construção. Atlas coordinates from CA-F05-ART-001.
+const Stage = preload("res://scripts/stage_f05.gd")
 const Safe = preload("res://scripts/safe_texture.gd")
 const ROOT := "res://assets/art/f05/"
 const KEYS := ["andaimes", "bairro", "casa", "ceu", "fios", "fundacoes", "interior", "lajes", "mecanismos", "obra", "paredes", "subsolo", "travessia"]
@@ -134,13 +135,13 @@ const PROPS := [
 	["betoneira",3340,60,95,86],["tijolos",3530,60,63,49],
 	["pilar_pronto",3910,60,38,156],["arco_rebocado",4210,60,116,142],
 	["caixa_dagua",4620,60,98,128],
-	["mesa_planta",24,300,104,64],["capacete",206,300,40,48],
+	["capacete",206,300,40,48],
 	["carrinho_massa",484,300,82,48],["aviso",594,300,43,71],
 	["tijolos",785,300,63,49],["sacos_cimento",1070,300,58,46],
 	["betoneira",1170,300,95,86],["balde_massa",1320,300,37,40],
 	["ferramentas",1500,300,36,25],["tabuas",1672,300,99,38],
 	["porta_fechada",1880,300,88,136],["garrafa_lanche",2110,300,35,30],
-	["estrutura_andaime",2590,300,112,124],["carretel",2840,300,61,62],
+	["estrutura_andaime",2590,300,112,124],
 	["guincho",2970,300,72,56],["aviso",3315,300,43,71],
 	["pilar_pronto",3530,300,38,156],["sacada",3630,160,134,86],
 	["argamassa",3740,300,59,18],["janela_florida",3860,238,87,93],
@@ -153,7 +154,7 @@ const PROPS := [
 	["cano_reto",2760,509,80,26],["cotovelo",2840,509,51,51],
 	["registro",2849,458,32,68],["bomba",2860,540,78,69],
 	["agua",3090,540,92,15],["luminaria",3240,405,25,39],
-	["tijolos",3590,540,63,49],["escoramento",3910,540,106,116],
+	["escoramento",3910,540,106,116],
 	["agua",4090,540,92,15],["bomba",4550,540,78,69]
 ]
 
@@ -186,6 +187,14 @@ func panel(c: CanvasItem,key: String,r: Rect2,index: int,tint: Color=Color.WHITE
 
 func surface(c: CanvasItem,r: Rect2,floor_surface: bool,cam: Vector2) -> void:
 	var view := Rect2(cam,Vector2(640,360))
+	if not floor_surface and r.size.y==1.0:
+		for prop in Stage.SCENERY_SUPPORTS:
+			if r!=Stage.scenery_surface(prop):
+				continue
+			if view.intersects(prop.sprite):
+				piece(c,prop.asset,prop.sprite)
+				c.draw_rect(r,Color(0.92,0.76,0.51,0.38))
+			return
 	if not view.intersects(r.grow_individual(0,92,0,0)):
 		return
 	var below := r.position.y>=540

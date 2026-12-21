@@ -9,6 +9,19 @@ const MAIN_CHECKPOINT := Vector2(2190,300)
 const TOP := 60.0
 const LOWER := 540.0
 
+# Draw and collide from the same world-space sprite and atlas-local top.
+# Optional, one-way stepping surfaces; the established lanes are unchanged.
+const SCENERY_SUPPORTS := [
+	{"asset":"mesa_planta","sprite":Rect2(24,236,104,64),"top":Rect2(16,5,71,1)},
+	{"asset":"carretel","sprite":Rect2(2840,238,61,62),"top":Rect2(7,4,36,1)},
+	{"asset":"tijolos","sprite":Rect2(3590,491,63,49),"top":Rect2(17,5,34,1)},
+]
+
+static func scenery_surface(prop: Dictionary) -> Rect2:
+	var sprite: Rect2 = prop.sprite
+	var top: Rect2 = prop.top
+	return Rect2(sprite.position + top.position,top.size)
+
 static func metadata() -> Dictionary:
 	return {"id":"f05_a_construcao","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":5,"stage_title":"A CONSTRUÇÃO","environment":"CA-F05-ART-001","boss_required":false,"test_only":true}
 
@@ -27,19 +40,25 @@ static func ground() -> Array[Rect2]:
 		Rect2(2560,300,832,60), Rect2(3520,300,512,60), Rect2(4160,300,640,60),
 		Rect2(0,540,WORLD_WIDTH,60)]
 
-static func platforms() -> Array[Rect2]:
+static func scaffold_platforms() -> Array[Rect2]:
 	return [
 		Rect2(128,60,832,18), Rect2(1088,60,768,18), Rect2(1984,60,704,18),
 		Rect2(2944,60,832,18), Rect2(3904,60,512,18), Rect2(4544,60,192,18),
 		Rect2(342,170,154,18), Rect2(2010,170,154,18), Rect2(3570,170,154,18),
 		Rect2(855,410,154,18), Rect2(2630,410,154,18), Rect2(4250,410,154,18)]
 
+static func platforms() -> Array[Rect2]:
+	var surfaces := scaffold_platforms()
+	for prop in SCENERY_SUPPORTS:
+		surfaces.append(scenery_surface(prop))
+	return surfaces
+
 static func platform_kind(_surface: Rect2) -> String:
 	return "construction_scaffold"
 
 static func impulse_pads() -> Array[Dictionary]:
 	var pads: Array[Dictionary] = []
-	for deck in platforms():
+	for deck in scaffold_platforms():
 		if deck.position.y in [170.0,410.0]:
 			pads.append({"rect":Rect2(deck.position+Vector2(10,94),Vector2(66,16)),"kind":"spring","speed":540.0})
 	return pads
@@ -117,7 +136,7 @@ static func nano_tunnels() -> Array[Rect2]:
 
 static func ledge_grab_points() -> Array[Vector3]:
 	var points: Array[Vector3] = []
-	for platform in platforms()+ground():
+	for platform in scaffold_platforms()+ground():
 		if platform.position.x>12:
 			points.append(Vector3(platform.position.x,platform.position.y,1))
 		if platform.end.x<WORLD_WIDTH-12:

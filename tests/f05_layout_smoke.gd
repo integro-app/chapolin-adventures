@@ -115,6 +115,44 @@ func _run() -> void:
 	for tick in range(60):
 		game._physics_process(1.0/60.0)
 	check(absf(game.hero_pos.y-540)<1.0 and game.lives==before_lives and game.camera_y>200,"basement descent")
+	# Actual jumps from each base floor: rise through the prop, then land on its top.
+	check(Stage.SCENERY_SUPPORTS.size()==3,"three optional scenery supports")
+	for prop in Stage.SCENERY_SUPPORTS:
+		game._restart_stage()
+		var sprite: Rect2=prop.sprite
+		var top: Rect2=Stage.scenery_surface(prop)
+		var x:=top.get_center().x
+		var key: String=prop.asset
+		var region: Array=game.F05Art.REGIONS[key]
+		var pixels: Image=game.f05_art.textures[region[0]].get_image()
+		var contact: Rect2i=Rect2i(Rect2(region[1]).position+Rect2(prop.top).position,top.size)
+		for dx in range(contact.size.x):
+			check(pixels.get_pixel(contact.position.x+dx,contact.position.y).a>0.7,"opaque contact on "+key)
+		check(sprite.encloses(top) and game.raised_platforms.has(top),"shared render and physics "+key)
+		check(not game._has_support(top.end.x+7.0,top.position.y),"no floating support outside "+key)
+		check(game._has_support(x,sprite.end.y),"original floor below "+key)
+		game.hero_pos=Vector2(x,sprite.end.y)
+		game.grounded=true
+		game.jump_requested=true
+		var rose_above := false
+		var landed := false
+		for tick in range(150):
+			game._physics_process(1.0/60.0)
+			rose_above=rose_above or game.hero_pos.y<top.position.y-5.0
+			if rose_above and game.grounded and absf(game.hero_pos.y-top.position.y)<1.0:
+				landed=true
+				break
+		check(rose_above and landed,"jump and land on "+key)
+		game._update_camera(0)
+		game.queue_redraw()
+		await process_frame
+		game.move_axis=1.0
+		for tick in range(120):
+			game._physics_process(1.0/60.0)
+			if game.hero_pos.x>top.end.x+7 and game.grounded and absf(game.hero_pos.y-sprite.end.y)<1.0:
+				break
+		check(game.hero_pos.x>top.end.x+7 and game.grounded and absf(game.hero_pos.y-sprite.end.y)<1.0,"walk off "+key)
+		game._clear_gameplay_input()
 	# Each trampoline has a physically reachable landing deck and launch.
 	for pad in Stage.impulse_pads():
 		game._restart_stage()
