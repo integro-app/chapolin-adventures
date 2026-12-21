@@ -68,7 +68,16 @@ func f07_preferred(key: String, fallback: String) -> String:
 		return fallback
 	if not f07_checked.has(key):
 		f07_checked[key]=true
-		var stream := read_stream(F07_ROOT+String(F07_TRACKS[key]),true)
+		var path := F07_ROOT+String(F07_TRACKS[key])
+		var stream := read_stream(path,true)
+		# Termux may copy an original WAV before the Godot editor imported it.
+		if stream==null and FileAccess.file_exists(path):
+			var wav := AudioStreamWAV.load_from_file(path)
+			if wav!=null:
+				wav.loop_mode=AudioStreamWAV.LOOP_FORWARD
+				wav.loop_begin=0
+				wav.loop_end=maxi(1,roundi(wav.get_length()*wav.mix_rate))
+				stream=wav
 		if stream!=null:
 			streams[key]=stream
 	return key if streams.get(key) is AudioStream else fallback

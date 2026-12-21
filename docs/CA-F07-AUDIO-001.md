@@ -1,15 +1,17 @@
-# CA-F07-AUDIO-001 — Trilha provisória por cena
+# CA-F07-AUDIO-001 — Trilha original por cena
 
-A seleção da F07 acompanha os marcos do percurso, em vez de faixas genéricas por coordenada. A perseguição começa no evento do telhado, não antes. A música se atenua em pausa e o resultado mantém a vinheta original. Nenhuma gravação da série foi incluída.
+A seleção acompanha os marcos reais do percurso, em vez de faixas genéricas por coordenada.
 
-| Momento | Som provisório agora | Faixa futura aprovada |
-| --- | --- | --- |
-| Entrada e casa | Trilha original suave do projeto | — |
-| Porão | Ambiente sem melodia | suspense.wav |
-| Após o resgate | Trilha original do projeto | resgate.wav |
-| Tripa Seca corre | Tema original mais ágil, até a fuga | perseguicao.wav |
-| Bandido escapou | Pausa musical; depois, vinheta de resultado | — |
+| Momento | Música no jogo |
+| --- | --- |
+| Entrada e casa | Tema já existente no projeto |
+| Porão | `suspense.wav`: notas pinçadas e relógio discreto |
+| Após o resgate | `resgate.wav`: clarinete sintético e contraponto suave |
+| Tripa Seca corre | `perseguicao.wav`: baixo saltitante, metais curtos e percussão em contratempo |
+| Bandido escapou | Corte com transição curta; depois, a vinheta de resultado |
 
-Arquivos opcionais ficam em `assets/audio/ca_f07_audio_001/`. Só incluir máster cujo uso e distribuição no jogo estejam autorizados. O repertório da dublagem BR é referência de seleção; não copiar o áudio de um episódio. Ficha futura: episódio e minuto, nome, titular da composição, titular da gravação e autorização. Se uma faixa não puder ser usada, a alternativa é compor uma peça original no clima de comédia dos anos 1970, sem copiar melodia.
+As três peças têm composição e gravação próprias, sem samples, trechos de episódios ou melodias da série. Fonte reproduzível em `tools/compor-trilha-f07.py`. Ficha de renderização em `CA-F07-MUSICA-ORIGINAL-001.md`.
 
-**Arte ainda pendente:** fundos e tilesets próprios da residência, do porão e dos telhados; objetos inéditos e perigos do percurso. O protótipo usa imagens provisórias já existentes no projeto. Calhas, telhas soltas e vasos podem ser candidatos de dano cenográfico com aviso visual, a validar separadamente. Este lote não os implementa.
+Os WAVs estão em `assets/audio/ca_f07_audio_001/`. A F07 usa o controle independente de música, ambiente e efeitos. A música atenua em pausa; os testes verificam associações, loop, carregamento e retorno às faixas do projeto quando algum arquivo opcional não estiver disponível. O atualizador inclui os três arquivos.
+
+Faixas reais usadas pela dublagem BR seguem como curadoria separada: identificar a composição, o arranjo e a gravação antes de trazer qualquer versão para o jogo. Não há faixa da série neste lote.

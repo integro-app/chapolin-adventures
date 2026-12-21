@@ -22,6 +22,8 @@ const F07 = preload("res://scripts/stage_f07.gd")
 const F07Art = preload("res://scripts/f07_blockout_art.gd")
 var f07_art = F07Art.new()
 var f07_chase_clock := 0.0
+const F07Setpieces = preload("res://scripts/f07_setpieces.gd")
+var f07_tile_elapsed: Array[float] = []
 
 const F02Items = preload("res://scripts/f02_items.gd")
 const F02Stunts = preload("res://scripts/f02_stunts.gd")
@@ -902,6 +904,8 @@ func _physics_process(delta: float) -> void:
 	feedback.tick(delta)
 	if stage_data.number==2:
 		_tick_f02_decks(delta)
+	if stage_data.number==7:
+		_tick_f07_tiles(delta)
 	impulse_visual_time = maxf(0.0, impulse_visual_time - delta)
 	impulse_protect_time = maxf(0.0, impulse_protect_time - delta)
 	stage_elapsed += delta
@@ -2083,7 +2087,35 @@ func _launch_from_pad(index: int) -> void:
 	feedback.burst(hero_pos + Vector2(0.0, -3.0), "spring")
 	_play_sfx("spring" if sfx_players.has("spring") else "jump")
 
+func _f07_supports() -> Array[Rect2]:
+	var result: Array[Rect2] = []
+	if stage_data.number!=7:
+		return result
+	for i in range(f07_tile_elapsed.size()):
+		if F07Setpieces.live(f07_tile_elapsed[i]):
+			result.append(F07Setpieces.TILES[i])
+	return result
+
+func _tick_f07_tiles(delta: float) -> void:
+	for i in range(f07_tile_elapsed.size()):
+		var r: Rect2=F07Setpieces.TILES[i]
+		var age := f07_tile_elapsed[i]
+		if age<0.0:
+			if grounded and _on_surface(hero_pos.x,hero_pos.y,r):
+				f07_tile_elapsed[i]=0.0
+			continue
+		age+=delta
+		if age>=F07Setpieces.TILE_RESET:
+			var body := CombatGeometry.hurtbox(hero_pos,_hero_collision_half_width(),_hero_collision_height())
+			if not r.grow(4.0).intersects(body):
+				age=-1.0
+		f07_tile_elapsed[i]=age
+
 func _has_support(x: float, y: float) -> bool:
+	if stage_data.number==7:
+		for surface in _f07_supports():
+			if _on_surface(x,y,surface):
+				return true
 	for surface in _f02_live_decks():
 		if _on_surface(x,y,surface):
 			return true
@@ -2116,6 +2148,10 @@ func _landing_approach_distance() -> float:
 
 func _find_landing_surface(from_y: float, to_y: float, x: float) -> float:
 	var landing := INF
+	if stage_data.number==7:
+		for surface in _f07_supports():
+			if _crosses_top(from_y,to_y,x,surface):
+				landing=minf(landing,surface.position.y)
 	for surface in _f02_live_decks():
 		if _crosses_top(from_y,to_y,x,surface):
 			landing=minf(landing,surface.position.y)
@@ -2840,6 +2876,11 @@ func _check_threat_collisions(previous_foot_y: float, delta: float) -> bool:
 	var hero_box: Rect2 = CombatGeometry.hurtbox(hero_pos, hero_width, hero_height)
 	if stage_data.number==6 and not game_over:
 		var impact := F06Hazards.hit(hero_box,hero_pos,hazard_clock)
+		if impact.is_finite():
+			_take_damage(impact.x,false)
+			return true
+	if stage_data.number==7 and not game_over:
+		var impact := F07Setpieces.hit(hero_box,hero_pos,hazard_clock)
 		if impact.is_finite():
 			_take_damage(impact.x,false)
 			return true
@@ -4277,6 +4318,11 @@ func _update_level_progress() -> void:
 
 func _restart_stage() -> void:
 	f07_chase_clock=0.0
+	if stage_data.number==7:
+		f07_tile_elapsed.resize(F07Setpieces.TILES.size())
+		f07_tile_elapsed.fill(-1.0)
+	else:
+		f07_tile_elapsed.clear()
 	f06_test_elapsed=0.0
 	_cancel_pending_sandwich()
 	hammer_special_elapsed = -1.0
@@ -4622,6 +4668,8 @@ func _draw() -> void:
 				F02Scenery.draw_deck(self,surface,f02_deck_age[i],f02_master if not art_reference_mode else null,f02_art)
 	if stage_data.number==6:
 		F06Hazards.draw(self,Vector2(camera_x,camera_y),hazard_clock)
+	if stage_data.number==7:
+		F07Setpieces.draw(self,f07_art,Vector2(camera_x,camera_y),hazard_clock,f07_tile_elapsed)
 	for i in range(impulse_pads.size()):
 		_draw_impulse_pad(i)
 	_draw_bonus_route_markers()
@@ -6175,7 +6223,9 @@ func _draw_exit_door() -> void:
 	if not _studio_visible(door.position.x, door.size.x):
 		return
 	var ready: bool = _tutorial_exit_ready()
-	if stage_data.number==6 and f06_art.piece(self,"portao_aberto" if ready else "portao_fechado",door):
+	if stage_data.number==7 and f07_art.piece(self,"porta",door,Color.WHITE if ready else Color("#ae939d")):
+		pass
+	elif stage_data.number==6 and f06_art.piece(self,"portao_aberto" if ready else "portao_fechado",door):
 		pass
 	elif stage_data.number==5 and f05_art.piece(self,"porta_aberta",door):
 		pass
@@ -6483,7 +6533,7 @@ func _theatre_art():
 
 func _theatre_status() -> String:
 	if stage_data.number==7:
-		return "F07 | PROTÓTIPO DE PERCURSO | SEM SALVAR"
+		return "F07 | ARTE %d/7 | TESTE SEM SALVAR" % maxi(0,f07_art.textures.size()-int(f07_art.textures.has("moradora")))
 	var count := 0
 	for pack in [hero_alert_011,hero_walk,hero_run_006,hero_start_007,hero_stop_009,hero_jump_005]:
 		if pack.ready:
@@ -6987,6 +7037,15 @@ func _draw_lever(index: int) -> void:
 func _draw_lever_gate() -> void:
 	var gate: Rect2 = lever_gate
 	var opened: bool = _lever_gate_open()
+	if stage_data.number==7:
+		if not _studio_visible(gate.position.x-16.0,gate.size.x+32.0):
+			return
+		if opened:
+			f07_art.piece(self,"porta",Rect2(gate.position-Vector2(14,0),Vector2(17,gate.size.y)),Color("#bd9ea5"))
+			draw_rect(Rect2(gate.position,Vector2(gate.size.x,4)),Color("#96b28c"))
+			return
+		if f07_art.piece(self,"portao",gate):
+			return
 	if stage_data.number==6:
 		if _studio_visible(gate.position.x,gate.size.x):
 			f06_art.piece(self,"portao_aberto" if opened else "portao_fechado",gate)

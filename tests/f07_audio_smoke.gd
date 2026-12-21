@@ -15,18 +15,18 @@ func _run() -> void:
 	ok=ok and game.audio_director.current_cue=="street"
 	game.hero_pos=Vector2(1180,500)
 	game._process(0.01)
-	ok=ok and game.audio_director.current_cue==""
+	ok=ok and game.audio_director.current_cue=="f07_suspense"
 	game.lever_states[0]=true
 	game.lever_states[1]=true
 	game.hero_pos=Vector2(2525,300)
 	game._process(0.01)
-	ok=ok and game.audio_director.current_cue=="street"
+	ok=ok and game.audio_director.current_cue=="f07_resgate"
 	game.lever_states[2]=true
 	game._process(0.01)
-	ok=ok and game.audio_director.current_cue=="mischief"
+	ok=ok and game.audio_director.current_cue=="f07_perseguicao"
 	game.pause_menu_open=true
 	game._process(0.01)
-	ok=ok and game.audio_director.current_cue=="mischief" and game.audio_director.paused_mix
+	ok=ok and game.audio_director.current_cue=="f07_perseguicao" and game.audio_director.paused_mix
 	game.pause_menu_open=false
 	game.f07_chase_clock=game.F07.CHASE_DURATION
 	game._process(0.01)
@@ -35,18 +35,22 @@ func _run() -> void:
 	game._process(0.01)
 	ok=ok and game.audio_director.current_cue=="victory"
 	for slot in game.AudioDirector.F07_TRACKS:
-		game.audio_director.streams[slot]=AudioStreamWAV.new()
+		var wav: AudioStreamWAV=game.audio_director.streams.get(slot) as AudioStreamWAV
+		ok=ok and wav!=null and not wav.stereo and wav.mix_rate==16000 and wav.loop_mode==AudioStreamWAV.LOOP_FORWARD and wav.loop_end>0
+	# Exercise graceful fallback without touching the imported files.
+	for slot in game.AudioDirector.F07_TRACKS:
+		game.audio_director.streams.erase(slot)
 	game.stage_complete=false
 	game.f07_chase_clock=0.0
 	game._process(0.01)
-	ok=ok and game.audio_director.current_cue=="f07_perseguicao"
+	ok=ok and game.audio_director.current_cue=="mischief"
 	game.lever_states[2]=false
 	game._process(0.01)
-	ok=ok and game.audio_director.current_cue=="f07_resgate"
+	ok=ok and game.audio_director.current_cue=="street"
 	game.lever_states[1]=false
 	game.hero_pos=Vector2(1180,500)
 	game._process(0.01)
-	ok=ok and game.audio_director.current_cue=="f07_suspense"
+	ok=ok and game.audio_director.current_cue==""
 	game.queue_free()
 	await process_frame
 	print("CA-F07-AUDIO-001: ","OK" if ok else "FALHA")

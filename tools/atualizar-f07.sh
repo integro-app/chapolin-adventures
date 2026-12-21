@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Atualiza o protótipo da Fase 07 e as suas dependências da Fase 07.
+# Atualiza a versão de teste da Fase 07 e as suas dependências da Fase 07.
 set -euo pipefail
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
@@ -17,10 +17,14 @@ dest="$HOME/storage/shared/Documents/ChapolinAdventures"
 paths=(
     scripts/main.gd scripts/stage_runtime.gd scripts/stage_selector.gd scripts/f01_audio.gd
     scripts/stage_f06.gd scripts/f06_workshop_art.gd scripts/f06_workshop_hazards.gd
-    scripts/stage_f07.gd scripts/f07_blockout_art.gd
+    scripts/stage_f07.gd scripts/f07_blockout_art.gd scripts/f07_setpieces.gd
 )
 art=(ceu rua oficina fosso lajes andaimes paredes oficina_props)
 for name in "${art[@]}"; do paths+=("assets/art/f06/$name.png"); done
+stage_art=(ceu bairro casa porao pisos telhados objetos)
+for name in "${stage_art[@]}"; do paths+=("assets/art/f07/$name.png"); done
+tracks=(suspense resgate perseguicao)
+for name in "${tracks[@]}"; do paths+=("assets/audio/ca_f07_audio_001/$name.wav"); done
 
 work=$(mktemp -d "$HOME/.f07.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
@@ -114,5 +118,5 @@ if ((${#changed[@]} > 0)); then
     set +E
 fi
 
-printf 'F07 OK | %s | PROTÓTIPO\n' "${rev:0:12}"
+printf 'F07 OK | %s | ARTE %s/7 | MÚSICAS %s/3\n' "${rev:0:12}" "${#stage_art[@]}" "${#tracks[@]}"
 echo 'No Godot, abra ChapolinAdventures e entre em Selecionar fase → Mundo 01 → Fase 07.'
