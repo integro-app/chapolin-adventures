@@ -110,7 +110,18 @@ func route() -> bool:
 		return false
 	if not walk_to(1284.0,500.0) or not climb_to(300.0,true):
 		return false
-	if not cross_vase(Setpieces.VASES[1]) or not walk_to(markers[1].x,markers[1].y):
+	# The balcony is now part of the mandatory rescue route: both ladders
+	# are used with normal input and the key is collected by actual contact.
+	if not walk_to(2143.0,300.0) or not climb_to(174.0,true):
+		return false
+	if not walk_to(Stage.RESCUE_KEY.x,174.0) or not game.f07_has_key:
+		print("F07RUN: gallery key not acquired at ",game.hero_pos)
+		return false
+	if game.hero_pos.x>float(Setpieces.VASES[1].x) and game.hero_pos.y<float(Setpieces.VASES[1].source):
+		avoided_vases+=1
+	if not walk_to(2405.0,174.0) or not climb_to(300.0,false):
+		return false
+	if not walk_to(markers[1].x,markers[1].y):
 		return false
 	if game.checkpoint_active or game.respawn_point!=Stage.RESPAWN:
 		return false
@@ -154,12 +165,12 @@ func _run() -> void:
 	game.sound_enabled=false
 	game._pointer_pressed(game.CAST_PREVIEW_RECT.get_center(),1)
 	game._pointer_pressed(game.phase_selector.stage_rect(6).get_center(),1)
-	var ok: bool = game.stage_data.number==7 and game.test_run and route() and game.lives==5 and game.health==3 and game.damage_taken_count==0 and avoided_vases==3 and game.checkpoint_active and is_equal_approx(game.f07_chase_clock,Stage.CHASE_DURATION)
-	var result := "%s flags=%s checkpoint=%s lives=%d hearts=%d damage=%d vases=%d/3 roof_jump=%s ticks=%d" % [game.hero_pos,game.lever_states,game.checkpoint_active,game.lives,game.health,game.damage_taken_count,avoided_vases,jumped_roof_gap,ticks]
+	var ok: bool = game.stage_data.number==7 and game.test_run and route() and game.lives==5 and game.health==3 and game.damage_taken_count==0 and game.f07_has_key and avoided_vases==3 and game.checkpoint_active and is_equal_approx(game.f07_chase_clock,Stage.CHASE_DURATION)
+	var result := "%s flags=%s checkpoint=%s lives=%d hearts=%d damage=%d key=%s vases=%d/3 roof_jump=%s ticks=%d" % [game.hero_pos,game.lever_states,game.checkpoint_active,game.lives,game.health,game.damage_taken_count,game.f07_has_key,avoided_vases,jumped_roof_gap,ticks]
 	game.queue_redraw()
 	await process_frame
 	game._restart_stage()
-	ok=ok and game.lever_states.count(true)==0 and game.f07_chase_clock==0.0 and game.hero_pos==Stage.RESPAWN
+	ok=ok and not game.f07_has_key and game.lever_states.count(true)==0 and game.f07_chase_clock==0.0 and game.hero_pos==Stage.RESPAWN
 	var home: Vector3=Stage.levers()[1]
 	game.hero_pos=Vector2(home.x,home.y)
 	game.grounded=true

@@ -23,6 +23,7 @@ art=(ceu rua oficina fosso lajes andaimes paredes oficina_props)
 for name in "${art[@]}"; do paths+=("assets/art/f06/$name.png"); done
 stage_art=(ceu_noite bairro_noite casa_noite porao_noite pisos telhados objetos)
 for name in "${stage_art[@]}"; do paths+=("assets/art/f07/$name.png"); done
+# Do not require, copy, or overwrite a separately licensed local Baddy master.
 tracks=(suspense_noite resgate_noite perseguicao_noite fuga_noite)
 for name in "${tracks[@]}"; do paths+=("assets/audio/ca_f07_audio_001/$name.wav"); done
 
@@ -118,5 +119,5 @@ if ((${#changed[@]} > 0)); then
     set +E
 fi
 
-printf 'F07 PERCURSO OK | %s | ARTE %s/7 | ÁUDIO %s/4\n' "${rev:0:12}" "${#stage_art[@]}" "${#tracks[@]}"
+printf 'F07 ROTA OK | %s | ARTE %s/7 | ÁUDIO %s/4\n' "${rev:0:12}" "${#stage_art[@]}" "${#tracks[@]}"
 echo 'No Godot, abra ChapolinAdventures e entre em Selecionar fase → Mundo 01 → Fase 07.'

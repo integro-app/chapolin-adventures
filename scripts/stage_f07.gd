@@ -6,6 +6,7 @@ const RESPAWN := Vector2(116,300)
 const STORY_EVENT := Vector2(-1000,-1000)
 const CHECKPOINT_LAYOUT_VERSION := 2
 const MAIN_CHECKPOINT := Vector2(2704,300)
+const RESCUE_KEY := Vector2(2300,112)
 const CHASE_DURATION := 5.2
 const CHASE_START_X := 3350.0
 const CHASE_END_X := 4525.0
@@ -26,11 +27,11 @@ const ROOF_TILE_EDGES := [3750.0,3808.0,4000.0,4066.0,4250.0,4308.0]
 
 # Architectural openings connect the street entrance and the rescue-room threshold.
 const ENTRY_ARCH := Rect2(280,151,94,149)
-const RESCUE_ARCH := Rect2(2477,150,96,150)
-const RECOVERY_BALCONIES := [Rect2(3585,178,253,18),Rect2(3954,173,144,18),Rect2(4222,170,108,18)]
+const RESCUE_ARCH := Rect2(2498,150,82,150)
+const RECOVERY_BALCONIES := [Rect2(3585,178,375,18),Rect2(3954,173,144,18),Rect2(4222,170,108,18)]
 
 static func metadata() -> Dictionary:
-	return {"id":"f07_operacao_tripa_seca","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":7,"stage_title":"OPERAÇÃO TRIPA SECA","environment":"CA-F07-LEVEL-002","boss_required":false,"test_only":true}
+	return {"id":"f07_operacao_tripa_seca","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":7,"stage_title":"OPERAÇÃO TRIPA SECA","environment":"CA-F07-LEVEL-003","boss_required":false,"test_only":true}
 
 static func sections() -> Array[Dictionary]:
 	return [
@@ -67,7 +68,7 @@ static func ladders() -> Array[Rect2]:
 		Rect2(1016,300,22,200),Rect2(1273,300,22,200),
 		Rect2(2132,174,22,126),Rect2(2394,174,22,126),
 		Rect2(2939,100,22,200),Rect2(4129,100,22,200),
-		Rect2(3736,100,22,78),Rect2(3805,100,22,78),
+		Rect2(3736,100,22,78),Rect2(3805,100,22,78),Rect2(3905,100,22,78),
 		Rect2(4067,100,22,73),Rect2(4309,100,22,70)
 	]
 
@@ -79,6 +80,9 @@ static func levers() -> Array[Vector3]:
 
 static func lever_gate() -> Rect2:
 	return Rect2(1986,175,48,125)
+
+static func rescue_gate() -> Rect2:
+	return Rect2(2454,175,40,125)
 
 static func checkpoints() -> Array[Vector2]:
 	return [MAIN_CHECKPOINT]
@@ -101,7 +105,7 @@ static func medals() -> Array[Vector2]:
 		result.append(Vector2(x,238))
 	for x in [2200,2310,2354]:
 		result.append(Vector2(x,112))
-	for x in [3690,3774]:
+	for x in [3690,3774,3860,3912]:
 		result.append(Vector2(x,116))
 	for x in [3020,3110,3320,3450,3525,3775,3940,4040,4200,4325]:
 		result.append(Vector2(x,38))

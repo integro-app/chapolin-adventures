@@ -22,6 +22,7 @@ const F07 = preload("res://scripts/stage_f07.gd")
 const F07Art = preload("res://scripts/f07_blockout_art.gd")
 var f07_art = F07Art.new()
 var f07_chase_clock := 0.0
+var f07_has_key := false
 const F07Setpieces = preload("res://scripts/f07_setpieces.gd")
 var f07_tile_elapsed: Array[float] = []
 
@@ -802,6 +803,9 @@ func _ready() -> void:
 
 # Presentation-only audio updates, even while the manual pause menu is open.
 func _f07_music_cue() -> String:
+	var continuous := audio_director.f07_preferred("f07_baddy","")
+	if not continuous.is_empty():
+		return continuous
 	if lever_states.size()!=3:
 		return "street"
 	if lever_states[2]:
@@ -817,7 +821,10 @@ func _process(delta: float) -> void:
 	if title_active or game_over:
 		cue = "menu"
 	elif stage_complete:
-		cue = audio_director.f07_preferred("f07_fuga","victory") if stage_data.number==7 else "victory"
+		cue = "victory"
+		if stage_data.number==7:
+			var continuous := audio_director.f07_preferred("f07_baddy","")
+			cue = continuous if not continuous.is_empty() else audio_director.f07_preferred("f07_fuga","victory")
 	elif stage_data.number==7:
 		cue=_f07_music_cue()
 	elif not story_active and (hero_pos.x >= 2040.0 and hero_pos.x < 2650.0 or hero_pos.x >= 3320.0 and hero_pos.x < 4530.0):
@@ -1734,6 +1741,9 @@ func _activate_nearby_lever() -> void:
 		if index>0 and not lever_states[index-1]:
 			feedback.burst(hero_pos-Vector2(0,100),"land","LIBERE O PORÃO" if index==1 else "AJUDE A MORADORA PRIMEIRO")
 			return
+		if index==1 and not f07_has_key:
+			feedback.burst(hero_pos-Vector2(0,96),"land","A CHAVE ESTÁ NA GALERIA")
+			return
 		lever_states[index]=true
 		feedback.burst(hero_pos-Vector2(0,82),"checkpoint",F07.MESSAGES[index])
 		_play_sfx("lever")
@@ -2396,6 +2406,9 @@ func _move_x_with_crates(distance: float, push_direction: int = 0) -> float:
 			next_x = lever_gate.position.x - half_width
 		elif distance < 0.0 and hero_pos.x - half_width >= lever_gate.end.x and next_x - half_width < lever_gate.end.x:
 			next_x = lever_gate.end.x + half_width
+
+	if stage_data.number==7 and not f07_has_key:
+		next_x=F02Collision.side_stop(hero_pos.x,next_x,hero_pos.y,_hero_collision_height(),half_width,F07.rescue_gate())
 
 	if stage_data.number==6:
 		for door in F06Hazards.barriers(hazard_clock):
@@ -4236,6 +4249,14 @@ func _update_comic_cues() -> void:
 			break
 
 func _update_level_progress() -> void:
+	if stage_data.number==7 and not f07_has_key and lever_states.size()==3 and lever_states[0]:
+		var key := F07.RESCUE_KEY
+		var touch := Rect2(key-Vector2(12,9),Vector2(24,18))
+		var hero := CombatGeometry.hurtbox(hero_pos,_hero_collision_half_width(),_hero_collision_height())
+		if touch.intersects(hero):
+			f07_has_key=true
+			feedback.burst(key,"pickup","CHAVE DA SALA")
+			_play_sfx("pickup")
 	if stage_data.number==2:
 		f02_env.update(hero_pos.x,scene_ambience_clock)
 		for key_index in range(2,5):
@@ -4317,6 +4338,7 @@ func _update_level_progress() -> void:
 
 func _restart_stage() -> void:
 	f07_chase_clock=0.0
+	f07_has_key=false
 	if stage_data.number==7:
 		f07_tile_elapsed.resize(F07Setpieces.TILES.size())
 		f07_tile_elapsed.fill(-1.0)
@@ -4932,8 +4954,10 @@ func _tutorial_objective() -> String:
 			return "MORADORA A SALVO"
 		if not lever_states[0]:
 			return "ABRA O TRINCO NO PORÃO"
+		if not f07_has_key:
+			return "PEGUE A CHAVE NA GALERIA"
 		if not lever_states[1]:
-			return "ENTRE NA SALA E RESGATE A MORADORA"
+			return "ABRA A SALA E RESGATE A MORADORA"
 		if not lever_states[2]:
 			return "PASSE PELO PONTO SEGURO" if not checkpoint_active else "SIGA TRIPA SECA ATÉ O TELHADO"
 		return "SIGA ATÉ A BORDA DO TELHADO" if _tutorial_exit_ready() else "PERSIGA TRIPA SECA"
@@ -7039,6 +7063,7 @@ func _draw_lever_gate() -> void:
 	var opened: bool = _lever_gate_open()
 	if stage_data.number==7:
 		f07_art.partition(self,gate,opened,Vector2(camera_x,camera_y))
+		f07_art.partition(self,F07.rescue_gate(),f07_has_key,Vector2(camera_x,camera_y),true)
 		return
 	if stage_data.number==6:
 		if _studio_visible(gate.position.x,gate.size.x):

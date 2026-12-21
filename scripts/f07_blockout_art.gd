@@ -18,6 +18,7 @@ const DECOR := [
 	["janela",Rect2(2800,147,76,102)],
 	["vaso",Rect2(3052,75,22,25)],["vaso",Rect2(3110,75,23,25)],
 	["caixote",Rect2(3435,68,36,32)],["vaso",Rect2(3727,76,19,24)],
+	["lampiao",Rect2(3831,121,31,57)],["vaso",Rect2(3890,155,20,23)],
 	["janela",Rect2(3923,153,86,95)],["janela",Rect2(4178,163,74,83)],
 	["vaso",Rect2(4310,77,19,23)]
 ]
@@ -121,7 +122,10 @@ func _attached_deck(c: CanvasItem,r: Rect2,view: Rect2) -> void:
 			for x in [r.position.x+12.0,r.end.x-24.0]:
 				_masonry(c,Rect2(float(x),from_y,11,height))
 		return
-	for x in [r.position.x+11.0,r.end.x-20.0]:
+	var bearings := [r.position.x+11.0,r.end.x-20.0]
+	if r.size.x>245.0:
+		bearings.insert(1,r.get_center().x-4.0)
+	for x in bearings:
 		var xx := float(x)
 		_masonry(c,Rect2(xx,from_y,9,height),true)
 		c.draw_line(Vector2(xx+4,from_y+38),Vector2(xx+(24 if xx<r.get_center().x else -24),from_y+4),Color("#8c655c"),3)
@@ -132,7 +136,7 @@ func _sign(c: CanvasItem,p: Vector2,text: String,w: float=106.0) -> void:
 	c.draw_rect(Rect2(p-Vector2(0,11),Vector2(w,1)),Color("#af7e64"))
 	c.draw_string(ThemeDB.fallback_font,p+Vector2(1,0),text,HORIZONTAL_ALIGNMENT_CENTER,w-2,9,Color("#ffd29a"))
 
-func partition(c: CanvasItem,gate: Rect2,opened: bool,cam: Vector2) -> void:
+func partition(c: CanvasItem,gate: Rect2,opened: bool,cam: Vector2,sala: bool=false) -> void:
 	var view := Rect2(cam,Vector2(640,360))
 	if not gate.grow(32).intersects(view):
 		return
@@ -143,7 +147,11 @@ func partition(c: CanvasItem,gate: Rect2,opened: bool,cam: Vector2) -> void:
 			c.draw_rect(gate.grow(-2),Color("#624958"))
 	else:
 		c.draw_rect(Rect2(gate.position.x+1,gate.position.y+2,gate.size.x-2,8),Color("#96ad80"))
-	_sign(c,gate.position+Vector2(-20,-17),"SALA ABERTA" if opened else "TRINCO NO PORÃO",gate.size.x+40)
+	var message := "SALA ABERTA" if opened else ("CHAVE NA GALERIA" if sala else "TRINCO NO PORÃO")
+	if sala:
+		var mark := Vector2(gate.get_center().x,gate.position.y-5)
+		c.draw_circle(mark,4,Color("#b1cd95") if opened else Color("#e5a95f"))
+	_sign(c,gate.position+Vector2(-31,-17),message,gate.size.x+62)
 
 func escape_edge(c: CanvasItem,r: Rect2,ready_to_leave: bool,cam: Vector2) -> void:
 	var view := Rect2(cam,Vector2(640,360))
@@ -159,6 +167,42 @@ func escape_edge(c: CanvasItem,r: Rect2,ready_to_leave: bool,cam: Vector2) -> vo
 		c.draw_line(p-Vector2(4,-2),p,tone)
 	_sign(c,r.position+Vector2(-1,63),"FUGA PELO BEIRAL" if ready_to_leave else "SIGA AS PEGADAS",96)
 
+func _key_cabinet(c: CanvasItem,view: Rect2,ready_to_open: bool,has_key: bool) -> void:
+	var key := Stage.RESCUE_KEY
+	var case_rect := Rect2(key-Vector2(18,19),Vector2(36,81))
+	if not view.grow(14).intersects(case_rect):
+		return
+	_masonry(c,Rect2(case_rect.position+Vector2(2,20),Vector2(32,61)),true)
+	_masonry(c,Rect2(case_rect.position,Vector2(36,24)),true)
+	c.draw_rect(Rect2(case_rect.position+Vector2(4,2),Vector2(28,21)),Color("#302940"))
+	if not has_key:
+		var tone := Color("#ffda89") if ready_to_open else Color("#a78b72")
+		c.draw_circle(key-Vector2(4,2),4,tone)
+		c.draw_circle(key-Vector2(4,2),2,Color("#33283b"))
+		c.draw_rect(Rect2(key-Vector2(1,3),Vector2(12,2)),tone)
+		c.draw_rect(Rect2(key+Vector2(7,-1),Vector2(2,4)),tone)
+		if ready_to_open:
+			_lit_area(c,key-Vector2(0,9),59.0,1.15)
+			_sign(c,key-Vector2(34,31),"CHAVE DA SALA",68)
+	else:
+		_sign(c,key-Vector2(36,31),"CHAVE RETIRADA",72)
+
+func _guidance(c: CanvasItem,view: Rect2) -> void:
+	if c.lever_states.size()!=3:
+		return
+	var target := Vector2(1180,451)
+	if c.lever_states[0]:
+		target=Stage.RESCUE_KEY-Vector2(0,31)
+	if c.f07_has_key:
+		target=Vector2(2525,177)
+	if c.lever_states[1]:
+		target=Stage.MAIN_CHECKPOINT-Vector2(0,106) if not c.checkpoint_active else Vector2(2948,189)
+	if c.lever_states[2]:
+		return
+	if view.grow(70).has_point(target):
+		_lit_area(c,target,104.0,1.37)
+		c.draw_circle(target,2.5,Color("#ffd89a"))
+
 func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 	var view := Rect2(cam,Vector2(640,360))
 	for deck in Stage.decks():
@@ -166,13 +210,15 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 	for arch in [Stage.ENTRY_ARCH,Stage.RESCUE_ARCH]:
 		if arch.grow(16).intersects(view):
 			_open_arch(c,arch)
-	for info in [[277,139,"ENTRADA"],[932,247,"PORÃO  ↓"],[2125,163,"GALERIA  →"],[2471,139,"SALA DO RESGATE"],[2877,224,"TELHADOS  ↑"],[3468,83,"SALTE O VÃO  →"],[3646,166,"VOLTA AO TELHADO"]]:
+	for info in [[277,139,"ENTRADA"],[932,247,"PORÃO  ↓"],[2070,229,"CHAVE NA GALERIA  ↑"],[2471,139,"SALA DO RESGATE"],[2877,224,"TELHADOS  ↑"],[3468,83,"SALTE O VÃO  →"],[3646,166,"VARANDA DE CONTORNO  →"],[3871,162,"VOLTE AO TELHADO  ↑"]]:
 		if view.grow(95).has_point(Vector2(info[0],info[1])):
 			_sign(c,Vector2(info[0],info[1]),info[2])
 	for lamp in LIGHTS:
 		var origin := Vector2(lamp[0],lamp[1])
 		if view.grow(float(lamp[2])).has_point(origin):
 			_lamp(c,origin,float(lamp[2]),c.scene_ambience_clock)
+	_guidance(c,view)
+	_key_cabinet(c,view,c.lever_states.size()==3 and c.lever_states[0],c.f07_has_key)
 	for entry in DECOR:
 		var r: Rect2=entry[1]
 		if view.intersects(r):

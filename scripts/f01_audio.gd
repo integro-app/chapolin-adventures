@@ -3,7 +3,7 @@ extends Node
 # Optional authorized masters can replace the WAVs via these paths.
 const ROOT := "res://assets/audio/ca_f01_audio_001/"
 const F07_ROOT := "res://assets/audio/ca_f07_audio_001/"
-const F07_TRACKS := {"f07_suspense":"suspense_noite.wav","f07_resgate":"resgate_noite.wav","f07_perseguicao":"perseguicao_noite.wav","f07_fuga":"fuga_noite.wav"}
+const F07_TRACKS := {"f07_baddy":"baddy_autorizada.wav","f07_suspense":"suspense_noite.wav","f07_resgate":"resgate_noite.wav","f07_perseguicao":"perseguicao_noite.wav","f07_fuga":"fuga_noite.wav"}
 const PREFS := "user://ca_audio.cfg"
 const TRACKS := {"menu":"menu.wav","street":"street.wav","mischief":"mischief.wav","victory":"victory.wav"}
 const LEVEL_KEYS := ["music","ambience","sfx"]
