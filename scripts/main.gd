@@ -15,6 +15,7 @@ const F05Art = preload("res://scripts/f05_construction_art.gd")
 var f05_art = F05Art.new()
 const F06 = preload("res://scripts/stage_f06.gd")
 const F06Art = preload("res://scripts/f06_workshop_art.gd")
+const F06Hazards = preload("res://scripts/f06_workshop_hazards.gd")
 var f06_art = F06Art.new()
 var f06_test_elapsed := 0.0
 
@@ -885,14 +886,14 @@ func _physics_process(delta: float) -> void:
 	impulse_visual_time = maxf(0.0, impulse_visual_time - delta)
 	impulse_protect_time = maxf(0.0, impulse_protect_time - delta)
 	stage_elapsed += delta
-	if stage_data.number==6 and lever_states.size()==3 and lever_states[2] and f06_test_elapsed<F06.TEST_DURATION:
+	if stage_data.number==6 and lever_states.size()==4 and lever_states[2] and f06_test_elapsed<F06.TEST_DURATION:
 		var before := f06_test_elapsed
 		f06_test_elapsed=minf(F06.TEST_DURATION,f06_test_elapsed+delta)
 		if before<1.3 and f06_test_elapsed>=1.3:
-			feedback.burst(Vector2(3810,240),"land","FOM! FOM!")
+			feedback.burst(F06.CAR_START+Vector2(104,-60),"land","FOM! FOM!")
 			_play_sfx("horn")
 		if f06_test_elapsed>=F06.TEST_DURATION:
-			feedback.burst(Vector2(3925,185),"checkpoint","TESTE CONCLUÍDO")
+			feedback.burst(F06.lever_gate().get_center()-Vector2(0,40),"checkpoint","TESTE CONCLUÍDO")
 			_play_sfx("checkpoint")
 	scene_ambience_clock += delta
 	stage_banner_timer = maxf(0.0, stage_banner_timer - delta)
@@ -1681,7 +1682,7 @@ func _handle_ledge(delta: float) -> void:
 
 func _lever_gate_open() -> bool:
 	if stage_data.number==6:
-		return lever_states.size()==3 and lever_states[0] and lever_states[1] and lever_states[2] and f06_test_elapsed>=F06.TEST_DURATION
+		return lever_states.size()==4 and lever_states.count(true)==4 and f06_test_elapsed>=F06.TEST_DURATION
 	return lever_states.size() > 0 and lever_states[0]
 
 func _nearby_lever_index() -> int:
@@ -1704,7 +1705,7 @@ func _activate_nearby_lever() -> void:
 	if index < 0:
 		return
 	if stage_data.number==6:
-		if index==2 and not (lever_states[0] and lever_states[1]):
+		if index==2 and not (lever_states[0] and lever_states[1] and lever_states[3]):
 			feedback.burst(hero_pos-Vector2(0,105),"land","FALTA COMPLETAR A REVISÃO")
 			return
 		lever_states[index]=true
@@ -2329,6 +2330,10 @@ func _move_x_with_crates(distance: float, push_direction: int = 0) -> float:
 		elif distance < 0.0 and hero_pos.x - half_width >= lever_gate.end.x and next_x - half_width < lever_gate.end.x:
 			next_x = lever_gate.end.x + half_width
 
+	if stage_data.number==6:
+		for door in F06Hazards.barriers(hazard_clock):
+			next_x=F02Collision.side_stop(hero_pos.x,next_x,hero_pos.y,_hero_collision_height(),half_width,door)
+
 	# A primeira grade ainda depende da caixa sobre a placa de pressao.
 	if not puzzle_gate_open:
 		for gate in puzzle_gates:
@@ -2800,6 +2805,11 @@ func _check_threat_collisions(previous_foot_y: float, delta: float) -> bool:
 	var hero_height: float = _hero_collision_height()
 	var hero_width: float = _hero_collision_half_width()
 	var hero_box: Rect2 = CombatGeometry.hurtbox(hero_pos, hero_width, hero_height)
+	if stage_data.number==6 and not game_over:
+		var impact := F06Hazards.hit(hero_box,hero_pos,hazard_clock)
+		if impact.is_finite():
+			_take_damage(impact.x,false)
+			return true
 	for i in range(enemy_positions.size()):
 		if not enemy_active[i] or _f02_drop_pending(i):
 			continue
@@ -4574,6 +4584,8 @@ func _draw() -> void:
 			var surface: Rect2=F02Scenery.DECKS[i]
 			if f02_deck_recovery[i]<=0.0 and _studio_visible(surface.position.x,surface.size.x):
 				F02Scenery.draw_deck(self,surface,f02_deck_age[i],f02_master if not art_reference_mode else null,f02_art)
+	if stage_data.number==6:
+		F06Hazards.draw(self,Vector2(camera_x,camera_y),hazard_clock)
 	for i in range(impulse_pads.size()):
 		_draw_impulse_pad(i)
 	_draw_bonus_route_markers()
@@ -4839,6 +4851,8 @@ func _tutorial_objective() -> String:
 			return "RESTABELEÇA A PRESSÃO NO FOSSO"
 		if not lever_states[1]:
 			return "REGULE O MOTOR NA PASSARELA"
+		if not lever_states[3]:
+			return "ALINHE AS RODAS NA PASSARELA SUPERIOR"
 		if not lever_states[2]:
 			return "ACIONE A IGNIÇÃO NA ÁREA DE TESTES"
 		return "SIGA ATÉ A SAÍDA" if _lever_gate_open() else "AGUARDE O TESTE DO AUTOMÓVEL"
@@ -4876,7 +4890,7 @@ func _tutorial_hint() -> String:
 	if climbing:
 		return "CIMA ou BAIXO; PULO para soltar."
 	if _nearby_lever_index() >= 0:
-		return "ATAQUE / USAR ativa a alavanca."
+		return "USAR aciona o painel." if stage_data.number==6 else "ATAQUE / USAR ativa a alavanca."
 	for route in bonus_routes:
 		var spring: Rect2 = impulse_pads[int(route["pad"])]["rect"]
 		if absf(hero_pos.x - spring.get_center().x) < 65.0 and absf(hero_pos.y - spring.position.y) < 90.0:
@@ -4884,6 +4898,8 @@ func _tutorial_hint() -> String:
 	for pad in impulse_pads:
 		var spring: Rect2 = pad["rect"]
 		if absf(hero_pos.x - spring.get_center().x) < 65.0 and absf(hero_pos.y - spring.position.y) < 90.0:
+			if stage_data.number==6 and pad.get("car_hood",false):
+				return "Pouse no capô aberto para ganhar altura!"
 			return "Pule sobre o trampolim para ganhar altura!" if stage_data.number in [3,4,5,6] else "Segure PULO e caia no toldo para quicar!"
 	for i in range(enemy_positions.size()):
 		if not enemy_active[i] or absf(hero_pos.x - enemy_positions[i].x) > 135.0 or absf(hero_pos.y - enemy_positions[i].y) > 55.0:
@@ -4895,7 +4911,13 @@ func _tutorial_hint() -> String:
 		if enemy_recovery[i] > 0.0:
 			return "Agora! Contra-ataque."
 	if stage_data.number==6:
-		return "FOSSO • Use a escada para voltar à oficina." if hero_pos.y>381.0 else "Desça ao fosso, regule o motor e depois teste o carro."
+		if hero_pos.y>381.0:
+			return "Use a escada para voltar à oficina."
+		if hero_pos.x>=5190.0 and hero_pos.x<6090.0 and not lever_states[3]:
+			return "Suba pelo capô ou elevador e alinhe as rodas."
+		if hero_pos.x>6120.0:
+			return "Teste o carro depois de concluir os três reparos."
+		return "Luz âmbar avisa quando óleo, portas e faíscas vão ativar."
 	if stage_data.number==5:
 		if hero_pos.y>390.0:
 			if hero_pos.x>1030 and hero_pos.x<1390 and not puzzle_gate_open:

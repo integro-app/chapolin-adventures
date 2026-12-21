@@ -12,7 +12,13 @@ const DECOR := [
 	["pneu",Rect2(1204,460,44,40)],["compressor",Rect2(1329,426,88,74)],
 	["ferramentas",Rect2(1749,193,112,52)],["bancada",Rect2(2320,40,118,60)],
 	["ferramentas",Rect2(2498,-14,112,45)],["compressor",Rect2(2770,244,77,56)],
-	["bancada",Rect2(3160,239,128,61)],["pneu",Rect2(3364,255,48,45)]
+	["bancada",Rect2(3028,239,128,61)],
+	["compressor",Rect2(4020,237,85,63)],["ferramentas",Rect2(4245,159,120,48)],
+	["bancada",Rect2(4460,239,128,61)],["compressor",Rect2(4660,80,76,68)],
+	["pneu",Rect2(4890,253,48,47)],["ferramentas",Rect2(5240,206,112,45)],
+	["bancada",Rect2(5430,55,124,60)],["ferramentas",Rect2(5720,-3,130,59)],
+	["bancada",Rect2(5600,239,124,61)],["compressor",Rect2(6500,245,78,55)],
+	["pneu",Rect2(6730,252,48,48)]
 ]
 var textures: Dictionary = {}
 var missing: Array[String] = []
@@ -73,7 +79,7 @@ func background(c: CanvasItem,cam: Vector2) -> void:
 func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 	var view := Rect2(cam,Vector2(640,360))
 	# Ceiling trusses and signage remain behind the hero even at upper camera limits.
-	for x in [68,648,1040,1512,2022,2638,2980,3550,3955]:
+	for x in [68,648,1040,1512,2022,2638,2980,3550,3955,4440,4860,5240,5690,6130,6580,6960]:
 		var beam := Rect2(x,-126,14,416)
 		if view.intersects(beam):
 			c.draw_rect(beam,Color("#47404c"))
@@ -81,14 +87,19 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 	for entry in DECOR:
 		if view.intersects(entry[1]):
 			piece(c,entry[0],entry[1],Color("#cfb6a9"))
-	for gate_rim in [Vector2(1166,300),Vector2(1452,300)]:
+	for gate_rim in [Vector2(1166,300),Vector2(1452,300),Vector2(3668,300),Vector2(3870,300)]:
 		if view.has_point(gate_rim):
 			c.draw_rect(Rect2(gate_rim-Vector2(15,6),Vector2(30,6)),Color("#d9a54c"))
 			for j in range(5):
 				c.draw_rect(Rect2(gate_rim.x-15+float(j)*6,gate_rim.y-6,3,6),Color("#432f39"))
+	for car in Stage.PARKED_CARS:
+		var body := Stage.car_rect(car)
+		if view.intersects(body):
+			c.draw_rect(Rect2(body.position.x+8,body.end.y-3,body.size.x-16,3),Color(0.07,0.045,0.075,0.55))
+			piece(c,"carro_pronto",body,car.paint)
 	var status: Array[bool]=c.lever_states
 	var elapsed: float=c.f06_test_elapsed
-	var started: bool=status.size()==3 and status[2]
+	var started: bool=status.size()==4 and status[2]
 	var u := clampf(elapsed/Stage.TEST_DURATION,0.0,1.0)
 	var car := Stage.CAR_START+Vector2(136*smoothstep(0.0,1.0,u),0)
 	if started and u<0.42:
@@ -107,6 +118,10 @@ func surface(c: CanvasItem,r: Rect2,is_floor: bool,cam: Vector2) -> void:
 	if not r.grow(70).intersects(Rect2(cam,Vector2(640,360))):
 		return
 	if r.size.y==1.0:
+		for car in Stage.PARKED_CARS:
+			if r==Stage.roof_rect(car):
+				c.draw_rect(r,Color(0.88,0.68,0.49,0.52))
+				return
 		for prop in Stage.PROP_SUPPORTS:
 			if r==prop.top:
 				piece(c,prop.kind,prop.art)
@@ -141,8 +156,21 @@ func ladder(c: CanvasItem,r: Rect2,cam: Vector2) -> void:
 		c.draw_rect(Rect2(r.position.x+4,y,r.size.x-8,3),Color("#af7f61"))
 		c.draw_rect(Rect2(r.position.x+4,y,r.size.x-8,1),Color("#dbac80"))
 
-func spring(c: CanvasItem,r: Rect2,_pulse: float) -> void:
-	c.draw_rect(r,Color("#d8a362"))
+func spring(c: CanvasItem,r: Rect2,pulse: float) -> void:
+	# Dobradiça, chapa e listras: contato no próprio capô, não num pad genérico.
+	var rise := 8.0-roundf(pulse*8.0)
+	var hinge := r.position+Vector2(-6,6)
+	var tip := r.position+Vector2(r.size.x,0)
+	c.draw_colored_polygon(PackedVector2Array([
+		hinge,hinge-Vector2(0,4),tip-Vector2(0,rise),tip+Vector2(0,3)
+	]),Color("#a74f30"))
+	c.draw_line(hinge-Vector2(0,4),tip-Vector2(0,rise),Color("#f7cb72"),2)
+	c.draw_line(hinge,tip,Color("#6f3c35"),2)
+	c.draw_rect(Rect2(r.position+Vector2(4,0),Vector2(r.size.x-7,1)),Color("#ffdc95"))
+	for dx in [9.0,17.0,25.0]:
+		var mark := r.position+Vector2(dx,2)
+		c.draw_line(mark,mark+Vector2(4,-3),Color("#f9c85e"))
+
 
 func machine(c: CanvasItem,r: Rect2,spec: Dictionary,_cam: Vector2,held: bool) -> void:
 	if spec.axis=="y":

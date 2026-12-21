@@ -16,7 +16,7 @@ dest="$HOME/storage/shared/Documents/ChapolinAdventures"
 
 paths=(
     scripts/main.gd scripts/stage_runtime.gd scripts/stage_selector.gd
-    scripts/stage_f06.gd scripts/f06_workshop_art.gd
+    scripts/stage_f06.gd scripts/f06_workshop_art.gd scripts/f06_workshop_hazards.gd
 )
 art=(ceu rua oficina fosso lajes andaimes paredes oficina_props)
 for name in "${art[@]}"; do paths+=("assets/art/f06/$name.png"); done

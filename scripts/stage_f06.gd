@@ -1,15 +1,37 @@
 extends RefCounted
 # CA-F06-001 • A oficina dos atrapalhados. Apenas no seletor de testes.
-const WORLD_WIDTH := 4160.0
+const WORLD_WIDTH := 7040.0
 const FLOOR_Y := 300.0
 const RESPAWN := Vector2(120,300)
 const STORY_EVENT := Vector2(-1000,-1000)
-const CHECKPOINT_LAYOUT_VERSION := 1
-const MAIN_CHECKPOINT := Vector2(1890,300)
+const CHECKPOINT_LAYOUT_VERSION := 2
+const MAIN_CHECKPOINT := Vector2(3350,300)
 const TEST_DURATION := 2.6
-const STATION_LABELS := ["COMPRESSOR","CALIBRAGEM","IGNIÇÃO"]
-const STATION_RESULTS := ["PRESSÃO RESTAURADA","MOTOR REGULADO","O MOTOR PEGOU!"]
-const CAR_START := Vector2(3690,300)
+const STATION_LABELS := ["COMPRESSOR","CALIBRAGEM","IGNIÇÃO","ALINHAMENTO"]
+const STATION_RESULTS := ["PRESSÃO RESTAURADA","MOTOR REGULADO","O MOTOR PEGOU!","RODAS ALINHADAS"]
+const CAR_START := Vector2(6350,300)
+
+# Body and contact offsets use the same floor anchor. The nose points right.
+const PARKED_CARS := [
+	{"base":Vector2(590,300),"paint":Color("#fff2df")},
+	{"base":Vector2(1540,300),"paint":Color("#d2ebff")},
+	{"base":Vector2(2950,300),"paint":Color("#ffbd99")},
+	{"base":Vector2(3910,300),"paint":Color("#d3f0e7")},
+	{"base":Vector2(5372,300),"paint":Color("#ffd48b")},
+	{"base":Vector2(6060,300),"paint":Color("#f1b1a3")}
+]
+
+static func car_rect(car: Dictionary) -> Rect2:
+	var base: Vector2=car.base
+	return Rect2(base-Vector2(0,66),Vector2(144,66))
+
+static func roof_rect(car: Dictionary) -> Rect2:
+	var body := car_rect(car)
+	return Rect2(body.position+Vector2(48,4),Vector2(45,1))
+
+static func hood_rect(car: Dictionary) -> Rect2:
+	var base: Vector2=car.base
+	return Rect2(base+Vector2(103,-41),Vector2(35,8))
 
 # Os três apoios cenográficos têm área superior discreta e unidirecional.
 const PROP_SUPPORTS := [
@@ -26,22 +48,28 @@ static func sections() -> Array[Dictionary]:
 		{"x":0.0,"title":"SETOR I","subtitle":"A GARAGEM"},
 		{"x":1000.0,"title":"SETOR II","subtitle":"O FOSSO DE MANUTENÇÃO"},
 		{"x":1810.0,"title":"SETOR III","subtitle":"O ELEVADOR DA OFICINA"},
-		{"x":2860.0,"title":"SETOR IV","subtitle":"A ÁREA DE TESTES"}
+		{"x":2860.0,"title":"SETOR IV","subtitle":"O PÁTIO DOS CARROS"},
+		{"x":3960.0,"title":"SETOR V","subtitle":"LUBRIFICAÇÃO E PORTAS"},
+		{"x":5220.0,"title":"SETOR VI","subtitle":"A PASSARELA DE ALINHAMENTO"},
+		{"x":6100.0,"title":"SETOR VII","subtitle":"A PISTA DE TESTES"}
 	]
 
 static func ground() -> Array[Rect2]:
-	return [Rect2(0,300,1184,60),Rect2(1440,300,2720,60),Rect2(1115,500,412,60)]
+	return [Rect2(0,300,1184,60),Rect2(1440,300,2256,60),Rect2(3856,300,3184,60),Rect2(1115,500,412,60),Rect2(3654,500,266,60)]
 
 static func catwalks() -> Array[Rect2]:
 	return [
 		Rect2(680,154,268,18),Rect2(2150,100,704,18),
-		Rect2(3060,158,164,18),Rect2(3420,158,128,18)
+		Rect2(3060,158,164,18),Rect2(3420,158,128,18),
+		Rect2(4430,153,414,18),Rect2(5070,158,160,18),Rect2(5408,115,552,18)
 	]
 
 static func platforms() -> Array[Rect2]:
 	var surfaces := catwalks()
 	for prop in PROP_SUPPORTS:
 		surfaces.append(prop.top)
+	for car in PARKED_CARS:
+		surfaces.append(roof_rect(car))
 	return surfaces
 
 static func platform_kind(_surface: Rect2) -> String:
@@ -52,20 +80,23 @@ static func ladders() -> Array[Rect2]:
 		Rect2(745,154,22,146),Rect2(886,154,22,146),
 		Rect2(1158,300,22,200),Rect2(1444,300,22,200),
 		Rect2(2209,100,22,200),Rect2(2779,100,22,200),
-		Rect2(3088,158,22,142),Rect2(3496,158,22,142)
+		Rect2(3088,158,22,142),Rect2(3496,158,22,142),
+		Rect2(3667,300,22,200),Rect2(3861,300,22,200),
+		Rect2(4479,153,22,147),Rect2(4805,153,22,147),Rect2(5090,158,22,142)
 	]
 
 static func moving_platforms() -> Array[Dictionary]:
 	return [
 		{"axis":"y","min_x":2030,"max_x":2030,"y":300,"min_y":100,"max_y":300,"width":120,"speed":78,"dwell":1.8,"label":"ELEVADOR"},
-		{"axis":"x","min_x":3224,"max_x":3332,"y":158,"width":88,"speed":59,"dwell":1.4,"label":"TABLADO"}
+		{"axis":"x","min_x":3224,"max_x":3332,"y":158,"width":88,"speed":59,"dwell":1.4,"label":"TABLADO"},
+		{"axis":"y","min_x":5960,"max_x":5960,"y":300,"min_y":115,"max_y":300,"width":116,"speed":66,"dwell":1.6,"label":"ELEVADOR"}
 	]
 
 static func levers() -> Array[Vector3]:
-	return [Vector3(1310,500,0),Vector3(2600,100,0),Vector3(3640,300,0)]
+	return [Vector3(1310,500,0),Vector3(2600,100,0),Vector3(6290,300,0),Vector3(5680,115,0)]
 
 static func lever_gate() -> Rect2:
-	return Rect2(3905,165,42,135)
+	return Rect2(6620,165,74,135)
 
 static func checkpoints() -> Array[Vector2]:
 	return [MAIN_CHECKPOINT]
@@ -74,18 +105,22 @@ static func checkpoint() -> Vector2:
 	return MAIN_CHECKPOINT
 
 static func exit_door() -> Rect2:
-	return Rect2(4000,184,80,116)
+	return Rect2(6840,184,80,116)
 
 static func medals() -> Array[Vector2]:
 	var result: Array[Vector2] = []
-	for x in [260,386,626,975,1064,1520,1795,1955,2250,2480,2780,2865,3170,3390,3600,3960]:
+	for x in [260,386,626,975,1064,1520,1795,1955,2250,2480,2780,2865,3170,3390,3600,3960,4270,4400,4715,4945,5135,5320,5840,6140,6440,6770]:
 		result.append(Vector2(x,238))
-	for x in [1205,1380,1490]:
+	for x in [1205,1380,1490,3720,3778,3830]:
 		result.append(Vector2(x,438))
 	for x in [773,858,3100,3180,3455]:
 		result.append(Vector2(x,96 if x>=3000 else 92))
 	for x in [2270,2380,2520,2675,2725]:
 		result.append(Vector2(x,38))
+	for x in [4470,4635,4740]:
+		result.append(Vector2(x,91))
+	for x in [5480,5600,5780,5880]:
+		result.append(Vector2(x,53))
 	return result
 
 static func ledge_grab_points() -> Array[Vector3]:
@@ -108,7 +143,10 @@ static func pressure_plates() -> Array[Rect2]:
 static func puzzle_gates() -> Array[Rect2]:
 	return []
 static func impulse_pads() -> Array[Dictionary]:
-	return []
+	var pads: Array[Dictionary] = []
+	for car in PARKED_CARS:
+		pads.append({"rect":hood_rect(car),"kind":"spring","speed":550.0,"car_hood":true})
+	return pads
 static func bonus_routes() -> Array[Dictionary]:
 	return []
 static func comic_cues() -> Array[Dictionary]:

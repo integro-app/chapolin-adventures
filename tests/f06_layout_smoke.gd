@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Stage = preload("res://scripts/stage_f06.gd")
+const Hazards = preload("res://scripts/f06_workshop_hazards.gd")
 const Selector = preload("res://scripts/stage_selector.gd")
 const DT := 1.0 / 60.0
 var failures: Array[String] = []
@@ -29,6 +30,66 @@ func use_station(game, station: Vector3, touch := false) -> void:
 	event.keycode = KEY_E
 	event.pressed = true
 	game._input(event)
+
+func verify_workshop_hazards(game) -> void:
+	for spec in Hazards.OIL:
+		var feet := Vector2(float(spec.x),float(spec.floor))
+		place(game,feet)
+		game.hazard_clock=1.2-float(spec.offset)
+		game.hurt_grace=0.0
+		check(not game._check_threat_collisions(feet.y,DT) and game.health==3,"oil warning is not damage")
+		game.hazard_clock=2.1-float(spec.offset)
+		check(game._check_threat_collisions(feet.y,DT) and game.health==2 and game.hurt_grace>0.0,"one-heart oil contact and damage grace")
+		check(not game._check_threat_collisions(feet.y,DT) and game.health==2,"continuous oil contact respects existing grace")
+		game._restart_stage()
+	for spec in Hazards.DOORS:
+		var feet := Vector2(float(spec.x),float(spec.floor))
+		var door: Rect2=Hazards.door_state(spec,0.0).frame
+		var start := Vector2(door.position.x-40,feet.y)
+		place(game,start)
+		game.hazard_clock=4.1-float(spec.offset)
+		var stop: float=game._move_x_with_crates(175.0)
+		check(is_equal_approx(stop,door.position.x-game._hero_collision_half_width()),"closed shutter stops a swept move on left edge")
+		place(game,Vector2(door.end.x+40,feet.y))
+		check(is_equal_approx(game._move_x_with_crates(-175.0),door.end.x+game._hero_collision_half_width()),"closed shutter stops a swept move on right edge")
+		place(game,start)
+		game.hazard_clock=1.3-float(spec.offset)
+		check(game._move_x_with_crates(175.0)>door.end.x,"open shutter clears the exact same path")
+		place(game,feet)
+		game.hurt_grace=0.0
+		game.hazard_clock=3.02-float(spec.offset)
+		check(not game._check_threat_collisions(feet.y,DT) and game.health==3,"shutter warning does not damage")
+		game.hazard_clock=3.58-float(spec.offset)
+		check(game._check_threat_collisions(feet.y,DT) and game.health==2,"descending shutter costs one heart")
+		check(not game._check_threat_collisions(feet.y,DT) and game.health==2,"descending shutter respects grace")
+		game._restart_stage()
+	var spark: Dictionary=Hazards.SPARKS[0]
+	var feet := Vector2(float(spark.x),float(spark.floor))
+	place(game,feet)
+	game.hurt_grace=0.0
+	game.hazard_clock=1.2-float(spark.offset)
+	check(not game._check_threat_collisions(feet.y,DT) and game.health==3,"spark warning is harmless")
+	game.hazard_clock=1.9-float(spark.offset)
+	place(game,feet-Vector2(0,45))
+	check(not game._check_threat_collisions(feet.y,DT) and game.health==3,"standing above spark field clears it")
+	place(game,feet)
+	check(game._check_threat_collisions(feet.y,DT) and game.health==2,"spark field costs one heart")
+	game._restart_stage()
+
+func verify_hood(game) -> void:
+	var hood := Stage.hood_rect(Stage.PARKED_CARS[4])
+	place(game,Vector2(hood.get_center().x,300))
+	game.jump_requested=true
+	var bounced := false
+	var arrived := false
+	for _tick in range(260):
+		game._physics_process(DT)
+		bounced=bounced or (game.impulse_visual_index==4 and game.vertical_speed<0.0)
+		if game.grounded and absf(game.hero_pos.y-115.0)<1.0:
+			arrived=true
+			break
+	check(bounced and arrived,"real jump from workshop floor bounces off car hood onto alignment deck")
+	game._restart_stage()
 
 func _run() -> void:
 	var selector := Selector.new()
@@ -73,15 +134,16 @@ func _run() -> void:
 	check(game._hud_v3_ready(),"existing HUD textures active")
 	check(game.stage_data.checkpoints()==[Stage.MAIN_CHECKPOINT],"one checkpoint")
 	check(game.enemy_positions.is_empty(),"initial workshop has no combat actors")
-	check(Stage.ground().size()>=3 and not Stage.platforms().is_empty(),"pit, main floor and upper traversal built")
-	check(Stage.moving_platforms().size()>=2,"functional lifts")
+	check(Stage.ground().size()==5 and Stage.WORLD_WIDTH==7040.0 and not Stage.platforms().is_empty(),"two pits, extended workshop and upper traversal built")
+	check(Stage.moving_platforms().size()==3,"functional lifts")
+	check(Stage.impulse_pads().size()==6,"six parked cars with bounceable hoods")
 	for coin in Stage.medals():
 		check(game._has_support(coin.x,coin.y+62.0),"collectible has floor at chest height: "+str(coin))
 	for ladder in Stage.ladders():
 		var x := ladder.get_center().x
 		check(game._has_support(x,ladder.position.y) and game._has_support(x,ladder.end.y),"both ladder ends connect: "+str(ladder))
 
-	for viewport_probe in [Vector2(500,300),Vector2(1300,500),Vector2(2500,100),Vector2(3650,300)]:
+	for viewport_probe in [Vector2(500,300),Vector2(1300,500),Vector2(2500,100),Vector2(3760,500),Vector2(4119,300),Vector2(5600,115),Vector2(6300,300)]:
 		place(game,viewport_probe)
 		game._update_camera(0.0)
 		game.queue_redraw()
@@ -94,6 +156,16 @@ func _run() -> void:
 		for _tick in range(12):
 			game._physics_process(DT)
 		check(game.grounded and absf(game.hero_pos.y-top.position.y)<1.0,"functional workshop prop: "+str(prop.kind))
+	for car in Stage.PARKED_CARS:
+		var roof: Rect2=Stage.roof_rect(car)
+		var hood: Rect2=Stage.hood_rect(car)
+		check(roof.end.x<=hood.position.x,"parked car roof and hood are distinct surfaces")
+		place(game,Vector2(roof.get_center().x,roof.position.y-15.0))
+		game.grounded=false
+		game.vertical_speed=100.0
+		for _tick in range(12):
+			game._physics_process(DT)
+		check(game.grounded and absf(game.hero_pos.y-roof.position.y)<1.0,"roof supports landing at "+str(roof.position.x))
 	for i in range(Stage.moving_platforms().size()):
 		game._restart_stage()
 		var initial: Rect2 = game.moving_platform_rects[i]
@@ -104,7 +176,8 @@ func _run() -> void:
 		var boarding_point := Vector2(deck.get_center().x,deck.position.y)
 		check(initial.position.distance_to(deck.position)>10.0,"moving deck translates: "+str(i))
 		check(game.hero_pos.distance_to(boarding_point)<1.0 and game.grounded,"moving deck carries Chapolin: "+str(i))
-	game._restart_stage()
+	verify_workshop_hazards(game)
+	verify_hood(game)
 	game._respawn()
 	check(game.hero_pos==Stage.RESPAWN,"respawn before the checkpoint")
 	var stations: Array[Vector3] = Stage.levers()
@@ -132,7 +205,11 @@ func _run() -> void:
 	use_station(game,stations[1])
 	check(game.lever_states[0] and game.lever_states[1] and not game.lever_states[2],"second repair registers separately")
 	use_station(game,stations[2])
-	check(game.lever_states.count(true)==3 and game.f06_test_elapsed>=0.0,"ignition starts the car test")
+	check(not game.lever_states[2],"ignition waits for the added alignment station")
+	use_station(game,stations[3])
+	check(game.lever_states[3] and not game.lever_states[2],"upper alignment completes independently")
+	use_station(game,stations[2])
+	check(game.lever_states.count(true)==4 and game.f06_test_elapsed>=0.0,"ignition starts the car test")
 	check(not game._tutorial_exit_ready() and not game.stage_complete,"ignition does not instantly finish")
 	for _tick in range(ceili(Stage.TEST_DURATION/DT)+10):
 		game._physics_process(DT)
