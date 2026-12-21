@@ -15,7 +15,7 @@ dest="$HOME/storage/shared/Documents/ChapolinAdventures"
     fail "Projeto Chapolin Adventures não encontrado na pasta padrão do Godot. Nada foi alterado."
 
 paths=(
-    scripts/main.gd scripts/stage_runtime.gd scripts/stage_selector.gd
+    scripts/main.gd scripts/stage_runtime.gd scripts/stage_selector.gd scripts/f01_audio.gd
     scripts/stage_f06.gd scripts/f06_workshop_art.gd scripts/f06_workshop_hazards.gd
     scripts/stage_f07.gd scripts/f07_blockout_art.gd
 )

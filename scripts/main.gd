@@ -799,12 +799,27 @@ func _ready() -> void:
 	queue_redraw()
 
 # Presentation-only audio updates, even while the manual pause menu is open.
+func _f07_music_cue() -> String:
+	if lever_states.size()!=3:
+		return "street"
+	if lever_states[2]:
+		if f07_chase_clock>=F07.CHASE_DURATION:
+			return ""
+		return audio_director.f07_preferred("f07_perseguicao","mischief")
+	if lever_states[1]:
+		return audio_director.f07_preferred("f07_resgate","street")
+	if hero_pos.y>382.0:
+		return audio_director.f07_preferred("f07_suspense","")
+	return "street"
+
 func _process(delta: float) -> void:
 	var cue: String = "street"
 	if title_active or game_over:
 		cue = "menu"
 	elif stage_complete:
 		cue = "victory"
+	elif stage_data.number==7:
+		cue=_f07_music_cue()
 	elif not story_active and (hero_pos.x >= 2040.0 and hero_pos.x < 2650.0 or hero_pos.x >= 3320.0 and hero_pos.x < 4530.0):
 		cue = "mischief"
 	var in_stage: bool = not title_active and not stage_complete and not game_over

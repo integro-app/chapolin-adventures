@@ -2,6 +2,8 @@ extends Node
 # CA-F01-AUDIO-001. Music/ambience are separate from the gameplay sound players.
 # Optional authorized masters can replace the WAVs via these paths.
 const ROOT := "res://assets/audio/ca_f01_audio_001/"
+const F07_ROOT := "res://assets/audio/ca_f07_audio_001/"
+const F07_TRACKS := {"f07_suspense":"suspense.wav","f07_resgate":"resgate.wav","f07_perseguicao":"perseguicao.wav"}
 const PREFS := "user://ca_audio.cfg"
 const TRACKS := {"menu":"menu.wav","street":"street.wav","mischief":"mischief.wav","victory":"victory.wav"}
 const LEVEL_KEYS := ["music","ambience","sfx"]
@@ -57,6 +59,19 @@ func set_level(key: String, value: float) -> void:
 	for k in LEVEL_KEYS:
 		cfg.set_value("volume",k,levels[k])
 	cfg.save(PREFS)
+
+# Only load optional production masters when F07 actually requests a cue.
+var f07_checked: Dictionary = {}
+
+func f07_preferred(key: String, fallback: String) -> String:
+	if not F07_TRACKS.has(key):
+		return fallback
+	if not f07_checked.has(key):
+		f07_checked[key]=true
+		var stream := read_stream(F07_ROOT+String(F07_TRACKS[key]),true)
+		if stream!=null:
+			streams[key]=stream
+	return key if streams.get(key) is AudioStream else fallback
 
 func cue(cue_name: String) -> void:
 	if cue_name == current_cue or decks.size() != 2:
