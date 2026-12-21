@@ -1,0 +1,520 @@
+[
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.1",
+    "id": "F06-CEU",
+    "version": "1",
+    "family": "backgrounds/far",
+    "stage_or_global": "f06_a_oficina_dos_atrapalhados",
+    "reference": {
+      "master_scene": "CA-ART-MASTER-001.png",
+      "stage_concept": "CA-F06-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "Prancha ImageGen F06 de trabalho; não publicada como asset bruto",
+    "png_path": "res://assets/art/f06/ceu.png",
+    "png_size": [
+      2896,
+      268
+    ],
+    "logical_size": [
+      2896,
+      268
+    ],
+    "pivot": "top_left",
+    "alpha": false,
+    "layer": "far",
+    "parallax": 0.12,
+    "palette_family": "âmbar, terracota, verde petróleo e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "A colisão pertence ao mapa F06; fundos são decorativos e a arte de adereços acompanha a geometria programada.",
+    "placement": "céu contínuo de fim de tarde",
+    "states": [
+      "ceu"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "PNG RGBA8, dimensões, alfa, células/formatos verificados. SHA-256 e9e43f463f9ecebb9624af8ac4039aebf2b35ef08fa364860f02cb86b04a7d36",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "technical_qa",
+      "director": null,
+      "notes": "Candidata isolada para teste; ainda não homologada visualmente."
+    },
+    "exception": {
+      "status": "candidate_only",
+      "reason": "Caminhos planos mantêm o contrato de carregamento da versão de teste; padrões de pasta definitivos e validação de câmera no Android ainda pendentes."
+    }
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.1",
+    "id": "F06-RUA",
+    "version": "1",
+    "family": "backgrounds/mid",
+    "stage_or_global": "f06_a_oficina_dos_atrapalhados",
+    "reference": {
+      "master_scene": "CA-ART-MASTER-001.png",
+      "stage_concept": "CA-F06-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "Prancha ImageGen F06 de trabalho; não publicada como asset bruto",
+    "png_path": "res://assets/art/f06/rua.png",
+    "png_size": [
+      2896,
+      270
+    ],
+    "logical_size": [
+      2896,
+      270
+    ],
+    "pivot": "top_left",
+    "alpha": true,
+    "layer": "mid",
+    "parallax": 0.26,
+    "palette_family": "âmbar, terracota, verde petróleo e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "A colisão pertence ao mapa F06; fundos são decorativos e a arte de adereços acompanha a geometria programada.",
+    "placement": "bairro mexicano, betume violeta e jacarandás",
+    "states": [
+      "rua"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "PNG RGBA8, dimensões, alfa, células/formatos verificados. SHA-256 6cc1af452439f68d26f9795e4913e9773f589f2ac72ce6e8a7f7fc3cd4078b88",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "technical_qa",
+      "director": null,
+      "notes": "Candidata isolada para teste; ainda não homologada visualmente."
+    },
+    "exception": {
+      "status": "candidate_only",
+      "reason": "Caminhos planos mantêm o contrato de carregamento da versão de teste; padrões de pasta definitivos e validação de câmera no Android ainda pendentes."
+    }
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.1",
+    "id": "F06-OFICINA",
+    "version": "1",
+    "family": "backgrounds/near",
+    "stage_or_global": "f06_a_oficina_dos_atrapalhados",
+    "reference": {
+      "master_scene": "CA-ART-MASTER-001.png",
+      "stage_concept": "CA-F06-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "Prancha ImageGen F06 de trabalho; não publicada como asset bruto",
+    "png_path": "res://assets/art/f06/oficina.png",
+    "png_size": [
+      2896,
+      456
+    ],
+    "logical_size": [
+      2896,
+      456
+    ],
+    "pivot": "top_left",
+    "alpha": true,
+    "layer": "near",
+    "parallax": 0.44,
+    "palette_family": "âmbar, terracota, verde petróleo e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "A colisão pertence ao mapa F06; fundos são decorativos e a arte de adereços acompanha a geometria programada.",
+    "placement": "janelas vazadas, luminárias e parede verde da oficina",
+    "states": [
+      "oficina"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "PNG RGBA8, dimensões, alfa, células/formatos verificados. SHA-256 205989c14c7e6fe3102afd646977abc9ec3476f5a871f44a3b56c834023f12a7",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "technical_qa",
+      "director": null,
+      "notes": "Candidata isolada para teste; ainda não homologada visualmente."
+    },
+    "exception": {
+      "status": "candidate_only",
+      "reason": "Caminhos planos mantêm o contrato de carregamento da versão de teste; padrões de pasta definitivos e validação de câmera no Android ainda pendentes."
+    }
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.1",
+    "id": "F06-FOSSO",
+    "version": "1",
+    "family": "backgrounds/near",
+    "stage_or_global": "f06_a_oficina_dos_atrapalhados",
+    "reference": {
+      "master_scene": "CA-ART-MASTER-001.png",
+      "stage_concept": "CA-F06-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "Prancha ImageGen F06 de trabalho; não publicada como asset bruto",
+    "png_path": "res://assets/art/f06/fosso.png",
+    "png_size": [
+      2896,
+      267
+    ],
+    "logical_size": [
+      2896,
+      267
+    ],
+    "pivot": "top_left",
+    "alpha": false,
+    "layer": "near",
+    "parallax": 0.44,
+    "palette_family": "âmbar, terracota, verde petróleo e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "A colisão pertence ao mapa F06; fundos são decorativos e a arte de adereços acompanha a geometria programada.",
+    "placement": "tijolos, encanamento e lâmpadas do fosso",
+    "states": [
+      "fosso"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "PNG RGBA8, dimensões, alfa, células/formatos verificados. SHA-256 3361203a764c5aa16f31b0b4ee3101d420bc55097fadaa1074c7f5ef0dac2b8d",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "technical_qa",
+      "director": null,
+      "notes": "Candidata isolada para teste; ainda não homologada visualmente."
+    },
+    "exception": {
+      "status": "candidate_only",
+      "reason": "Caminhos planos mantêm o contrato de carregamento da versão de teste; padrões de pasta definitivos e validação de câmera no Android ainda pendentes."
+    }
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.1",
+    "id": "F06-LAJES",
+    "version": "1",
+    "family": "tiles/floor",
+    "stage_or_global": "f06_a_oficina_dos_atrapalhados",
+    "reference": {
+      "master_scene": "CA-ART-MASTER-001.png",
+      "stage_concept": "CA-F06-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "Prancha ImageGen F06 de trabalho; não publicada como asset bruto",
+    "png_path": "res://assets/art/f06/lajes.png",
+    "png_size": [
+      256,
+      60
+    ],
+    "logical_size": [
+      64,
+      60
+    ],
+    "pivot": "top_left",
+    "alpha": false,
+    "layer": "world",
+    "parallax": 1,
+    "palette_family": "âmbar, terracota, verde petróleo e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "A colisão pertence ao mapa F06; fundos são decorativos e a arte de adereços acompanha a geometria programada.",
+    "placement": "quatro módulos de piso de 64×60",
+    "states": [
+      "esquerda",
+      "centro",
+      "direita",
+      "desgaste"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "PNG RGBA8, dimensões, alfa, células/formatos verificados. SHA-256 e2ce2e6ccb14de0f8b7bb9f9aa9f9d198bb29d1ec0a0e3db0c5ef6cef6b2eb1b",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "technical_qa",
+      "director": null,
+      "notes": "Candidata isolada para teste; ainda não homologada visualmente."
+    },
+    "exception": {
+      "status": "candidate_only",
+      "reason": "Caminhos planos mantêm o contrato de carregamento da versão de teste; padrões de pasta definitivos e validação de câmera no Android ainda pendentes."
+    }
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.1",
+    "id": "F06-ANDAIMES",
+    "version": "1",
+    "family": "tiles/deck",
+    "stage_or_global": "f06_a_oficina_dos_atrapalhados",
+    "reference": {
+      "master_scene": "CA-ART-MASTER-001.png",
+      "stage_concept": "CA-F06-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "Prancha ImageGen F06 de trabalho; não publicada como asset bruto",
+    "png_path": "res://assets/art/f06/andaimes.png",
+    "png_size": [
+      256,
+      18
+    ],
+    "logical_size": [
+      64,
+      18
+    ],
+    "pivot": "top_left",
+    "alpha": false,
+    "layer": "world",
+    "parallax": 1,
+    "palette_family": "âmbar, terracota, verde petróleo e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "A colisão pertence ao mapa F06; fundos são decorativos e a arte de adereços acompanha a geometria programada.",
+    "placement": "quatro módulos de passarela de 64×18",
+    "states": [
+      "esquerda",
+      "centro",
+      "direita",
+      "desgaste"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "PNG RGBA8, dimensões, alfa, células/formatos verificados. SHA-256 a99cc36e5b45e38660d35156967992343451ab39b4e59ee6dc72258c4fa5ee40",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "technical_qa",
+      "director": null,
+      "notes": "Candidata isolada para teste; ainda não homologada visualmente."
+    },
+    "exception": {
+      "status": "candidate_only",
+      "reason": "Caminhos planos mantêm o contrato de carregamento da versão de teste; padrões de pasta definitivos e validação de câmera no Android ainda pendentes."
+    }
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.1",
+    "id": "F06-PAREDES",
+    "version": "1",
+    "family": "tiles/walls",
+    "stage_or_global": "f06_a_oficina_dos_atrapalhados",
+    "reference": {
+      "master_scene": "CA-ART-MASTER-001.png",
+      "stage_concept": "CA-F06-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "Prancha ImageGen F06 de trabalho; não publicada como asset bruto",
+    "png_path": "res://assets/art/f06/paredes.png",
+    "png_size": [
+      256,
+      64
+    ],
+    "logical_size": [
+      64,
+      64
+    ],
+    "pivot": "top_left",
+    "alpha": false,
+    "layer": "world",
+    "parallax": 1,
+    "palette_family": "âmbar, terracota, verde petróleo e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "A colisão pertence ao mapa F06; fundos são decorativos e a arte de adereços acompanha a geometria programada.",
+    "placement": "quatro variações de parede de 64×64",
+    "states": [
+      "teal",
+      "tijolo_violeta",
+      "reboco",
+      "tijolo_terracota"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "PNG RGBA8, dimensões, alfa, células/formatos verificados. SHA-256 bcc0e6d7b91324c7c4428c97e4360dc07880ee3711f2454ff8797f843d85e3cf",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "technical_qa",
+      "director": null,
+      "notes": "Candidata isolada para teste; ainda não homologada visualmente."
+    },
+    "exception": {
+      "status": "candidate_only",
+      "reason": "Caminhos planos mantêm o contrato de carregamento da versão de teste; padrões de pasta definitivos e validação de câmera no Android ainda pendentes."
+    }
+  },
+  {
+    "standard": "CA-ART-STANDARD-001",
+    "standard_revision": "1.1",
+    "id": "F06-OFICINA-PROPS",
+    "version": "1",
+    "family": "props",
+    "stage_or_global": "f06_a_oficina_dos_atrapalhados",
+    "reference": {
+      "master_scene": "CA-ART-MASTER-001.png",
+      "stage_concept": "CA-F06-CENA-001.png",
+      "approved_character_or_material": "CA-16"
+    },
+    "source_license": "Arte gerada para este projeto",
+    "source_master_path": "Prancha ImageGen F06 de trabalho; não publicada como asset bruto",
+    "png_path": "res://assets/art/f06/oficina_props.png",
+    "png_size": [
+      512,
+      384
+    ],
+    "logical_size": [
+      128,
+      128
+    ],
+    "pivot": "bottom_center",
+    "alpha": true,
+    "layer": "world",
+    "parallax": 1,
+    "palette_family": "âmbar, terracota, verde petróleo e violeta",
+    "light_direction": "upper_left",
+    "collision_or_decorative_only": "A colisão pertence ao mapa F06; fundos são decorativos e a arte de adereços acompanha a geometria programada.",
+    "placement": "doze adereços e estados numa grade de 128×128",
+    "states": [
+      "carro_inerte",
+      "carro_pronto",
+      "elevador",
+      "tablado",
+      "pneu",
+      "bancada",
+      "ferramentas",
+      "compressor",
+      "portao_fechado",
+      "portao_aberto",
+      "painel",
+      "placa"
+    ],
+    "frames": 1,
+    "fps": 0,
+    "evidence": {
+      "file_qa": "PNG RGBA8, dimensões, alfa, células/formatos verificados. SHA-256 0c3b042d29a6f1a0c6c890813b1e43a2a9d89aa1cfed323acbea3250784dd752",
+      "game_screenshot": null,
+      "android_playtest": null,
+      "frame_time_ms": null,
+      "visual_review": null
+    },
+    "approval": {
+      "status": "technical_qa",
+      "director": null,
+      "notes": "Candidata isolada para teste; ainda não homologada visualmente."
+    },
+    "exception": {
+      "status": "candidate_only",
+      "reason": "Caminhos planos mantêm o contrato de carregamento da versão de teste; padrões de pasta definitivos e validação de câmera no Android ainda pendentes."
+    },
+    "atlas_regions": {
+      "carro_inerte": [
+        6,
+        67,
+        116,
+        54
+      ],
+      "carro_pronto": [
+        134,
+        67,
+        116,
+        54
+      ],
+      "elevador": [
+        261,
+        77,
+        118,
+        44
+      ],
+      "tablado": [
+        389,
+        108,
+        118,
+        13
+      ],
+      "pneu": [
+        31,
+        182,
+        65,
+        67
+      ],
+      "bancada": [
+        136,
+        181,
+        112,
+        68
+      ],
+      "ferramentas": [
+        264,
+        189,
+        112,
+        60
+      ],
+      "compressor": [
+        394,
+        170,
+        107,
+        79
+      ],
+      "portao_fechado": [
+        9,
+        282,
+        110,
+        95
+      ],
+      "portao_aberto": [
+        137,
+        282,
+        110,
+        95
+      ],
+      "painel": [
+        282,
+        281,
+        75,
+        96
+      ],
+      "placa": [
+        402,
+        340,
+        92,
+        37
+      ]
+    }
+  }
+]

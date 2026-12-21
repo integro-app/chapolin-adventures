@@ -245,9 +245,9 @@ grep -F "CA-F03-LAYOUT-001: OK" "$F03_LAYOUT_LOG"
 timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/stage_selector_smoke.gd"
 
 
-for check in f04_layout f04_run f05_layout f05_run; do
+for check in f04_layout f04_run f05_layout f05_run f06_layout f06_run; do
     log="$QA_DIR/$check.log"
     timeout 90s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/${check}_smoke.gd" 2>&1 | tee "$log"
-    if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|F0[45]LAYOUT:' "$log"; then exit 1; fi
-    grep -E 'CA-F0[45]-(LAYOUT-001|RUN): OK' "$log"
+    if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|F0[456]LAYOUT:' "$log"; then exit 1; fi
+    grep -E 'CA-F0[456]-(LAYOUT-001|RUN): OK' "$log"
 done
