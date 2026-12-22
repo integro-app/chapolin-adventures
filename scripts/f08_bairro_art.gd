@@ -1,5 +1,6 @@
 extends RefCounted
 const Stage = preload("res://scripts/stage_f08.gd")
+const Cast = preload("res://scripts/tutorial_cast.gd")
 const ROOT := "res://assets/art/f08/"
 const KEYS := {
 	"sky":"backgrounds/far/sky.png","skyline":"backgrounds/mid/skyline.png",
@@ -145,6 +146,7 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 				c.draw_colored_polygon(PackedVector2Array([a,a+Vector2(16,0),a+Vector2(19,h-2),a+Vector2(1,h)]),b)
 				c.draw_line(a+Vector2(2,1),a+Vector2(4,h-3),b.lightened(0.18),1)
 				c.draw_rect(Rect2(a+Vector2(4,-2),Vector2(2,4)),Color("#c9a991"))
+	street_story(c,cam)
 	for prop in Stage.SUPPORTS:
 		if visible(cam,prop.rect):
 			piece(c,String(prop.asset),prop.rect)
@@ -153,6 +155,62 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 	plaque_sign(c,Rect2(1470,228,119,20),cam,"GALERIA  ›")
 	plaque_sign(c,Rect2(3148,218,78,20),cam,"TELHADOS")
 	plaque_sign(c,Rect2(4698,184,112,23),cam,"PRAÇA  ›")
+
+func street_story(c: CanvasItem,cam: Vector2) -> void:
+	if not visible(cam,Rect2(0,136,1420,164)):
+		return
+	var progress := Stage.street_progress(float(c.f08_street_furthest))
+	# A brief view of people behind the frontage; this plane never collides
+	# with the player. No simulated police weapons or repeating world attacks.
+	if progress<0.28 and visible(cam,Rect2(129,169,128,131)):
+		Cast.draw_ambient_worker(c,Vector2(174,300),97.0,1.0,Color("#d0bfb8"))
+		Cast.draw_actor(c,Cast.checkpoint_facing_texture(Cast.CHECKPOINT_RED,1.0),Vector2(231,300),86.0,1.0,0.0,Color("#e1cdc4"))
+		plaque_sign(c,Rect2(111,170,153,19),cam,"A POLÍCIA ESTÁ NA RUA!")
+	if progress>0.0 and progress<1.0:
+		var runner_x:=lerpf(330,1138,progress)
+		var police_x:=runner_x-84.0
+		var wave:=float(c.scene_ambience_clock)
+		var active:=Rect2(police_x-30,178,160,116)
+		if visible(cam,active):
+			# Light is local and never strobes across the full screen.
+			var wash:=0.17+0.065*sin(wave*4.2)
+			piece(c,"glow",Rect2(police_x-37,191,100,111),Color(0.41,0.61,0.92,wash))
+			piece(c,"glow",Rect2(police_x+19,195,90,107),Color(0.92,0.43,0.33,wash*0.78))
+			var fleeing:=Vector2(roundf(runner_x),294)
+			var following:=Vector2(roundf(police_x),294)
+			var step:=roundf(sin(wave*17.0))
+			Cast.draw_f02_actor(c,Cast.enemy_texture("capanga_leve"),fleeing,79.0,1.0,step,Color("#a7a0b4"),"walk",wave*1.45)
+			Cast.draw_f02_actor(c,Cast.enemy_texture("capanga"),following,82.0,1.0,-step,Color("#718cad"),"walk",wave*1.42)
+			# Uniform silhouette and badge read from the separate scenic lane.
+			c.draw_rect(Rect2(following.x-14,following.y-78+step,26,4),Color("#28384e"))
+			c.draw_rect(Rect2(following.x-12,following.y-83+step,20,5),Color("#465879"))
+			c.draw_rect(Rect2(following.x+5,following.y-80+step,5,2),Color("#bca379"))
+			c.draw_rect(Rect2(following.x+3,following.y-55+step,4,3),Color("#baac85"))
+	# Timber and broken crockery communicate the neighborhood has a history.
+	var shop := Stage.STREET_SHOP
+	if visible(cam,shop):
+		c.draw_rect(shop,Color("#393042"))
+		c.draw_rect(shop.grow(-3.0),Color("#5a4147"))
+		var inner:=Rect2(shop.position+Vector2(7,19),Vector2(shop.size.x-14,shop.size.y-19))
+		c.draw_rect(inner,Color("#382d3b"))
+		for x in [inner.position.x+6,inner.end.x-8]:
+			c.draw_rect(Rect2(x,inner.position.y,3,inner.size.y),Color("#8f6c58"))
+		c.draw_line(inner.position+Vector2(0,27),Vector2(inner.end.x,inner.position.y+57),Color("#b79a77"),6.0)
+		c.draw_line(inner.position+Vector2(0,26),Vector2(inner.end.x,inner.position.y+56),Color("#e0b991"),1.0)
+		for off in [5,16,28,96]:
+			var x:=shop.position.x+float(off)
+			c.draw_rect(Rect2(x,297,5,3),Color("#a7978c"))
+			c.draw_rect(Rect2(x+1,296,2,1),Color("#dabca0"))
+		plaque_sign(c,Rect2(shop.position.x,shop.position.y-9,shop.size.x,20),cam,"ARMAZÉM")
+	var shutter:=Stage.STREET_SHUTTER
+	if progress>0.10 and visible(cam,shutter):
+		var fill:=snappedf(shutter.size.y*smoothstep(0.10,0.37,progress),1.0)
+		c.draw_rect(Rect2(shutter.position,Vector2(shutter.size.x,fill)),Color("#433641"))
+		for y in range(int(shutter.position.y),int(shutter.position.y+fill),6):
+			c.draw_rect(Rect2(shutter.position.x+2,y,shutter.size.x-4,4),Color("#69575c"))
+			c.draw_rect(Rect2(shutter.position.x+3,y,shutter.size.x-6,1),Color("#a18375"))
+	plaque_sign(c,Rect2(188,195,136,19),cam,"BAIRRO TRANQUILO...")
+	plaque_sign(c,Rect2(1090,199,108,19),cam,"CANTINA  ›")
 
 func plaque_sign(c: CanvasItem,r: Rect2,cam: Vector2,caption: String) -> void:
 	if not visible(cam,r):

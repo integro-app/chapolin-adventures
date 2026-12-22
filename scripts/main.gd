@@ -22,6 +22,7 @@ const F08 = preload("res://scripts/stage_f08.gd")
 const F08Art = preload("res://scripts/f08_bairro_art.gd")
 const F08Hazards = preload("res://scripts/f08_bairro_hazards.gd")
 var f08_art = F08Art.new()
+var f08_street_furthest := F08.RESPAWN.x
 var f08_boss_awake := false
 var f08_boss_intro_seen := false
 var f08_boss_captured := false
@@ -1421,6 +1422,8 @@ func _update_camera(_delta: float) -> void:
 	# X acompanha cada passo; Y tem uma transicao suave para revelar as
 	# plataformas altas sem tirar o piso da vista durante saltos pequenos.
 	camera_x = AnimCatalog.centered_camera_x(hero_pos.x, SCREEN_WIDTH, stage_data.WORLD_WIDTH)
+	if stage_data.number==8:
+		camera_x=clampf(camera_x,0.0,stage_data.WORLD_WIDTH-SCREEN_WIDTH)
 	var framing_y: float = hero_pos.y
 	# As transicoes da escada desenham a arte ancorada na borda, nao nos pes.
 	if climbing and (ladder_enter_elapsed >= 0.0 or ladder_exit_elapsed >= 0.0):
@@ -4366,6 +4369,8 @@ func _update_comic_cues() -> void:
 			break
 
 func _update_level_progress() -> void:
+	if stage_data.number==8 and not stage_complete and not game_over:
+		f08_street_furthest=maxf(f08_street_furthest,hero_pos.x)
 	if stage_data.number==8 and grounded and not _ability_pose_locked() and not story_active and not f08_boss_awake and not f08_boss_captured and hero_pos.x>=F08.BOSS_TRIGGER_X and hero_pos.x<F08.ARENA_RIGHT.position.x and absf(hero_pos.y-F08.FLOOR_Y)<5.0 and lever_states.size()==3 and lever_states[2]:
 		f08_boss_awake=true
 		if not f08_boss_intro_seen:
@@ -4461,6 +4466,7 @@ func _update_level_progress() -> void:
 				_start_story("rescue")
 
 func _restart_stage() -> void:
+	f08_street_furthest=F08.RESPAWN.x
 	f08_boss_intro_seen=false
 	f08_boss_captured=false
 	f07_chase_clock=0.0

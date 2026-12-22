@@ -422,6 +422,24 @@ func duel_coverage() -> bool:
 func file_signature(path: String) -> Array:
 	return [true,FileAccess.get_sha256(path)] if FileAccess.file_exists(path) else [false,""]
 
+func street_story_proof() -> bool:
+	var origin: float=game.f08_street_furthest
+	for _i in range(150):
+		tick()
+	if not is_equal_approx(game.f08_street_furthest,origin) or not is_zero_approx(Stage.street_progress(origin)):
+		return fail("a correria começou antes de o jogador sair do ponto inicial")
+	if not walk_to(504.0,300.0,"rua em alerta"):
+		return false
+	var advanced: float=game.f08_street_furthest
+	if Stage.street_progress(advanced)<=0.1 or Stage.street_progress(advanced)>=1.0 or game.damage_taken_count!=0:
+		return fail("ambientação não acompanhou o avanço ou criou dano")
+	if not walk_to(178.0,300.0,"retorno pela rua"):
+		return false
+	if game.f08_street_furthest<advanced or game.f08_street_furthest>advanced+24.0:
+		return fail("a perseguição de fundo voltou para trás")
+	game._restart_stage()
+	return is_equal_approx(game.f08_street_furthest,Stage.RESPAWN.x)
+
 func _run() -> void:
 	game=(load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
@@ -433,7 +451,7 @@ func _run() -> void:
 		var path: String=game.SAVE_PATH+suffix
 		saves[path]=file_signature(path)
 	open_from_real_selector()
-	var gate_ok: bool=game.stage_data.number==8 and game.test_run
+	var gate_ok: bool=game.stage_data.number==8 and game.test_run and street_story_proof()
 	var passed: bool=gate_ok and route()
 	var result := "Tripa capturado=%s • missão=%s • saltos=%d • checkpoint=%s • CH=%d • vidas=%d • corações=%d • dano=%d • ticks=%d" % [game.f08_boss_captured,game.lever_states,roof_jumps,game.checkpoint_active,game.medal_count,game.lives,game.health,game.damage_taken_count,ticks]
 	if passed:

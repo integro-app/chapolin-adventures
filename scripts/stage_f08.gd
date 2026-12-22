@@ -8,6 +8,15 @@ const CHECKPOINT_LAYOUT_VERSION := 1
 const MAIN_CHECKPOINT := Vector2(3060,300)
 const LABELS := ["VÁLVULA DO SUBSOLO","REGULADOR DO TELHADO","FONTE DA PRAÇA"]
 const MESSAGES := ["VAZAMENTO FECHADO","PASSAGEM PARA A CANTINA LIBERADA","ACESSO À CANTINA SEGURO!"]
+# The background pursuit waits for the player, not for a wall-clock cutscene.
+const STREET_CHASE_BEGIN := 155.0
+const STREET_CHASE_END := 929.0
+const STREET_SHUTTER := Rect2(423,198,62,102)
+const STREET_SHOP := Rect2(722,185,104,115)
+
+static func street_progress(x: float) -> float:
+	return clampf((x-STREET_CHASE_BEGIN)/(STREET_CHASE_END-STREET_CHASE_BEGIN),0.0,1.0)
+
 const BOSS_SLOT := 4
 const BOSS_TRIGGER_X := 5290.0
 const BOSS_START := Vector2(5420,300)
@@ -157,8 +166,9 @@ static func combat_pickups() -> Array[Vector3]:
 
 static func comic_cues() -> Array[Dictionary]:
 	return [
-		{"x":276.0,"text":"QUEM PÔS O BAIRRO EM PÂNICO? TRIPA SECA!"},
-		{"x":1670.0,"text":"O BARULHO VEM DE BAIXO!"},
+		{"x":181.0,"text":"MORADORA: TRIPA SECA ESTÁ ESCONDIDO AQUI!"},
+		{"x":793.0,"text":"CHAPOLIN: TRANQUILO... IMAGINE O AGITADO!"},
+		{"x":1670.0,"text":"A RUA PAROU. VAMOS PELO SUBSOLO!"},
 		{"x":5060.0,"text":"A CANTINA FICA LOGO ALI!"}
 	]
 
@@ -206,7 +216,7 @@ static func band(feet: float) -> String:
 
 static func lessons() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	var hints := ["Explore a rua e desça pela escada da galeria.","Feche a válvula e volte à rua pela escada da direita.","Alcance o regulador por escada, toldo ou passarela.","Religue a fonte para atravessar a praça. Tripa Seca está na cantina."]
+	var hints := ["Siga para a cantina. A galeria contorna a rua.","Feche a válvula e volte à rua pela escada da direita.","Alcance o regulador por escada, toldo ou passarela.","Religue a fonte para atravessar a praça. Tripa Seca está na cantina."]
 	for i in range(hints.size()):
 		var section := sections()[i]
 		result.append({"x":section.x,"title":section.subtitle,"touch":hints[i],"keys":hints[i]})
