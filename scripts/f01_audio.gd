@@ -83,6 +83,22 @@ func f07_preferred(key: String, fallback: String) -> String:
 			streams[key]=stream
 	return key if streams.get(key) is AudioStream else fallback
 
+# Optional local tutorial master. Keep the audio itself out of public releases.
+const F01_LOCAL_CUE := "f01_tutorial_local"
+const F01_LOCAL_TRACK := "res://assets/audio/music_library/private/tutorial/busybodies-ca16-fm.ogg"
+var f01_local_checked := false
+
+func f01_preferred(fallback: String) -> String:
+	if not f01_local_checked:
+		f01_local_checked = true
+		var stream := read_stream(F01_LOCAL_TRACK, true)
+		if stream == null and FileAccess.file_exists(F01_LOCAL_TRACK):
+			stream = AudioStreamOggVorbis.load_from_file(F01_LOCAL_TRACK)
+		if stream is AudioStreamOggVorbis:
+			(stream as AudioStreamOggVorbis).loop = true
+			streams[F01_LOCAL_CUE] = stream
+	return F01_LOCAL_CUE if streams.get(F01_LOCAL_CUE) is AudioStream else fallback
+
 func cue(cue_name: String) -> void:
 	if cue_name == current_cue or decks.size() != 2:
 		return

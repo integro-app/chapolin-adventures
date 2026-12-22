@@ -854,6 +854,9 @@ func _process(delta: float) -> void:
 	var f02_play: bool=stage_data.number==2 and in_stage and not stage_loading and not story_active and not pause_menu_open
 	if f02_play:
 		cue=F02Sound.music_cue(F02Sound.sector(hero_pos.x,f02_sound.sector_index))
+	# Tutorial-only optional master, continuous across sections.
+	if in_stage and stage_data.number==1:
+		cue=audio_director.f01_preferred(cue)
 	f02_sound.mix(delta,hero_pos.x,f02_play and sound_enabled,float(audio_director.levels["ambience"]))
 	audio_director.mix(delta,cue,in_stage and stage_data.number!=2,pause_menu_open or story_active,sound_enabled)
 	for key in sfx_players:

@@ -1,3 +1,6 @@
 # Godot generated files
 .godot/
 .android/
+
+# Private local soundtrack masters; never commit audio without clearance.
+/assets/audio/music_library/private/
