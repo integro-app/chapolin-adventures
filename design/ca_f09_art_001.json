@@ -1,0 +1,1019 @@
+{
+  "id": "CA-F09-ART-001",
+  "standard": "CA-ART-STANDARD-001",
+  "format": "PNG RGBA8 / 1 texel por unidade",
+  "assets": [
+    {
+      "id": "f09_sky",
+      "version": "1",
+      "family": "backgrounds/far",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/backgrounds/far/sky.png",
+      "png_size": [
+        1536,
+        384
+      ],
+      "logical_size": [
+        1536,
+        384
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": "opaque",
+      "layer": "far",
+      "parallax": 0.12,
+      "placement": "Céu de chuva contínuo; sem lua, sem repetição; 0.12 no deslocamento x.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 cb40e4d3b0264c1def09efe8dd48de952f8ac7c160ef727ee90f6c742ce0e542",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f09_skyline",
+      "version": "1",
+      "family": "backgrounds/mid",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/backgrounds/mid/skyline.png",
+      "png_size": [
+        2368,
+        280
+      ],
+      "logical_size": [
+        2368,
+        280
+      ],
+      "pivot": [
+        0,
+        280
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "mid",
+      "parallax": 0.26,
+      "placement": "Rua e bairro distantes contínuos; sem colisão e sem repetição.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 b6135e9266127bc89a3abcb32f931d543dddc57c04ec2296b78a44b97f4486e3",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f09_facade",
+      "version": "1",
+      "family": "backgrounds/near",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/backgrounds/near/facade.png",
+      "png_size": [
+        384,
+        220
+      ],
+      "logical_size": [
+        384,
+        220
+      ],
+      "pivot": [
+        192,
+        220
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "architecture/world_locked",
+      "parallax": 1.0,
+      "placement": "Parede com vãos, calhas e base ancorada à rua; telha decorativa menos clara que o topo jogável.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 b6554bfcc722a0962279c2ffcc43220b497db36c45a59ce9fc3676869c5ebf93",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": "Painel arquitetônico decorativo; colisão corre apenas em superfícies dedicadas."
+    },
+    {
+      "id": "f09_kitchen",
+      "version": "1",
+      "family": "backgrounds/near",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/backgrounds/near/kitchen.png",
+      "png_size": [
+        384,
+        220
+      ],
+      "logical_size": [
+        384,
+        220
+      ],
+      "pivot": [
+        192,
+        220
+      ],
+      "alpha": "opaque",
+      "layer": "architecture/world_locked",
+      "parallax": 1.0,
+      "placement": "Interior montado na parede; painel deve tocar a superfície de piso; peças de interação são separadas.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 934d36a9c69d435b88800a9e5d46514b24d77368c207f65d949e262797e19a28",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": "Painel arquitetônico decorativo; colisão corre apenas em superfícies dedicadas."
+    },
+    {
+      "id": "f09_service",
+      "version": "1",
+      "family": "backgrounds/near",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/backgrounds/near/service.png",
+      "png_size": [
+        384,
+        220
+      ],
+      "logical_size": [
+        384,
+        220
+      ],
+      "pivot": [
+        192,
+        220
+      ],
+      "alpha": "opaque",
+      "layer": "architecture/world_locked",
+      "parallax": 1.0,
+      "placement": "Interior montado na parede; painel deve tocar a superfície de piso; peças de interação são separadas.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 a5dd697b5f7d4a38522d22e75ce7815b7b10bb4a6db4d66fc1a43ede281bd4e5",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": "Painel arquitetônico decorativo; colisão corre apenas em superfícies dedicadas."
+    },
+    {
+      "id": "f09_cellar",
+      "version": "1",
+      "family": "backgrounds/near",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/backgrounds/near/cellar.png",
+      "png_size": [
+        512,
+        224
+      ],
+      "logical_size": [
+        512,
+        224
+      ],
+      "pivot": [
+        256,
+        224
+      ],
+      "alpha": "opaque",
+      "layer": "architecture/world_locked",
+      "parallax": 1.0,
+      "placement": "Parede de galeria com tubulação atrás do herói; base no piso inferior; alfa nativo.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 b5a34fb83d74fa320b931ea8490dcb6634d0daed621f752b197cfbefff23ab36",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": "Painel arquitetônico decorativo; colisão corre apenas em superfícies dedicadas."
+    },
+    {
+      "id": "f09_roof_house",
+      "version": "1",
+      "family": "backgrounds/near",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/backgrounds/near/roof_house.png",
+      "png_size": [
+        384,
+        220
+      ],
+      "logical_size": [
+        384,
+        220
+      ],
+      "pivot": [
+        192,
+        220
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "architecture/world_locked",
+      "parallax": 1.0,
+      "placement": "Parede com vãos, calhas e base ancorada à rua; telha decorativa menos clara que o topo jogável.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 420ffae9f4b4ab3737dcf912abc24113e87097e3c5461dfcadfe3c9def85f3fc",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": "Painel arquitetônico decorativo; colisão corre apenas em superfícies dedicadas."
+    },
+    {
+      "id": "f09_stone",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/tiles/stone.png",
+      "png_size": [
+        64,
+        60
+      ],
+      "logical_size": [
+        64,
+        60
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": "opaque",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Repetição modular nativa, último trecho recortado; topo no y=0.",
+      "collision_or_decorative_only": "top_y0 quando no retângulo físico",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 bd6f6c04171a916e67c84458ccb485efb961aa8137ddee53b5a9c3ac84f08439",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f09_wood",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/tiles/wood.png",
+      "png_size": [
+        64,
+        60
+      ],
+      "logical_size": [
+        64,
+        60
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": "opaque",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Repetição modular nativa, último trecho recortado; topo no y=0.",
+      "collision_or_decorative_only": "top_y0 quando no retângulo físico",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 34a10ee5a6f6c1cc6dce67e772690e9afe45fa34335a048998ccb2721fb5ed58",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f09_slate",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/tiles/slate.png",
+      "png_size": [
+        64,
+        18
+      ],
+      "logical_size": [
+        64,
+        18
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": "opaque",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Repetição modular nativa, último trecho recortado; topo no y=0.",
+      "collision_or_decorative_only": "top_y0 quando no retângulo físico",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 b9e5e0c6c3c63a11ef9d81a4ab629e55258a62214b602fddc2e1ec614ae0889c",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f09_brick",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/tiles/brick.png",
+      "png_size": [
+        64,
+        60
+      ],
+      "logical_size": [
+        64,
+        60
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": "opaque",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Repetição modular nativa, último trecho recortado; topo no y=0.",
+      "collision_or_decorative_only": "top_y0 quando no retângulo físico",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 17204a8e5cbd72a1cd0d12ee2aacc58e8a3879edff807a1b6aa93249c13cb909",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f09_iron",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/tiles/iron.png",
+      "png_size": [
+        64,
+        18
+      ],
+      "logical_size": [
+        64,
+        18
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": "opaque",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Repetição modular nativa, último trecho recortado; topo no y=0.",
+      "collision_or_decorative_only": "top_y0 quando no retângulo físico",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 11e1899cbf5420a99892e37f1c971d743f541483589206262e5efb54c71b1ccc",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f09_cabinet",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/props/cabinet.png",
+      "png_size": [
+        85,
+        78
+      ],
+      "logical_size": [
+        85,
+        78
+      ],
+      "pivot": [
+        42,
+        78
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Armário de madeira encostado no piso, tampo plano firme.",
+      "collision_or_decorative_only": "top_y0, x=0…84 quando suporte",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 784b84a66afd589ef49ab0bdcaf8fa67cafe0c5ebebac51bff960bda8ea89fe9",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f09_bucket",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/props/bucket.png",
+      "png_size": [
+        37,
+        35
+      ],
+      "logical_size": [
+        37,
+        35
+      ],
+      "pivot": [
+        18,
+        35
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Balde de zinco, fundo no chão, boca y=9 para as gotas.",
+      "collision_or_decorative_only": "só colisão se marcada no Stage; sem borda de apoio",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 67508cbbe9207222d0fc649e080d2f59fe4c2ebea3bb770199431b7d789113d5",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f09_drain",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/props/drain.png",
+      "png_size": [
+        48,
+        18
+      ],
+      "logical_size": [
+        48,
+        18
+      ],
+      "pivot": [
+        24,
+        18
+      ],
+      "alpha": "opaque",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Ralo de ferro com flange, alinhado ao piso.",
+      "collision_or_decorative_only": "top_y0 x=0…47 quando apoio",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 1e9983348016564cc8e67e6d02dcd5d9dfd10aca5b2fbb37dd3d961a40f31c74",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f09_pipe",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/props/pipe.png",
+      "png_size": [
+        44,
+        104
+      ],
+      "logical_size": [
+        44,
+        104
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Tubo oxidado: início x8,y0 e conexão à direita x43,y87.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 61f249b512a62874ea1c4735726bc73c4e43295d7f25e380c8a1282e360266cb",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f09_valve",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/props/valve.png",
+      "png_size": [
+        56,
+        62
+      ],
+      "logical_size": [
+        56,
+        62
+      ],
+      "pivot": [
+        28,
+        62
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Centro da roda x27/y25; base da haste no tubo.",
+      "collision_or_decorative_only": "interação definida por Stage",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 8310ee58b5bb6ebdd6cf2ee5a05329b91e8210c67ee9aa37dfd2e864b8048560",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f09_pendant",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/props/pendant.png",
+      "png_size": [
+        38,
+        64
+      ],
+      "logical_size": [
+        38,
+        64
+      ],
+      "pivot": [
+        19,
+        0
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Pendente antigo. Cabo no y=0 e luz x19,y51.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 b87eff2fcb1b2132b1cfa315b5b97fac8a8d78257970663e4f44d8a8f071e115",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f09_chimney",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/props/chimney.png",
+      "png_size": [
+        75,
+        100
+      ],
+      "logical_size": [
+        75,
+        100
+      ],
+      "pivot": [
+        37,
+        100
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Chaminé assentada no telhado; não flutua nem funciona como plataforma.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 b329ce8ecffafe2868eb32a3da2cd07804fd38c1bdc6a00e0b7c7b1a34405edf",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f09_trapdoor",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/props/trapdoor.png",
+      "png_size": [
+        88,
+        24
+      ],
+      "logical_size": [
+        88,
+        24
+      ],
+      "pivot": [
+        44,
+        0
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Aro do alçapão, plano y=0 e encaixe na abertura da laje.",
+      "collision_or_decorative_only": "não produz colisão por si; comportamento vem do Stage",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 a33cba8427c7db300bbca7f217a43a561e41667b977efd0282d377a4b9d93fb3",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f09_shutter",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/props/shutter.png",
+      "png_size": [
+        50,
+        85
+      ],
+      "logical_size": [
+        50,
+        85
+      ],
+      "pivot": [
+        25,
+        85
+      ],
+      "alpha": "opaque",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Veneziana fragilizada e rachada; repouso ancorado; some ao quebrar.",
+      "collision_or_decorative_only": "retângulo de bloqueio vem do Stage",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 1ac0dbd119d7870a7ee0196bf62db931cbc96b3f32e41f8423d873018f2423aa",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f09_windowglow",
+      "version": "1",
+      "family": "fx",
+      "stage_or_global": "f09_goteiras",
+      "png_path": "assets/art/f09/fx/windowglow.png",
+      "png_size": [
+        58,
+        90
+      ],
+      "logical_size": [
+        58,
+        90
+      ],
+      "pivot": [
+        29,
+        28
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "effects",
+      "parallax": 1.0,
+      "placement": "Centro x29/y28; luz da janela ou luminária atrás do herói.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado especificamente para a F09",
+      "source_master_path": "tools/draw-f09-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / F08 identidade urbana",
+      "palette_family": "tempestade: ardósia, bronze, terracota, amarelo doméstico",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "RGBA8 1:1 / SHA-256 6a1e81fcdfd3b80f53440ea9b2da5579eb932d65c7c53192eedc00de16843ea0",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    }
+  ]
+}

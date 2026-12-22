@@ -13,7 +13,7 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	check(Selector.kind(4)=="play" and Selector.kind(5)=="play" and Selector.kind(6)=="play" and Selector.kind(9)=="planned","selector")
+	check(Selector.kind(4)=="play" and Selector.kind(5)=="play" and Selector.kind(6)=="play" and Selector.kind(9)=="play" and Selector.kind(10)=="planned","selector")
 	check(Stage.enemy_patrols().is_empty() and Stage.enemy_types().is_empty() and Stage.moving_obstacles().is_empty(),"no enemies or hazards")
 	for ladder in Stage.ladders():
 		var top := false
