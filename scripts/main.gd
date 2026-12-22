@@ -468,6 +468,7 @@ var combat_attack_step := 0
 var combat_attack_state := ""
 var combat_facing := 1
 var air_attack_used := false
+var stomp_rebound_remaining := 0.0
 var combat_hit_pending := false
 var combat_input_lock := 0.0
 var combat_input_buffer := 0.0
@@ -995,6 +996,7 @@ func _physics_process(delta: float) -> void:
 	_update_nano_timer(delta)
 	hammer_cooldown = maxf(0.0, hammer_cooldown - delta)
 	_tick_combat(delta)
+	stomp_rebound_remaining = maxf(0.0,stomp_rebound_remaining-delta)
 	horn_cooldown = maxf(0.0, horn_cooldown - delta)
 	horn_effect_time = maxf(0.0, horn_effect_time - delta)
 	hurt_grace = maxf(0.0, hurt_grace - delta)
@@ -1189,6 +1191,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if grounded:
+		stomp_rebound_remaining=0.0
 		if was_grounded and not is_crouching:
 			feedback.footstep(hero_pos, horizontal_velocity, delta)
 		air_attack_used = false
@@ -3172,6 +3175,7 @@ func _check_threat_collisions(previous_foot_y: float, delta: float) -> bool:
 			hero_pos.y = enemy_top - 3.0
 			grounded = false
 			vertical_speed = ENEMY_STOMP_BOUNCE
+			stomp_rebound_remaining=AnimCatalog.STOMP_REBOUND_SECONDS
 			air_time = 0.0
 			landing_timer = 0.0
 			return false
@@ -3198,6 +3202,7 @@ func _take_damage(source_x: float, heavy: bool = false) -> void:
 		return
 	if hurt_grace > 0.0 or game_over or stage_complete:
 		return
+	stomp_rebound_remaining=0.0
 	checkpoint_love_state["remaining"] = 0.0
 	checkpoint_love_state["hold"] = 0.0
 	if _ability_pose_locked():
@@ -3287,6 +3292,7 @@ func _defeat_active() -> bool:
 	return defeat_elapsed >= 0.0
 
 func _lose_life(void_fall: bool = false) -> void:
+	stomp_rebound_remaining=0.0
 	pending_lever_index=-1
 	valve_turn_index=-1
 	if _defeat_active() or _get_up_active() or game_over:
@@ -4691,6 +4697,7 @@ func _update_level_progress() -> void:
 				_start_story("rescue")
 
 func _restart_stage() -> void:
+	stomp_rebound_remaining=0.0
 	f08_street_furthest=F08.RESPAWN.x
 	f08_boss_intro_seen=false
 	f08_boss_captured=false
@@ -4798,6 +4805,7 @@ func _restart_stage() -> void:
 	queue_redraw()
 
 func _respawn() -> void:
+	stomp_rebound_remaining=0.0
 	pending_lever_index=-1
 	valve_turn_index=-1
 	_f08_reset_duel()
@@ -7203,12 +7211,37 @@ func _draw_refined_only() -> bool:
 		return false
 	return hero_refined.draw_local(self,action,frame,STAND_HEIGHT,action=="ladder")
 
+# Select anticipation only when the real collision could occur below us.
+# This is a visual query: no position, health, velocity or collision changes.
+func _stomp_visual_frame() -> int:
+	if grounded or swinging or climbing or ledge_hanging or ledge_climbing or hurt_animation_timer>0.0 or _ability_pose_locked() or _hammer_special_active() or _get_up_active() or _defeat_active() or stage_complete or game_over:
+		return -1
+	if stomp_rebound_remaining>0.0:
+		return AnimCatalog.stomp_rebound_frame(stomp_rebound_remaining)
+	if vertical_speed<=0.0 or hurt_grace>0.0 or hammer_swing_time>0.0:
+		return -1
+	var nearest:=INF
+	for i in range(enemy_positions.size()):
+		if not enemy_active[i] or enemy_stun[i]>0.0 or _f02_drop_pending(i):
+			continue
+		var enemy:Vector2=enemy_positions[i]
+		if absf(enemy.x-hero_pos.x)>=_hero_collision_half_width()+_enemy_collision_half_width(i):
+			continue
+		var gap:float=enemy.y-_enemy_collision_height(i)-hero_pos.y
+		if gap<0.0 or gap>AnimCatalog.STOMP_APPROACH_DISTANCE or gap>=nearest:
+			continue
+		# A real platform between feet and the enemy wins over anticipation.
+		if _find_landing_surface(hero_pos.y,hero_pos.y+gap,hero_pos.x)<INF:
+			continue
+		nearest=gap
+	return AnimCatalog.stomp_approach_frame(nearest)
+
 func _draw_chapolin() -> void:
-	if combat_attack_state == "air_attack" and hammer_swing_time>0.0 and not climbing and not swinging and not ledge_hanging and not ledge_climbing and hero_animation_textures.has("air_attack"):
-		var tex: Texture2D = hero_animation_textures["air_attack"]
-		var frame := AnimCatalog.air_attack_frame(hammer_swing_time,HAMMER_SWING_DURATION)
-		var cell := Vector2(192,192)
-		draw_texture_rect_region(tex,CharacterScale.hero_atlas_rect(cell,Vector2(96,176),100.0,STAND_HEIGHT),Rect2(Vector2(frame*192,0),cell),Color.WHITE,false,true)
+	var stomp_frame := _stomp_visual_frame()
+	if stomp_frame>=0 and hero_animation_textures.has("stomp_rebound"):
+		var tex: Texture2D=hero_animation_textures["stomp_rebound"]
+		var cell:=Vector2(192,192)
+		draw_texture_rect_region(tex,CharacterScale.hero_atlas_rect(cell,Vector2(96,176),100.0,STAND_HEIGHT),Rect2(Vector2(stomp_frame*192,0),cell),Color.WHITE,false,true)
 		return
 	if ability_animation_state=="button_press" and ability_animation_timer>0.0 and hero_animation_textures.has("button_press"):
 		var tex:Texture2D=hero_animation_textures["button_press"]

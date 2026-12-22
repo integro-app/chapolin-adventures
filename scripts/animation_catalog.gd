@@ -180,7 +180,9 @@ const CHAPOLIN := {
 	"hammer_attack": {"path": "res://assets/chapolin/hammer_attack.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 12.5, "loop": false},
 	"hammer_release": {"path": "res://assets/chapolin/hammer_release.webp", "first": 0, "frames": 12, "atlas_frames": 12, "fps": 12.5, "loop": false},
 	"hammer": {"path": "res://assets/chapolin/hammer_attack.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 12.5, "loop": false},
-	"air_attack": {"path": "res://assets/chapolin/ca16_interactions/air_attack.png", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 26.0869565, "loop": false},
+	# The separate aerial-kick art is archived; normal airborne controls remain.
+	"air_attack": {"path": "res://assets/chapolin/air_attack.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
+	"stomp_rebound": {"path":"res://assets/chapolin/ca16_interactions/stomp_rebound.png","first":0,"frames":10,"atlas_frames":10,"fps":12.0,"loop":false},
 
 	# Estes estados exigem artes proprias. Enquanto os arquivos nao existirem,
 	# o catalogo acusa pendencia em vez de reutilizar jump/idle.
@@ -423,6 +425,25 @@ static func combo_hit_remaining(state: String, fallback: float) -> float:
 # Collision/impact timing is unchanged; full extension is frame 3 (zero based).
 static func air_attack_frame(remaining: float, duration: float) -> int:
 	return frame_at(chapolin_spec("air_attack"), maxf(0.0,duration-remaining),duration)
+
+# Existing automatic stomp physics is authoritative; artwork only follows it.
+const STOMP_REBOUND_SECONDS := 0.30
+const STOMP_APPROACH_DISTANCE := 48.0
+
+static func stomp_approach_frame(gap: float) -> int:
+	if gap < 0.0 or gap > STOMP_APPROACH_DISTANCE:
+		return -1
+	return 0 if gap>32.0 else (1 if gap>16.0 else 2)
+
+static func stomp_rebound_frame(remaining: float) -> int:
+	var elapsed := clampf(STOMP_REBOUND_SECONDS-remaining,0.0,STOMP_REBOUND_SECONDS)
+	if elapsed<0.033333: return 3
+	if elapsed<0.066666: return 4
+	if elapsed<0.10: return 5
+	if elapsed<0.15: return 6
+	if elapsed<0.20: return 7
+	if elapsed<0.25: return 8
+	return 9
 
 static func combo_frame(state: String, remaining: float) -> int:
 	var duration := combo_duration(state, 0.23)

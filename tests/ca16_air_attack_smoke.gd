@@ -38,7 +38,7 @@ func prep(game,side:int)->void:
 	game.enemy_active.fill(false)
 func _run()->void:
 	var spec:=Anim.chapolin_spec("air_attack")
-	var image:=Image.load_from_file(spec.path)
+	var image:=Image.load_from_file("res://assets/chapolin/ca16_interactions/air_attack.png")
 	check(image!=null and image.get_size()==Vector2i(1152,192),"six 192px transparent cells")
 	var unique:Dictionary={}
 	if image!=null:
@@ -58,7 +58,7 @@ func _run()->void:
 	set_meta("ca_start_test_stage",1)
 	var game=load("res://scenes/main.tscn").instantiate()
 	root.add_child(game);game.set_physics_process(false);game.set_process(false);game.sound_enabled=false;game.test_run=true
-	check(game.hero_animation_textures.has("air_attack"),"runtime loads own atlas")
+	check(not game.hero_animation_textures.has("air_attack"),"archived sprite stays inactive")
 	for side in [-1,1]:
 		prep(game,side)
 		game.enemy_positions[0]=game.hero_pos+Vector2(40*side,0)

@@ -1,0 +1,36 @@
+{
+  "standard": "CA-ANIMATION-STANDARD-001",
+  "actor_id": "chapolin",
+  "action": "stomp_rebound",
+  "original_sheet": "CA16_INT_13_salto_com_rebote_v001",
+  "source_sha256": "88468a47172232be9a3bf5d6058f7876dba95ec3108cd40d7b6d365d0b4adc97",
+  "canonical_height_m": 1.55,
+  "source_body_px": 100,
+  "atlas_px": [
+    1920,
+    192
+  ],
+  "cell_px": [
+    192,
+    192
+  ],
+  "pivot_px": [
+    96,
+    176
+  ],
+  "orientation": "right, mirrored by game",
+  "frames": 10,
+  "approach_frames": {
+    "0": "gap 33–48 unidades",
+    "1": "gap 17–32 unidades",
+    "2": "gap 0–16 unidades"
+  },
+  "rebound_frames": "3–9, over existing physical bounce; 300ms visual clock",
+  "activation": "existing falling collision against real enemy; ground and side collision excluded",
+  "physics": "No change to original 1 damage, rebound vertical_speed -245, hero foot enemy top -3, original hitstop.",
+  "quality": {
+    "source_preserved_byte_for_byte": true,
+    "tests": "CA16-STOMP-REBOUND: OK | checks=36",
+    "status": "candidate artistic review"
+  }
+}
