@@ -50,6 +50,9 @@ func try_combat(direction: float) -> void:
 func walk_to(x: float,y: float,what: String,finish := false) -> bool:
 	waypoint=what
 	for _frame in range(2300):
+		if what=="entrada da cantina" and game.story_active and game.story_scene_id=="cantina":
+			axis(JOY_AXIS_LEFT_X,0.0)
+			return true
 		if finish and game.stage_complete:
 			axis(JOY_AXIS_LEFT_X,0.0)
 			return true
@@ -190,7 +193,7 @@ func make_key(code: int) -> InputEventKey:
 	return event
 
 func cantina_intro() -> bool:
-	if not walk_to(Stage.BOSS_TRIGGER_X+5.0,300.0,"entrada da cantina"):
+	if not walk_to(Stage.BOSS_TRIGGER_X+14.0,300.0,"entrada da cantina"):
 		return false
 	waypoint="discussão na cantina"
 	if not game.story_active or game.story_scene_id!="cantina" or game.story_pages.size()!=3:
@@ -245,24 +248,32 @@ func route() -> bool:
 		return false
 	if not secret(0) or not walk_to(1063.0,142.0,"fachada / retorno à rua") or not climb_to(300.0,false,"fachada / descida"):
 		return false
-	if not duel(0) or not cross_hazard(Stage.LOOSE_SIGNS[0],"letreiro da rua") or not walk_to(1744.0,300.0,"rua / entrada da manutenção"):
+	if not duel(0) or not cross_hazard(Stage.LOOSE_SIGNS[0],"letreiro da rua"):
 		return false
-	if not climb_to(506.0,false,"descida à manutenção"):
-		return false
-	if not cross_hazard(Stage.WATER_JETS[0],"jato do subsolo") or not use_station(0):
+	if not jump_to(Vector2(1432,300),Vector2(1515,250),"plataforma do comércio") or not use_station(0):
 		return false
 	if game._lever_gate_open() or game._tutorial_exit_ready() or game.checkpoint_active:
-		return fail("abrir a válvula não deve liberar a praça nem dar checkpoint")
-	if not walk_to(2942.0,506.0,"escada de saída do subsolo",false) or not climb_to(300.0,true,"saída à rua"):
+		return fail("o comando do beco não deve liberar a praça nem dar checkpoint")
+	if not walk_to(1700,300,"entrada do beco"):
+		return false
+	if not jump_to(Vector2(1710,300),Vector2(1856,270),"passarela do primeiro beco"):
+		return false
+	if not jump_to(Vector2(1880,270),Vector2(2010,300),"saída da passarela"):
+		return false
+	if not jump_to(Vector2(2690,300),Vector2(2838,264),"segunda passagem elevada"):
+		return false
+	if not jump_to(Vector2(2870,264),Vector2(2990,300),"retorno à rua"):
 		return false
 	if not walk_to(Stage.checkpoint().x,Stage.checkpoint().y,"checkpoint") or not game.checkpoint_active or game.respawn_point!=Stage.checkpoint():
 		return fail("ponto de retorno não foi ativado")
-	if not walk_to(3246.0,300.0,"escada para o primeiro telhado",false) or not climb_to(142.0,true,"subida ao primeiro telhado"):
+	if not jump_to(Vector2(3330,300),Vector2(3433,280),"banco do mercado"):
 		return false
-	if not jump_to(Vector2(3435,142),Vector2(3655,118),"travessia alta"):
+	if not jump_to(Vector2(3422,280),Vector2(3530,222),"passarela do alarme") or not use_station(1):
 		return false
-	if not use_station(1) or not game._lever_gate_open() or game._tutorial_exit_ready():
-		return fail("regulador deve liberar somente o portão")
+	if not game._lever_gate_open() or game._tutorial_exit_ready():
+		return fail("alarme deve liberar somente o portão")
+	if not walk_to(3628,222,"escada do mercado") or not climb_to(118,true,"subida para segredo opcional"):
+		return false
 	if not jump_to(Vector2(3880,118),Vector2(4072,118),"travessia alta final"):
 		return false
 	if not secret(1) or not walk_to(4271.0,118.0,"telhado / escada para a rua") or not climb_to(300.0,false,"descida à praça"):
@@ -287,7 +298,17 @@ func route_alt() -> bool:
 	game.lever_states[0]=true
 	if not walk_to(3698.0,300.0,"rota baixa / escada alternativa",false) or not climb_to(118.0,true,"rota baixa / subida"):
 		return false
-	return use_station(1) and game._lever_gate_open()
+	return walk_to(3628,118,"descida ao mercado") and climb_to(222,false,"mercado") and use_station(1) and game._lever_gate_open()
+
+func gallery_alternative() -> bool:
+	# A separate starting fixture for the optional low route. Walk, climb
+	# and collect with normal inputs; no objective or damage bypass.
+	game._restart_stage()
+	game.hero_pos=Vector2(1640,300)
+	game.grounded=true
+	game.lever_states[0]=true
+	var before: int=game.medal_count
+	return walk_to(1744,300,"galeria / acesso") and climb_to(506,false,"galeria / descida") and walk_to(2942,506,"galeria / explorar e combater") and game.medal_count>before and climb_to(300,true,"galeria / saída") and walk_to(Stage.checkpoint().x,300,"galeria / retorno") or fail("rota subterrânea alternativa inviável")
 
 func respawn_proofs() -> bool:
 	game._restart_stage()
@@ -455,7 +476,7 @@ func _run() -> void:
 	var passed: bool=gate_ok and route()
 	var result := "Tripa capturado=%s • missão=%s • saltos=%d • checkpoint=%s • CH=%d • vidas=%d • corações=%d • dano=%d • ticks=%d" % [game.f08_boss_captured,game.lever_states,roof_jumps,game.checkpoint_active,game.medal_count,game.lives,game.health,game.damage_taken_count,ticks]
 	if passed:
-		passed=roof_jumps==2 and game.checkpoint_active and game.medal_count>0 and game.secret_count==2 and route_alt() and respawn_proofs() and damage_proofs() and locked_progress_proof() and duel_coverage()
+		passed=roof_jumps>=8 and game.checkpoint_active and game.medal_count>0 and game.secret_count==2 and route_alt() and gallery_alternative() and respawn_proofs() and damage_proofs() and locked_progress_proof() and duel_coverage()
 	game.queue_free()
 	await process_frame
 	for path in saves:

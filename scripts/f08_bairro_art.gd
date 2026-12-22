@@ -115,6 +115,9 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 					c.draw_rect(Rect2(p,Vector2(4,37)),Color("#656773"))
 					c.draw_line(p+Vector2(2,35),p+Vector2(26,0),Color("#6f7882"),3)
 					c.draw_rect(Rect2(p+Vector2(0,30),Vector2(5,4)),Color("#a89578"))
+	for bridge in [Rect2(1795,270,122,18),Rect2(2775,264,126,18)]:
+		for x in [bridge.position.x+8,bridge.end.x-12]:
+			tiled(c,"masonry",Rect2(x,bridge.end.y,12,506-bridge.end.y),cam,Color("#8d8386"))
 	for x in [1867,2197,2566,2792]:
 		if visible(cam,Rect2(x-25,336,50,72)):
 			native(c,"pendant",Vector2(x-19,334))
@@ -152,8 +155,8 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 			piece(c,String(prop.asset),prop.rect)
 	cantina(c,cam)
 	# Typography belongs to gameplay, kept out of the painted textures.
-	plaque_sign(c,Rect2(1470,228,119,20),cam,"GALERIA  ›")
-	plaque_sign(c,Rect2(3148,218,78,20),cam,"TELHADOS")
+	plaque_sign(c,Rect2(1655,220,119,20),cam,"GALERIA  ↓")
+	plaque_sign(c,Rect2(3148,218,120,20),cam,"MERCADO  ›")
 	plaque_sign(c,Rect2(4698,184,112,23),cam,"PRAÇA  ›")
 
 func street_story(c: CanvasItem,cam: Vector2) -> void:
@@ -273,7 +276,14 @@ func checkpoint(c: CanvasItem,mark: Vector2,active: bool,cam: Vector2) -> void:
 func station(c: CanvasItem,base: Vector2,index: int,active: bool,cam: Vector2) -> void:
 	if not visible(cam,Rect2(base-Vector2(70,100),Vector2(140,100))):
 		return
-	native(c,"valve",base-Vector2(28,62),Color("#bde0bc") if active else Color.WHITE)
+	if index==2:
+		native(c,"valve",base-Vector2(28,62),Color("#bde0bc") if active else Color.WHITE)
+	else:
+		# Existing metal material, wall post and a visible mechanical button.
+		var panel:=Rect2(base-Vector2(15,65),Vector2(30,54))
+		tiled(c,"catwalk",panel,cam,Color("#9d9284"))
+		c.draw_rect(Rect2(base-Vector2(8,55),Vector2(16,16)),Color("#92ba8a") if active else Color("#b96550"))
+		c.draw_rect(Rect2(base-Vector2(5,52),Vector2(10,3)),Color("#e4bd78"))
 	plaque_sign(c,Rect2(base-Vector2(77,133 if index==2 else 88),Vector2(154,21)),cam,Stage.LABELS[index])
 	c.draw_rect(Rect2(base.x-4,base.y-71,8,4),Color("#abd698") if active else Color("#f5bd67"))
 

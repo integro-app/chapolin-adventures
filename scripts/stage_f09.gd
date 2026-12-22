@@ -13,7 +13,10 @@ const MESSAGES := ["VÁLVULA FECHADA","O TELHADO PAROU DE PINGAR!","O SENHORIO V
 const SUPPORTS := [
 	{"asset":"cabinet","art":Rect2(728,222,85,78),"top":Rect2(728,222,85,1)},
 	{"asset":"cabinet","art":Rect2(3760,72,85,78),"top":Rect2(3760,72,85,1)},
-	{"asset":"drain","art":Rect2(2805,482,48,18),"top":Rect2(2805,482,48,1)}
+	{"asset":"drain","art":Rect2(2805,482,48,18),"top":Rect2(2805,482,48,1)},
+	{"asset":"drain","art":Rect2(2564,482,48,18),"top":Rect2(2564,482,48,1)},
+	{"asset":"cabinet","art":Rect2(2620,422,85,78),"top":Rect2(2620,422,85,1)},
+	{"asset":"chimney","art":Rect2(4635,20,75,100),"top":Rect2(4649,21,47,1)}
 ]
 const DRIPS := [
 	{"x":1003.0,"floor":300.0,"source":174.0,"period":4.4,"offset":0.0,"section":-1},
@@ -40,7 +43,7 @@ static func ground() -> Array[Rect2]:
 static func decks() -> Array[Rect2]:
 	return [
 		Rect2(580,150,849,18),Rect2(3340,150,610,18),Rect2(4130,120,610,18),
-		Rect2(4095,219,274,18),Rect2(4750,204,190,18),Rect2(4860,120,585,18),Rect2(5105,236,310,18)
+		Rect2(4095,219,274,18),Rect2(4380,82,100,18),Rect2(4490,40,140,18),Rect2(2750,372,126,18),Rect2(4750,204,190,18),Rect2(4860,120,585,18),Rect2(5105,236,310,18)
 	]
 
 static func platforms() -> Array[Rect2]:
@@ -80,7 +83,7 @@ static func lever_gate() -> Rect2:
 	return Rect2(5506,163,70,137)
 
 static func levers() -> Array[Vector3]:
-	return [Vector3(2690,500,0),Vector3(4550,120,0),Vector3(5915,300,0)]
+	return [Vector3(2665,422,0),Vector3(4550,40,0),Vector3(5915,300,0)]
 
 static func checkpoint() -> Vector2:
 	return MAIN_CHECKPOINT
@@ -98,7 +101,7 @@ static func enemy_patrols() -> Array[Vector3]:
 	return [Vector3(1450,1595,300),Vector3(2740,2833,500),Vector3(5110,5400,300)]
 
 static func enemy_types() -> Array[String]:
-	return ["capanga_leve","capanga","capanga_leve"]
+	return ["capanga_leve","capanga","capanga_forte"]
 
 static func nano_pickups() -> Array[Vector2]:
 	return [Vector2(4918,58)]
@@ -128,7 +131,7 @@ static func medals() -> Array[Vector2]:
 		result.append(Vector2(x,88))
 	for x in [4170,4262,4368,4470,4603,4722,4880,5160,5304,5370]:
 		result.append(Vector2(x,58))
-	result.append_array([Vector2(3990,72),Vector2(4050,53),Vector2(4096,56),Vector2(5108,94),Vector2(5164,174),Vector2(5355,174)])
+	result.append_array([Vector2(3990,72),Vector2(4050,53),Vector2(4096,56),Vector2(5108,94),Vector2(5164,174),Vector2(5355,174),Vector2(2588,420),Vector2(2660,360),Vector2(2790,310),Vector2(2850,310),Vector2(4430,20),Vector2(4520,-22),Vector2(4590,-22),Vector2(4670,-41)])
 	return result
 
 static func ledge_grab_points() -> Array[Vector3]:
@@ -172,7 +175,7 @@ static func band(feet: float) -> String:
 
 static func lessons() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	var hints := ["Passe pelo armário baixo agachado ou contorne por cima.","Empurre a caixa sobre a placa, passe e feche a válvula.","Suba ao telhado pela corda ou pela escada da rua.","Mostre o conserto ao senhorio e alcance a saída."]
+	var hints := ["Passe pelo armário baixo agachado ou contorne por cima.","Empurre a caixa sobre a placa; suba pelos móveis até a válvula alta.","Cruze pela corda ou escada; escale os dois patamares até o reparo.","Mostre o conserto ao senhorio e alcance a saída."]
 	for i in range(hints.size()):
 		var section := sections()[i]
 		result.append({"x":section.x,"title":section.subtitle,"touch":hints[i],"keys":hints[i]})

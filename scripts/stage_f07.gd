@@ -19,10 +19,14 @@ const LABELS := ["CHAVE NO PORÃO","PROCURAR BEBÊ NO QUARTO","SEGUIR AS PEGADAS
 const MESSAGES := ["QUARTO DE BEBÊ ABERTO","O QUARTO ESTÁ VAZIO. SIGA AS PEGADAS!","TRIPA SECA À VISTA!"]
 
 # Contact tops share coordinates with the artwork. One-way; not required for the chase.
+# Balcony crates provide ladder-free return steps from the recovery route.
 const FURNITURE := [
 	{"asset":"mesa","art":Rect2(398,246,109,54),"top":Rect2(404,250,96,1)},
 	{"asset":"caixote","art":Rect2(1424,262,37,38),"top":Rect2(1427,265,30,1)},
-	{"asset":"caixote","art":Rect2(4068,64,36,36),"top":Rect2(4071,67,30,1)}
+	{"asset":"caixote","art":Rect2(4068,64,36,36),"top":Rect2(4071,67,30,1)},
+	{"asset":"caixote","art":Rect2(4679,140,47,43),"top":Rect2(4683,144,39,1)},
+	{"asset":"mesa","art":Rect2(5001,144,90,47),"top":Rect2(5007,149,78,1)},
+	{"asset":"caixote","art":Rect2(5826,144,52,42),"top":Rect2(5830,148,44,1)}
 ]
 
 # Roof tiles are the real flush surface (not extra floating platforms).
@@ -79,7 +83,7 @@ static func ladders() -> Array[Rect2]:
 		Rect2(2939,100,22,200),Rect2(4129,100,22,200),
 		Rect2(3736,100,22,78),Rect2(3805,100,22,78),Rect2(3905,100,22,78),
 		Rect2(4067,100,22,73),Rect2(4309,100,22,70),
-		Rect2(4717,100,22,83),Rect2(5075,100,22,91),Rect2(5472,100,22,80),Rect2(5957,100,22,86),
+		Rect2(5472,100,22,80),Rect2(5957,100,22,86),
 		Rect2(4766,183,22,117),Rect2(5121,191,22,109),Rect2(5506,180,22,120),Rect2(5987,186,22,114)
 	]
 
@@ -120,7 +124,7 @@ static func medals() -> Array[Vector2]:
 		result.append(Vector2(x,116))
 	for x in [3020,3110,3320,3450,3525,3775,3940,4040,4200,4325,4465,4533,4702,4800,4893,5050,5170,5285,5450,5560,5680,5900,6035,6155]:
 		result.append(Vector2(x,38))
-	for pos in [Vector2(4617,22),Vector2(4975,22),Vector2(5360,22),Vector2(5820,22),Vector2(4625,121),Vector2(5010,129),Vector2(5360,118),Vector2(5850,124)]:
+	for pos in [Vector2(4617,22),Vector2(4975,22),Vector2(5360,22),Vector2(5820,22),Vector2(4625,121),Vector2(5016,87),Vector2(5360,118),Vector2(5852,86)]:
 		result.append(pos)
 	return result
 
@@ -200,9 +204,10 @@ static func comic_cues() -> Array[Dictionary]:
 static func golden_hearts() -> Array[Vector2]:
 	return []
 static func enemy_patrols() -> Array[Vector3]:
-	return []
+	# One accomplice watches the lower exploration lane, not the rooftop pursuit.
+	return [Vector3(5324,5390,180)]
 static func enemy_types() -> Array[String]:
-	return []
+	return ["capanga"]
 static func moving_obstacles() -> Array[Vector3]:
 	return []
 static func combat_pickups() -> Array[Vector3]:

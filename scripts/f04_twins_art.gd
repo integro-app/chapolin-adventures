@@ -1,4 +1,5 @@
 extends RefCounted
+const Stage = preload("res://scripts/stage_f04.gd")
 # CA-F04-001 • rects in the four 720×540 atlases, excluding transparent gutters.
 const Safe = preload("res://scripts/safe_texture.gd")
 const ROOT := "res://assets/art/f04/"
@@ -101,15 +102,15 @@ func background(c: CanvasItem,cam: Vector2) -> void:
 
 const PROPS := [
 	["penteadeira_estrela",22,300,103,124],["arco_estrela",227,300,164,167],
-	["bau_estrela",402,300,61,49],["cabideiro",687,300,56,114],
+	["cabideiro",687,300,56,114],
 	["monitor_de_palco",915,300,49,34],["microfone",1070,300,36,86],
 	["painel_cidade",1130,300,149,138],["mascaras",1418,218,76,74],
-	["toca_discos",1442,300,78,78],["banco",1556,300,54,48],
+	["toca_discos",1442,300,78,78],
 	["espelho",1810,300,48,80],["espelho",2220,300,90,138],
 	["arandela",2330,164,36,32],["espelho",2388,300,90,138],
 	["arara",2938,300,92,97],["guarda_roupa",3225,300,111,124],
 	["carrinho_bagagem",3428,300,84,76],["penteadeira_lua",3668,300,103,124],
-	["arco_lua",3864,300,164,167],["bau_lua",4140,300,58,46],
+	["arco_lua",3864,300,164,167],
 	["prateleira",202,540,118,124],["painel_cidade",340,540,115,108],
 	["arara",1950,540,107,120],["cabideiro",2564,540,55,109],
 	["guarda_roupa",3290,540,108,119],["prateleira",4173,540,121,125],
@@ -147,6 +148,13 @@ func panel(c: CanvasItem,key: String,r: Rect2,index: int,tint: Color=Color.WHITE
 
 func surface(c: CanvasItem,r: Rect2,floor_surface: bool,cam: Vector2) -> void:
 	var view := Rect2(cam,Vector2(640,360))
+	if r.size.y==1.0:
+		for prop in Stage.SUPPORT_PROPS:
+			if r==prop.top:
+				if view.intersects(prop.art):
+					piece(c,prop.asset,prop.art)
+					c.draw_rect(r,Color(0.91,0.74,0.49,0.42))
+				return
 	if not view.intersects(r):
 		return
 	var below := r.position.y>=540

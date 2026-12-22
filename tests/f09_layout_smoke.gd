@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Stage=preload("res://scripts/stage_f09.gd")
+const Art=preload("res://scripts/f09_goteiras.gd")
 const Selector=preload("res://scripts/stage_selector.gd")
 var failures: Array[String]=[]
 
@@ -15,6 +16,17 @@ func support_at(point: Vector2,surfaces: Array[Rect2],epsilon := 2.0) -> bool:
 	return false
 
 func _initialize() -> void:
+	var art:=Art.new()
+	art.prepare()
+	demand(art.prepared,"texturas da F09 ausentes")
+	for prop in Stage.SUPPORTS:
+		var tex: Texture2D=art.textures.get(String(prop.asset))
+		if tex==null:
+			continue
+		var img:=tex.get_image()
+		var local: Vector2=prop.top.position-prop.art.position
+		for x in range(int(local.x),int(local.x+prop.top.size.x)):
+			demand(img.get_pixel(x,int(local.y)).a>0.98,"apoio não coincide com pixel opaco: %s" % prop.asset)
 	var ground := Stage.ground()
 	var physical := ground+Stage.platforms()
 	var meta := Stage.metadata()

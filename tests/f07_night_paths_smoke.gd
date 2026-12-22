@@ -110,6 +110,20 @@ func verify_recovery(game) -> void:
 		check(climb(game,Vector2(route.x,Stage.ROOF_Y),route.y),"same ladder descends at x="+str(route.x))
 		check(climb(game,route,Stage.ROOF_Y),"same ladder remains reversible at x="+str(route.x))
 
+func jump_to(game, start: Vector2, target: Rect2) -> bool:
+	place(game,start)
+	game.move_axis=1.0
+	game.jump_requested=true
+	var airborne := false
+	for _i in range(130):
+		if game.hero_pos.x>=target.get_center().x-6.0:
+			game.move_axis=0.0
+		game._physics_process(DT)
+		airborne=airborne or not game.grounded
+		if airborne and game.grounded and absf(game.hero_pos.y-target.position.y)<1.0 and game.hero_pos.x>=target.position.x and game.hero_pos.x<target.end.x:
+			return true
+	return false
+
 func verify_extension(game) -> void:
 	game._restart_stage()
 	for i in range(Stage.NEW_GAPS.size()):
@@ -117,8 +131,21 @@ func verify_extension(game) -> void:
 		var lower: Rect2=Stage.RECOVERY_BALCONIES[i+3]
 		check(not game._has_support((gap.x+gap.y)*0.5,Stage.ROOF_Y),"annex has a physical roof opening %s" % gap)
 		check(game._has_support((gap.x+gap.y)*0.5,lower.position.y),"safety balcony lies below opening %s" % gap)
-	for foot in [Vector2(4728,183),Vector2(5086,191),Vector2(5483,180),Vector2(5968,186)]:
+	for foot in [Vector2(5483,180),Vector2(5968,186)]:
 		check(climb(game,foot,Stage.ROOF_Y),"annex recovery ladder: %s" % foot)
+	for spec in [[Vector2(4646,183),Stage.FURNITURE[3].top,Rect2(4710,100,70,1)],
+		[Vector2(4971,191),Stage.FURNITURE[4].top,Rect2(5076,100,75,1)],
+		[Vector2(5792,186),Stage.FURNITURE[5].top,Rect2(5875,100,75,1)]]:
+		game._restart_stage()
+		check(jump_to(game,spec[0],spec[1]),"real jump lands on prop: "+str(spec[1]))
+		var step: Vector2=game.hero_pos
+		check(jump_to(game,step,spec[2]),"real jump returns to roof without ladder: "+str(spec[2]))
+	check(Stage.enemy_types()==["capanga"] and game.enemy_positions.size()==1 and game._has_support(5350,180),"one accomplice patrols a supported lower lane")
+	var first_enemy: Vector2=game.enemy_positions[0]
+	for _i in range(45):
+		game._physics_process(DT)
+	var last_enemy: Vector2=game.enemy_positions[0]
+	check(absf(first_enemy.x-last_enemy.x)>2.0 and last_enemy.x>=5324 and last_enemy.x<=5390 and is_equal_approx(last_enemy.y,180.0),"accomplice patrol stays on the lower route")
 	check(Stage.WORLD_WIDTH>=6400 and Stage.DOG.x>6100 and Stage.exit_door().has_point(Stage.DOG-Vector2(0,1)),"Bebê found only at the new endpoint after the pursuit")
 	check(game.f07_art.puppy!=null and game.f07_art.puppy.get_size()==Vector2(104,36),"original two-frame Bebê sprite loaded")
 

@@ -15,7 +15,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var selector := Selector.new()
 	check(selector.handle(selector.stage_rect(4).get_center())==5 and Selector.kind(5)=="play" and Selector.kind(6)=="play" and Selector.kind(7)=="play" and Selector.kind(8)=="play" and Selector.kind(9)=="play" and Selector.kind(10)=="planned","selector")
-	check(Stage.enemy_patrols().is_empty() and Stage.enemy_types().is_empty() and Stage.moving_obstacles().is_empty(),"no enemies or hazards")
+	check(Stage.enemy_patrols().size()==2 and Stage.enemy_types()==["capanga_leve","capanga"] and Stage.moving_obstacles().is_empty(),"optional opponents and differing profiles")
 	for ladder in Stage.ladders():
 		var top := false
 		var bottom := false
@@ -49,10 +49,16 @@ func _run() -> void:
 			check(bounds.size.x>10 and bounds.size.y>20 and bounds.size.x<192,"nonblank frame "+action+" "+str(frame))
 			if action in ["ladder_enter","ladder_exit"]:
 				check(game.HeroRefined.transition_frame(action,(frame+0.5)/int(spec.frames),1.0)==frame,"transition frame "+action)
-	check(game.hero_pos==Stage.RESPAWN and game.enemy_positions.is_empty(),"start and no actors")
+	check(game.hero_pos==Stage.RESPAWN and game.enemy_positions.size()==2,"start and optional actors")
 	check(Stage.checkpoints().size()==1 and Stage.checkpoint()==Stage.MAIN_CHECKPOINT,"one checkpoint")
-	check(game.stage_data.WORLD_WIDTH==4800 and game.medals.size()==34,"layout and collectibles")
+	check(game.stage_data.WORLD_WIDTH==4800 and game.medals.size()==38,"layout and collectibles")
 	check(game.F05Art.REGIONS.size()==72,"complete atlases")
+	check(game.enemy_max_health==[1,2],"one-hit and two-hit opponents")
+	check(Stage.golden_hearts()==[Vector2(4158,Stage.CROWN-62)],"optional life progress reward")
+	check(Stage.camera_y(Stage.CROWN)==-360,"highest gantry remains visible")
+	for prop in Stage.SCENERY_SUPPORTS:
+		var support:=Stage.scenery_surface(prop)
+		check(game._has_support(support.get_center().x,support.position.y),"live prop support "+str(prop.asset))
 	for key in game.F05Art.REGIONS:
 		var region: Array=game.F05Art.REGIONS[key]
 		var tex: Texture2D=game.f05_art.textures.get(region[0])
@@ -144,6 +150,37 @@ func _run() -> void:
 			game._advance_moving_platforms(1.0/60.0)
 		var deck: Rect2=game.moving_platform_rects[i]
 		check(game.hero_pos.distance_to(Vector2(deck.get_center().x,deck.position.y))<1.0 and initial.position.distance_to(deck.position)>20,"moving deck "+str(i))
+	# Enter the high hoist from the old scaffold and ride it with the real
+	# movement loop, then step onto the upper gantry before it descends.
+	game._restart_stage()
+	game.hero_pos=Vector2(3440,60)
+	game.grounded=true
+	for tick in range(230):
+		game.move_axis=1.0 if game.hero_pos.x<3520.0 else 0.0
+		game._physics_process(1.0/60.0)
+		if game.grounded and is_equal_approx(game.hero_pos.y,Stage.CROWN):
+			break
+	check(game.grounded and is_equal_approx(game.hero_pos.y,Stage.CROWN),"walk aboard and ride crown hoist")
+	for tick in range(75):
+		game.move_axis=1.0
+		game._physics_process(1.0/60.0)
+		if game.hero_pos.x>3606.0:
+			break
+	check(game.hero_pos.x>3606.0 and game.hero_pos.y<Stage.CROWN+5.0,"walk off crown hoist")
+	for i in range(Stage.enemy_patrols().size()):
+		game._restart_stage()
+		var enemy: Vector2=game.enemy_positions[i]
+		game.hero_pos=enemy+Vector2(41,0)
+		game.facing=-1
+		game.grounded=true
+		game.hurt_grace=5.0
+		var expected: int=game.enemy_max_health[i]
+		for punch in range(expected):
+			game._pointer_pressed(game.HUD_V3_USE_RECT.get_center(),902)
+			for tick in range(38):
+				game._physics_process(1.0/60.0)
+			check(game.enemy_health[i]==expected-punch-1,"touch attack reduces patrol health "+str([i,punch,game.enemy_health[i],game.hero_pos,game.enemy_positions[i],game.enemy_states[i]]))
+		check(game.enemy_health[i]==0,"optional patrol can be cleared "+str(i))
 	game._restart_stage()
 	game.hero_pos=Vector2(2040,60)
 	game._update_camera(0)
@@ -183,9 +220,9 @@ func _run() -> void:
 	game._restart_stage()
 	check(not game.checkpoint_active and game.respawn_point==Stage.RESPAWN,"checkpoint reset")
 	game._select_test_phase(1)
-	check(game.stage_data.number==1 and game.test_run and not game.enemy_positions.is_empty(),"F01 selector regression")
+	check(game.stage_data.number==1 and game.test_run and not game.enemy_positions.size()==2,"F01 selector regression")
 	game._select_test_phase(5)
-	check(game.stage_data.number==5 and game.test_run and game.enemy_positions.is_empty(),"F05 selector after F01")
+	check(game.stage_data.number==5 and game.test_run and game.enemy_positions.size()==2,"F05 selector after F01")
 	game._select_test_phase(4)
 	check(game.stage_data.number==4 and game.f04_art.ready,"return to F04")
 	game._select_test_phase(5)

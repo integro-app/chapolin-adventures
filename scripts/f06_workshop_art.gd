@@ -87,6 +87,18 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 	for entry in DECOR:
 		if view.intersects(entry[1]):
 			piece(c,entry[0],entry[1],Color("#cfb6a9"))
+	# Gancho e tubo voltados ao fundo da vala; a viga frontal usa o mesmo
+	# retângulo de colisão no compositor compartilhado da fase.
+	var duct: Rect2=Stage.COMPRESSOR_DUCT
+	if view.intersects(duct.grow(80)):
+		for x in [duct.position.x+6.0,duct.end.x-6.0]:
+			c.draw_rect(Rect2(x-3,321,7,duct.position.y-321),Color("#514351"))
+			c.draw_rect(Rect2(x,322,2,duct.position.y-322),Color("#8f7a73"))
+		c.draw_rect(Rect2(duct.position-Vector2(9,-7),Vector2(8,22)),Color("#7a6163"))
+		var warning:=Rect2(duct.position+Vector2(-3,-21),Vector2(75,16))
+		c.draw_rect(warning,Color("#4e3640"))
+		c.draw_rect(warning.grow(-1),Color("#a97546"))
+		c.draw_string(ThemeDB.fallback_font,warning.position+Vector2(0,11),"DUTO BAIXO",HORIZONTAL_ALIGNMENT_CENTER,warning.size.x,9,Color("#ffe5b4"))
 	for gate_rim in [Vector2(1166,300),Vector2(1452,300),Vector2(3668,300),Vector2(3870,300)]:
 		if view.has_point(gate_rim):
 			c.draw_rect(Rect2(gate_rim-Vector2(15,6),Vector2(30,6)),Color("#d9a54c"))
@@ -207,3 +219,17 @@ func checkpoint(c: CanvasItem,mark: Vector2,active: bool,cam: Vector2) -> void:
 	var light := Color("#9cdaa5") if active else Color("#d8a265")
 	c.draw_circle(mark-Vector2(0,51),4,light)
 	c.draw_string(ThemeDB.fallback_font,mark-Vector2(48,75),"CHECKPOINT",HORIZONTAL_ALIGNMENT_CENTER,96,10,light)
+
+func duct(c: CanvasItem,r: Rect2,cam: Vector2) -> void:
+	if not r.grow(8).intersects(Rect2(cam,Vector2(640,360))):
+		return
+	# A borda inferior do exaustor é a altura que o jogador deve ler.
+	c.draw_rect(r,Color("#3e3543"))
+	c.draw_rect(r.grow(-3),Color("#69606a"))
+	c.draw_rect(Rect2(r.position+Vector2(4,5),Vector2(r.size.x-8,8)),Color("#a28a7f"))
+	for x in range(int(r.position.x)+10,int(r.end.x)-4,9):
+		c.draw_rect(Rect2(x,r.position.y+16,4,11),Color("#493e4c"))
+		c.draw_rect(Rect2(x+1,r.position.y+18,2,8),Color("#867374"))
+	for x in [r.position.x+4,r.end.x-6]:
+		c.draw_rect(Rect2(x,r.end.y-8,3,4),Color("#a4917b"))
+	c.draw_rect(Rect2(r.position.x+2,r.end.y-3,r.size.x-4,2),Color("#e4b877"))

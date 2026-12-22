@@ -104,6 +104,10 @@ static func hero_attack(state: String) -> Dictionary:
 	return HERO_ATTACKS.get(state, HERO_ATTACKS["attack_1"])
 
 static func enemy(kind: String) -> Dictionary:
+	if kind == "capanga_forte":
+		var profile: Dictionary = ENEMIES["capanga"].duplicate(true)
+		profile.merge({"max_health":3,"chase_speed":65.0,"alert_range":156.0,"attack_windup":0.49,"attack_cooldown":1.42,"horn_resistance":0.8},true)
+		return profile
 	if kind == "capanga_leve":
 		var profile: Dictionary = ENEMIES["capanga"].duplicate(true)
 		profile["max_health"] = 1

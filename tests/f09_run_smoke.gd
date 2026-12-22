@@ -217,7 +217,11 @@ func route() -> bool:
 	if not push_onto_plate(0):
 		return false
 	var plate_exit := Stage.pressure_plates()[0].end.x+33.0
-	if not jump(game.hero_pos,Vector2(plate_exit,500),"salto sobre a caixa",0) or not use_station(0,"válvula da galeria"):
+	if not jump(game.hero_pos,Vector2(plate_exit,500),"salto sobre a caixa",0):
+		return false
+	if not jump(Vector2(2540,500),Vector2(2588,482),"subida ao cavalete",0):
+		return false
+	if not jump(Vector2(2588,482),Vector2(2655,422),"subida ao armário",0) or not use_station(0,"válvula alta da galeria"):
 		return false
 	if game.checkpoint_active or game._tutorial_exit_ready():
 		return fail("a válvula não deve encerrar a fase ou ativar checkpoint remotamente")
@@ -227,7 +231,7 @@ func route() -> bool:
 		return fail("ponto seguro não foi registrado")
 	if not cross_roof_rope():
 		return false
-	if not use_station(1,"reparo do telhado") or game._tutorial_exit_ready():
+	if not climb_repair() or game._tutorial_exit_ready():
 		return fail("reparo deve abrir a vistoria, não encerrar a fase")
 	if not go(Vector2(4698,120),"escada do telhado à rua") or not climb(300.0,false,"descida para vistoria"):
 		return false
@@ -239,6 +243,9 @@ func route() -> bool:
 	skip_story()
 	return game.stage_result_recorded and game.stage_records.has(Stage.metadata().id) and not game.story_active or fail("resultado não foi registrado")
 
+func climb_repair() -> bool:
+	return jump(Vector2(4335,120),Vector2(4430,82),"primeiro patamar do sótão",0) and jump(Vector2(4460,82),Vector2(4550,40),"patamar do reparo",0) and use_station(1,"reparo alto do telhado")
+
 func alternate_roof_proof() -> bool:
 	# Shorten only the already validated opening; keep true inputs through
 	# the entire alternate ascent and real interact input at the repair.
@@ -248,7 +255,7 @@ func alternate_roof_proof() -> bool:
 	game.grounded=true
 	game.puzzle_gate_open=true
 	game.lever_states[0]=true
-	return go(Vector2(4320,300),"rota alternativa / rua") and climb(120.0,true,"rota alternativa / escada") and use_station(1,"rota alternativa / reparo") or fail("rota à escada elimina uma recuperação segura")
+	return go(Vector2(4320,300),"rota alternativa / rua") and climb(120.0,true,"rota alternativa / escada") and climb_repair() or fail("rota à escada elimina uma recuperação segura")
 
 func nano_secret_proof() -> bool:
 	# Reproduce the optional niche only, starting on its roof tile. No

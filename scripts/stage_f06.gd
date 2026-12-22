@@ -10,6 +10,13 @@ const TEST_DURATION := 2.6
 const STATION_LABELS := ["COMPRESSOR","CALIBRAGEM","IGNIÇÃO","ALINHAMENTO"]
 const STATION_RESULTS := ["PRESSÃO RESTAURADA","MOTOR REGULADO","O MOTOR PEGOU!","RODAS ALINHADAS"]
 const CAR_START := Vector2(6350,300)
+const COMPRESSOR_DUCT := Rect2(1220,375,67,35)
+const CORNETA := Vector3(1500,238,2)
+const MARRETA := Vector3(2375,38,1)
+const WORKSHOP_OPPONENTS := [
+	Vector3(1805,1957,300), # mecanico na etapa de elevacao
+	Vector3(5800,5900,115)  # vigia na passarela, longe do comando
+]
 
 # Body and contact offsets use the same floor anchor. The nose points right.
 const PARKED_CARS := [
@@ -113,7 +120,7 @@ static func medals() -> Array[Vector2]:
 		result.append(Vector2(x,238))
 	for x in [1205,1380,1490,3720,3778,3830]:
 		result.append(Vector2(x,438))
-	for x in [773,858,3100,3180,3455]:
+	for x in [773,858,3100,3216,3455]:
 		result.append(Vector2(x,96 if x>=3000 else 92))
 	for x in [2270,2380,2520,2675,2725]:
 		result.append(Vector2(x,38))
@@ -135,7 +142,7 @@ static func ledge_grab_points() -> Array[Vector3]:
 static func crates() -> Array[Rect2]:
 	return []
 static func low_beams() -> Array[Rect2]:
-	return []
+	return [COMPRESSOR_DUCT]
 static func ropes() -> Array[Vector3]:
 	return []
 static func pressure_plates() -> Array[Rect2]:
@@ -150,17 +157,21 @@ static func impulse_pads() -> Array[Dictionary]:
 static func bonus_routes() -> Array[Dictionary]:
 	return []
 static func comic_cues() -> Array[Dictionary]:
-	return []
+	return [
+		{"x":990.0,"text":"O COMPRESSOR ESTÁ NO FOSSO!"},
+		{"x":1975.0,"text":"SUBA NO ELEVADOR QUANDO ELE PARAR."},
+		{"x":5260.0,"text":"O CAPÔ AMARELO LEVA AO ALINHAMENTO!"}
+	]
 static func golden_hearts() -> Array[Vector2]:
 	return []
 static func enemy_patrols() -> Array[Vector3]:
-	return []
+	return [WORKSHOP_OPPONENTS[0],WORKSHOP_OPPONENTS[1]]
 static func enemy_types() -> Array[String]:
-	return []
+	return ["capanga_leve","capanga"]
 static func moving_obstacles() -> Array[Vector3]:
 	return []
 static func combat_pickups() -> Array[Vector3]:
-	return []
+	return [CORNETA,MARRETA]
 static func nano_pickups() -> Array[Vector2]:
 	return []
 static func nano_tunnels() -> Array[Rect2]:
@@ -184,8 +195,18 @@ static func band(feet: float) -> String:
 
 static func lessons() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for section in sections():
-		result.append({"x":section.x,"title":section.subtitle,"touch":"Use os painéis para consertar o carro.","keys":"Use os painéis para consertar o carro."})
+	var hints := [
+		"Use os capôs para alcançar a rota alta.",
+		"Abaixe sob o duto e ligue o compressor.",
+		"Embarque no elevador e regule o motor.",
+		"O tablado cruza o vão; a rua é uma alternativa.",
+		"A luz avisa antes de o óleo ou a porta cair.",
+		"Pouse no capô amarelo e alinhe as rodas.",
+		"Só teste a ignição com os três reparos prontos."
+	]
+	for i in range(hints.size()):
+		var section := sections()[i]
+		result.append({"x":section.x,"title":section.subtitle,"touch":hints[i],"keys":hints[i]})
 	return result
 
 static func lesson_at(x: float) -> Dictionary:

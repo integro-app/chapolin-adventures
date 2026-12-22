@@ -8,6 +8,12 @@ const CHECKPOINT_LAYOUT_VERSION := 1
 const MAIN_CHECKPOINT := Vector2(2320,300)
 const TOP := 60.0
 const LOWER := 540.0
+# Paired dressing-room trunks and one rehearsal bench are optional one-way tops.
+const SUPPORT_PROPS := [
+	{"asset":"bau_estrela","art":Rect2(402,251,61,49),"top":Rect2(408,256,48,1)},
+	{"asset":"banco","art":Rect2(1556,252,54,48),"top":Rect2(1561,257,44,1)},
+	{"asset":"bau_lua","art":Rect2(4140,254,58,46),"top":Rect2(4146,259,46,1)}
+]
 
 static func metadata() -> Dictionary:
 	return {"id":"f04_irmaos_gemeos","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":4,"stage_title":"IRMÃOS GÊMEOS","environment":"CA-F04-ART-001","boss_required":false,"test_only":true}
@@ -25,19 +31,25 @@ static func ground() -> Array[Rect2]:
 		Rect2(0,300,768,60), Rect2(896,300,768,60), Rect2(1792,300,832,60),
 		Rect2(2752,300,768,60), Rect2(3648,300,704,60), Rect2(0,540,WORLD_WIDTH,60)]
 
-static func platforms() -> Array[Rect2]:
+static func catwalks() -> Array[Rect2]:
 	return [
 		Rect2(128,60,768,18), Rect2(1024,60,640,18), Rect2(1792,60,448,18),
 		Rect2(2464,60,576,18), Rect2(3168,60,640,18), Rect2(3936,60,320,18),
 		Rect2(470,170,154,18), Rect2(1950,170,154,18), Rect2(3040,170,154,18),
 		Rect2(1080,410,154,18), Rect2(2350,410,154,18), Rect2(3730,410,154,18)]
 
+static func platforms() -> Array[Rect2]:
+	var surfaces := catwalks()
+	for prop in SUPPORT_PROPS:
+		surfaces.append(prop.top)
+	return surfaces
+
 static func platform_kind(_surface: Rect2) -> String:
 	return "theatre_catwalk"
 
 static func impulse_pads() -> Array[Dictionary]:
 	var pads: Array[Dictionary] = []
-	for deck in platforms():
+	for deck in catwalks():
 		if deck.position.y in [170.0,410.0]:
 			pads.append({"rect":Rect2(deck.position+Vector2(10,94),Vector2(66,16)),"kind":"spring","speed":540.0})
 	return pads
@@ -78,6 +90,7 @@ static func medals() -> Array[Vector2]:
 		Vector2(2190,-2),Vector2(2770,-2),Vector2(3620,-2),Vector2(4190,-2),
 		Vector2(420,238),Vector2(1050,238),Vector2(1600,238),Vector2(2290,238),
 		Vector2(2980,238),Vector2(3450,238),Vector2(3980,238),
+		Vector2(432,194),Vector2(1583,195),Vector2(4169,197),
 		Vector2(590,478),Vector2(1250,478),Vector2(1710,478),Vector2(2190,478),
 		Vector2(2660,478),Vector2(3400,478),Vector2(3920,478)]
 
@@ -94,10 +107,11 @@ static func exit_door() -> Rect2:
 	return Rect2(4210,176,80,124)
 
 static func enemy_patrols() -> Array[Vector3]:
-	return []
+	return [Vector3(322,458,60),Vector3(1700,1818,540),Vector3(2580,2690,60),Vector3(3910,3990,300)]
 
 static func enemy_types() -> Array[String]:
-	return []
+	return ["capanga_leve","capanga_leve","capanga","capanga_leve"]
+
 
 static func moving_obstacles() -> Array[Vector3]:
 	return []
@@ -113,7 +127,7 @@ static func nano_tunnels() -> Array[Rect2]:
 
 static func ledge_grab_points() -> Array[Vector3]:
 	var points: Array[Vector3] = []
-	for platform in platforms()+ground():
+	for platform in catwalks()+ground():
 		if platform.position.x>12:
 			points.append(Vector3(platform.position.x,platform.position.y,1))
 		if platform.end.x<WORLD_WIDTH-12:
@@ -150,7 +164,7 @@ static func checkpoint_index_from_save(data: Dictionary) -> int:
 static func lessons() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for section in sections():
-		result.append({"x":section.x,"title":section.subtitle,"touch":"Explore as três alturas do teatro.","keys":"Explore as três alturas do teatro."})
+		result.append({"x":section.x,"title":section.subtitle,"touch":"Espelhe os camarins, use os baús como apoios e escolha o palco ou as passarelas.","keys":"Espelhe os camarins, use os baús como apoios e escolha o palco ou as passarelas."})
 	return result
 
 static func lesson_at(x: float) -> Dictionary:

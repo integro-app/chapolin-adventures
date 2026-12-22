@@ -14,7 +14,13 @@ func _initialize() -> void:
 
 func _run() -> void:
 	check(Selector.kind(3)=="play" and Selector.kind(4)=="play" and Selector.kind(5)=="play" and Selector.kind(6)=="play" and Selector.kind(9)=="play" and Selector.kind(10)=="planned","selector")
-	check(Stage.enemy_patrols().is_empty() and Stage.enemy_types().is_empty() and Stage.moving_obstacles().is_empty(),"no enemies or hazards")
+	check(Stage.enemy_types()==["capanga_leve","capanga","capanga_leve","capanga"] and Stage.enemy_patrols().size()==4,"four non-boss patrols in alternating difficulty")
+	for patrol in Stage.enemy_patrols():
+		var surface_found := false
+		for r in Stage.catwalks()+Stage.ground():
+			surface_found=surface_found or (r.position.y==patrol.z and r.position.x+14<patrol.x and r.end.x-14>patrol.y)
+		check(surface_found,"patrol cannot fall into a gap: "+str(patrol))
+		check(patrol.z!=300 or Stage.MAIN_CHECKPOINT.x<patrol.x-125 or Stage.MAIN_CHECKPOINT.x>patrol.y+125,"patrol clear of checkpoint")
 	for ladder in Stage.ladders():
 		var top := false
 		var bottom := false
@@ -48,7 +54,7 @@ func _run() -> void:
 			check(bounds.size.x>10 and bounds.size.y>20 and bounds.size.x<192,"nonblank frame "+action+" "+str(frame))
 			if action in ["ladder_enter","ladder_exit"]:
 				check(game.HeroRefined.transition_frame(action,(frame+0.5)/int(spec.frames),1.0)==frame,"transition frame "+action)
-	check(game.hero_pos==Stage.RESPAWN and game.enemy_positions.is_empty(),"start and no actors")
+	check(game.hero_pos==Stage.RESPAWN and game.enemy_positions.size()==4,"start and four actors")
 	var before_lives: int=game.lives
 	# Exercise the normal drawing path, including separate origin conventions.
 	for lane in [Vector2(1131,60),Vector2(2400,300),Vector2(3561,540)]:
@@ -103,6 +109,41 @@ func _run() -> void:
 	for tick in range(60):
 		game._physics_process(1.0/60.0)
 	check(absf(game.hero_pos.y-540)<1.0 and game.lives==before_lives and game.camera_y>200,"basement descent")
+	# Asset pixels, physical top and coin coordinates use the same scenery mapping.
+	check(Stage.checkpoints()==[Stage.MAIN_CHECKPOINT],"one original checkpoint")
+	check(game.enemy_health==[1,2,1,2],"combat varies by encounter")
+	for coin in Stage.medals():
+		check(game._has_support(coin.x,coin.y+62),"chest height above real support: "+str(coin))
+	for prop in Stage.SCENERY:
+		game._restart_stage()
+		var r: Rect2=Stage.scenery_surface(prop)
+		var src: Rect2=prop.top
+		var box: Rect2=prop.sprite
+		var art: Image=game.f03_art.textures[prop.asset].get_image()
+		for x in range(int(src.position.x),int(src.end.x)):
+			check(art.get_pixel(x,int(src.position.y)).a>0.65,"solid contact pixels: "+str(prop.asset))
+		game.hero_pos=Vector2(r.get_center().x,box.end.y)
+		game.grounded=true
+		game.jump_requested=true
+		var clear_top := false
+		for tick in range(120):
+			game._physics_process(1.0/60.0)
+			clear_top=clear_top or game.hero_pos.y<r.position.y-3.0
+			if clear_top and game.grounded:
+				break
+		check(clear_top and game.grounded and absf(game.hero_pos.y-r.position.y)<1.0,"jump on "+prop.asset+str(r))
+		game._update_camera(0)
+		game.queue_redraw()
+		await process_frame
+	game._restart_stage()
+	var enemy: Vector2=game.enemy_positions[0]
+	game.hero_pos=enemy-Vector2(24,0)
+	game.combat_facing=1
+	game.combat_attack_state="attack_1"
+	game.combat_attack_step=1
+	game.combat_hit_pending=true
+	game._resolve_combo_hit()
+	check(game.combo_last_hit and not game.enemy_active[0] and game.enemy_health[1]==2,"ordinary punch disables weak patrol only")
 	# Each trampoline has a physically reachable landing deck and launch.
 	for pad in Stage.impulse_pads():
 		game._restart_stage()
@@ -155,7 +196,7 @@ func _run() -> void:
 	game._select_test_phase(1)
 	check(game.stage_data.number==1 and game.test_run and not game.enemy_positions.is_empty(),"F01 selector regression")
 	game._select_test_phase(3)
-	check(game.stage_data.number==3 and game.test_run and game.enemy_positions.is_empty(),"F03 selector after F01")
+	check(game.stage_data.number==3 and game.test_run and game.enemy_positions.size()==4,"F03 selector after F01")
 	game.queue_free()
 	await process_frame
 	print("CA-F03-LAYOUT-001: ","OK" if failures.is_empty() else "FALHA")

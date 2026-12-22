@@ -1,6 +1,7 @@
 extends SceneTree
 const Stage = preload("res://scripts/stage_f02.gd")
 const Premium = preload("res://scripts/f02_premium.gd")
+const Routes = preload("res://scripts/f02_route_redesign.gd")
 func _initialize() -> void:
 	call_deferred("_run")
 func _run() -> void:
@@ -51,8 +52,16 @@ func _run() -> void:
 		ok=ok and game._move_x_with_crates(80.0)>2580.0
 		game.hero_pos=Vector2(4600,300)
 		ok=ok and game._move_x_with_crates(140.0)<4625.0
-		game.hero_pos=Vector2(4610,238)
-		ok=ok and game._move_x_with_crates(120.0)>4700.0
+		# Same upper bypass now traverses an intentional luggage challenge.
+		# The cases are supported on the old platform, not a gate across the nano tunnel.
+		game.hero_pos=Vector2(4597,238)
+		var case_blocks: bool=game._move_x_with_crates(80.0)<Routes.CASES_REELS.position.x
+		var case_supports: bool=game._has_support(4690.0,155.0)
+		game.hero_pos=Vector2(4730,238)
+		var gallery_open: bool=game._move_x_with_crates(29.0)>4750.0
+		if not (case_blocks and case_supports and gallery_open):
+			push_error("F02 PREMIUM: expected solid luggage, real case-top support and clear upper gallery after prop")
+		ok=ok and case_blocks and case_supports and gallery_open
 		game.hero_pos=Vector2(4600,300)
 		game.nano_remaining=5.0
 		game.nano_body_scale=0.34

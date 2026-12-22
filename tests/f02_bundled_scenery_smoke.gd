@@ -1,6 +1,7 @@
 extends SceneTree
 const Bundled=preload("res://scripts/f02_bundled_scenery.gd")
 const Stage=preload("res://scripts/stage_f02.gd")
+const Routes=preload("res://scripts/f02_route_redesign.gd")
 var failed:=false
 func check(ok: bool,label: String) -> void:
 	if not ok:
@@ -42,7 +43,7 @@ func _run() -> void:
 		game.queue_redraw()
 		await process_frame
 		await process_frame
-	check(game.raised_platforms==Stage.platforms() and game.ground_segments==Stage.ground(),"geometry untouched")
+	check(game.raised_platforms==Stage.platforms()+Routes.surfaces() and game.ground_segments==Stage.ground(),"bundled art retains original geometry plus exact scenic-route contacts")
 	game.f02_master.ready=previous_master
 	game.queue_free()
 	await process_frame

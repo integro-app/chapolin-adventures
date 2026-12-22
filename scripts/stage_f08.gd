@@ -6,8 +6,8 @@ const RESPAWN := Vector2(112,300)
 const STORY_EVENT := Vector2(-1000,-1000)
 const CHECKPOINT_LAYOUT_VERSION := 1
 const MAIN_CHECKPOINT := Vector2(3060,300)
-const LABELS := ["VÁLVULA DO SUBSOLO","REGULADOR DO TELHADO","FONTE DA PRAÇA"]
-const MESSAGES := ["VAZAMENTO FECHADO","PASSAGEM PARA A CANTINA LIBERADA","ACESSO À CANTINA SEGURO!"]
+const LABELS := ["ABRIR O BECO","ALARME DO MERCADO","FONTE DA PRAÇA"]
+const MESSAGES := ["BECO LIBERADO","MORADORES AVISADOS","ACESSO À CANTINA SEGURO!"]
 # The background pursuit waits for the player, not for a wall-clock cutscene.
 const STREET_CHASE_BEGIN := 155.0
 const STREET_CHASE_END := 929.0
@@ -35,7 +35,9 @@ const SUPPORTS := [
 	{"asset":"planter","rect":Rect2(1262,255,72,45),"top":Rect2(1265,275,66,1)},
 	{"asset":"cistern","rect":Rect2(2025,438,60,68),"top":Rect2(2028,443,54,1)},
 	{"asset":"bench","rect":Rect2(4512,248,106,52),"top":Rect2(4520,280,90,1)},
-	{"asset":"planter","rect":Rect2(5390,255,72,45),"top":Rect2(5393,275,66,1)}
+	{"asset":"planter","rect":Rect2(5390,255,72,45),"top":Rect2(5393,275,66,1)},
+	{"asset":"bench","rect":Rect2(3380,248,106,52),"top":Rect2(3388,280,90,1)},
+	{"asset":"planter","rect":Rect2(3664,255,72,45),"top":Rect2(3667,275,66,1)}
 ]
 const TOLDOS := [
 	{"rect":Rect2(625,239,99,10),"kind":"spring","speed":575.0},
@@ -55,8 +57,8 @@ static func metadata() -> Dictionary:
 static func sections() -> Array[Dictionary]:
 	return [
 		{"x":0.0,"title":"ATO I","subtitle":"RUA DAS VENEZIANAS"},
-		{"x":1600.0,"title":"ATO II","subtitle":"GALERIA DE ÁGUA"},
-		{"x":3000.0,"title":"ATO III","subtitle":"OS TELHADOS"},
+		{"x":1600.0,"title":"ATO II","subtitle":"BECOS E MERCADO"},
+		{"x":3000.0,"title":"ATO III","subtitle":"O ALARME DO MERCADO"},
 		{"x":4410.0,"title":"ATO IV","subtitle":"A CANTINA DA PRAÇA"}
 	]
 
@@ -66,6 +68,7 @@ static func ground() -> Array[Rect2]:
 static func decks() -> Array[Rect2]:
 	return [
 		Rect2(524,142,580,21),
+		Rect2(1450,250,205,18),Rect2(1795,270,122,18),Rect2(2775,264,126,18),
 		Rect2(3200,142,300,23),Rect2(3600,118,345,23),Rect2(4025,118,295,23),
 		Rect2(3482,222,187,17),Rect2(3920,216,166,17)
 	]
@@ -87,7 +90,7 @@ static func ladders() -> Array[Rect2]:
 	]
 
 static func levers() -> Array[Vector3]:
-	return [Vector3(2440,506,0),Vector3(3780,118,0),Vector3(5215,300,0)]
+	return [Vector3(1550,250,0),Vector3(3580,222,0),Vector3(5215,300,0)]
 
 static func lever_gate() -> Rect2:
 	return Rect2(4880,161,86,139)
@@ -111,7 +114,7 @@ static func medals() -> Array[Vector2]:
 		result.append(Vector2(x,80))
 	for x in [3628,3688,3743,3864,3928,4039,4098,4223,4268]:
 		result.append(Vector2(x,56))
-	result.append_array([Vector2(3520,65),Vector2(3560,45),Vector2(3984,42),Vector2(3530,160),Vector2(3990,154)])
+	result.append_array([Vector2(3520,65),Vector2(3560,45),Vector2(3984,42),Vector2(3530,160),Vector2(3990,154),Vector2(1505,188),Vector2(1580,188),Vector2(1856,208),Vector2(2838,202),Vector2(3428,218),Vector2(3570,160),Vector2(3698,213)])
 	return result
 
 static func ledge_grab_points() -> Array[Vector3]:
@@ -127,7 +130,7 @@ static func enemy_patrols() -> Array[Vector3]:
 	return [Vector3(1110,1230,300),Vector3(2500,2692,506),Vector3(3826,3910,118),Vector3(4370,4490,300), boss_cantina_patrol()]
 
 static func enemy_types() -> Array[String]:
-	return ["capanga","capanga","capanga","capanga","tripa_seca"]
+	return ["capanga_leve","capanga","capanga","capanga_forte","tripa_seca"]
 
 static func boss_cantina_patrol() -> Vector3:
 	return Vector3(5333,5480,BOSS_START.y)
@@ -168,7 +171,7 @@ static func comic_cues() -> Array[Dictionary]:
 	return [
 		{"x":181.0,"text":"MORADORA: TRIPA SECA ESTÁ ESCONDIDO AQUI!"},
 		{"x":793.0,"text":"CHAPOLIN: TRANQUILO... IMAGINE O AGITADO!"},
-		{"x":1670.0,"text":"A RUA PAROU. VAMOS PELO SUBSOLO!"},
+		{"x":1670.0,"text":"SALTE AS PASSARELAS OU USE A GALERIA!"},
 		{"x":5060.0,"text":"A CANTINA FICA LOGO ALI!"}
 	]
 
@@ -216,7 +219,7 @@ static func band(feet: float) -> String:
 
 static func lessons() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	var hints := ["Siga para a cantina. A galeria contorna a rua.","Feche a válvula e volte à rua pela escada da direita.","Alcance o regulador por escada, toldo ou passarela.","Religue a fonte para atravessar a praça. Tripa Seca está na cantina."]
+	var hints := ["Abra o beco na plataforma do comércio.","Pule as passarelas ou explore a galeria pelos coletáveis.","Use o banco para saltar até o alarme do mercado.","Religue a fonte para atravessar a praça. Tripa Seca está na cantina."]
 	for i in range(hints.size()):
 		var section := sections()[i]
 		result.append({"x":section.x,"title":section.subtitle,"touch":hints[i],"keys":hints[i]})

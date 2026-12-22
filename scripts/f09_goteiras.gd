@@ -50,12 +50,13 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 		if visible(cam,rr):
 			piece(c,"cellar",rr,Color("#9db3ba"))
 	for d in F09.decks():
-		if visible(cam,Rect2(d.position,Vector2(d.size.x,300-d.position.y))):
+		var base_y:=500.0 if d.position.y>300.0 else 300.0
+		if visible(cam,Rect2(d.position,Vector2(d.size.x,base_y-d.position.y))):
 			var end_y:=float(d.end.y)
 			if d.position.y<=155:
-				tiled(c,"brick",Rect2(d.position.x+10,end_y,d.size.x-20,maxf(1.0,298.0-end_y)),cam,Color(0.71,0.63,0.70,0.34))
+				tiled(c,"brick",Rect2(d.position.x+10,end_y,d.size.x-20,maxf(1.0,base_y-2.0-end_y)),cam,Color(0.71,0.63,0.70,0.34))
 			for px in [d.position.x+12,d.end.x-20]:
-				var r:=Rect2(px,end_y,6,maxf(1,298-end_y))
+				var r:=Rect2(px,end_y,6,maxf(1,base_y-2.0-end_y))
 				tiled(c,"wood",r,cam,Color("#977d72"))
 	# Iron service balcony catches short rope releases and leads to the roof ladder.
 	var balcony := Rect2(4095,219,274,18)
@@ -76,7 +77,7 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 	for x in [1927,2214,2381,2671,2890]:
 		if visible(cam,Rect2(x,396,44,104)):
 			native(c,"pipe",Vector2(x,396))
-	for x in [3500,3710,4200,4635,4968,5350]:
+	for x in [3500,3710,4200,4968,5350]:
 		var roof_y:=150.0 if x<3950 else 120.0
 		if visible(cam,Rect2(x,roof_y-100,75,100)):
 			native(c,"chimney",Vector2(x,roof_y-100))
@@ -100,6 +101,7 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 		plaque_sign(c,Rect2(5887,165,120,21),cam,"SENHORIO")
 	plaque_sign(c,Rect2(1534,228,125,21),cam,"GALERIA  ↓")
 	plaque_sign(c,Rect2(2266,413,126,19),cam,"CAIXA  →  PLACA")
+	plaque_sign(c,Rect2(2546,389,99,19),cam,"ARMÁRIO  ↑")
 	plaque_sign(c,Rect2(3938,26,158,19),cam,"TRAVESSIA PELA CORDA")
 	plaque_sign(c,Rect2(4230,208,118,19),cam,"ESCADA SEGURA  ↑")
 

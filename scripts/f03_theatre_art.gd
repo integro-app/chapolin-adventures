@@ -5,6 +5,7 @@ const KEYS := ["wood","stone","brick","plaster","deck","grate","ladder","lift","
 var textures: Dictionary = {}
 var ready := false
 
+const Stage = preload("res://scripts/stage_f03.gd")
 const Safe = preload("res://scripts/safe_texture.gd")
 var missing: Array[String] = []
 
@@ -84,10 +85,10 @@ func architecture(canvas: CanvasItem,cam: Vector2) -> void:
 		prop(canvas,"coil",Rect2(x+190,506,45,34),cam)
 		prop(canvas,"shelves",Rect2(x+275,432,128,108),cam,Color(0.80,0.73,0.72))
 		prop(canvas,"sconce",Rect2(x+510,385,30,44),cam,Color(0.76,0.70,0.70))
-		prop(canvas,"cases",Rect2(x+590,456,108,84),cam,Color(0.84,0.78,0.75))
+		if x!=90:
+			prop(canvas,"cases",Rect2(x+590,456,108,84),cam,Color(0.84,0.78,0.75))
 		prop(canvas,"masks",Rect2(x+25,410,51,35),cam,Color(0.65,0.60,0.63))
 	prop(canvas,"door",Rect2(30,192,75,108),cam)
-	prop(canvas,"bench",Rect2(297,254,72,46),cam)
 	prop(canvas,"tickets",Rect2(155,230,39,45),cam)
 	prop(canvas,"arch",Rect2(535,120,205,180),cam)
 	prop(canvas,"curtain",Rect2(1155,130,192,170),cam)
@@ -98,11 +99,9 @@ func architecture(canvas: CanvasItem,cam: Vector2) -> void:
 	prop(canvas,"vanity",Rect2(2090,197,112,103),cam)
 	prop(canvas,"wardrobe",Rect2(2535,197,88,103),cam)
 	prop(canvas,"shelves",Rect2(2965,192,128,108),cam)
-	prop(canvas,"cases",Rect2(3360,216,108,84),cam)
 	prop(canvas,"moon",Rect2(3620,198,128,102),cam)
 	prop(canvas,"curtain",Rect2(3920,130,192,170),cam)
 	prop(canvas,"wardrobe",Rect2(4300,197,88,103),cam)
-	prop(canvas,"bench",Rect2(4550,254,72,46),cam)
 	# Structural beams and warm floor lamps distinguish the three routes.
 	for x in range(120,4800,480):
 		prop(canvas,"lamp",Rect2(x,12,45,48),cam,Color(0.73,0.68,0.75))
@@ -116,6 +115,14 @@ func architecture(canvas: CanvasItem,cam: Vector2) -> void:
 			canvas.draw_string(ThemeDB.fallback_font,Vector2(x+12,385),"SUBSOLO",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#b3a19a"))
 
 func surface(canvas: CanvasItem,rect: Rect2,is_floor: bool,cam: Vector2) -> void:
+	if not is_floor and rect.size.y==1.0:
+		for support in Stage.SCENERY:
+			if Stage.scenery_surface(support)!=rect:
+				continue
+			if visible(support.sprite,cam):
+				piece(canvas,support.asset,support.sprite)
+				canvas.draw_rect(rect,Color(0.95,0.72,0.46,0.43))
+			return
 	if not visible(rect,cam):
 		return
 	var key := "stone" if is_floor and rect.position.y>=540 else ("wood" if is_floor else ("grate" if rect.position.y>300 or rect.position.y==60 else "deck"))

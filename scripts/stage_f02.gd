@@ -1,5 +1,6 @@
 extends RefCounted
 # CA-F02-AAA-001: platform adventure, independent stage geometry; no boss.
+const Routes = preload("res://scripts/f02_route_redesign.gd")
 const WORLD_WIDTH := 5400.0
 const FLOOR_Y := 300.0
 const RESPAWN := Vector2(120,300)
@@ -36,7 +37,7 @@ static func crates() -> Array[Rect2]:
 	return [Rect2(195,266,34,34),Rect2(2010,266,34,34),Rect2(4880,266,34,34),Rect2(1370,506,34,34)]
 
 static func low_beams() -> Array[Rect2]:
-	return []
+	return [Routes.LOW_FLY_SYSTEM]
 
 static func ladders() -> Array[Rect2]:
 	return [Rect2(825,160,22,140),Rect2(1210,230,22,70),Rect2(1670,230,22,70),Rect2(1780,176,22,54),Rect2(2310,232,22,68),Rect2(3325,195,22,105),Rect2(5020,230,22,70),Rect2(5050,160,22,70),Rect2(1800,62,22,114),Rect2(1860,-56,22,118),Rect2(2080,-28,22,90),Rect2(2100,62,22,114),Rect2(3120,475,22,125),Rect2(825,-15,22,175),Rect2(1240,110,22,120),Rect2(1270,230,22,310),Rect2(5050,40,22,120)]
@@ -59,7 +60,12 @@ static func medal_available(index: int, plate_open: bool) -> bool:
 	return index!=PLATE_MEDAL_INDEX or plate_open
 
 static func golden_hearts() -> Array[Vector2]:
-	return [Vector2(165,238),Vector2(210,238),Vector2(255,183),Vector2(300,140),Vector2(345,183),Vector2(410,238),Vector2(440,238),Vector2(455,195),Vector2(465,133),Vector2(505,98),Vector2(550,98),Vector2(600,98),Vector2(635,98),Vector2(662,65),Vector2(700,89),Vector2(755,98),Vector2(815,98),Vector2(850,238),Vector2(895,215),Vector2(938,238),Vector2(978,205),Vector2(1005,145),Vector2(1040,188),Vector2(1080,188),Vector2(1145,192),Vector2(1190,168),Vector2(1400,168),Vector2(1460,145),Vector2(1520,145),Vector2(1595,168),Vector2(1660,168),Vector2(1710,168),Vector2(1780,114),Vector2(1835,114),Vector2(1895,238),Vector2(1940,200),Vector2(1985,200),Vector2(2045,114),Vector2(2105,114),Vector2(2160,114),Vector2(2255,170),Vector2(2300,170),Vector2(2350,170),Vector2(2425,204),Vector2(2480,238),Vector2(2520,238),Vector2(2565,238),Vector2(2610,238),Vector2(2700,238),Vector2(2730,238),Vector2(2775,173),Vector2(2805,173),Vector2(2860,108),Vector2(2920,108),Vector2(3005,164),Vector2(3060,151),Vector2(3115,146),Vector2(3170,151),Vector2(3235,164),Vector2(3315,133),Vector2(3370,95),Vector2(3440,133),Vector2(3490,183),Vector2(3540,183),Vector2(3595,204),Vector2(3650,204),Vector2(3735,207),Vector2(3790,173),Vector2(3850,173),Vector2(3910,128),Vector2(3975,173),Vector2(4050,155),Vector2(4125,173),Vector2(4190,173),Vector2(4250,173),Vector2(4320,173),Vector2(4425,182),Vector2(4480,183),Vector2(4545,183),Vector2(4605,176),Vector2(4655,277),Vector2(4620,277),Vector2(4775,238),Vector2(4800,238),Vector2(4840,238),Vector2(4870,98),Vector2(5145,238),Vector2(5235,238),Vector2(1810,0),Vector2(1865,0),Vector2(1875,-118),Vector2(1920,-118),Vector2(1970,-118),Vector2(2025,-100),Vector2(2070,-78),Vector2(2135,-90),Vector2(2085,30),Vector2(2870,385),Vector2(2870,465),Vector2(2870,538),Vector2(2985,413),Vector2(3035,413),Vector2(3100,375),Vector2(3160,375),Vector2(3195,538),Vector2(3250,538),Vector2(3250,470),Vector2(3250,365),Vector2(510,-77),Vector2(550,-77),Vector2(600,-77),Vector2(635,-77),Vector2(662,-110),Vector2(700,-86),Vector2(755,-122),Vector2(815,-125),Vector2(835,-77),Vector2(1240,168),Vector2(1251,90),Vector2(1251,48),Vector2(1215,48),Vector2(1330,48),Vector2(1315,365),Vector2(1281,365),Vector2(1281,440),Vector2(1365,478),Vector2(1430,478),Vector2(1405,478),Vector2(1460,338),Vector2(1500,338),Vector2(1560,435),Vector2(1580,478),Vector2(1590,410),Vector2(1590,330),Vector2(4910,98),Vector2(4950,98),Vector2(5065,98),Vector2(5061,125),Vector2(4990,-56),Vector2(5050,-22),Vector2(5110,-22),Vector2(5170,-22),Vector2(5200,-22)]
+	var existing: Array[Vector2] = [Vector2(165,238),Vector2(210,238),Vector2(255,183),Vector2(300,140),Vector2(345,183),Vector2(410,238),Vector2(440,238),Vector2(455,195),Vector2(465,133),Vector2(505,98),Vector2(550,98),Vector2(600,98),Vector2(635,98),Vector2(662,65),Vector2(700,89),Vector2(755,98),Vector2(815,98),Vector2(850,238),Vector2(895,215),Vector2(938,238),Vector2(978,205),Vector2(1005,145),Vector2(1040,188),Vector2(1080,188),Vector2(1145,192),Vector2(1190,168),Vector2(1400,168),Vector2(1460,145),Vector2(1520,145),Vector2(1595,168),Vector2(1660,168),Vector2(1710,168),Vector2(1780,114),Vector2(1835,114),Vector2(1895,238),Vector2(1940,200),Vector2(1985,200),Vector2(2045,114),Vector2(2105,114),Vector2(2160,114),Vector2(2255,170),Vector2(2300,170),Vector2(2350,170),Vector2(2425,204),Vector2(2480,238),Vector2(2520,238),Vector2(2565,238),Vector2(2610,238),Vector2(2700,238),Vector2(2730,238),Vector2(2775,173),Vector2(2805,173),Vector2(2860,108),Vector2(2920,108),Vector2(3005,164),Vector2(3060,151),Vector2(3115,146),Vector2(3170,151),Vector2(3235,164),Vector2(3315,133),Vector2(3370,95),Vector2(3440,133),Vector2(3490,183),Vector2(3540,183),Vector2(3595,204),Vector2(3650,204),Vector2(3735,207),Vector2(3790,173),Vector2(3850,173),Vector2(3910,128),Vector2(3975,173),Vector2(4050,155),Vector2(4125,173),Vector2(4190,173),Vector2(4250,173),Vector2(4320,173),Vector2(4425,182),Vector2(4480,183),Vector2(4545,183),Vector2(4605,176),Vector2(4655,277),Vector2(4620,277),Vector2(4775,238),Vector2(4800,238),Vector2(4840,238),Vector2(4870,98),Vector2(5145,238),Vector2(5235,238),Vector2(1810,0),Vector2(1865,0),Vector2(1875,-118),Vector2(1920,-118),Vector2(1970,-118),Vector2(2025,-100),Vector2(2070,-78),Vector2(2135,-90),Vector2(2085,30),Vector2(2870,385),Vector2(2870,465),Vector2(2870,538),Vector2(2985,413),Vector2(3035,413),Vector2(3100,375),Vector2(3160,375),Vector2(3195,538),Vector2(3250,538),Vector2(3250,470),Vector2(3250,365),Vector2(510,-77),Vector2(550,-77),Vector2(600,-77),Vector2(635,-77),Vector2(662,-110),Vector2(700,-86),Vector2(755,-122),Vector2(815,-125),Vector2(835,-77),Vector2(1240,168),Vector2(1251,90),Vector2(1251,48),Vector2(1215,48),Vector2(1330,48),Vector2(1315,365),Vector2(1281,365),Vector2(1281,440),Vector2(1365,478),Vector2(1430,478),Vector2(1405,478),Vector2(1460,338),Vector2(1500,338),Vector2(1560,435),Vector2(1580,478),Vector2(1590,410),Vector2(1590,330),Vector2(4910,98),Vector2(4950,98),Vector2(5065,98),Vector2(5061,125),Vector2(4990,-56),Vector2(5050,-22),Vector2(5110,-22),Vector2(5170,-22),Vector2(5200,-22)]
+
+	# Reposition existing CH indices; do not append or reorder saved rewards.
+	for item in [[3,Vector2(313,151)],[10,Vector2(503,55)],[11,Vector2(558,15)],[13,Vector2(670,6)],[14,Vector2(708,6)],[79,Vector2(4644,109)],[82,Vector2(4768,136)],[83,Vector2(4807,136)],[114,Vector2(772,-52)],[115,Vector2(811,-52)]]:
+		existing[item[0]]=item[1]
+	return existing
 
 static func checkpoint() -> Vector2:
 	return MAIN_CHECKPOINT
@@ -71,7 +77,7 @@ static func exit_door() -> Rect2:
 	return Rect2(5280,200,65,100)
 
 static func enemy_patrols() -> Array[Vector3]:
-	return [Vector3(265,320,300),Vector3(5105,5180,40),Vector3(1015,1040,250),Vector3(1170,1230,300),Vector3(1875,1950,-56),Vector3(2080,2160,-28),Vector3(2245,2290,300),Vector3(2635,2690,300),Vector3(3330,3410,195),Vector3(2940,2980,600),Vector3(4470,4500,245),Vector3(5105,5145,300)]
+	return [Vector3(265,320,300),Vector3(5105,5180,40),Vector3(1015,1040,250),Vector3(1170,1230,300),Vector3(1875,1950,-56),Vector3(2080,2160,-28),Vector3(2245,2290,300),Vector3(2635,2690,300),Vector3(3330,3410,195),Vector3(2940,2980,600),Vector3(4470,4500,245),Vector3(5060,5152,300)]
 
 static func enemy_types() -> Array[String]:
 	return ["capanga_leve","capanga_leve","capanga_leve","capanga","capanga_leve","capanga_leve","capanga_leve","capanga_leve","capanga","capanga_leve","capanga_leve","capanga"]
@@ -134,7 +140,7 @@ static func checkpoint_index_from_save(data: Dictionary) -> int:
 	return 0 if previous>=0 else -1
 
 static func lessons() -> Array[Dictionary]:
-	return [{"x":0.0,"title":"ESTÚDIO","touch":"Salte sobre barris; use o elevador para a passarela.","keys":"Salte sobre barris; use o elevador para a passarela."},{"x":750.0,"title":"CINEMA MUDO","touch":"Pegue o filme no mezanino; o depósito é opcional.","keys":"Pegue o filme no mezanino; o depósito é opcional."},{"x":1650.0,"title":"SALA DE SOM","touch":"Suba à cabine de luz e acenda os refletores.","keys":"Suba à cabine de luz e acenda os refletores."},{"x":2600.0,"title":"GALPÃO","touch":"Desça ao subsolo para liberar a saída.","keys":"Desça ao subsolo para liberar a saída."},{"x":3800.0,"title":"ÚLTIMA SESSÃO","touch":"Atravesse a ponte; explore os segredos e a cabine final.","keys":"Atravesse a ponte; explore os segredos e a cabine final."}]
+	return [{"x":0.0,"title":"ESTÚDIO","touch":"Use o banco, o elevador e as caixas para alcançar a passarela alta.","keys":"Use o banco, o elevador e as caixas para alcançar a passarela alta."},{"x":750.0,"title":"CINEMA MUDO","touch":"Abaixe sob a coxia alta ou pegue o filme direto no mezanino.","keys":"Abaixe sob a coxia alta ou pegue o filme direto no mezanino."},{"x":1650.0,"title":"SALA DE SOM","touch":"Suba à cabine de luz e acenda os refletores.","keys":"Suba à cabine de luz e acenda os refletores."},{"x":2600.0,"title":"GALPÃO","touch":"Desça ao subsolo para liberar a saída.","keys":"Desça ao subsolo para liberar a saída."},{"x":3800.0,"title":"ÚLTIMA SESSÃO","touch":"Use as caixas e a passarela dos rolos para alcançar a cabine final.","keys":"Use as caixas e a passarela dos rolos para alcançar a cabine final."}]
 
 static func lesson_at(x: float) -> Dictionary:
 	var data := lessons()

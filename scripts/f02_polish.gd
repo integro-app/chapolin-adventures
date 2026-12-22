@@ -77,6 +77,11 @@ static func profile(base: Dictionary,kind: String,index: int) -> Dictionary:
 		p["post_attack_recovery"]=0.82
 		p["attack_cooldown"]=2.05
 		p["preferred_range"]=42.0
+	# A última sessão mistura defesa atrás da carga e punição legível.
+	if index==11:
+		p["chase_speed"]=53.0
+		p["attack_windup"]=0.79
+		p["post_attack_recovery"]=0.94
 	return p
 
 # A waist-level obstacle blocks melee sight across its solid span.

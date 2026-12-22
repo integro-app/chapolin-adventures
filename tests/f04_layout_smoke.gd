@@ -14,7 +14,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	check(Selector.kind(4)=="play" and Selector.kind(5)=="play" and Selector.kind(6)=="play" and Selector.kind(9)=="play" and Selector.kind(10)=="planned","selector")
-	check(Stage.enemy_patrols().is_empty() and Stage.enemy_types().is_empty() and Stage.moving_obstacles().is_empty(),"no enemies or hazards")
+	check(Stage.enemy_patrols().size()==4 and Stage.enemy_types().count("capanga")==1 and Stage.moving_obstacles().is_empty(),"mixed cast in supported patrol tracks")
 	for ladder in Stage.ladders():
 		var top := false
 		var bottom := false
@@ -48,7 +48,7 @@ func _run() -> void:
 			check(bounds.size.x>10 and bounds.size.y>20 and bounds.size.x<192,"nonblank frame "+action+" "+str(frame))
 			if action in ["ladder_enter","ladder_exit"]:
 				check(game.HeroRefined.transition_frame(action,(frame+0.5)/int(spec.frames),1.0)==frame,"transition frame "+action)
-	check(game.hero_pos==Stage.RESPAWN and game.enemy_positions.is_empty(),"start and no actors")
+	check(game.hero_pos==Stage.RESPAWN and game.enemy_positions.size()==4,"stage loads all four actors")
 	check(Stage.checkpoints().size()==1 and Stage.checkpoint()==Stage.MAIN_CHECKPOINT,"one checkpoint")
 	for key in game.F04Art.REGIONS:
 		var region: Array=game.F04Art.REGIONS[key]
@@ -58,6 +58,23 @@ func _run() -> void:
 	check(game.hero_pos==Stage.RESPAWN,"respawn before checkpoint")
 	for coin in Stage.medals():
 		check(game._has_support(coin.x,coin.y+62),"collectible height "+str(coin))
+	for prop in Stage.SUPPORT_PROPS:
+		game._restart_stage()
+		var top: Rect2=prop.top
+		var art: Rect2=prop.art
+		check(art.encloses(top),"support aligns with approved prop: "+str(prop.asset))
+		game.hero_pos=Vector2(top.get_center().x,top.position.y-15)
+		game.grounded=false
+		game.vertical_speed=105.0
+		for _frame in range(16):
+			game._physics_process(1.0/60.0)
+		check(game.grounded and absf(game.hero_pos.y-top.position.y)<1.0,"lands on "+str(prop.asset))
+		game.hero_pos=Vector2(top.position.x-15.0,art.end.y)
+		check(game._move_x_with_crates(top.size.x+30.0)>top.end.x,"main floor remains open under "+str(prop.asset))
+	game._restart_stage()
+	for patrol in Stage.enemy_patrols():
+		check(game._has_support(patrol.x,patrol.z) and game._has_support(patrol.y,patrol.z),"enemy patrol rests on real floors")
+	check(game.enemy_max_health[2]>game.enemy_max_health[0],"escape artist uses the stronger cast profile")
 	var before_lives: int=game.lives
 	# Exercise the normal drawing path, including separate origin conventions.
 	for lane in [Vector2(350,60),Vector2(309,300),Vector2(1200,300),Vector2(1400,540),Vector2(2160,300),Vector2(3000,540),Vector2(3500,300),Vector2(3946,300),Vector2(4250,300)]:
@@ -175,7 +192,7 @@ func _run() -> void:
 	game._select_test_phase(1)
 	check(game.stage_data.number==1 and game.test_run and not game.enemy_positions.is_empty(),"F01 selector regression")
 	game._select_test_phase(4)
-	check(game.stage_data.number==4 and game.test_run and game.enemy_positions.is_empty(),"F04 selector after F01")
+	check(game.stage_data.number==4 and game.test_run and game.enemy_positions.size()==4,"F04 selector after F01")
 	game._select_test_phase(3)
 	check(game.stage_data.number==3 and game.f03_art.ready,"return to F03")
 	game._select_test_phase(4)

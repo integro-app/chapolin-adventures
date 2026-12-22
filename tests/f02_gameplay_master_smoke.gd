@@ -11,7 +11,7 @@ func check(ok: bool,label: String) -> void:
 		push_error("GAMEPLAYMASTER: "+label)
 func _initialize() -> void:
 	call_deferred("_run")
-func jump_lane(game,start: Vector2,direction: float,destination: Rect2) -> bool:
+func jump_lane(game,start: Vector2,direction: float,destination: Rect2,brake:=Vector2.INF) -> bool:
 	game._clear_gameplay_input()
 	game.hero_pos=start
 	game.grounded=true
@@ -25,6 +25,8 @@ func jump_lane(game,start: Vector2,direction: float,destination: Rect2) -> bool:
 	game.jump_requested=true
 	game.hurt_grace=30.0
 	for i in range(65):
+		if brake!=Vector2.INF and (game.hero_pos.x-brake.x)*direction>=0.0:
+			game.move_axis=-direction if (game.hero_pos.x-brake.y)*direction>0.0 else 0.0
 		game._physics_process(1.0/60.0)
 		if i>5 and game.grounded:
 			return absf(game.hero_pos.y-destination.position.y)<1.1 and game.hero_pos.x>=destination.position.x and game.hero_pos.x<=destination.end.x
@@ -53,7 +55,7 @@ func _run() -> void:
 	game.f02_falling_props.clear()
 	game.moving_obstacles.clear()
 	check(jump_lane(game,Vector2(625,160),1.0,decks[16]),"normal jump first gap right")
-	check(jump_lane(game,Vector2(710,160),-1.0,decks[1]),"normal jump first gap return")
+	check(jump_lane(game,Vector2(710,160),-1.0,decks[1],Vector2(636,621)),"normal jump first gap return")
 	check(jump_lane(game,Vector2(625,-15),1.0,decks[25]),"normal jump optional high route")
 	game._clear_gameplay_input()
 	game.hero_pos=Vector2(ladder.get_center().x,540)

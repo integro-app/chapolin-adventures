@@ -4,6 +4,7 @@ extends Node2D
 const Stage = preload("res://scripts/stage_test.gd")
 const StageRuntime = preload("res://scripts/stage_runtime.gd")
 const F02 = preload("res://scripts/stage_f02.gd")
+const F02Routes = preload("res://scripts/f02_route_redesign.gd")
 const F03 = preload("res://scripts/stage_f03.gd")
 const F04 = preload("res://scripts/stage_f04.gd")
 const F03Art = preload("res://scripts/f03_theatre_art.gd")
@@ -571,6 +572,8 @@ func _configure_stage_geometry() -> void:
 	stage_sections = stage_data.sections()
 	ground_segments = stage_data.ground()
 	raised_platforms = stage_data.platforms()
+	if stage_data.number==2:
+		raised_platforms.append_array(F02Routes.surfaces())
 	impulse_pads = stage_data.impulse_pads()
 	bonus_routes = stage_data.bonus_routes()
 	comic_cues = stage_data.comic_cues()
@@ -1557,7 +1560,7 @@ func _ledge_destination_is_clear(destination: Vector2) -> bool:
 	for beam in low_beams + nano_tunnels:
 		if bounds.intersects(beam):
 			return false
-	for block in crates + _f02_solid_barrels():
+	for block in crates + _f02_solid_barrels() + _f02_scenic_solids():
 		if bounds.intersects(block):
 			return false
 	if not puzzle_gate_open:
@@ -1578,7 +1581,7 @@ func _ledge_climb_landing(edge: Vector2, side: int) -> Vector2:
 func _ledge_hang_space_clear(position: Vector2) -> bool:
 	# Usa o corpo na pose suspensa, sem atravessar caixas, vigas e grades.
 	var bounds := Rect2(position.x - HERO_HALF_WIDTH, position.y - LEDGE_HANG_DEPTH, HERO_HALF_WIDTH * 2.0, LEDGE_HANG_DEPTH - 1.0)
-	for obstacle in low_beams + nano_tunnels + crates + _f02_solid_barrels():
+	for obstacle in low_beams + nano_tunnels + crates + _f02_solid_barrels() + _f02_scenic_solids():
 		if bounds.intersects(obstacle):
 			return false
 	if not puzzle_gate_open:
@@ -1770,7 +1773,7 @@ func _activate_nearby_lever() -> void:
 		return
 	if stage_data.number==8:
 		if index>0 and not lever_states[index-1]:
-			feedback.burst(hero_pos-Vector2(0,104),"land","FECHE A VÁLVULA NO SUBSOLO" if index==1 else "REGULE A PRESSÃO NO TELHADO")
+			feedback.burst(hero_pos-Vector2(0,104),"land","ABRA O BECO PRIMEIRO" if index==1 else "ACIONE O ALARME DO MERCADO")
 			return
 		lever_states[index]=true
 		feedback.burst(hero_pos-Vector2(0,104),"checkpoint",F08.MESSAGES[index])
@@ -2306,8 +2309,12 @@ func _refined_crawl_contact() -> bool:
 
 # Physical props, shutters and breakable walls. Route gates also retain
 # their existing mission-wide horizontal progression check.
+func _f02_scenic_solids() -> Array[Rect2]:
+	return F02Routes.fixed_props() if stage_data.number==2 else []
+
 func _f02_fixed_collision_solids() -> Array[Rect2]:
 	var solids: Array[Rect2]=_f02_solid_barrels()
+	solids.append_array(_f02_scenic_solids())
 	solids.append_array(low_beams)
 	solids.append_array(nano_tunnels)
 	for i in range(fragile_walls.size()):
@@ -2355,8 +2362,8 @@ func _move_f02_solids(distance: float,push_direction: int) -> float:
 	target=F02Vertical.clamp_lower_x(x,hero_pos.y,target,half)
 	target=F02Premium.clamp_x(f02_route_gates,film_reels,lever_states,x,target,half)
 	# Resolve immovable solids BEFORE mutating a movable crate.
-	for barrel in _f02_solid_barrels():
-		target=F02Collision.side_stop(x,target,hero_pos.y,height,prop_half,barrel,1.0)
+	for prop in _f02_solid_barrels() + _f02_scenic_solids():
+		target=F02Collision.side_stop(x,target,hero_pos.y,height,prop_half,prop,1.0)
 	for beam in low_beams+nano_tunnels:
 		if hero_pos.y-height>=beam.end.y-NANO_TUNNEL_MARGIN:
 			continue
@@ -2617,6 +2624,7 @@ func _f02_enemy_barriers() -> Array[Rect2]:
 		return blocks
 	blocks.append_array(crates)
 	blocks.append_array(_f02_solid_barrels())
+	blocks.append_array(_f02_scenic_solids())
 	for i in range(fragile_walls.size()):
 		if not fragile_broken[i]:
 			blocks.append(fragile_walls[i])
@@ -4783,7 +4791,9 @@ func _draw() -> void:
 			# Scenic/depth renderer does not supply structural members; older fallback does.
 			if f02_master.ready or f02_art.scenic_ready or _f02_bundled_active():
 				if f02_structure_members.is_empty():
-					f02_structure_members=F02Structure.build(raised_platforms,ground_segments)
+					var mounted: Array[Rect2]=[]
+					mounted.assign(raised_platforms.filter(func(deck: Rect2) -> bool: return not F02Routes.is_prop(deck)))
+					f02_structure_members=F02Structure.build(mounted,ground_segments)
 				F02Structure.draw_members(self,f02_structure_members,Vector2(camera_x,camera_y),f02_master,f02_art)
 	elif stage_data.number in [3,4,5,6,7,8,9]:
 		_theatre_art().background(self,Vector2(camera_x,camera_y))
@@ -4834,7 +4844,7 @@ func _draw() -> void:
 			F02Details.trim(self,surface,true,camera_x,camera_y,scene_ambience_clock)
 	for surface in raised_platforms:
 		_draw_stone(surface, false)
-		if stage_data.number==2 and not (art_reference_mode and art_reference.ready) and not (not art_reference_mode and f02_master.ready):
+		if stage_data.number==2 and not F02Routes.is_prop(surface) and not (art_reference_mode and art_reference.ready) and not (not art_reference_mode and f02_master.ready):
 			F02Details.trim(self,surface,false,camera_x,camera_y,scene_ambience_clock)
 	if stage_data.number==2:
 		for i in range(f02_deck_recovery.size()):
@@ -5138,7 +5148,7 @@ func _tutorial_objective() -> String:
 			return "TRIPA SECA CAPTURADO"
 		for i in range(lever_states.size()):
 			if not lever_states[i]:
-				return ["TRIPA SECA FUGIU PARA O BAIRRO • ACESSE A GALERIA","ABRA O CAMINHO PARA A CANTINA PELO TELHADO","RELIGUE A FONTE PARA PASSAR PELA PRAÇA"][i]
+				return ["TRIPA SECA FUGIU PARA O BAIRRO • ABRA O BECO","AVISE OS MORADORES NO MERCADO","RELIGUE A FONTE PARA PASSAR PELA PRAÇA"][i]
 		if f08_boss_awake:
 			return "DUELO NA RUA • TRIPA SECA" if enemy_phase[F08.BOSS_SLOT]>1 else "DUELO NA CANTINA • TRIPA SECA"
 		return "ENCONTRE TRIPA SECA NA CANTINA"
@@ -5222,12 +5232,12 @@ func _tutorial_hint() -> String:
 		if lever_states.size()==3 and lever_states[2]:
 			return "Casa seca. Saída pelo pátio à direita."
 		if hero_pos.y>400.0 and puzzle_gate_open:
-			return "Passe a grade, feche a válvula e suba pela escada adiante."
+			return "Passe a grade, suba pelo armário até a válvula e volte pela escada."
 		return String(F09.lesson_at(hero_pos.x)["touch"])
 	if stage_data.number==8:
 		var lane:=F08.lesson_at(hero_pos.x)
 		if hero_pos.x>4790.0 and not _lever_gate_open():
-			return "O portão depende da válvula e do regulador no telhado."
+			return "O portão depende do comando do beco e do alarme do mercado."
 		if f08_boss_captured:
 			return "Tripa Seca se rendeu. Siga à saída."
 		if f08_boss_awake:
@@ -5237,7 +5247,7 @@ func _tutorial_hint() -> String:
 		if lever_states.size()==3 and lever_states[2]:
 			return "Fonte ligada: siga para a cantina."
 		if hero_pos.y>380.0 and lever_states.size()==3 and lever_states[0]:
-			return "Válvula fechada. Suba pela escada à direita."
+			return "Beco aberto. Suba pela escada à direita."
 		return String(lane["touch"])
 	if stage_data.number==6:
 		if hero_pos.y>381.0:
@@ -5814,6 +5824,8 @@ func _draw_stone(surface: Rect2, is_floor: bool) -> void:
 		if art_reference_mode and art_reference.ready:
 			art_reference.draw_surface(self,surface,is_floor,camera_x)
 			return
+		if not is_floor and F02Routes.draw_surface(self,surface):
+			return
 		if not art_reference_mode and f02_master.ready:
 			f02_master.surface(self,surface,is_floor,camera_x,camera_y)
 			return
@@ -6227,7 +6239,7 @@ func _draw_paper_enemy(pos: Vector2, direction: float, stunned: bool, enemy_inde
 			var progress: float = 1.0-enemy_attack_windup[enemy_index]/maxf(0.01,float(profile["attack_windup"]))
 			draw_arc(pos+Vector2(direction*27.0,-_enemy_collision_height(enemy_index)*0.64),12.0,-PI*0.5,-PI*0.5+TAU*clampf(progress,0.0,1.0),16,Color("#ffca72"),2.0)
 		return
-	if kind in ["capanga", "capanga_leve"]:
+	if kind in ["capanga", "capanga_leve", "capanga_forte"]:
 		_draw_ca16_capanga(pos, direction, stunned, enemy_index, kind, state, age, flash, alerting)
 		return
 	var look := 1.0 if direction >= 0.0 else -1.0
@@ -6365,7 +6377,9 @@ func _draw_ca16_capanga(pos: Vector2, direction: float, stunned: bool, index: in
 	var bob := absf(sin(age * 12.0)) * 2.0 if state == "walk" else 0.0
 	var shift := 5.0 * direction if state == "attack" else (-4.0 * direction if state == "hurt" else 0.0)
 	var tint := Color(1.0, 0.62, 0.62) if flash > 0.0 else Color.WHITE
-	if index == 2 and flash <= 0.0:
+	if kind=="capanga_forte" and flash<=0.0:
+		tint=Color(0.88,0.70,0.57)
+	elif index == 2 and flash <= 0.0:
 		tint = Color(0.78, 0.88, 1.0)
 	if state == "death":
 		var duration: float = float(CombatProfiles.enemy(kind).get("death_duration", 0.55))
@@ -6613,10 +6627,16 @@ func _draw_ladder(ladder: Rect2) -> void:
 		PremiumTiles.draw_ladder(self, ladder, AnimCatalog.LADDER_RUNG_SPACING)
 
 func _draw_low_beam(beam: Rect2) -> void:
+	if stage_data.number==6:
+		f06_art.duct(self,beam,Vector2(camera_x,camera_y))
+		return
 	if stage_data.number==9:
 		f09_art.roof_beam(self,beam,Vector2(camera_x,camera_y))
 		return
 	if not _studio_visible(beam.position.x,beam.size.x):
+		return
+	if stage_data.number==2 and beam==F02Routes.LOW_FLY_SYSTEM:
+		F02Routes.draw_fly_system(self,beam)
 		return
 	# Viga decorativa com colisao de jogo preservada.
 	draw_line(Vector2(beam.position.x + 6.0, 111.0), Vector2(beam.position.x + 6.0, beam.position.y), Color("#d1b597"), 2.0)
