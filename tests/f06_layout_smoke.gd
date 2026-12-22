@@ -22,14 +22,18 @@ func place(game, point: Vector2) -> void:
 	game.horizontal_velocity = 0.0
 
 func use_station(game, station: Vector3, touch := false) -> void:
-	place(game,Vector2(station.x,station.y))
+	var index:int=game.lever_points.find(station)
+	place(game,Vector2(station.x+(40.0 if index==0 else -40.0),station.y))
 	if touch:
 		game._pointer_pressed(game.HUD_V3_USE_RECT.get_center(),7)
-		return
-	var event := InputEventKey.new()
-	event.keycode = KEY_E
-	event.pressed = true
-	game._input(event)
+	else:
+		var event := InputEventKey.new()
+		event.keycode=KEY_E
+		event.pressed=true
+		game._input(event)
+	for frame in range(150):
+		if not game._context_action_active():break
+		game._physics_process(1.0/60.0)
 
 func verify_workshop_hazards(game) -> void:
 	for spec in Hazards.OIL:

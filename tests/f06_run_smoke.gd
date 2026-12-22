@@ -1,4 +1,5 @@
 extends SceneTree
+const ContextDriver=preload("res://tests/ca16_context_test_driver.gd")
 
 const Stage = preload("res://scripts/stage_f06.gd")
 const Hazards = preload("res://scripts/f06_workshop_hazards.gd")
@@ -77,10 +78,16 @@ func climb_to(y: float, up: bool) -> bool:
 	return false
 
 func use_station() -> void:
+	var index:int=game._nearby_lever_index()
+	if index<0 or not ContextDriver.position_for(game,index,tick,1.0 if game.stage_data.number==6 and index==0 else -1.0):
+		return
 	var event := InputEventKey.new()
 	event.keycode = KEY_E
 	event.pressed = true
 	game._input(event)
+	for frame in range(150):
+		if not game._context_action_active():break
+		tick()
 
 func cross_when_clear(kind: String, spec: Dictionary, y: float) -> bool:
 	var x: float=spec.x

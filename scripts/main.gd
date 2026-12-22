@@ -965,6 +965,8 @@ func _physics_process(delta: float) -> void:
 		_commit_lever_pull()
 	if ability_animation_state=="valve_turn" and AnimCatalog.valve_contact_crossed(previous_ability_time,ability_animation_timer):
 		_commit_valve_turn()
+	if ability_animation_state=="button_press" and AnimCatalog.button_contact_crossed(previous_ability_time,ability_animation_timer):
+		_commit_button_press()
 	if ability_animation_state == "horn" and not stage_complete and not game_over and AnimCatalog.horn_press_crossed(previous_ability_time, ability_animation_timer):
 		_resolve_horn_press()
 	if ability_animation_state == "eat_sandwich" and not stage_complete and not game_over and AnimCatalog.sandwich_bite_crossed(previous_ability_time, ability_animation_timer):
@@ -1772,44 +1774,93 @@ func _activate_nearby_lever() -> void:
 		return
 	_activate_lever_index(index)
 
-# CA16 interaction pilot: only the two existing left-to-right floor levers.
-# Other mechanisms and approaches retain the original interaction.
+# CA16 context control: one readiness contract for both HUD and input.
+# No activation from the wrong position and no automatic approach.
+func _is_floor_lever(index:int)->bool:
+	return stage_data.number in [1,4,5] or (stage_data.number==2 and index in [0,1])
+
+func _context_action_kind(index:int,side:float)->String:
+	if _is_panel_station(index):return "button_press"
+	if _is_valve_station(index):return "valve_turn"
+	if _is_floor_lever(index):return "lever_pull" if side>0.0 else "lever_push"
+	return ""
+
+func _context_action_range(index:int)->Vector2:
+	if _is_panel_station(index):
+		return Vector2(38,43) if stage_data.number==6 else Vector2(34,43)
+	if _is_valve_station(index):return Vector2(25,33)
+	if _is_floor_lever(index):return Vector2(20,30)
+	# Narrative stations continue to work on the same floor, until their own art exists.
+	return Vector2(0,30)
+
+func _context_prerequisites(index:int)->bool:
+	if _is_panel_station(index):return _panel_prerequisites(index)
+	if _is_valve_station(index):return _valve_prerequisites(index)
+	if stage_data.number==2 and index==1:return lever_states[2] and lever_states[3] and lever_states[4]
+	if stage_data.number==7:
+		return (index==1 and lever_states[0] and f07_has_key) or (index==2 and lever_states[1])
+	if stage_data.number==9 and index==2:return lever_states[1]
+	return true
+
+func _context_action_index()->int:
+	var index:=_nearby_lever_index()
+	if index<0 or not grounded or is_crouching or crawling or _nano_active() or hurt_animation_timer>0.0 or hammer_swing_time>0.0 or absf(horizontal_velocity)>8.0 or _under_low_beam(hero_pos.x,hero_pos.y):
+		return -1
+	var lever:Vector3=lever_points[index]
+	var distance:=absf(hero_pos.x-lever.x)
+	var reach:=_context_action_range(index)
+	if absf(hero_pos.y-lever.y)>2.0 or distance<reach.x or distance>reach.y or not _has_support(hero_pos.x,hero_pos.y) or not _context_prerequisites(index):
+		return -1
+	var kind:=_context_action_kind(index,hero_pos.x-lever.x)
+	if not kind.is_empty() and (art_reference_mode or not hero_animation_textures.has(kind)):
+		return -1
+	return index
+
 func _context_action_available() -> bool:
-	return _nearby_lever_index()>=0
+	return _context_action_index()>=0
 
 func _context_action_active() -> bool:
-	return ability_animation_timer>0.0 and ability_animation_state in ["lever_pull","lever_push","valve_turn"]
+	return ability_animation_timer>0.0 and ability_animation_state in ["lever_pull","lever_push","valve_turn","button_press"]
 
 func _request_context_action() -> void:
-	if _context_action_available():
-		_request_nearby_lever()
+	var index:=_context_action_index()
+	if index<0:
+		return
+	var lever:Vector3=lever_points[index]
+	var kind:=_context_action_kind(index,hero_pos.x-lever.x)
+	if kind.is_empty():
+		_activate_lever_index(index)
+		return
+	pending_lever_index=index
+	valve_turn_index=index if kind=="valve_turn" else -1
+	facing=-1 if hero_pos.x>lever.x else 1
+	horizontal_velocity=0.0
+	hero_gait_travel=0.0
+	_reset_crouch_visuals()
+	ability_animation_state=kind
+	ability_animation_timer=AnimCatalog.VALVE_TURN_SECONDS if kind=="valve_turn" else (AnimCatalog.BUTTON_PRESS_SECONDS if kind=="button_press" else AnimCatalog.LEVER_PULL_SECONDS)
+	current_animation=kind
+	animation_time=0.0
+	queue_redraw()
 
-func _request_nearby_lever() -> void:
-	var index := _nearby_lever_index()
-	if index < 0:
+func _is_panel_station(index:int)->bool:
+	return (stage_data.number==6 and index in [0,1,2,3]) or (stage_data.number==8 and index in [0,1])
+
+func _panel_prerequisites(index:int)->bool:
+	if stage_data.number==6:
+		return index!=2 or (lever_states[0] and lever_states[1] and lever_states[3])
+	if stage_data.number==8:
+		return index==0 or (index==1 and lever_states[0])
+	return false
+
+func _commit_button_press()->void:
+	var index:=pending_lever_index
+	pending_lever_index=-1
+	if index<0 or index>=lever_points.size() or not _is_panel_station(index) or not grounded or hurt_animation_timer>0.0:
 		return
-	var lever: Vector3 = lever_points[index]
-	var side_distance := hero_pos.x-lever.x
-	if stage_data.number in [4,5] and not art_reference_mode and ((side_distance>0.0 and hero_animation_textures.has("lever_pull")) or (side_distance<0.0 and hero_animation_textures.has("lever_push"))) and grounded and not is_crouching and not _nano_active() and not _under_low_beam(hero_pos.x,hero_pos.y) and hurt_animation_timer<=0.0 and hammer_swing_time<=0.0 and absf(horizontal_velocity)<4.0 and absf(side_distance)>=20.0 and absf(side_distance)<=30.0 and absf(hero_pos.y-lever.y)<=2.0:
-		pending_lever_index=index
-		facing=-1 if side_distance>0.0 else 1
-		ability_animation_state="lever_pull" if side_distance>0.0 else "lever_push"
-		ability_animation_timer=AnimCatalog.LEVER_PULL_SECONDS
-		current_animation=ability_animation_state
-		animation_time=0.0
-		queue_redraw()
-		return
-	if _is_valve_station(index) and _valve_prerequisites(index) and not art_reference_mode and hero_animation_textures.has("valve_turn") and grounded and not is_crouching and not _nano_active() and not _under_low_beam(hero_pos.x,hero_pos.y) and hurt_animation_timer<=0.0 and hammer_swing_time<=0.0 and absf(horizontal_velocity)<4.0 and absf(side_distance)>=25.0 and absf(side_distance)<=33.0 and absf(hero_pos.y-lever.y)<=2.0:
-		pending_lever_index=index
-		valve_turn_index=index
-		facing=-1 if side_distance>0.0 else 1
-		ability_animation_state="valve_turn"
-		ability_animation_timer=AnimCatalog.VALVE_TURN_SECONDS
-		current_animation="valve_turn"
-		animation_time=0.0
-		queue_redraw()
-		return
-	_activate_lever_index(index)
+	var lever:Vector3=lever_points[index]
+	if absf(hero_pos.x-lever.x)<=LEVER_REACH and absf(hero_pos.y-lever.y)<=2.0:
+		_activate_lever_index(index)
 
 func _is_valve_station(index: int) -> bool:
 	return (stage_data.number==8 and index==2) or (stage_data.number==9 and index in [0,1])
@@ -1833,7 +1884,7 @@ func _commit_valve_turn() -> void:
 func _commit_lever_pull() -> void:
 	var index := pending_lever_index
 	pending_lever_index=-1
-	if index<0 or index>=lever_points.size() or not stage_data.number in [4,5] or not grounded or hurt_animation_timer>0.0:
+	if index<0 or index>=lever_points.size() or not _is_floor_lever(index) or not grounded or hurt_animation_timer>0.0:
 		return
 	var lever: Vector3 = lever_points[index]
 	if absf(hero_pos.x-lever.x)<=LEVER_REACH and absf(hero_pos.y-lever.y)<=2.0:
@@ -1856,7 +1907,7 @@ func _activate_lever_index(index: int) -> void:
 			feedback.burst(hero_pos-Vector2(0,104),"land","ABRA O BECO PRIMEIRO" if index==1 else "ACIONE O ALARME DO MERCADO")
 			return
 		lever_states[index]=true
-		feedback.burst(hero_pos+Vector2(48.0*facing if ability_animation_state=="valve_turn" else 0.0,-104),"checkpoint",F08.MESSAGES[index])
+		feedback.burst(hero_pos+Vector2(48.0*facing if ability_animation_state in ["valve_turn","button_press"] else 0.0,-104),"checkpoint",F08.MESSAGES[index])
 		_play_sfx("lever")
 		queue_redraw()
 		return
@@ -1879,7 +1930,7 @@ func _activate_lever_index(index: int) -> void:
 		lever_states[index]=true
 		if index==2:
 			f06_test_elapsed=0.0
-		feedback.burst(Vector2(lever_points[index].x,lever_points[index].y-34),"checkpoint",F06.STATION_RESULTS[index])
+		feedback.burst(Vector2(lever_points[index].x+(48.0*facing if ability_animation_state=="button_press" else 0.0),lever_points[index].y-34),"checkpoint",F06.STATION_RESULTS[index])
 		_play_sfx("lever")
 		queue_redraw()
 		return
@@ -3342,7 +3393,7 @@ func _nano_growing() -> bool:
 	return nano_grow_elapsed >= 0.0
 
 func _ability_pose_locked() -> bool:
-	return _nano_shrinking() or _nano_growing() or (ability_animation_timer > 0.0 and ability_animation_state in ["horn", "nano", "eat_sandwich", "lever_pull", "lever_push", "valve_turn"])
+	return _nano_shrinking() or _nano_growing() or (ability_animation_timer > 0.0 and ability_animation_state in ["horn", "nano", "eat_sandwich", "lever_pull", "lever_push", "valve_turn", "button_press"])
 
 func _hero_collision_height() -> float:
 	if ledge_hanging:
@@ -5293,7 +5344,7 @@ func _tutorial_hint() -> String:
 		return "Balance; BAIXO alonga a corda; PULO solta."
 	if climbing:
 		return "CIMA ou BAIXO; PULO para soltar."
-	if _nearby_lever_index() >= 0:
+	if _context_action_available():
 		return "AÇÃO aciona o painel." if stage_data.number==6 else "AÇÃO interage com o mecanismo (E)."
 	for route in bonus_routes:
 		var spring: Rect2 = impulse_pads[int(route["pad"])]["rect"]
@@ -7090,6 +7141,12 @@ func _draw_refined_only() -> bool:
 	return hero_refined.draw_local(self,action,frame,STAND_HEIGHT,action=="ladder")
 
 func _draw_chapolin() -> void:
+	if ability_animation_state=="button_press" and ability_animation_timer>0.0 and hero_animation_textures.has("button_press"):
+		var tex:Texture2D=hero_animation_textures["button_press"]
+		var frame:=AnimCatalog.button_press_frame(ability_animation_timer)
+		var cell:=Vector2(192,192)
+		draw_texture_rect_region(tex,CharacterScale.hero_atlas_rect(cell,Vector2(96,176),100.0,STAND_HEIGHT),Rect2(Vector2(frame*192,0),cell),Color.WHITE,false,true)
+		return
 	if ability_animation_state=="valve_turn" and ability_animation_timer>0.0 and hero_animation_textures.has("valve_turn"):
 		var tex:Texture2D=hero_animation_textures["valve_turn"]
 		var frame:=AnimCatalog.valve_turn_frame(ability_animation_timer)
@@ -7841,6 +7898,8 @@ func _draw_context_action_button() -> void:
 	_draw_hud_action(HUD_V3_USE_RECT.get_center(),27.0,"lever","AÇÃO",true,Color("#f6ba63"))
 	if active:
 		var duration:=AnimCatalog.VALVE_TURN_SECONDS if ability_animation_state=="valve_turn" else AnimCatalog.LEVER_PULL_SECONDS
+		if ability_animation_state=="button_press":
+			duration=AnimCatalog.BUTTON_PRESS_SECONDS
 		draw_arc(HUD_V3_USE_RECT.get_center(),29.0,-PI/2,-PI/2+TAU*(1.0-clampf(ability_animation_timer/duration,0.0,1.0)),32,Color("#fff1b7"),2.0)
 
 func _draw_retro_text(pos: Vector2, value: String, size: int, tint: Color) -> void:

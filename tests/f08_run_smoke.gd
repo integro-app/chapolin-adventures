@@ -1,4 +1,5 @@
 extends SceneTree
+const ContextDriver=preload("res://tests/ca16_context_test_driver.gd")
 # F08 from the real selector and input handlers, then step the normal physics.
 # Only the separate respawn fixtures below place the actor outside a route.
 const Stage = preload("res://scripts/stage_f08.gd")
@@ -116,8 +117,12 @@ func use_station(index: int) -> bool:
 	var target: Vector3=Stage.levers()[index]
 	if not walk_to(target.x,target.y,"posto %d" % index):
 		return false
+	if not ContextDriver.position_for(game,index,tick):
+		return fail("posição de AÇÃO não alcançada")
 	button(JOY_BUTTON_RIGHT_STICK)
-	tick()
+	for frame in range(150):
+		if not game._context_action_active():break
+		tick()
 	return game.lever_states[index] or fail("posto não ativou")
 
 func jump_to(takeoff: Vector2,land: Vector2,what: String) -> bool:

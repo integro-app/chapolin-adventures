@@ -1,4 +1,5 @@
 extends SceneTree
+const ContextDriver=preload("res://tests/ca16_context_test_driver.gd")
 
 # Real scene and normal input path: keyboard to open the stage selector,
 # gamepad events to move, jump, crouch and interact.
@@ -129,8 +130,12 @@ func use_station(index: int,context: String) -> bool:
 	var p: Vector3=Stage.levers()[index]
 	if not go(Vector2(p.x,p.y),context):
 		return false
+	if not ContextDriver.position_for(game,index,tick):
+		return fail("posição de AÇÃO não alcançada")
 	button(JOY_BUTTON_RIGHT_STICK)
-	tick()
+	for frame in range(150):
+		if not game._context_action_active():break
+		tick()
 	return game.lever_states[index] or fail("estação não marcou conclusão")
 
 func push_onto_plate(index: int) -> bool:

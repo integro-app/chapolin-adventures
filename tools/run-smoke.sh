@@ -266,3 +266,13 @@ VALVE_LOG="$QA_DIR/ca16-valve.log"
 timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/ca16_valve_smoke.gd" 2>&1 | tee "$VALVE_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|CA16-VALVE:' "$VALVE_LOG"; then exit 1; fi
 grep -F "CA16-VALVE-001: OK" "$VALVE_LOG"
+
+BUTTON_LOG="$QA_DIR/ca16-button.log"
+timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/ca16_button_smoke.gd" 2>&1 | tee "$BUTTON_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|CA16-BUTTON:' "$BUTTON_LOG"; then exit 1; fi
+grep -F "CA16-BUTTON-001: OK" "$BUTTON_LOG"
+
+ALIGN_LOG="$QA_DIR/ca16-align.log"
+timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/ca16_context_alignment_smoke.gd" 2>&1 | tee "$ALIGN_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|CA16-ALIGN:' "$ALIGN_LOG"; then exit 1; fi
+grep -F "CA16-ALIGN-001: OK" "$ALIGN_LOG"

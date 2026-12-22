@@ -133,7 +133,20 @@ static func valve_turn_angle(remaining:float)->float:
 	var elapsed:=VALVE_TURN_SECONDS-remaining
 	return PI*0.5*clampf((elapsed-0.20)/0.30,0.0,1.0)
 
+# CA16 panel-button press. The contact frame toggles the actual station.
+const BUTTON_PRESS_SECONDS:=0.60
+const BUTTON_FRAME_SECONDS:=0.10
+const BUTTON_CONTACT_AT:=0.30
+
+static func button_press_frame(remaining:float)->int:
+	return clampi(floori((BUTTON_PRESS_SECONDS-remaining)/BUTTON_FRAME_SECONDS+0.00001),0,5)
+
+static func button_contact_crossed(before:float,after:float)->bool:
+	var threshold:=BUTTON_PRESS_SECONDS-BUTTON_CONTACT_AT
+	return before>threshold and after<=threshold
+
 const CHAPOLIN := {
+	"button_press":{"path":"res://assets/chapolin/ca16_interactions/button_press.png","first":0,"frames":6,"atlas_frames":6,"fps":10.0,"loop":false},
 	"lever_push":{"path":"res://assets/chapolin/ca16_interactions/lever_push.png","first":0,"frames":6,"atlas_frames":6,"fps":10.0,"loop":false},
 	"valve_turn":{"path":"res://assets/chapolin/ca16_interactions/valve_turn.png","first":0,"frames":8,"atlas_frames":8,"fps":10.0,"loop":false},
 	"lever_pull": {"path":"res://assets/chapolin/ca16_interactions/lever_pull.png","first":0,"frames":6,"atlas_frames":6,"fps":10.0,"loop":false},

@@ -1,0 +1,73 @@
+{
+  "standard": "CA-ANIMATION-STANDARD-001",
+  "revision": "1.0",
+  "actor_id": "chapolin",
+  "actor_reference": "CA16 Idle011 and Run006",
+  "action": "button_press",
+  "body_height_px": 100,
+  "cell_px": [
+    192,
+    192
+  ],
+  "pivot_px": [
+    96,
+    176
+  ],
+  "pivot_kind": "feet",
+  "frames": [
+    {
+      "index": 0,
+      "ms": 100,
+      "pose": "alerta"
+    },
+    {
+      "index": 1,
+      "ms": 100,
+      "pose": "eleva indicador"
+    },
+    {
+      "index": 2,
+      "ms": 100,
+      "pose": "alcança"
+    },
+    {
+      "index": 3,
+      "ms": 100,
+      "pose": "pressiona"
+    },
+    {
+      "index": 4,
+      "ms": 100,
+      "pose": "recolhe"
+    },
+    {
+      "index": 5,
+      "ms": 100,
+      "pose": "recupera"
+    }
+  ],
+  "cycle_distance_units": null,
+  "loop": false,
+  "transitions": [
+    "idle",
+    "button_press",
+    "idle"
+  ],
+  "events": [
+    {
+      "at_ms": 300,
+      "event": "confirmar posto"
+    }
+  ],
+  "collision_reference": "STAND_HEIGHT=101; sem alteração de colisão",
+  "mirror": "positive_destination_reversed_uv",
+  "source_path": "fonte V2 gerada; escala comum 100/300",
+  "atlas_path": "assets/chapolin/ca16_interactions/button_press.png",
+  "evidence": {
+    "frame_review": "6 quadros; ponta do dedo a 47,3 u no contato; solas alinhadas",
+    "slow_motion": null,
+    "gameplay": "CA16-BUTTON-001 OK",
+    "android_frame_time": null
+  },
+  "approval": "candidate_technical_qa"
+}

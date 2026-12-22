@@ -25,7 +25,7 @@ const Tripa = preload("res://scripts/tripa_seca_frames.gd")
 const ACTORS := ["chapolin","assistant","technician","hatch","rubi","violeta","tripa_seca"]
 const NAMES := ["Chapolin","Assistente de cenário","Técnico de bastidores","Capanga de escotilha","Rubi","Violeta","Tripa Seca"]
 const SPEEDS := [0.25,0.5,0.75,1.0,1.25,1.5,2.0]
-const ACTION_NAMES := {"lever_push":"Empurrar alavanca","valve_turn":"Girar válvula","lever_pull":"Acionar alavanca","idle":"Espera","walk":"Caminhada","run":"Corrida","alert":"Preparação","attack":"Ataque","recover":"Recuperação","hurt":"Dano","death":"Derrota","drop":"Queda / aterrissagem","react":"Reação","prepare":"Preparar beijo","kiss":"Beijo","jump":"Salto","fall":"Queda","land":"Aterrissagem","run_start":"Início corrida","run_stop":"Frenagem","crouch":"Agachar","crawl":"Engatinhar","ladder":"Escada","rope":"Corda","ledge":"Agarrar borda","ledge_climb":"Subir borda","love":"Apaixonado","victory":"Vitória"}
+const ACTION_NAMES := {"button_press":"Pressionar botão","lever_push":"Empurrar alavanca","valve_turn":"Girar válvula","lever_pull":"Acionar alavanca","idle":"Espera","walk":"Caminhada","run":"Corrida","alert":"Preparação","attack":"Ataque","recover":"Recuperação","hurt":"Dano","death":"Derrota","drop":"Queda / aterrissagem","react":"Reação","prepare":"Preparar beijo","kiss":"Beijo","jump":"Salto","fall":"Queda","land":"Aterrissagem","run_start":"Início corrida","run_stop":"Frenagem","crouch":"Agachar","crawl":"Engatinhar","ladder":"Escada","rope":"Corda","ledge":"Agarrar borda","ledge_climb":"Subir borda","love":"Apaixonado","victory":"Vitória"}
 const BACK := Rect2(8,8,85,30)
 const ACTOR_PREV := Rect2(12,72,32,34)
 const ACTOR_NEXT := Rect2(218,72,32,34)
@@ -99,6 +99,8 @@ static func gameplay_spec(action: String) -> Dictionary:
 	var loop := false
 	var label_id := ""
 	match action:
+		"button_press":
+			return {"path":"res://assets/chapolin/ca16_interactions/button_press.png","first":0,"frames":6,"atlas_frames":6,"fps":10.0,"loop":false,"body_px":100.0,"label":"CA16 BOTÃO 001"}
 		"lever_push":
 			return {"path":"res://assets/chapolin/ca16_interactions/lever_push.png","first":0,"frames":6,"atlas_frames":6,"fps":10.0,"loop":false,"body_px":100.0,"label":"CA16 ALAVANCA ESQ"}
 		"valve_turn":
