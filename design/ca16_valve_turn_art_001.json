@@ -1,0 +1,52 @@
+{
+  "standard": "CA-ART-STANDARD-001",
+  "standard_revision": "1.0",
+  "id": "CA16-VALVE_TURN-001",
+  "version": "1",
+  "family": "characters",
+  "stage_or_global": "F08 2 e F09 0/1",
+  "reference": {
+    "master_scene": "CA-ART-REFERENCE-001",
+    "approved_character_or_material": "CA16 Idle011 and Run006"
+  },
+  "source_license": "generated using existing CA16 references for user project",
+  "source_master_path": null,
+  "png_path": "assets/chapolin/ca16_interactions/valve_turn.png",
+  "png_size": [
+    1536,
+    192
+  ],
+  "logical_size": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    176
+  ],
+  "alpha": "RGBA8, binary silhouette",
+  "layer": "gameplay",
+  "parallax": 1.0,
+  "palette_family": "CA16 original red/yellow",
+  "light_direction": "upper_left",
+  "collision_or_decorative_only": "visual only; event preserves existing gate rules",
+  "placement": "existing player transform",
+  "states": [
+    "valve_turn"
+  ],
+  "frames": 8,
+  "fps": 10,
+  "evidence": {
+    "file_qa": "8 frames, 192x192, consistent sole",
+    "game_screenshot": null,
+    "android_playtest": null,
+    "frame_time_ms": null,
+    "visual_review": null
+  },
+  "approval": {
+    "status": "QA técnico; diretor e Android pendentes",
+    "director": null,
+    "notes": "Candidato independente"
+  },
+  "exception": null
+}

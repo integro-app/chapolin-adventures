@@ -121,10 +121,10 @@ func machine(c: CanvasItem,r: Rect2,spec: Dictionary,cam: Vector2,_held: bool) -
 		c.draw_rect(Rect2(x,98,4,23),Color("#987e75"))
 	surface(c,r,false,cam)
 
-func station(c: CanvasItem,base: Vector2,index: int,active: bool,cam: Vector2) -> void:
+func station(c: CanvasItem,base: Vector2,index: int,active: bool,cam: Vector2,draw_valve:bool=true) -> void:
 	if not visible(cam,Rect2(base-Vector2(72,92),Vector2(144,94))):
 		return
-	if index<2:
+	if index<2 and draw_valve:
 		native(c,"valve",base-Vector2(28,62),Color("#b3d6ac") if active else Color.WHITE)
 	var caption: String = F09.LABELS[index] if not active else ["VÁLVULA FECHADA","TELHADO VEDADO","VISTORIA FEITA"][index]
 	plaque_sign(c,Rect2(base-Vector2(80,76 if index==2 else 88),Vector2(160,21)),cam,caption)

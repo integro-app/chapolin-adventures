@@ -129,7 +129,7 @@ func use_station(index: int,context: String) -> bool:
 	var p: Vector3=Stage.levers()[index]
 	if not go(Vector2(p.x,p.y),context):
 		return false
-	button(JOY_BUTTON_X)
+	button(JOY_BUTTON_RIGHT_STICK)
 	tick()
 	return game.lever_states[index] or fail("estação não marcou conclusão")
 

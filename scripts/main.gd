@@ -271,7 +271,8 @@ const HUD_V3_PAUSE_RECT := Rect2(592.0, 0.0, 48.0, 40.0)
 const HUD_V3_HAMMER_RECT := Rect2(332.0, 299.0, 51.0, 61.0)
 const HUD_V3_HORN_RECT := Rect2(388.0, 299.0, 51.0, 61.0)
 const HUD_V3_NANO_RECT := Rect2(479.0, 218.0, 50.0, 55.0)
-const HUD_V3_USE_RECT := Rect2(476.0, 286.0, 64.0, 73.0)
+const HUD_V3_ATTACK_RECT := Rect2(476.0,286.0,64.0,73.0)
+const HUD_V3_USE_RECT := Rect2(405.0,206.0,66.0,66.0)
 const HUD_V3_JUMP_RECT := Rect2(548.0, 277.0, 92.0, 83.0)
 const HUD_V3_RUN_RECT := Rect2(551.0, 207.0, 78.0, 69.0)
 const SOUND_TOGGLE_RECT := Rect2(420.0, 65.0, 113.0, 36.0)
@@ -357,6 +358,7 @@ var defeat_elapsed := -1.0
 var get_up_elapsed := -1.0
 var hurt_visual_facing := 1
 var pending_lever_index := -1
+var valve_turn_index := -1
 var ability_animation_timer := 0.0
 var ability_animation_state := ""
 var sandwich_pending_index := -1
@@ -959,8 +961,10 @@ func _physics_process(delta: float) -> void:
 		hurt_animation_timer = maxf(0.0, hurt_animation_timer - delta)
 	var previous_ability_time := ability_animation_timer
 	ability_animation_timer = maxf(0.0, ability_animation_timer - delta)
-	if ability_animation_state=="lever_pull" and AnimCatalog.lever_contact_crossed(previous_ability_time,ability_animation_timer):
+	if ability_animation_state in ["lever_pull","lever_push"] and AnimCatalog.lever_contact_crossed(previous_ability_time,ability_animation_timer):
 		_commit_lever_pull()
+	if ability_animation_state=="valve_turn" and AnimCatalog.valve_contact_crossed(previous_ability_time,ability_animation_timer):
+		_commit_valve_turn()
 	if ability_animation_state == "horn" and not stage_complete and not game_over and AnimCatalog.horn_press_crossed(previous_ability_time, ability_animation_timer):
 		_resolve_horn_press()
 	if ability_animation_state == "eat_sandwich" and not stage_complete and not game_over and AnimCatalog.sandwich_bite_crossed(previous_ability_time, ability_animation_timer):
@@ -968,6 +972,7 @@ func _physics_process(delta: float) -> void:
 	run_start_timer = maxf(0.0, run_start_timer - delta)
 	run_stop_timer = maxf(0.0, run_stop_timer - delta)
 	if ability_animation_timer <= 0.0:
+		valve_turn_index=-1
 		if ability_animation_state == "nano" and previous_ability_time > 0.0 and not stage_complete and not game_over:
 			_activate_nanicolina()
 		ability_animation_state = ""
@@ -1769,22 +1774,61 @@ func _activate_nearby_lever() -> void:
 
 # CA16 interaction pilot: only the two existing left-to-right floor levers.
 # Other mechanisms and approaches retain the original interaction.
+func _context_action_available() -> bool:
+	return _nearby_lever_index()>=0
+
+func _context_action_active() -> bool:
+	return ability_animation_timer>0.0 and ability_animation_state in ["lever_pull","lever_push","valve_turn"]
+
+func _request_context_action() -> void:
+	if _context_action_available():
+		_request_nearby_lever()
+
 func _request_nearby_lever() -> void:
 	var index := _nearby_lever_index()
 	if index < 0:
 		return
 	var lever: Vector3 = lever_points[index]
 	var side_distance := hero_pos.x-lever.x
-	if stage_data.number in [4,5] and not art_reference_mode and hero_animation_textures.has("lever_pull") and grounded and not is_crouching and not _nano_active() and not _under_low_beam(hero_pos.x,hero_pos.y) and hurt_animation_timer<=0.0 and hammer_swing_time<=0.0 and absf(horizontal_velocity)<4.0 and side_distance>=20.0 and side_distance<=30.0 and absf(hero_pos.y-lever.y)<=2.0:
+	if stage_data.number in [4,5] and not art_reference_mode and ((side_distance>0.0 and hero_animation_textures.has("lever_pull")) or (side_distance<0.0 and hero_animation_textures.has("lever_push"))) and grounded and not is_crouching and not _nano_active() and not _under_low_beam(hero_pos.x,hero_pos.y) and hurt_animation_timer<=0.0 and hammer_swing_time<=0.0 and absf(horizontal_velocity)<4.0 and absf(side_distance)>=20.0 and absf(side_distance)<=30.0 and absf(hero_pos.y-lever.y)<=2.0:
 		pending_lever_index=index
-		facing=-1
-		ability_animation_state="lever_pull"
+		facing=-1 if side_distance>0.0 else 1
+		ability_animation_state="lever_pull" if side_distance>0.0 else "lever_push"
 		ability_animation_timer=AnimCatalog.LEVER_PULL_SECONDS
-		current_animation="lever_pull"
+		current_animation=ability_animation_state
+		animation_time=0.0
+		queue_redraw()
+		return
+	if _is_valve_station(index) and _valve_prerequisites(index) and not art_reference_mode and hero_animation_textures.has("valve_turn") and grounded and not is_crouching and not _nano_active() and not _under_low_beam(hero_pos.x,hero_pos.y) and hurt_animation_timer<=0.0 and hammer_swing_time<=0.0 and absf(horizontal_velocity)<4.0 and absf(side_distance)>=25.0 and absf(side_distance)<=33.0 and absf(hero_pos.y-lever.y)<=2.0:
+		pending_lever_index=index
+		valve_turn_index=index
+		facing=-1 if side_distance>0.0 else 1
+		ability_animation_state="valve_turn"
+		ability_animation_timer=AnimCatalog.VALVE_TURN_SECONDS
+		current_animation="valve_turn"
 		animation_time=0.0
 		queue_redraw()
 		return
 	_activate_lever_index(index)
+
+func _is_valve_station(index: int) -> bool:
+	return (stage_data.number==8 and index==2) or (stage_data.number==9 and index in [0,1])
+
+func _valve_prerequisites(index: int) -> bool:
+	if stage_data.number==8:
+		return index==2 and lever_states.size()>1 and lever_states[1]
+	if stage_data.number==9:
+		return (index==0 and puzzle_gate_open) or (index==1 and lever_states[0])
+	return false
+
+func _commit_valve_turn() -> void:
+	var index := pending_lever_index
+	pending_lever_index=-1
+	if index<0 or index>=lever_points.size() or not _is_valve_station(index) or not grounded or hurt_animation_timer>0.0:
+		return
+	var lever:Vector3=lever_points[index]
+	if absf(hero_pos.x-lever.x)<=LEVER_REACH and absf(hero_pos.y-lever.y)<=2.0:
+		_activate_lever_index(index)
 
 func _commit_lever_pull() -> void:
 	var index := pending_lever_index
@@ -1803,7 +1847,7 @@ func _activate_lever_index(index: int) -> void:
 			feedback.burst(hero_pos-Vector2(0,103),"land",["EMPURRE A CAIXA SOBRE A PLACA","FECHE A VÁLVULA ANTES","REPARE O TELHADO PRIMEIRO"][index])
 			return
 		lever_states[index]=true
-		feedback.burst(hero_pos-Vector2(0,103),"checkpoint",F09.MESSAGES[index])
+		feedback.burst(hero_pos+Vector2(48.0*facing if ability_animation_state=="valve_turn" else 0.0,-103),"checkpoint",F09.MESSAGES[index])
 		_play_sfx("lever")
 		queue_redraw()
 		return
@@ -1812,7 +1856,7 @@ func _activate_lever_index(index: int) -> void:
 			feedback.burst(hero_pos-Vector2(0,104),"land","ABRA O BECO PRIMEIRO" if index==1 else "ACIONE O ALARME DO MERCADO")
 			return
 		lever_states[index]=true
-		feedback.burst(hero_pos-Vector2(0,104),"checkpoint",F08.MESSAGES[index])
+		feedback.burst(hero_pos+Vector2(48.0*facing if ability_animation_state=="valve_turn" else 0.0,-104),"checkpoint",F08.MESSAGES[index])
 		_play_sfx("lever")
 		queue_redraw()
 		return
@@ -1849,7 +1893,7 @@ func _activate_lever_index(index: int) -> void:
 		feedback.burst(Vector2(2587,250),"checkpoint","GALPÃO LIBERADO")
 		_play_sfx("studio_projector")
 	_mark_save_dirty()
-	feedback.burst(Vector2(lever_points[index].x - (48.0 if ability_animation_state=="lever_pull" else 0.0), lever_points[index].y - 32.0), "checkpoint", "ATIVADO")
+	feedback.burst(Vector2(lever_points[index].x - (48.0*float(-facing) if ability_animation_state in ["lever_pull","lever_push"] else 0.0), lever_points[index].y - 32.0), "checkpoint", "ATIVADO")
 	_play_sfx("lever")
 	queue_redraw()
 
@@ -3106,6 +3150,7 @@ func _take_damage(source_x: float, heavy: bool = false) -> void:
 	if _ability_pose_locked():
 		_cancel_pending_sandwich()
 		pending_lever_index=-1
+		valve_turn_index=-1
 		ability_animation_timer = 0.0
 		ability_animation_state = ""
 	# F02: shield/active-tool loss; F01 baseline keeps its original rule.
@@ -3189,6 +3234,7 @@ func _defeat_active() -> bool:
 
 func _lose_life(void_fall: bool = false) -> void:
 	pending_lever_index=-1
+	valve_turn_index=-1
 	if _defeat_active() or _get_up_active() or game_over:
 		return
 	strong_knockback_active = false
@@ -3296,7 +3342,7 @@ func _nano_growing() -> bool:
 	return nano_grow_elapsed >= 0.0
 
 func _ability_pose_locked() -> bool:
-	return _nano_shrinking() or _nano_growing() or (ability_animation_timer > 0.0 and ability_animation_state in ["horn", "nano", "eat_sandwich", "lever_pull"])
+	return _nano_shrinking() or _nano_growing() or (ability_animation_timer > 0.0 and ability_animation_state in ["horn", "nano", "eat_sandwich", "lever_pull", "lever_push", "valve_turn"])
 
 func _hero_collision_height() -> float:
 	if ledge_hanging:
@@ -4640,6 +4686,7 @@ func _restart_stage() -> void:
 
 func _respawn() -> void:
 	pending_lever_index=-1
+	valve_turn_index=-1
 	_f08_reset_duel()
 	if stage_data.number==2:
 		_reset_f02_decks()
@@ -5247,7 +5294,7 @@ func _tutorial_hint() -> String:
 	if climbing:
 		return "CIMA ou BAIXO; PULO para soltar."
 	if _nearby_lever_index() >= 0:
-		return "USAR aciona o painel." if stage_data.number==6 else "ATAQUE / USAR ativa a alavanca."
+		return "AÇÃO aciona o painel." if stage_data.number==6 else "AÇÃO interage com o mecanismo (E)."
 	for route in bonus_routes:
 		var spring: Rect2 = impulse_pads[int(route["pad"])]["rect"]
 		if absf(hero_pos.x - spring.get_center().x) < 65.0 and absf(hero_pos.y - spring.position.y) < 90.0:
@@ -7043,8 +7090,14 @@ func _draw_refined_only() -> bool:
 	return hero_refined.draw_local(self,action,frame,STAND_HEIGHT,action=="ladder")
 
 func _draw_chapolin() -> void:
-	if ability_animation_state=="lever_pull" and ability_animation_timer>0.0 and hero_animation_textures.has("lever_pull"):
-		var tex: Texture2D=hero_animation_textures["lever_pull"]
+	if ability_animation_state=="valve_turn" and ability_animation_timer>0.0 and hero_animation_textures.has("valve_turn"):
+		var tex:Texture2D=hero_animation_textures["valve_turn"]
+		var frame:=AnimCatalog.valve_turn_frame(ability_animation_timer)
+		var cell:=Vector2(192,192)
+		draw_texture_rect_region(tex,CharacterScale.hero_atlas_rect(cell,Vector2(96,176),100.0,STAND_HEIGHT),Rect2(Vector2(frame*192,0),cell),Color.WHITE,false,true)
+		return
+	if ability_animation_state in ["lever_pull","lever_push"] and ability_animation_timer>0.0 and hero_animation_textures.has(ability_animation_state):
+		var tex: Texture2D=hero_animation_textures[ability_animation_state]
 		var frame := AnimCatalog.lever_pull_frame(ability_animation_timer)
 		var cell:=Vector2(192,192)
 		draw_texture_rect_region(tex,CharacterScale.hero_atlas_rect(cell,Vector2(96,176),100.0,STAND_HEIGHT),Rect2(Vector2(frame*192,0),cell),Color.WHITE,false,true)
@@ -7417,15 +7470,34 @@ func _draw_pause_inventory() -> void:
 		draw_rect(TEST_EXIT_RECT,Color("#755149"))
 		draw_string(ThemeDB.fallback_font,TEST_EXIT_RECT.position+Vector2(0,25),"VOLTAR À SELEÇÃO DE FASES",HORIZONTAL_ALIGNMENT_CENTER,TEST_EXIT_RECT.size.x,13,Color.WHITE)
 
+func _draw_turning_valve(base:Vector2,tex:Texture2D,active:bool,diameter:int,center:Vector2) -> void:
+	if tex==null:
+		return
+	var origin:=base-Vector2(28,62)
+	var wheel_rect:=Rect2(center-Vector2.ONE*diameter/2.0,Vector2.ONE*diameter)
+	var shaft_y:=wheel_rect.end.y
+	var shaft:=Rect2(0,shaft_y,tex.get_width(),tex.get_height()-shaft_y)
+	var tint:=Color("#b3d6ac") if active else Color.WHITE
+	draw_texture_rect_region(tex,Rect2(origin+shaft.position,shaft.size),shaft,tint)
+	var turn:=AnimCatalog.valve_turn_angle(ability_animation_timer)*float(facing)
+	_world_draw_transform(origin+center-Vector2(camera_x,0)+_camera_shake_offset(),turn,Vector2.ONE)
+	draw_texture_rect_region(tex,Rect2(-wheel_rect.size/2.0,wheel_rect.size),wheel_rect,tint)
+	_world_draw_transform(Vector2(-camera_x,0)+_camera_shake_offset(),0.0,Vector2.ONE)
+
 func _draw_lever(index: int) -> void:
 	var lever: Vector3 = lever_points[index]
 	var base := Vector2(lever.x, lever.y)
 	var activated: bool = lever_states[index]
+	var rotating:=ability_animation_state=="valve_turn" and ability_animation_timer>0.0 and valve_turn_index==index
 	if stage_data.number==9:
-		f09_art.station(self,base,index,activated,Vector2(camera_x,camera_y))
+		f09_art.station(self,base,index,activated,Vector2(camera_x,camera_y),not rotating)
+		if rotating:
+			_draw_turning_valve(base,f09_art.textures.get("valve"),activated,42,Vector2(27,27))
 		return
 	if stage_data.number==8:
-		f08_art.station(self,base,index,activated,Vector2(camera_x,camera_y))
+		f08_art.station(self,base,index,activated,Vector2(camera_x,camera_y),not rotating)
+		if rotating:
+			_draw_turning_valve(base,f08_art.textures.get("valve"),activated,36,Vector2(28,24))
 		return
 	if stage_data.number==7:
 		f07_art.station(self,base,index,activated,Vector2(camera_x,camera_y))
@@ -7629,6 +7701,11 @@ func _draw_hud_icon(center: Vector2, kind: String, size: float, opacity: float =
 		"nano":
 			draw_rect(Rect2(center.x - 6.0, center.y - 9.0, 12.0, 19.0), color)
 			draw_rect(Rect2(center.x - 3.0, center.y - 5.0, 6.0, 8.0), Color("#4b9d84"))
+		"attack":
+			draw_rect(Rect2(center-Vector2(7,7),Vector2(14,12)),color)
+			draw_rect(Rect2(center+Vector2(-4,5),Vector2(8,5)),color)
+			for offset in [-4,0,4]:
+				draw_rect(Rect2(center+Vector2(offset,-10),Vector2(3,5)),color)
 		"lever":
 			draw_line(center + Vector2(-9.0, 7.0), center + Vector2(9.0, 7.0), color, 3.0)
 			draw_line(center + Vector2(-1.0, 7.0), center + Vector2(7.0, -10.0), color, 4.0)
@@ -7740,20 +7817,31 @@ func _draw_controls_v3() -> void:
 		var fraction: float = clampf(nano_remaining / nano_duration, 0.0, 1.0)
 		draw_arc(Vector2(504.0, 245.5), 22.0, -PI * 0.5, -PI * 0.5 + TAU * fraction, 28, Color("#9ff1bb"), 2.2)
 
-	# Nucleo ergonomico da mao direita: ATAQUE/USAR -> PULO -> CORRER.
-	var can_interact: bool = _nearby_lever_index() >= 0 and not pause_menu_open and not stage_complete and not game_over
-	var can_attack: bool = not can_interact and not pause_menu_open and not stage_complete and not game_over
-	_draw_hud_v3_control(Vector2(508.0, 322.5), 3, 60.0, 0.68 if (can_interact or can_attack) else 0.24)
+	# AÇÃO fica separada do ATAQUE e aparece apenas perto de mecanismos.
+	var can_attack:bool=not pause_menu_open and not stage_complete and not game_over and not _ability_pose_locked()
+	_draw_hud_v3_control(Vector2(508.0,322.5),3,60.0,0.68 if can_attack else 0.24)
+	_draw_context_action_button()
 	_draw_hud_v3_control(Vector2(594.0, 318.5), 2, 72.0, 0.88 if jump_touch_id != -1 else 0.64)
 	_draw_hud_v3_control(Vector2(590.0, 241.5), 4, 58.0 if run_touch_id != -1 else 54.0, 0.90 if run_touch_id != -1 else 0.48)
 	draw_rect(Rect2(480.0, 279.0, 56.0, 15.0), Color(0.10, 0.09, 0.16, 0.68))
-	draw_string(ThemeDB.fallback_font, Vector2(486.0, 290.0), "USAR" if can_interact else "ATAQUE", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#f6d6a7"))
+	draw_string(ThemeDB.fallback_font, Vector2(486.0, 290.0), "ATAQUE", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#f6d6a7"))
 
 	_draw_premium_hud_top()
 
 	if save_notice_time > 0.0 and not pause_menu_open:
 		draw_rect(Rect2(574.0, 60.0, 54.0, 16.0), Color(0.07, 0.19, 0.14, 0.80))
 		draw_string(ThemeDB.fallback_font, Vector2(582.0, 72.0), "SALVO", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#b3dfb4"))
+
+func _draw_context_action_button() -> void:
+	if pause_menu_open or stage_complete or game_over:
+		return
+	var active:=_context_action_active()
+	if not active and not _context_action_available():
+		return
+	_draw_hud_action(HUD_V3_USE_RECT.get_center(),27.0,"lever","AÇÃO",true,Color("#f6ba63"))
+	if active:
+		var duration:=AnimCatalog.VALVE_TURN_SECONDS if ability_animation_state=="valve_turn" else AnimCatalog.LEVER_PULL_SECONDS
+		draw_arc(HUD_V3_USE_RECT.get_center(),29.0,-PI/2,-PI/2+TAU*(1.0-clampf(ability_animation_timer/duration,0.0,1.0)),32,Color("#fff1b7"),2.0)
 
 func _draw_retro_text(pos: Vector2, value: String, size: int, tint: Color) -> void:
 	for offset in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 2)]:
@@ -7895,10 +7983,10 @@ func _draw_controls_legacy() -> void:
 	draw_arc(Vector2(600.0, 24.0), 19.0, 0.0, TAU, 36, Color("#c7a77d"), 1.5)
 	_draw_hud_icon(Vector2(600.0, 24.0), "pause", 27.0)
 
-	# Interacoes contextuais aparecem so perto da acao correspondente.
-	var lever_index: int = _nearby_lever_index()
+	# Dedicated context control; attack never consumes the interaction.
 	if not pause_menu_open and not stage_complete and not game_over:
-		_draw_hud_action(Vector2(580.0, 229.0), 20.0, "lever", "USAR" if lever_index >= 0 else "ATAQUE", true, Color("#e1b56c"))
+		_draw_hud_action(Vector2(580.0,229.0),20.0,"attack","ATAQUE",not _ability_pose_locked(),Color("#e1b56c"))
+		_draw_context_action_button()
 	if save_notice_time > 0.0 and not pause_menu_open:
 		draw_rect(Rect2(570.0, 57.0, 58.0, 18.0), Color(0.09, 0.20, 0.15, 0.84))
 		draw_string(ThemeDB.fallback_font, Vector2(580.0, 70.0), "SALVO", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#b3dfb4"))
@@ -8229,11 +8317,10 @@ func _input(event: InputEvent) -> void:
 					_finish_story()
 				return
 			match key_event.keycode:
-				KEY_E, KEY_F:
-					if _nearby_lever_index() >= 0:
-						_request_nearby_lever()
-					else:
-						_perform_combo_attack()
+				KEY_E:
+					_request_context_action()
+				KEY_F:
+					_perform_combo_attack()
 				KEY_K:
 					_use_hammer()
 				KEY_L:
@@ -8280,10 +8367,10 @@ func _input(event: InputEvent) -> void:
 					jump_cut_requested = true
 			JOY_BUTTON_X:
 				if joy_button.pressed:
-					if _nearby_lever_index() >= 0:
-						_request_nearby_lever()
-					else:
-						_perform_combo_attack()
+					_perform_combo_attack()
+			JOY_BUTTON_RIGHT_STICK:
+				if joy_button.pressed:
+					_request_context_action()
 			JOY_BUTTON_Y:
 				if joy_button.pressed:
 					_use_hammer()
@@ -8433,10 +8520,10 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 				jump_requested = true
 			return
 		if HUD_V3_USE_RECT.has_point(pos):
-			if _nearby_lever_index() >= 0:
-				_request_nearby_lever()
-			else:
-				_perform_combo_attack()
+			_request_context_action()
+			return
+		if HUD_V3_ATTACK_RECT.has_point(pos):
+			_perform_combo_attack()
 			return
 		if nano_unlocked and HUD_V3_NANO_RECT.has_point(pos):
 			_use_nano()
@@ -8455,12 +8542,11 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 			queue_redraw()
 		return
 
-	# Botao contextual: interage com alavanca quando presente; fora dela ataca.
-	if Rect2(535.0, 208.0, 90.0, 44.0).has_point(pos):
-		if _nearby_lever_index() >= 0:
-			_request_nearby_lever()
-		else:
-			_perform_combo_attack()
+	if HUD_V3_USE_RECT.has_point(pos):
+		_request_context_action()
+		return
+	if Rect2(535.0,208.0,90.0,44.0).has_point(pos):
+		_perform_combo_attack()
 		return
 	# The left half is an invisible floating joystick activation zone.
 	if joystick_touch_id == -1 and pos.x >= 0.0 and pos.x <= 320.0 and pos.y >= 90.0 and pos.y <= 360.0:

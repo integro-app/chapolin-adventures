@@ -117,7 +117,25 @@ static func lever_contact_crossed(before: float, after: float) -> bool:
 	var threshold := LEVER_PULL_SECONDS-LEVER_CONTACT_AT
 	return before>threshold and after<=threshold
 
+# CA16 valve: eight poses, contact while the grip completes the turn.
+const VALVE_TURN_SECONDS := 0.80
+const VALVE_FRAME_SECONDS := 0.10
+const VALVE_CONTACT_AT := 0.50
+
+static func valve_turn_frame(remaining:float)->int:
+	return clampi(floori((VALVE_TURN_SECONDS-remaining)/VALVE_FRAME_SECONDS+0.00001),0,7)
+
+static func valve_contact_crossed(before:float,after:float)->bool:
+	var threshold:=VALVE_TURN_SECONDS-VALVE_CONTACT_AT
+	return before>threshold and after<=threshold
+
+static func valve_turn_angle(remaining:float)->float:
+	var elapsed:=VALVE_TURN_SECONDS-remaining
+	return PI*0.5*clampf((elapsed-0.20)/0.30,0.0,1.0)
+
 const CHAPOLIN := {
+	"lever_push":{"path":"res://assets/chapolin/ca16_interactions/lever_push.png","first":0,"frames":6,"atlas_frames":6,"fps":10.0,"loop":false},
+	"valve_turn":{"path":"res://assets/chapolin/ca16_interactions/valve_turn.png","first":0,"frames":8,"atlas_frames":8,"fps":10.0,"loop":false},
 	"lever_pull": {"path":"res://assets/chapolin/ca16_interactions/lever_pull.png","first":0,"frames":6,"atlas_frames":6,"fps":10.0,"loop":false},
 	"love": {"path": "res://assets/chapolin/love.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 10.0, "loop": false},
 	"idle": {"path": "res://assets/chapolin_idle.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 4.35, "loop": true},

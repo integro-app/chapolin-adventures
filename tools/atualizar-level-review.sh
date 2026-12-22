@@ -16,7 +16,8 @@ dest="$HOME/storage/shared/Documents/ChapolinAdventures"
 
 paths=(
     scripts/main.gd scripts/animation_catalog.gd scripts/animation_lab_001.gd
-    assets/chapolin/ca16_interactions/lever_pull.png
+    assets/chapolin/ca16_interactions/lever_pull.png assets/chapolin/ca16_interactions/lever_push.png assets/chapolin/ca16_interactions/valve_turn.png
+    scripts/stage_test.gd
     scripts/stage_runtime.gd scripts/stage_selector.gd scripts/f01_audio.gd scripts/combat_profiles.gd
     scripts/stage_f02.gd scripts/f02_polish.gd scripts/f02_route_redesign.gd
     scripts/stage_f03.gd scripts/f03_theatre_art.gd
@@ -251,5 +252,5 @@ if ((${#changed[@]} > 0)); then
     set +E
 fi
 
-printf 'CA16 ALAVANCA E FASES 02–09 OK | %s\n' "${rev:0:12}"
+printf 'CA16 AÇÃO, ALAVANCA E VÁLVULA OK | %s\n' "${rev:0:12}"
 echo 'No Godot, abra ChapolinAdventures e entre em Selecionar fase → Mundo 01 (02–08) ou Mundo 02 (09).'

@@ -116,7 +116,7 @@ func use_station(index: int) -> bool:
 	var target: Vector3=Stage.levers()[index]
 	if not walk_to(target.x,target.y,"posto %d" % index):
 		return false
-	button(JOY_BUTTON_X)
+	button(JOY_BUTTON_RIGHT_STICK)
 	tick()
 	return game.lever_states[index] or fail("posto não ativou")
 
@@ -344,7 +344,7 @@ func locked_progress_proof() -> bool:
 	var fountain := Stage.levers()[2]
 	game.hero_pos=Vector2(fountain.x,fountain.y)
 	game.grounded=true
-	button(JOY_BUTTON_X)
+	button(JOY_BUTTON_RIGHT_STICK)
 	tick()
 	if game.lever_states[2] or game._tutorial_exit_ready():
 		return fail("fonte ativou sem resolver a pressão")

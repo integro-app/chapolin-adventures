@@ -273,11 +273,12 @@ func checkpoint(c: CanvasItem,mark: Vector2,active: bool,cam: Vector2) -> void:
 	plaque_sign(c,plaque,cam,"PONTO SEGURO")
 	c.draw_rect(Rect2(mark-Vector2(3,7),Vector2(6,4)),Color("#a5e6ad") if active else Color("#d1a272"))
 
-func station(c: CanvasItem,base: Vector2,index: int,active: bool,cam: Vector2) -> void:
+func station(c: CanvasItem,base: Vector2,index: int,active: bool,cam: Vector2,draw_valve:bool=true) -> void:
 	if not visible(cam,Rect2(base-Vector2(70,100),Vector2(140,100))):
 		return
 	if index==2:
-		native(c,"valve",base-Vector2(28,62),Color("#bde0bc") if active else Color.WHITE)
+		if draw_valve:
+			native(c,"valve",base-Vector2(28,62),Color("#bde0bc") if active else Color.WHITE)
 	else:
 		# Existing metal material, wall post and a visible mechanical button.
 		var panel:=Rect2(base-Vector2(15,65),Vector2(30,54))

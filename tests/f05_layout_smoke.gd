@@ -176,7 +176,7 @@ func _run() -> void:
 		game.hurt_grace=5.0
 		var expected: int=game.enemy_max_health[i]
 		for punch in range(expected):
-			game._pointer_pressed(game.HUD_V3_USE_RECT.get_center(),902)
+			game._pointer_pressed(game.HUD_V3_ATTACK_RECT.get_center(),902)
 			for tick in range(38):
 				game._physics_process(1.0/60.0)
 			check(game.enemy_health[i]==expected-punch-1,"touch attack reduces patrol health "+str([i,punch,game.enemy_health[i],game.hero_pos,game.enemy_positions[i],game.enemy_states[i]]))

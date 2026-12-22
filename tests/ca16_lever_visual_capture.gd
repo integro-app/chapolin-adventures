@@ -12,7 +12,7 @@ func _run()->void:
 	game.set_process(false)
 	game._finish_story()
 	var p:Vector3=game.lever_points[0]
-	game.hero_pos=Vector2(p.x+25,p.y)
+	game.hero_pos=Vector2(p.x-25,p.y)
 	game.grounded=true
 	game.hurt_grace=0.0
 	game.horizontal_velocity=0.0

@@ -261,3 +261,8 @@ LEVER_LOG="$QA_DIR/ca16-lever.log"
 timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/ca16_lever_smoke.gd" 2>&1 | tee "$LEVER_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|CA16-LEVER:' "$LEVER_LOG"; then exit 1; fi
 grep -F "CA16-LEVER-001: OK" "$LEVER_LOG"
+
+VALVE_LOG="$QA_DIR/ca16-valve.log"
+timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/ca16_valve_smoke.gd" 2>&1 | tee "$VALVE_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|CA16-VALVE:' "$VALVE_LOG"; then exit 1; fi
+grep -F "CA16-VALVE-001: OK" "$VALVE_LOG"

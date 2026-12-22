@@ -1,0 +1,83 @@
+{
+  "standard": "CA-ANIMATION-STANDARD-001",
+  "revision": "1.0",
+  "actor_id": "chapolin",
+  "actor_reference": "CA16 Idle011, Run006 e alavanca candidata",
+  "action": "valve_turn",
+  "body_height_px": 100,
+  "cell_px": [
+    192,
+    192
+  ],
+  "pivot_px": [
+    96,
+    176
+  ],
+  "pivot_kind": "feet",
+  "frames": [
+    {
+      "index": 0,
+      "ms": 100,
+      "pose": "alerta"
+    },
+    {
+      "index": 1,
+      "ms": 100,
+      "pose": "alcançar"
+    },
+    {
+      "index": 2,
+      "ms": 100,
+      "pose": "pegada"
+    },
+    {
+      "index": 3,
+      "ms": 100,
+      "pose": "giro inicial"
+    },
+    {
+      "index": 4,
+      "ms": 100,
+      "pose": "giro contínuo"
+    },
+    {
+      "index": 5,
+      "ms": 100,
+      "pose": "fim do giro"
+    },
+    {
+      "index": 6,
+      "ms": 100,
+      "pose": "soltar"
+    },
+    {
+      "index": 7,
+      "ms": 100,
+      "pose": "retorno"
+    }
+  ],
+  "cycle_distance_units": null,
+  "loop": false,
+  "transitions": [
+    "idle",
+    "valve_turn",
+    "idle"
+  ],
+  "events": [
+    {
+      "at_ms": 500,
+      "event": "confirmar mecanismo"
+    }
+  ],
+  "collision_reference": "STAND_HEIGHT=101; escala CA16; sem mudar colisão",
+  "mirror": "positive_destination_reversed_uv",
+  "source_path": "fonte gerada recortada pela escala única 100/340",
+  "atlas_path": "assets/chapolin/ca16_interactions/valve_turn.png",
+  "evidence": {
+    "frame_review": "linha das solas estabilizada; alfa binário",
+    "slow_motion": null,
+    "gameplay": "CA16-VALVE-001 OK",
+    "android_frame_time": null
+  },
+  "approval": "candidate_technical_qa"
+}

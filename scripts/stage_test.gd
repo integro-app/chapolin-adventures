@@ -317,11 +317,11 @@ static func lessons() -> Array[Dictionary]:
 		{"x": 1110.0,"title":"AGARRAR BORDAS","touch":"Salte rumo a borda; CIMA para subir.","keys":"Salte rumo a borda; seta CIMA."},
 		{"x": 1380.0,"title":"EMPURRAR CAIXAS","touch":"Empurre a caixa ate a placa.","keys":"Ande contra a caixa ate a placa."},
 		{"x": 1690.0,"title":"CORDA","touch":"Corra, salte na corda e solte com PULO.","keys":"Corra, salte na corda e use Espaco."},
-		{"x": 2040.0,"title":"COMBATE","touch":"ATAQUE: toque em sequencia para o combo.","keys":"E/F: ataque em sequencia."},
+		{"x": 2040.0,"title":"COMBATE","touch":"ATAQUE: toque em sequencia para o combo.","keys":"F: ataque em sequencia."},
 		{"x": 2300.0,"title":"CORNETA / CURA","touch":"Pegue a corneta; paralise o capanga a frente.","keys":"L: corneta. Sanduiche recupera vida."},
 		{"x": 2650.0,"title":"NANICOLINA","touch":"Use a Nanicolina para cruzar o tunel.","keys":"N: Nanicolina. Atravesse o tunel."},
-		{"x": 2880.0,"title":"ALAVANCAS","touch":"Aproxime-se e toque em ATAQUE / USAR.","keys":"E/F perto da alavanca."},
-		{"x": 3020.0,"title":"PLATAFORMA MOVEL","touch":"Ligue a plataforma, salte e espere a travessia.","keys":"Ligue com E/F; salte com Espaco."},
+		{"x": 2880.0,"title":"ALAVANCAS","touch":"Aproxime-se e toque em AÇÃO.","keys":"E perto da alavanca."},
+		{"x": 3020.0,"title":"PLATAFORMA MOVEL","touch":"Ligue a plataforma, salte e espere a travessia.","keys":"Ligue com E; salte com Espaco."},
 		{"x": 3320.0,"title":"PROVA FINAL","touch":"Suba ao terraco ou siga pela rua.","keys":"Suba ao terraco ou siga pela rua."},
 		{"x": 3950.0,"title":"RESGATE FINAL","touch":"Desvie dos capangas e encontre a moradora.","keys":"Passe pelos capangas e chegue a saida."}
 	]
