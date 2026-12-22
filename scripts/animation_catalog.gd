@@ -104,7 +104,21 @@ const LADDER_EXIT_ANCHOR := Vector2(38.0, 104.0)
 const LADDER_EXIT_STEP_X := 16.0
 const LADDER_EXIT_DEPTHS := [62.0, 42.0, 40.0, 38.0, 0.0, 0.0, 0.0]
 
+# CA16 lever pull. Contact is the first frame of the handle's final position.
+const LEVER_PULL_FRAMES := 6
+const LEVER_PULL_FRAME_SECONDS := 0.10
+const LEVER_PULL_SECONDS := LEVER_PULL_FRAMES * LEVER_PULL_FRAME_SECONDS
+const LEVER_CONTACT_AT := 3.0 * LEVER_PULL_FRAME_SECONDS
+
+static func lever_pull_frame(remaining: float) -> int:
+	return clampi(floori((LEVER_PULL_SECONDS-remaining)/LEVER_PULL_FRAME_SECONDS+0.00001),0,LEVER_PULL_FRAMES-1)
+
+static func lever_contact_crossed(before: float, after: float) -> bool:
+	var threshold := LEVER_PULL_SECONDS-LEVER_CONTACT_AT
+	return before>threshold and after<=threshold
+
 const CHAPOLIN := {
+	"lever_pull": {"path":"res://assets/chapolin/ca16_interactions/lever_pull.png","first":0,"frames":6,"atlas_frames":6,"fps":10.0,"loop":false},
 	"love": {"path": "res://assets/chapolin/love.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 10.0, "loop": false},
 	"idle": {"path": "res://assets/chapolin_idle.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 4.35, "loop": true},
 	"walk": {"path": "res://assets/chapolin/walk.png", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 8.3, "loop": true},

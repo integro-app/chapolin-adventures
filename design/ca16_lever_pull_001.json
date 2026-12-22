@@ -1,0 +1,73 @@
+{
+  "standard": "CA-ANIMATION-STANDARD-001",
+  "revision": "1.0",
+  "actor_id": "chapolin",
+  "actor_reference": "CA16 Idle011, Run006",
+  "action": "lever_pull",
+  "body_height_px": 100,
+  "cell_px": [
+    192,
+    192
+  ],
+  "pivot_px": [
+    96,
+    176
+  ],
+  "pivot_kind": "feet",
+  "frames": [
+    {
+      "index": 0,
+      "ms": 100,
+      "pose": "alerta"
+    },
+    {
+      "index": 1,
+      "ms": 100,
+      "pose": "aproxima mão"
+    },
+    {
+      "index": 2,
+      "ms": 100,
+      "pose": "agarra baixo"
+    },
+    {
+      "index": 3,
+      "ms": 100,
+      "pose": "puxa"
+    },
+    {
+      "index": 4,
+      "ms": 100,
+      "pose": "solta"
+    },
+    {
+      "index": 5,
+      "ms": 100,
+      "pose": "recuperação"
+    }
+  ],
+  "cycle_distance_units": null,
+  "loop": false,
+  "transitions": [
+    "idle",
+    "lever_pull",
+    "idle"
+  ],
+  "events": [
+    {
+      "at_ms": 300,
+      "event": "confirmar alavanca"
+    }
+  ],
+  "collision_reference": "STAND_HEIGHT=101; escala CA16; sem mudança de colisão",
+  "mirror": "positive_destination_reversed_uv",
+  "source_path": "segunda fonte gerada para CA16-ALAVANCA-001",
+  "atlas_path": "assets/chapolin/ca16_interactions/lever_pull.png",
+  "evidence": {
+    "frame_review": "6 quadros; recorte alpha binario; solas y=175",
+    "slow_motion": null,
+    "gameplay": "CA16-LEVER-001 OK",
+    "android_frame_time": null
+  },
+  "approval": "candidate_technical_qa"
+}

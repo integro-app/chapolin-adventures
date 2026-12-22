@@ -356,6 +356,7 @@ var strong_knockback_active := false
 var defeat_elapsed := -1.0
 var get_up_elapsed := -1.0
 var hurt_visual_facing := 1
+var pending_lever_index := -1
 var ability_animation_timer := 0.0
 var ability_animation_state := ""
 var sandwich_pending_index := -1
@@ -958,6 +959,8 @@ func _physics_process(delta: float) -> void:
 		hurt_animation_timer = maxf(0.0, hurt_animation_timer - delta)
 	var previous_ability_time := ability_animation_timer
 	ability_animation_timer = maxf(0.0, ability_animation_timer - delta)
+	if ability_animation_state=="lever_pull" and AnimCatalog.lever_contact_crossed(previous_ability_time,ability_animation_timer):
+		_commit_lever_pull()
 	if ability_animation_state == "horn" and not stage_complete and not game_over and AnimCatalog.horn_press_crossed(previous_ability_time, ability_animation_timer):
 		_resolve_horn_press()
 	if ability_animation_state == "eat_sandwich" and not stage_complete and not game_over and AnimCatalog.sandwich_bite_crossed(previous_ability_time, ability_animation_timer):
@@ -1762,6 +1765,39 @@ func _activate_nearby_lever() -> void:
 	var index: int = _nearby_lever_index()
 	if index < 0:
 		return
+	_activate_lever_index(index)
+
+# CA16 interaction pilot: only the two existing left-to-right floor levers.
+# Other mechanisms and approaches retain the original interaction.
+func _request_nearby_lever() -> void:
+	var index := _nearby_lever_index()
+	if index < 0:
+		return
+	var lever: Vector3 = lever_points[index]
+	var side_distance := hero_pos.x-lever.x
+	if stage_data.number in [4,5] and not art_reference_mode and hero_animation_textures.has("lever_pull") and grounded and not is_crouching and not _nano_active() and not _under_low_beam(hero_pos.x,hero_pos.y) and hurt_animation_timer<=0.0 and hammer_swing_time<=0.0 and absf(horizontal_velocity)<4.0 and side_distance>=20.0 and side_distance<=30.0 and absf(hero_pos.y-lever.y)<=2.0:
+		pending_lever_index=index
+		facing=-1
+		ability_animation_state="lever_pull"
+		ability_animation_timer=AnimCatalog.LEVER_PULL_SECONDS
+		current_animation="lever_pull"
+		animation_time=0.0
+		queue_redraw()
+		return
+	_activate_lever_index(index)
+
+func _commit_lever_pull() -> void:
+	var index := pending_lever_index
+	pending_lever_index=-1
+	if index<0 or index>=lever_points.size() or not stage_data.number in [4,5] or not grounded or hurt_animation_timer>0.0:
+		return
+	var lever: Vector3 = lever_points[index]
+	if absf(hero_pos.x-lever.x)<=LEVER_REACH and absf(hero_pos.y-lever.y)<=2.0:
+		_activate_lever_index(index)
+
+func _activate_lever_index(index: int) -> void:
+	if index<0 or index>=lever_states.size() or lever_states[index]:
+		return
 	if stage_data.number==9:
 		if (index==0 and not puzzle_gate_open) or (index>0 and not lever_states[index-1]):
 			feedback.burst(hero_pos-Vector2(0,103),"land",["EMPURRE A CAIXA SOBRE A PLACA","FECHE A VÁLVULA ANTES","REPARE O TELHADO PRIMEIRO"][index])
@@ -1813,7 +1849,7 @@ func _activate_nearby_lever() -> void:
 		feedback.burst(Vector2(2587,250),"checkpoint","GALPÃO LIBERADO")
 		_play_sfx("studio_projector")
 	_mark_save_dirty()
-	feedback.burst(Vector2(lever_points[index].x, lever_points[index].y - 32.0), "checkpoint", "ATIVADO")
+	feedback.burst(Vector2(lever_points[index].x - (48.0 if ability_animation_state=="lever_pull" else 0.0), lever_points[index].y - 32.0), "checkpoint", "ATIVADO")
 	_play_sfx("lever")
 	queue_redraw()
 
@@ -3069,6 +3105,7 @@ func _take_damage(source_x: float, heavy: bool = false) -> void:
 	checkpoint_love_state["hold"] = 0.0
 	if _ability_pose_locked():
 		_cancel_pending_sandwich()
+		pending_lever_index=-1
 		ability_animation_timer = 0.0
 		ability_animation_state = ""
 	# F02: shield/active-tool loss; F01 baseline keeps its original rule.
@@ -3151,6 +3188,7 @@ func _defeat_active() -> bool:
 	return defeat_elapsed >= 0.0
 
 func _lose_life(void_fall: bool = false) -> void:
+	pending_lever_index=-1
 	if _defeat_active() or _get_up_active() or game_over:
 		return
 	strong_knockback_active = false
@@ -3258,7 +3296,7 @@ func _nano_growing() -> bool:
 	return nano_grow_elapsed >= 0.0
 
 func _ability_pose_locked() -> bool:
-	return _nano_shrinking() or _nano_growing() or (ability_animation_timer > 0.0 and ability_animation_state in ["horn", "nano", "eat_sandwich"])
+	return _nano_shrinking() or _nano_growing() or (ability_animation_timer > 0.0 and ability_animation_state in ["horn", "nano", "eat_sandwich", "lever_pull"])
 
 func _hero_collision_height() -> float:
 	if ledge_hanging:
@@ -4601,6 +4639,7 @@ func _restart_stage() -> void:
 	queue_redraw()
 
 func _respawn() -> void:
+	pending_lever_index=-1
 	_f08_reset_duel()
 	if stage_data.number==2:
 		_reset_f02_decks()
@@ -7004,6 +7043,12 @@ func _draw_refined_only() -> bool:
 	return hero_refined.draw_local(self,action,frame,STAND_HEIGHT,action=="ladder")
 
 func _draw_chapolin() -> void:
+	if ability_animation_state=="lever_pull" and ability_animation_timer>0.0 and hero_animation_textures.has("lever_pull"):
+		var tex: Texture2D=hero_animation_textures["lever_pull"]
+		var frame := AnimCatalog.lever_pull_frame(ability_animation_timer)
+		var cell:=Vector2(192,192)
+		draw_texture_rect_region(tex,CharacterScale.hero_atlas_rect(cell,Vector2(96,176),100.0,STAND_HEIGHT),Rect2(Vector2(frame*192,0),cell),Color.WHITE,false,true)
+		return
 	if stage_data.number in [3,4,5,6,7,8,9] and not art_reference_mode:
 		var action := _refined_only_action()
 		if theatre_hero.has(action):
@@ -8186,7 +8231,7 @@ func _input(event: InputEvent) -> void:
 			match key_event.keycode:
 				KEY_E, KEY_F:
 					if _nearby_lever_index() >= 0:
-						_activate_nearby_lever()
+						_request_nearby_lever()
 					else:
 						_perform_combo_attack()
 				KEY_K:
@@ -8236,7 +8281,7 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_X:
 				if joy_button.pressed:
 					if _nearby_lever_index() >= 0:
-						_activate_nearby_lever()
+						_request_nearby_lever()
 					else:
 						_perform_combo_attack()
 			JOY_BUTTON_Y:
@@ -8389,7 +8434,7 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 			return
 		if HUD_V3_USE_RECT.has_point(pos):
 			if _nearby_lever_index() >= 0:
-				_activate_nearby_lever()
+				_request_nearby_lever()
 			else:
 				_perform_combo_attack()
 			return
@@ -8413,7 +8458,7 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 	# Botao contextual: interage com alavanca quando presente; fora dela ataca.
 	if Rect2(535.0, 208.0, 90.0, 44.0).has_point(pos):
 		if _nearby_lever_index() >= 0:
-			_activate_nearby_lever()
+			_request_nearby_lever()
 		else:
 			_perform_combo_attack()
 		return
