@@ -50,6 +50,7 @@ func jump_to(x: float,y: float,limit:=160,air_strike:=false) -> bool:
 	for i in range(limit):
 		if air_strike and i==11:
 			press(JOY_BUTTON_X)
+			press(JOY_BUTTON_X,false)
 		if game.ledge_hanging:
 			press(JOY_BUTTON_A)
 		axis(JOY_AXIS_LEFT_X,dir if (x-game.hero_pos.x)*dir>3.0 else 0.0)

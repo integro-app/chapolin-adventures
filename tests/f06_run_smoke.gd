@@ -44,6 +44,7 @@ func combat(direction: float) -> void:
 		var delta: Vector2=game.enemy_positions[i]-game.hero_pos
 		if delta.x*direction>=0 and delta.x*float(game.facing)>0 and absf(delta.y)<15.0 and absf(delta.x)<65.0:
 			button(JOY_BUTTON_X)
+			button(JOY_BUTTON_X,false)
 			attack_at=ticks
 			return
 

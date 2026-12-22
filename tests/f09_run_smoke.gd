@@ -58,6 +58,7 @@ func combat_if_close(direction: float) -> void:
 		if absf(offset.y)>22.0 or absf(offset.x)>59.0 or offset.x*direction<0.0 or float(game.facing)*offset.x<0.0:
 			continue
 		button(JOY_BUTTON_X)
+		button(JOY_BUTTON_X,false)
 		attack_tick=ticks
 		return
 
@@ -297,6 +298,7 @@ func nano_secret_proof() -> bool:
 		if game.fragile_broken[0]:
 			break
 		button(JOY_BUTTON_X)
+		button(JOY_BUTTON_X,false)
 		for _frame in range(40):
 			tick()
 	if not game.fragile_broken[0]:

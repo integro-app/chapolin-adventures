@@ -45,6 +45,7 @@ func try_combat(direction: float) -> void:
 		if absf(separation.y)>18.0 or separation.x*direction<0.0 or absf(separation.x)>65.0:
 			continue
 		button(JOY_BUTTON_X)
+		button(JOY_BUTTON_X,false)
 		last_attack=ticks
 		return
 
@@ -166,6 +167,7 @@ func secret(index: int) -> bool:
 		if game.fragile_broken[index]:
 			break
 		button(JOY_BUTTON_X)
+		button(JOY_BUTTON_X,false)
 		for _frame in range(44):
 			tick()
 	if not game.fragile_broken[index]:
