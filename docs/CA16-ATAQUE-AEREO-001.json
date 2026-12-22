@@ -3,7 +3,7 @@
   "actor_id": "chapolin",
   "action": "air_attack",
   "canonical_height_m": 1.55,
-  "source_reference": "Atlas original Run006 e Jump005 aprovados; identidade e escala preservadas como referência obrigatória",
+  "source_reference": "Corrida ORIGINAL APROVADA 2172x724, recorte facial oficial, salto 005 em jogo. Revisão direta após reprovação da V1.",
   "cell_px": [
     192,
     192
@@ -56,13 +56,16 @@
   "rightward_atlas": true,
   "mirror": "transformação existente do motor",
   "art_path": "assets/chapolin/ca16_interactions/air_attack.png",
-  "source": "ImageGen com referências Run006/Jump005; pós-processamento de atlas: escala comum 0.325, recorte, alpha limpo e eixo de pelve estável.",
+  "source": "ImageGen baseado na fonte original de alta resolução e recorte facial; escala comum 0.285, recorte RGBA e eixo de pelve estável.",
   "qa": {
     "frame_count": 6,
     "distinct_frames": 6,
     "unconnected_pixels": 0,
     "gameplay": "CA16-AIR-ATTACK: OK; 27 verificações",
     "physical_android": "pendente",
-    "approval": "candidato técnico, validação artística final com usuário"
-  }
+    "approval": "candidato técnico v2; avaliação artística do usuário pendente"
+  },
+  "revision": "v2",
+  "revision_reason": "V1 rejeitada pelo usuário; reduzir volume de tronco e membros, recuperar pernas longas, face, cauda da camiseta e proporções do original.",
+  "sha256": "9a5fd7f56b910a528341e8106dc7a13824c90c7f84d89f42be60e741ef077f4b"
 }
