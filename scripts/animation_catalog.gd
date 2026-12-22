@@ -159,6 +159,10 @@ static func button_contact_crossed(before:float,after:float,short_reach:bool=fal
 	return before>threshold and after<=threshold
 
 const CHAPOLIN := {
+	"fall_recovered":{"path":"res://assets/chapolin/ca16_recovered/fall.png","first":0,"frames":6,"atlas_frames":6,"fps":12.5,"loop":false},
+	"land_recovered":{"path":"res://assets/chapolin/ca16_recovered/landing.png","first":0,"frames":8,"atlas_frames":8,"fps":25.0,"loop":false},
+	"checkpoint_recovered":{"path":"res://assets/chapolin/ca16_recovered/checkpoint_love.png","first":0,"frames":8,"atlas_frames":8,"fps":10.0,"loop":false},
+	"swim":{"path":"res://assets/chapolin/ca16_recovered/swim.png","first":0,"frames":12,"atlas_frames":12,"fps":11.4,"loop":true},
 	"button_press":{"path":"res://assets/chapolin/ca16_interactions/button_press.png","first":0,"frames":6,"atlas_frames":6,"fps":10.0,"loop":false},
 	"lever_push":{"path":"res://assets/chapolin/ca16_interactions/lever_push.png","first":0,"frames":6,"atlas_frames":6,"fps":10.0,"loop":false},
 	"valve_turn":{"path":"res://assets/chapolin/ca16_interactions/valve_turn.png","first":0,"frames":8,"atlas_frames":8,"fps":10.0,"loop":false},

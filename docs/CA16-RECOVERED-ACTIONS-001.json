@@ -1,0 +1,52 @@
+{
+  "status": "user approved original sheets 2026-12-22; technical alignment only, no redraw",
+  "assets": {
+    "checkpoint_love.png": "0a0b575c38a9d92c20ace3b7405308f5beddf08360df769986951cdd724d878e",
+    "landing.png": "eb735d6101d74fa53ccd25a262004ffe0ced7a484d3c7b2125cff22b6e3fe685",
+    "swim.png": "d0517140725fdbcc5efbf1148f7009ec36e7d19c1ff7a2fa88649ccbd5109b9b",
+    "fall.png": "4434a96ef403b13c04abe16905384da59b480b311338eeafad8581a81a677a4a"
+  },
+  "fall": {
+    "frames": 6,
+    "body_px": 108,
+    "pivot": [
+      96,
+      176
+    ],
+    "timing": "0–3 during fall, 4–5 only within actual 28 units of support"
+  },
+  "landing": {
+    "frames": 8,
+    "body_px": 83,
+    "pivot": [
+      96,
+      176
+    ],
+    "runtime": "six contact frames 2–7, 240 ms; source pixels unchanged"
+  },
+  "checkpoint": {
+    "frames": 8,
+    "body_px": 90,
+    "pivot": [
+      96,
+      176
+    ],
+    "runtime": "automatic on real checkpoint trigger; 0.8 s; movement can cancel after initial reaction; no save changes"
+  },
+  "swim": {
+    "frames": 12,
+    "body_px": 100,
+    "pivot": [
+      87,
+      108
+    ],
+    "runtime": "distance-linked stroke; optional tutorial water tank at x3070–3320, water surface 300, bottom 420; existing rope retained; steer/dive, jump at surface"
+  },
+  "qa": {
+    "recovered_checks": 71,
+    "regression_suites": 16,
+    "headless_godot": "4.8",
+    "physical_android": "pending",
+    "touch_simulation": "joystick vertical/horizontal and jump surface exit verified"
+  }
+}

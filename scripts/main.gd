@@ -98,6 +98,7 @@ var f02_env = F02Env.new()
 var film_reels: Array[bool] = [false,false]
 const TutorialCast = preload("res://scripts/tutorial_cast.gd")
 const CheckpointLove = preload("res://scripts/checkpoint_love.gd")
+const Recovered = preload("res://scripts/hero_recovered_actions.gd")
 const FinalEnvironment = preload("res://scripts/final_environment.gd")
 const PremiumTiles = preload("res://scripts/premium_tiles.gd")
 const World01Environment = preload("res://scripts/world01_environment.gd")
@@ -408,6 +409,8 @@ var golden_heart_bank := 0
 var respawn_point := Stage.RESPAWN
 var checkpoint_active := false
 var checkpoint_love_state: Dictionary = {}
+var checkpoint_auto_remaining := 0.0
+var checkpoint_auto_index := -1
 var checkpoint_love_facing := 1
 var tutorial_checkpoint_index := -1
 var stage_complete := false
@@ -468,6 +471,10 @@ var combat_attack_step := 0
 var combat_attack_state := ""
 var combat_facing := 1
 var air_attack_used := false
+var swimming := false
+var swim_phase := 0.0
+var swim_reentry := 0.0
+var swim_water_texture: Texture2D
 var combat_hit_pending := false
 var combat_input_lock := 0.0
 var combat_input_buffer := 0.0
@@ -563,6 +570,11 @@ var tripa_projectiles: Array[Dictionary] = []
 var missing_animation_assets: Array[String] = []
 
 func _configure_stage_geometry() -> void:
+	swimming=false
+	swim_phase=0.0
+	swim_reentry=0.0
+	checkpoint_auto_remaining=0.0
+	checkpoint_auto_index=-1
 	lever_states.clear()
 	fragile_broken.clear()
 	break_effects.clear()
@@ -798,6 +810,7 @@ func _ready() -> void:
 		else:
 			tripa_frame_textures[state] = frames
 			print("TRIPA_SECA_ATLAS_OK: %s (%d quadros, duas direcoes)" % [state, int(tripa_spec["frames"])])
+	swim_water_texture=RawTexture.load_texture("res://assets/art/f08/tiles/water.png")
 	missing_animation_assets = AnimCatalog.missing_planned_assets()
 	if not missing_animation_assets.is_empty():
 		print("Chapolin Adventures: %d animacoes planejadas ainda aguardam arte definitiva." % missing_animation_assets.size())
@@ -1010,6 +1023,13 @@ func _physics_process(delta: float) -> void:
 	if _defeat_active() or game_over:
 		queue_redraw()
 		return
+	swim_reentry=maxf(0.0,swim_reentry-delta)
+	if _handle_swim(delta):
+		checkpoint_love_state=CheckpointLove.advance(checkpoint_love_state,-1,false,delta)
+		_update_level_progress()
+		_update_camera(delta)
+		queue_redraw()
+		return
 	rope_regrab_delay = maxf(0.0, rope_regrab_delay - delta)
 	ledge_cooldown = maxf(0.0, ledge_cooldown - delta)
 	# Depois de soltar, so libera a mesma borda quando o heroi se afasta.
@@ -1043,6 +1063,13 @@ func _physics_process(delta: float) -> void:
 		axis = move_axis
 	if absf(axis) < 0.1:
 		axis = gamepad_move_axis
+	if checkpoint_auto_remaining>0.0:
+		if not grounded or hurt_animation_timer>0.0 or _ability_pose_locked() or hammer_swing_time>0.0 or jump_requested or Input.is_action_just_pressed("ui_accept") or (checkpoint_auto_remaining<0.38 and absf(axis)>0.1):
+			checkpoint_auto_remaining=0.0
+			checkpoint_love_state["remaining"]=0.0
+		else:
+			axis=0.0
+			horizontal_velocity=0.0
 	if _ability_pose_locked() or hurt_animation_timer > 0.0:
 		axis = 0.0
 	var direction := 0
@@ -1437,10 +1464,74 @@ func _update_camera(_delta: float) -> void:
 	if climbing and (ladder_enter_elapsed >= 0.0 or ladder_exit_elapsed >= 0.0):
 		framing_y = minf(framing_y, climb_ladder.position.y)
 	camera_y = AnimCatalog.vertical_camera_y(framing_y, 360.0)
+	if swimming:camera_y=clampf(hero_pos.y-300.0,0.0,64.0)
 	if stage_data.number==2:
 		camera_y=F02Vertical.camera_offset(hero_pos.x,hero_pos.y,camera_y)
 	elif stage_data.number in [3,4,5,6,7,8,9]:
 		camera_y=_test_layout().camera_y(hero_pos.y)
+
+# Safe optional practice tank beneath the second rope. Dry geometry unchanged.
+func _handle_swim(delta: float) -> bool:
+	if stage_data.number!=1 or game_over or stage_complete:
+		swimming=false
+		return false
+	if not swimming:
+		if not hero_animation_textures.has("swim") or not Recovered.swim_entry(hero_pos,stage_data.number,grounded,swinging,climbing,swim_reentry) or ledge_hanging or ledge_climbing or _ability_pose_locked():
+			return false
+		swimming=true
+		swim_phase=0.0
+		hero_pos.y=Recovered.clamp_swim(hero_pos).y
+		horizontal_velocity=clampf(horizontal_velocity,-Recovered.SWIM_SPEED,Recovered.SWIM_SPEED)
+		vertical_speed=0.0
+		air_time=0.0
+		grounded=false
+		is_crouching=false
+		crawling=false
+		running=false
+		landing_timer=0.0
+		hammer_swing_time=0.0
+		combat_hit_pending=false
+		combat_attack_state=""
+		combat_input_lock=0.0
+		combat_input_buffer=0.0
+		combat_combo_queue=0
+		combo_timer=0.0
+		hammer_tool_swinging=false
+		feedback.burst(hero_pos-Vector2(0,14),"land")
+	var dx:=Input.get_axis("ui_left","ui_right")
+	if absf(dx)<0.1:dx=move_axis
+	if absf(dx)<0.1:dx=gamepad_move_axis
+	var dy:=Input.get_axis("ui_up","ui_down")
+	if absf(dy)<0.1:dy=gamepad_vertical_axis
+	if joystick_touch_id!=-1 and absf(joystick_offset.y)>JOYSTICK_DEADZONE:
+		dy=clampf(joystick_offset.y/JOYSTICK_RADIUS,-1.0,1.0)
+	var wants_jump:=jump_requested or Input.is_action_just_pressed("ui_accept")
+	jump_requested=false
+	if wants_jump and Recovered.can_surface_jump(hero_pos):
+		swimming=false
+		swim_reentry=0.25
+		vertical_speed=Recovered.SWIM_EXIT_SPEED
+		air_time=0.0
+		air_attack_used=false
+		grounded=false
+		current_animation="jump"
+		animation_time=0.0
+		return true
+	var prior:=hero_pos
+	horizontal_velocity=move_toward(horizontal_velocity,dx*Recovered.SWIM_SPEED,520.0*delta)
+	var target_vy:=dy*Recovered.SWIM_VERTICAL_SPEED if absf(dy)>0.12 else -30.0
+	if wants_jump:target_vy=-Recovered.SWIM_VERTICAL_SPEED
+	vertical_speed=move_toward(vertical_speed,target_vy,420.0*delta)
+	var bounded:=Recovered.clamp_swim(hero_pos+Vector2(horizontal_velocity,vertical_speed)*delta)
+	# If entering alongside the bank, ease into the horizontal body clearance instead of snapping.
+	hero_pos.x=move_toward(prior.x,bounded.x,Recovered.SWIM_SPEED*delta)
+	hero_pos.y=bounded.y
+	if absf(dx)>0.1:facing=1 if dx>0 else -1
+	var travel:=hero_pos.distance_to(prior)
+	swim_phase=Recovered.swim_phase(swim_phase,travel)
+	current_animation="swim"
+	animation_time+=delta
+	return true
 
 func _rope_near(x: float, y: float) -> Vector3:
 	# Colisao real com o corpo: pode agarrar no meio da corda ou na ponta.
@@ -3287,6 +3378,11 @@ func _defeat_active() -> bool:
 	return defeat_elapsed >= 0.0
 
 func _lose_life(void_fall: bool = false) -> void:
+	swimming=false
+	swim_phase=0.0
+	swim_reentry=0.0
+	checkpoint_auto_remaining=0.0
+	checkpoint_auto_index=-1
 	pending_lever_index=-1
 	valve_turn_index=-1
 	if _defeat_active() or _get_up_active() or game_over:
@@ -3400,6 +3496,7 @@ func _ability_pose_locked() -> bool:
 	return _nano_shrinking() or _nano_growing() or (ability_animation_timer > 0.0 and ability_animation_state in ["horn", "nano", "eat_sandwich", "lever_pull", "lever_push", "valve_turn", "button_press"])
 
 func _hero_collision_height() -> float:
+	if swimming:return Recovered.SWIM_HEIGHT*nano_body_scale
 	if ledge_hanging:
 		return LEDGE_HANG_DEPTH + 4.0
 	if _nano_active():
@@ -3409,6 +3506,7 @@ func _hero_collision_height() -> float:
 	return CROUCH_HEIGHT if is_crouching else STAND_HEIGHT
 
 func _hero_collision_half_width() -> float:
+	if swimming:return Recovered.SWIM_WIDTH*nano_body_scale
 	return HERO_HALF_WIDTH * nano_body_scale if _nano_active() else HERO_HALF_WIDTH
 
 func _inside_nano_passage() -> bool:
@@ -3471,6 +3569,7 @@ func _update_nano_timer(delta: float) -> void:
 		nano_grow_elapsed = -1.0
 
 func _use_nano() -> void:
+	if swimming:return
 	if _hammer_special_active() or ability_animation_timer > 0.0:
 		return
 	if pause_menu_open or title_active or story_active or game_over or stage_complete or not nano_unlocked or nano_charges <= 0 or _nano_active() or combat_hit_pending or hammer_swing_time > 0.0 or hurt_animation_timer > 0.0 or ledge_hanging or ledge_climbing:
@@ -3646,7 +3745,7 @@ func _resolve_combo_hit() -> void:
 # Input advances a three-strike chain regardless of contact. Queued commands
 # are actual presses, never generated by the animation or by button hold.
 func _can_accept_combat() -> bool:
-	return not (_hammer_special_active() or _ability_pose_locked() or pause_menu_open or title_active or story_active or stage_complete or game_over or stage_loading or swinging or climbing or ledge_hanging or ledge_climbing or hurt_animation_timer > 0.0 or _defeat_active() or _get_up_active())
+	return not (swimming or _hammer_special_active() or _ability_pose_locked() or pause_menu_open or title_active or story_active or stage_complete or game_over or stage_loading or swinging or climbing or ledge_hanging or ledge_climbing or hurt_animation_timer > 0.0 or _defeat_active() or _get_up_active())
 
 func _combat_busy() -> bool:
 	return combat_input_lock > 0.0 or hammer_swing_time > 0.0 or combat_hit_pending or hammer_tool_swinging
@@ -3755,6 +3854,7 @@ func _hammer_special_assets_ready() -> bool:
 	return hammer_flight_texture != null and hero_animation_textures.has("hammer_call") and hero_animation_textures.has("hammer_attack") and hero_animation_textures.has("hammer_release")
 
 func _use_hammer() -> void:
+	if swimming:return
 	if _hammer_special_active() or _ability_pose_locked() or pause_menu_open or title_active or story_active or stage_complete or game_over or not hammer_unlocked or hammer_cooldown > 0.0 or combat_hit_pending or hammer_swing_time > 0.0 or swinging or climbing or ledge_hanging or ledge_climbing or hurt_animation_timer > 0.0:
 		return
 	# O golpe cinematografico precisa de apoio e espaco para o arco da marreta.
@@ -3874,6 +3974,7 @@ func _horn_animating() -> bool:
 	return ability_animation_state == "horn" and ability_animation_timer > 0.0
 
 func _use_horn() -> void:
+	if swimming:return
 	if _hammer_special_active() or ability_animation_timer > 0.0:
 		return
 	if pause_menu_open or title_active or story_active or stage_complete or game_over or not horn_unlocked or horn_charges <= 0 or horn_cooldown > 0.0 or swinging or climbing or ledge_hanging or ledge_climbing or combat_hit_pending or hammer_swing_time > 0.0 or hurt_animation_timer > 0.0:
@@ -4561,6 +4662,13 @@ func _checkpoint_love_safe() -> bool:
 	return grounded and not running and not is_crouching and not crawling and not climbing and not swinging and not ledge_hanging and not ledge_climbing and not _nano_active() and not _ability_pose_locked() and not _hammer_special_active() and not _defeat_active() and not _get_up_active() and hurt_animation_timer <= 0.0 and hammer_swing_time <= 0.0 and not story_active and not game_over and not stage_complete and absf(horizontal_velocity) < CheckpointLove.STILL_SPEED
 
 func _update_checkpoint_love(delta: float, direction: int, desired: String) -> void:
+	if checkpoint_auto_remaining>0.0:
+		if not grounded or hurt_animation_timer>0.0 or hammer_swing_time>0.0 or stage_complete or game_over:
+			checkpoint_auto_remaining=0.0
+		else:
+			checkpoint_auto_remaining=maxf(0.0,checkpoint_auto_remaining-delta)
+		checkpoint_love_state["remaining"]=checkpoint_auto_remaining
+		return
 	if stage_data.number in [3,4,5,6,7,8,9]:
 		return
 	if stage_data.number==2 and f02_cast.ready and not art_reference_mode:
@@ -4578,6 +4686,8 @@ func _update_checkpoint_love(delta: float, direction: int, desired: String) -> v
 		checkpoint_love_facing = facing if absf(mark.x - hero_pos.x) < 1.0 else (1 if mark.x > hero_pos.x else -1)
 
 func _checkpoint_love_visible() -> bool:
+	if checkpoint_auto_remaining>0.0 and checkpoint_auto_index==tutorial_checkpoint_index and grounded and hurt_animation_timer<=0.0 and not stage_complete and not game_over:
+		return true
 	return float(checkpoint_love_state.get("remaining", 0.0)) > 0.0 and current_animation == "idle" and _checkpoint_love_safe() and _checkpoint_love_nearby() == int(checkpoint_love_state.get("visit", -1)) and hero_animation_textures.has("love")
 
 func _update_comic_cues() -> void:
@@ -4662,6 +4772,13 @@ func _update_level_progress() -> void:
 			_mark_save_dirty()
 			feedback.burst(mark + Vector2(0.0, -52.0), "checkpoint", "CHECKPOINT!")
 			_play_sfx("checkpoint")
+			if hero_animation_textures.has("checkpoint_recovered") and not _ability_pose_locked() and hurt_animation_timer<=0.0 and hammer_swing_time<=0.0 and not _nano_active():
+				checkpoint_auto_index=index
+				checkpoint_auto_remaining=0.8
+				checkpoint_love_facing=facing if absf(mark.x-hero_pos.x)<1.0 else (1 if mark.x>hero_pos.x else -1)
+				checkpoint_love_state={"visit":index,"hold":0.0,"played":true,"remaining":CheckpointLove.HERO_DURATION}
+				horizontal_velocity=0.0
+				running=false
 			break
 
 	# Evento narrativo independente: nao salva nem altera o respawn.
@@ -4691,6 +4808,11 @@ func _update_level_progress() -> void:
 				_start_story("rescue")
 
 func _restart_stage() -> void:
+	swimming=false
+	swim_phase=0.0
+	swim_reentry=0.0
+	checkpoint_auto_remaining=0.0
+	checkpoint_auto_index=-1
 	f08_street_furthest=F08.RESPAWN.x
 	f08_boss_intro_seen=false
 	f08_boss_captured=false
@@ -4798,6 +4920,11 @@ func _restart_stage() -> void:
 	queue_redraw()
 
 func _respawn() -> void:
+	swimming=false
+	swim_phase=0.0
+	swim_reentry=0.0
+	checkpoint_auto_remaining=0.0
+	checkpoint_auto_index=-1
 	pending_lever_index=-1
 	valve_turn_index=-1
 	_f08_reset_duel()
@@ -5042,6 +5169,8 @@ func _draw() -> void:
 		_draw_stone(surface, true)
 		if stage_data.number==2 and not (art_reference_mode and art_reference.ready) and not (not art_reference_mode and f02_master.ready):
 			F02Details.trim(self,surface,true,camera_x,camera_y,scene_ambience_clock)
+	if stage_data.number==1 and hero_animation_textures.has("swim"):
+		_draw_swim_pool()
 	for surface in raised_platforms:
 		_draw_stone(surface, false)
 		if stage_data.number==2 and not F02Routes.is_prop(surface) and not (art_reference_mode and art_reference.ready) and not (not art_reference_mode and f02_master.ready):
@@ -5717,6 +5846,20 @@ func _draw_studio_wings() -> void:
 		draw_line(Vector2(edge, 40.0), Vector2(edge, 300.0), Color("#a08062"), 3.0)
 		var sign_x := edge - 125.0 if side < 0 else edge + 36.0
 		_draw_retro_text(Vector2(sign_x, 115.0), "BASTIDORES", 11, Color("#a58e80"))
+
+func _draw_swim_pool() -> void:
+	if not _studio_visible(Recovered.SWIM_LEFT,Recovered.POOL.size.x):return
+	draw_rect(Recovered.POOL,Color("#21434d"))
+	if swim_water_texture!=null:
+		var tile:=Vector2(64,32)
+		for row in range(4):
+			for col in range(4):
+				var origin:=Recovered.POOL.position+Vector2(col*tile.x,row*tile.y)
+				var size:=Vector2(minf(tile.x,Recovered.POOL.end.x-origin.x),minf(tile.y,Recovered.POOL.end.y-origin.y))
+				if size.x>0 and size.y>0:
+					draw_texture_rect_region(swim_water_texture,Rect2(origin,size),Rect2(Vector2.ZERO,size))
+	draw_line(Recovered.POOL.position,Vector2(Recovered.POOL.end.x,Recovered.SWIM_SURFACE),Color("#7cc4c7"),2.0)
+	draw_rect(Rect2(Recovered.SWIM_LEFT,Recovered.SWIM_BOTTOM-5,Recovered.POOL.size.x,5),Color("#192b33"))
 
 func _draw_studio_pit_depth() -> void:
 	# Os vaos tem sombra e estrutura abaixo do piso, sem falsa travessia.
@@ -7204,6 +7347,16 @@ func _draw_refined_only() -> bool:
 	return hero_refined.draw_local(self,action,frame,STAND_HEIGHT,action=="ladder")
 
 func _draw_chapolin() -> void:
+	if swimming and hero_animation_textures.has("swim"):
+		Recovered.draw_pose(self,hero_animation_textures["swim"],Recovered.swim_frame(swim_phase),Recovered.SWIM_BODY_PX,Recovered.SWIM_PIVOT,Vector2(0,-Recovered.SWIM_BODY_OFFSET))
+		return
+	if not stage_complete and not game_over and not climbing and not swinging and not ledge_hanging and not ledge_climbing and not _get_up_active() and not _defeat_active() and not _ability_pose_locked() and not _hammer_special_active() and hurt_animation_timer<=0.0 and hammer_swing_time<=0.0:
+		if not grounded and current_animation in ["fall","land_approach"] and hero_animation_textures.has("fall_recovered"):
+			Recovered.draw_pose(self,hero_animation_textures["fall_recovered"],Recovered.fall_frame(animation_time,_landing_approach_distance()),Recovered.FALL_BODY_PX)
+			return
+		if grounded and current_animation=="land" and landing_timer>0.0 and hero_animation_textures.has("land_recovered"):
+			Recovered.draw_pose(self,hero_animation_textures["land_recovered"],Recovered.land_frame(landing_timer,LAND_DURATION),Recovered.LAND_BODY_PX)
+			return
 	if ability_animation_state=="button_press" and ability_animation_timer>0.0 and hero_animation_textures.has("button_press"):
 		var tex:Texture2D=hero_animation_textures["button_press"]
 		var frame:=AnimCatalog.button_press_frame(ability_animation_timer,button_press_short)
@@ -7244,6 +7397,11 @@ func _draw_chapolin() -> void:
 			var cell := AnimCatalog.HAMMER_SPECIAL_CELL
 			var source := Rect2(Vector2(float(special_frame) * cell.x, 0.0), cell)
 			draw_texture_rect_region(special_tex, Rect2(-AnimCatalog.HAMMER_SPECIAL_ANCHOR, cell), source, Color.WHITE, false, true)
+			return
+	if _checkpoint_love_visible() and hero_animation_textures.has("checkpoint_recovered"):
+		var elapsed:=0.8-checkpoint_auto_remaining if checkpoint_auto_remaining>0.0 else CheckpointLove.elapsed(float(checkpoint_love_state["remaining"]))-CheckpointLove.KISS_AT
+		if elapsed>=0.0:
+			Recovered.draw_pose(self,hero_animation_textures["checkpoint_recovered"],clampi(int(floor(elapsed*10.0)),0,7),Recovered.LOVE_BODY_PX)
 			return
 	if _checkpoint_love_visible() and CheckpointLove.hero_frame(CheckpointLove.elapsed(float(checkpoint_love_state["remaining"]))) >= 0:
 		var love_texture: Texture2D = hero_animation_textures["love"] as Texture2D

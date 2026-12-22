@@ -15,7 +15,8 @@ dest="$HOME/storage/shared/Documents/ChapolinAdventures"
     fail "Projeto Chapolin Adventures não encontrado na pasta padrão do Godot. Nada foi alterado."
 
 paths=(
-    scripts/main.gd scripts/animation_catalog.gd scripts/animation_lab_001.gd
+    scripts/main.gd scripts/animation_catalog.gd scripts/animation_lab_001.gd scripts/hero_recovered_actions.gd
+    assets/chapolin/ca16_recovered/fall.png assets/chapolin/ca16_recovered/landing.png assets/chapolin/ca16_recovered/swim.png assets/chapolin/ca16_recovered/checkpoint_love.png
     assets/chapolin/ca16_interactions/lever_pull.png assets/chapolin/ca16_interactions/lever_push.png assets/chapolin/ca16_interactions/valve_turn.png assets/chapolin/ca16_interactions/button_press.png
     scripts/stage_test.gd
     scripts/stage_runtime.gd scripts/stage_selector.gd scripts/f01_audio.gd scripts/combat_profiles.gd
@@ -252,5 +253,5 @@ if ((${#changed[@]} > 0)); then
     set +E
 fi
 
-printf 'CA16 PAINÉIS COM TOLERÂNCIA OK | %s\n' "${rev:0:12}"
+printf 'CA16 MOVIMENTAÇÕES RECUPERADAS OK | %s\n' "${rev:0:12}"
 echo 'No Godot, abra ChapolinAdventures e entre em Selecionar fase → Mundo 01 (02–08) ou Mundo 02 (09).'
