@@ -133,16 +133,29 @@ static func valve_turn_angle(remaining:float)->float:
 	var elapsed:=VALVE_TURN_SECONDS-remaining
 	return PI*0.5*clampf((elapsed-0.20)/0.30,0.0,1.0)
 
-# CA16 panel-button press. The contact frame toggles the actual station.
+# CA16 panel-button press: same atlas, two calibrated reaches.
 const BUTTON_PRESS_SECONDS:=0.60
 const BUTTON_FRAME_SECONDS:=0.10
 const BUTTON_CONTACT_AT:=0.30
+const BUTTON_SHORT_SECONDS:=0.50
+const BUTTON_SHORT_CONTACT_AT:=0.20
+const BUTTON_SHORT_FRAMES:=[0,1,2,4,5]
 
-static func button_press_frame(remaining:float)->int:
-	return clampi(floori((BUTTON_PRESS_SECONDS-remaining)/BUTTON_FRAME_SECONDS+0.00001),0,5)
+static func button_short_reach(distance:float)->bool:
+	return distance<38.0
 
-static func button_contact_crossed(before:float,after:float)->bool:
-	var threshold:=BUTTON_PRESS_SECONDS-BUTTON_CONTACT_AT
+static func button_press_duration(short_reach:bool=false)->float:
+	return BUTTON_SHORT_SECONDS if short_reach else BUTTON_PRESS_SECONDS
+
+static func button_press_frame(remaining:float,short_reach:bool=false)->int:
+	var duration:=button_press_duration(short_reach)
+	var frame:=floori((duration-remaining)/BUTTON_FRAME_SECONDS+0.00001)
+	if short_reach:
+		return BUTTON_SHORT_FRAMES[clampi(frame,0,BUTTON_SHORT_FRAMES.size()-1)]
+	return clampi(frame,0,5)
+
+static func button_contact_crossed(before:float,after:float,short_reach:bool=false)->bool:
+	var threshold:=button_press_duration(short_reach)-(BUTTON_SHORT_CONTACT_AT if short_reach else BUTTON_CONTACT_AT)
 	return before>threshold and after<=threshold
 
 const CHAPOLIN := {

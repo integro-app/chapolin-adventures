@@ -276,3 +276,8 @@ ALIGN_LOG="$QA_DIR/ca16-align.log"
 timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/ca16_context_alignment_smoke.gd" 2>&1 | tee "$ALIGN_LOG"
 if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|CA16-ALIGN:' "$ALIGN_LOG"; then exit 1; fi
 grep -F "CA16-ALIGN-001: OK" "$ALIGN_LOG"
+
+TOLERANCE_LOG="$QA_DIR/ca16-tolerance.log"
+timeout 60s "$GODOT_BIN" --headless --path "$ROOT_DIR" --script "$ROOT_DIR/tests/ca16_panel_tolerance_smoke.gd" 2>&1 | tee "$TOLERANCE_LOG"
+if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|CA16-TOLERANCE:' "$TOLERANCE_LOG"; then exit 1; fi
+grep -F "CA16-TOLERANCE-001: OK" "$TOLERANCE_LOG"

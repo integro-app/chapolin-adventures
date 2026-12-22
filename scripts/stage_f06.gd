@@ -100,7 +100,7 @@ static func moving_platforms() -> Array[Dictionary]:
 	]
 
 static func levers() -> Array[Vector3]:
-	return [Vector3(1310,500,0),Vector3(2600,100,0),Vector3(6290,300,0),Vector3(5680,115,0)]
+	return [Vector3(1348,500,0),Vector3(2600,100,0),Vector3(6290,300,0),Vector3(5680,115,0)]
 
 static func lever_gate() -> Rect2:
 	return Rect2(6620,165,74,135)

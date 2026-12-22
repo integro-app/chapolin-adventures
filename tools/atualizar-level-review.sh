@@ -252,5 +252,5 @@ if ((${#changed[@]} > 0)); then
     set +E
 fi
 
-printf 'CA16 PAINÉIS E POSIÇÃO DE AÇÃO OK | %s\n' "${rev:0:12}"
+printf 'CA16 PAINÉIS COM TOLERÂNCIA OK | %s\n' "${rev:0:12}"
 echo 'No Godot, abra ChapolinAdventures e entre em Selecionar fase → Mundo 01 (02–08) ou Mundo 02 (09).'

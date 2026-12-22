@@ -9,7 +9,7 @@ const PROPS := ["carro_inerte","carro_pronto","elevador","tablado",
 const DECOR := [
 	["bancada",Rect2(266,239,128,61)],["ferramentas",Rect2(310,189,105,42)],
 	["compressor",Rect2(619,234,83,66)],["bancada",Rect2(965,239,128,61)],
-	["pneu",Rect2(1204,460,44,40)],["compressor",Rect2(1329,426,88,74)],
+	["pneu",Rect2(1204,460,44,40)],["compressor",Rect2(1375,426,88,74)],
 	["ferramentas",Rect2(1749,193,112,52)],["bancada",Rect2(2320,40,118,60)],
 	["ferramentas",Rect2(2498,-14,112,45)],["compressor",Rect2(2770,244,77,56)],
 	["bancada",Rect2(3028,239,128,61)],
