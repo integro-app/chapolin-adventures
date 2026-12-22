@@ -7,7 +7,18 @@ const STORY_EVENT := Vector2(-1000,-1000)
 const CHECKPOINT_LAYOUT_VERSION := 1
 const MAIN_CHECKPOINT := Vector2(3060,300)
 const LABELS := ["VÁLVULA DO SUBSOLO","REGULADOR DO TELHADO","FONTE DA PRAÇA"]
-const MESSAGES := ["VAZAMENTO FECHADO","PRESSÃO REEQUILIBRADA","A ÁGUA VOLTOU À PRAÇA!"]
+const MESSAGES := ["VAZAMENTO FECHADO","PASSAGEM PARA A CANTINA LIBERADA","ACESSO À CANTINA SEGURO!"]
+const BOSS_SLOT := 4
+const BOSS_TRIGGER_X := 5290.0
+const BOSS_START := Vector2(5420,300)
+const CANTINEIRO := Vector2(5484,300)
+const BOSS_STREET_MARK := 5155.0
+const ARENA_LEFT := Rect2(5040,140,33,160)
+const ARENA_RIGHT := Rect2(5504,140,44,160)
+const CANTINA_FRONT := Rect2(5288,134,244,166)
+const COVERS := [Rect2(5094,202,42,98),Rect2(5342,199,36,101)]
+const HAMMER := Vector3(5116,238,1)
+const BOSS_HP := 8
 
 # Every physical prop contact is a surface drawn by the same world rectangle.
 const SUPPORTS := [
@@ -30,14 +41,14 @@ const LOOSE_SIGNS := [
 ]
 
 static func metadata() -> Dictionary:
-	return {"id":"f08_um_bairro_muito_tranquilo","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":8,"stage_title":"UM BAIRRO MUITO TRANQUILO","environment":"CA-F08-001","boss_required":false,"test_only":true}
+	return {"id":"f08_um_bairro_muito_tranquilo","world_id":"world_01","world_title":"CIDADE DE PAPELÃO E ESTÚDIOS","stage_number":8,"stage_title":"UM BAIRRO MUITO TRANQUILO","environment":"CA-F08-001","boss_required":true,"test_only":true}
 
 static func sections() -> Array[Dictionary]:
 	return [
 		{"x":0.0,"title":"ATO I","subtitle":"RUA DAS VENEZIANAS"},
 		{"x":1600.0,"title":"ATO II","subtitle":"GALERIA DE ÁGUA"},
 		{"x":3000.0,"title":"ATO III","subtitle":"OS TELHADOS"},
-		{"x":4410.0,"title":"ATO IV","subtitle":"PRAÇA DA FONTE"}
+		{"x":4410.0,"title":"ATO IV","subtitle":"A CANTINA DA PRAÇA"}
 	]
 
 static func ground() -> Array[Rect2]:
@@ -104,10 +115,33 @@ static func ledge_grab_points() -> Array[Vector3]:
 	return result
 
 static func enemy_patrols() -> Array[Vector3]:
-	return [Vector3(1110,1230,300),Vector3(2500,2692,506),Vector3(3826,3910,118),Vector3(4370,4490,300)]
+	return [Vector3(1110,1230,300),Vector3(2500,2692,506),Vector3(3826,3910,118),Vector3(4370,4490,300), boss_cantina_patrol()]
 
 static func enemy_types() -> Array[String]:
-	return ["capanga","capanga","capanga","capanga"]
+	return ["capanga","capanga","capanga","capanga","tripa_seca"]
+
+static func boss_cantina_patrol() -> Vector3:
+	return Vector3(5333,5480,BOSS_START.y)
+
+static func boss_profile(base: Dictionary) -> Dictionary:
+	var profile := base.duplicate()
+	profile.merge({
+		"max_health":BOSS_HP,"alert_range":260.0,"preferred_range":117.0,
+		"retreat_range":65.0,"phase_thresholds":[0.375],
+		"phase_two_chase_mult":1.31,"retreat_speed":72.0
+	},true)
+	return profile
+
+static func boss_pattern(phase: int,volley: int) -> Array[bool]:
+	var starts_low := volley%2==1
+	var shot_order: Array[bool]=[]
+	shot_order.append((not starts_low) if phase>1 else starts_low)
+	if phase>1:
+		shot_order.append(starts_low)
+	return shot_order
+
+static func boss_patrol(phase: int) -> Vector3:
+	return Vector3(5088,5480,300) if phase>1 else boss_cantina_patrol()
 
 static func fragile_walls() -> Array[Rect2]:
 	return [Rect2(923,64,33,78),Rect2(4157,40,35,78)]
@@ -119,13 +153,13 @@ static func golden_hearts() -> Array[Vector2]:
 	return [Vector2(5064,238)]
 
 static func combat_pickups() -> Array[Vector3]:
-	return [Vector3(997,238,1),Vector3(2823,444,3)]
+	return [Vector3(997,238,1),Vector3(2823,444,3),HAMMER]
 
 static func comic_cues() -> Array[Dictionary]:
 	return [
-		{"x":276.0,"text":"QUIETO ATÉ DEMAIS..."},
+		{"x":276.0,"text":"QUEM PÔS O BAIRRO EM PÂNICO? TRIPA SECA!"},
 		{"x":1670.0,"text":"O BARULHO VEM DE BAIXO!"},
-		{"x":5060.0,"text":"SÓ FALTA ABRIR A FONTE!"}
+		{"x":5060.0,"text":"A CANTINA FICA LOGO ALI!"}
 	]
 
 static func impulse_pads() -> Array[Dictionary]:
@@ -145,7 +179,20 @@ static func moving_obstacles() -> Array[Vector3]: return []
 static func nano_pickups() -> Array[Vector2]: return []
 static func nano_tunnels() -> Array[Rect2]: return []
 static func rescue_npc() -> Vector2: return Vector2(-1000,-1000)
-static func story_dialogue(_scene_id: String) -> Array[Dictionary]: return []
+static func story_dialogue(scene_id: String) -> Array[Dictionary]:
+	if scene_id=="cantina":
+		return [
+			{"speaker":"TRIPA SECA","line1":"Fechem a cantina! Quero a praça só para mim.","line2":"E quem reclamar vai conhecer o meu mau humor."},
+			{"speaker":"CANTINEIRO","line1":"Na minha cantina quem manda sou eu.","line2":"Se veio assustar a freguesia, pode voltar pelo telhado!"},
+			{"speaker":"CHAPOLIN","line1":"Depois daquela casa, agora o bairro todo?","line2":"A freguesia fica. Você vem comigo, Tripa Seca!"}
+		]
+	if scene_id=="rescue":
+		return [
+			{"speaker":"TRIPA SECA","line1":"Eu me rendo! Mas dá para pedir um café?","line2":"Depois dessa correria, até perdi o fôlego."},
+			{"speaker":"CANTINEIRO","line1":"Passa na fila. Eu também estava esperando um.","line2":"O primeiro é por conta da casa, Chapolin!"},
+			{"speaker":"CHAPOLIN","line1":"Não contavam com a minha astúcia!","line2":"Só não contem comigo para lavar as xícaras."}
+		]
+	return []
 
 static func checkpoint_index_from_save(data: Dictionary) -> int:
 	return clampi(int(data.get("tutorial_checkpoint_index",-1)),-1,0)
@@ -159,7 +206,7 @@ static func band(feet: float) -> String:
 
 static func lessons() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	var hints := ["Explore a rua e desça pela escada da galeria.","Feche a válvula e volte à rua pela escada da direita.","Alcance o regulador por escada, toldo ou passarela.","Atravesse o portão e religue a fonte."]
+	var hints := ["Explore a rua e desça pela escada da galeria.","Feche a válvula e volte à rua pela escada da direita.","Alcance o regulador por escada, toldo ou passarela.","Religue a fonte para atravessar a praça. Tripa Seca está na cantina."]
 	for i in range(hints.size()):
 		var section := sections()[i]
 		result.append({"x":section.x,"title":section.subtitle,"touch":hints[i],"keys":hints[i]})

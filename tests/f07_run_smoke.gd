@@ -7,6 +7,7 @@ var game
 var ticks := 0
 var crossed_roof := false
 var jumped_roof_gap := false
+var new_roof_jumps := 0
 var avoided_vases := 0
 
 func _initialize() -> void:
@@ -75,20 +76,20 @@ func cross_vase(spec: Dictionary, approach := 57.0) -> bool:
 	print("F07RUN: no safe window at vase x=",x)
 	return false
 
-func jump_roof_gap() -> bool:
+func jump_roof_gap(left := 3600.0,right := 3704.0) -> bool:
 	game.desktop_run_held=true
 	var issued := false
 	var rose := false
 	for _tick in range(400):
 		game.move_axis=1.0
-		if not issued and game.grounded and game.hero_pos.x>=3588.0 and game.hero_pos.x<3603.0:
+		if not issued and game.grounded and game.hero_pos.x>=left-12.0 and game.hero_pos.x<left+3.0:
 			game.jump_requested=true
 			issued=true
 		elif issued and game.ledge_hanging:
 			game.jump_requested=true
 		tick()
 		rose=rose or (issued and game.hero_pos.y<95.0)
-		if game.grounded and game.hero_pos.x>3709.0 and absf(game.hero_pos.y-100.0)<1.0:
+		if game.grounded and game.hero_pos.x>right+5.0 and absf(game.hero_pos.y-100.0)<1.0:
 			game.desktop_run_held=false
 			game.move_axis=0.0
 			jumped_roof_gap=issued and rose
@@ -100,7 +101,7 @@ func jump_roof_gap() -> bool:
 	return false
 
 func route() -> bool:
-	for x in range(3210,4400,5):
+	for x in range(3210,6208,5):
 		var hold_x := Stage.villain_position(Stage.chase_limit(Vector2(x,100))).x
 		if hold_x-float(x)>302.0:
 			print("F07RUN: a waiting beat can leave frame at ",x)
@@ -147,6 +148,11 @@ func route() -> bool:
 	# at x3808, otherwise waiting for the vase would drop Chapolin to the balcony.
 	if not cross_vase(Setpieces.VASES[2],30.0):
 		return false
+	for gap in Stage.NEW_GAPS:
+		if not walk_to(gap.x-67,Stage.ROOF_Y) or not jump_roof_gap(gap.x,gap.y):
+			print("F07RUN: failed extension gap ",gap)
+			return false
+		new_roof_jumps+=1
 	var exit_rect := Stage.exit_door()
 	if not walk_to(exit_rect.get_center().x,exit_rect.end.y,true):
 		return false
@@ -167,10 +173,16 @@ func _run() -> void:
 	game.sound_enabled=false
 	game._pointer_pressed(game.CAST_PREVIEW_RECT.get_center(),1)
 	game._pointer_pressed(game.phase_selector.stage_rect(6).get_center(),1)
-	var ok: bool = game.stage_data.number==7 and game.test_run and route() and game.lives==5 and game.health==3 and game.damage_taken_count==0 and game.f07_has_key and avoided_vases==3 and game.checkpoint_active and is_equal_approx(game.f07_chase_clock,Stage.CHASE_DURATION)
-	var result := "%s flags=%s checkpoint=%s lives=%d hearts=%d damage=%d key=%s vases=%d/3 roof_jump=%s ticks=%d" % [game.hero_pos,game.lever_states,game.checkpoint_active,game.lives,game.health,game.damage_taken_count,game.f07_has_key,avoided_vases,jumped_roof_gap,ticks]
+	var ok: bool = game.stage_data.number==7 and game.test_run and route() and game.lives==5 and game.health==3 and game.damage_taken_count==0 and game.f07_has_key and new_roof_jumps==Stage.NEW_GAPS.size() and avoided_vases==3 and game.checkpoint_active and is_equal_approx(game.f07_chase_clock,Stage.CHASE_DURATION)
+	var result := "%s flags=%s checkpoint=%s lives=%d hearts=%d damage=%d key=%s vases=%d/3 roof_jump=%s extra_jumps=%d ticks=%d" % [game.hero_pos,game.lever_states,game.checkpoint_active,game.lives,game.health,game.damage_taken_count,game.f07_has_key,avoided_vases,jumped_roof_gap,new_roof_jumps,ticks]
 	game.queue_redraw()
 	await process_frame
+	if ok:
+		# Real results-screen action opens the continuation on mobile/desktop.
+		game.finish_clock=0.46
+		game._pointer_pressed(game.F07_NEXT_TEST_RECT.get_center(),1)
+		ok=game.stage_data.number==8 and game.test_run and not game.stage_complete
+		game._select_test_phase(7)
 	game._restart_stage()
 	ok=ok and not game.f07_has_key and game.lever_states.count(true)==0 and game.f07_chase_clock==0.0 and game.hero_pos==Stage.RESPAWN
 	var home: Vector3=Stage.levers()[1]

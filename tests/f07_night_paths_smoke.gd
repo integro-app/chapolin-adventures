@@ -110,6 +110,18 @@ func verify_recovery(game) -> void:
 		check(climb(game,Vector2(route.x,Stage.ROOF_Y),route.y),"same ladder descends at x="+str(route.x))
 		check(climb(game,route,Stage.ROOF_Y),"same ladder remains reversible at x="+str(route.x))
 
+func verify_extension(game) -> void:
+	game._restart_stage()
+	for i in range(Stage.NEW_GAPS.size()):
+		var gap: Vector2=Stage.NEW_GAPS[i]
+		var lower: Rect2=Stage.RECOVERY_BALCONIES[i+3]
+		check(not game._has_support((gap.x+gap.y)*0.5,Stage.ROOF_Y),"annex has a physical roof opening %s" % gap)
+		check(game._has_support((gap.x+gap.y)*0.5,lower.position.y),"safety balcony lies below opening %s" % gap)
+	for foot in [Vector2(4728,183),Vector2(5086,191),Vector2(5483,180),Vector2(5968,186)]:
+		check(climb(game,foot,Stage.ROOF_Y),"annex recovery ladder: %s" % foot)
+	check(Stage.WORLD_WIDTH>=6400 and Stage.DOG.x>6100 and Stage.exit_door().has_point(Stage.DOG-Vector2(0,1)),"Bebê found only at the new endpoint after the pursuit")
+	check(game.f07_art.puppy!=null and game.f07_art.puppy.get_size()==Vector2(104,36),"original two-frame Bebê sprite loaded")
+
 func _run() -> void:
 	set_meta("ca_start_test_stage",7)
 	var game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
@@ -124,6 +136,7 @@ func _run() -> void:
 		verify_upper_bypass(game,1,2143.0,2405.0,174.0)
 		verify_doors(game)
 		verify_recovery(game)
+		verify_extension(game)
 	print("CA-F07-NIGHT-PATHS: ","OK" if failures.is_empty() else "FALHA ("+str(failures.size())+")")
 	game.queue_free()
 	await process_frame

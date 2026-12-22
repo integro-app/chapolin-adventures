@@ -148,6 +148,7 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 	for prop in Stage.SUPPORTS:
 		if visible(cam,prop.rect):
 			piece(c,String(prop.asset),prop.rect)
+	cantina(c,cam)
 	# Typography belongs to gameplay, kept out of the painted textures.
 	plaque_sign(c,Rect2(1470,228,119,20),cam,"GALERIA  ›")
 	plaque_sign(c,Rect2(3148,218,78,20),cam,"TELHADOS")
@@ -274,3 +275,60 @@ func fountain(c: CanvasItem,cam: Vector2,active: bool,clock: float) -> void:
 func machine(_c: CanvasItem,_platform: Rect2,_spec: Dictionary,_cam: Vector2,_held: bool) -> void:
 	# No motorized traversal in F08; stairs and terraces are passable without tools.
 	pass
+
+func cantina(c: CanvasItem,cam: Vector2) -> void:
+	var front: Rect2=Stage.CANTINA_FRONT
+	if not visible(cam,front):
+		return
+	# Masonry wall, awning, open counter and kitchen recess all share y300.
+	c.draw_rect(front,Color("#513f45"))
+	c.draw_rect(front.grow(-5),Color("#7e5b53"))
+	c.draw_rect(Rect2(front.position+Vector2(5,4),Vector2(front.size.x-10,3)),Color("#d2a37e"))
+	var recess:=Rect2(front.position+Vector2(15,29),Vector2(front.size.x-30,134))
+	c.draw_rect(recess,Color("#312c37"))
+	c.draw_rect(Rect2(recess.position+Vector2(13,11),Vector2(recess.size.x-27,102)),Color("#52423e"))
+	for x in [recess.position.x+20,recess.end.x-58]:
+		piece(c,"glow",Rect2(x,recess.position.y+5,50,87),Color(1,0.74,0.44,0.64))
+	for y in [recess.position.y+44,recess.position.y+71]:
+		c.draw_rect(Rect2(recess.position.x+20,y,50,3),Color("#947155"))
+		for i in range(5):
+			var x:=recess.position.x+23+i*8
+			var height:=6+i%3*3
+			c.draw_rect(Rect2(x,y-height,5,height),Color("#b7a885") if i%2==0 else Color("#748d84"))
+			c.draw_rect(Rect2(x+1,y-height,1,height),Color("#e1c396"))
+	var canopy:=Rect2(front.position+Vector2(-4,18),Vector2(front.size.x+8,22))
+	c.draw_rect(canopy,Color("#45323a"))
+	for i in range(13):
+		var band:=Rect2(canopy.position+Vector2(4+i*19,3),Vector2(17,15))
+		c.draw_rect(band,Color("#ad674d") if i%2==0 else Color("#cfa784"))
+		c.draw_rect(Rect2(band.position,Vector2(17,2)),Color("#eac199"))
+	plaque_sign(c,Rect2(front.get_center().x-67,front.position.y-12,134,22),cam,"CANTINA DA PRAÇA")
+
+func arena_cover(c: CanvasItem,cam: Vector2) -> void:
+	for r: Rect2 in Stage.COVERS:
+		if not visible(cam,r):
+			continue
+		# A stack of cafe furniture in front of the walk lane: solid only for shots.
+		c.draw_rect(Rect2(r.position+Vector2(-1,3),r.size+Vector2(2,0)),Color("#2a2634"))
+		c.draw_rect(r,Color("#634741"))
+		c.draw_rect(r.grow(-3),Color("#986a51"))
+		for y in range(int(r.position.y)+9,int(r.end.y)-2,16):
+			c.draw_rect(Rect2(r.position.x+3,y,r.size.x-6,2),Color("#553b3a"))
+			c.draw_rect(Rect2(r.position.x+3,y+2,r.size.x-6,1),Color("#ad7e60"))
+		for px in [r.position.x+4,r.end.x-7]:
+			c.draw_rect(Rect2(px,r.position.y+2,3,r.size.y-4),Color("#e1aa77"))
+		c.draw_rect(Rect2(r.position,Vector2(r.size.x,3)),Color("#b99b7b"))
+		c.draw_rect(Rect2(r.position+Vector2(5,6),Vector2(r.size.x-10,12)),Color("#514541"))
+		c.draw_string(ThemeDB.fallback_font,r.position+Vector2(0,15),"CAFÉ",HORIZONTAL_ALIGNMENT_CENTER,r.size.x,8,Color("#dfc59e"))
+
+func arena_shutter(c: CanvasItem,r: Rect2,cam: Vector2,closed: bool) -> void:
+	if not visible(cam,r):
+		return
+	for x in [r.position.x-4,r.end.x+1]:
+		c.draw_rect(Rect2(x,r.position.y,4,r.size.y),Color("#726061"))
+		c.draw_rect(Rect2(x,r.position.y,1,r.size.y),Color("#c19772"))
+	var panel:=r if closed else Rect2(r.position,Vector2(r.size.x,12))
+	c.draw_rect(panel,Color("#403c48"))
+	for y in range(int(panel.position.y)+4,int(panel.end.y)-1,7):
+		c.draw_rect(Rect2(panel.position.x,y,panel.size.x,2),Color("#755a5c"))
+		c.draw_rect(Rect2(panel.position.x+2,y,panel.size.x-4,1),Color("#aa8580"))

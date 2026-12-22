@@ -2,6 +2,7 @@ extends SceneTree
 # F08 from the real selector and input handlers, then step the normal physics.
 # Only the separate respawn fixtures below place the actor outside a route.
 const Stage = preload("res://scripts/stage_f08.gd")
+const Shots = preload("res://scripts/tripa_seca_shots.gd")
 const Hazards = preload("res://scripts/f08_bairro_hazards.gd")
 const DT := 1.0 / 60.0
 var game
@@ -188,6 +189,55 @@ func make_key(code: int) -> InputEventKey:
 	event.pressed = true
 	return event
 
+func cantina_intro() -> bool:
+	if not walk_to(Stage.BOSS_TRIGGER_X+5.0,300.0,"entrada da cantina"):
+		return false
+	waypoint="discussão na cantina"
+	if not game.story_active or game.story_scene_id!="cantina" or game.story_pages.size()!=3:
+		return fail("cena com Tripa, cantineiro e Chapolin não abriu")
+	var before: int=game.enemy_health[Stage.BOSS_SLOT]
+	for _frame in range(30):
+		tick()
+	if game.tripa_volleys.size()!=0 or game.enemy_health[Stage.BOSS_SLOT]!=before:
+		return fail("duelo avançou enquanto a história está aberta")
+	button(JOY_BUTTON_START)
+	tick()
+	return (not game.story_active and game.f08_boss_awake and not game.f08_boss_captured) or fail("cena não entregou o controle ao duelo")
+
+func fight_boss() -> bool:
+	waypoint="duelo na cantina"
+	var boss: int=Stage.BOSS_SLOT
+	var saw_aim := false
+	var saw_shot := false
+	var took_damage: int=game.damage_taken_count
+	# First volley is scripted high; the nearby stacked coffee crates shield
+	# this spot as well, so the player has generous time to read the signal.
+	axis(JOY_AXIS_LEFT_Y,1.0)
+	for _frame in range(165):
+		tick()
+		saw_aim=saw_aim or game.enemy_states[boss]=="aim"
+		saw_shot=saw_shot or game.enemy_states[boss]=="attack"
+		if saw_shot and game.enemy_states[boss]=="idle":
+			break
+	axis(JOY_AXIS_LEFT_Y,0.0)
+	if not saw_aim or not saw_shot or game.damage_taken_count!=took_damage:
+		return fail("primeira rajada não avisou ou não permitiu defesa")
+	var saw_retreat := false
+	var saw_street := false
+	for _frame in range(1800):
+		if game.f08_boss_captured:
+			axis(JOY_AXIS_LEFT_X,0.0)
+			return (saw_retreat and saw_street and game.enemy_health[boss]==0 and not game.enemy_active[boss] and game.tripa_projectiles.is_empty()) or fail("captura pulou o segundo ato ou deixou projéteis")
+		var gap: float=game.enemy_positions[boss].x-game.hero_pos.x
+		saw_retreat=saw_retreat or game.f08_boss_retreating
+		saw_street=saw_street or (game.enemy_phase[boss]==2 and not game.f08_boss_retreating and game.enemy_positions[boss].x<5200.0)
+		axis(JOY_AXIS_LEFT_X,signf(gap) if absf(gap)>57.0 or float(game.facing)*gap<0.0 else 0.0)
+		try_combat(signf(gap))
+		tick()
+		if game.game_over or (not game.f08_boss_awake and not game.f08_boss_captured):
+			break
+	return fail("Tripa não foi capturado por golpes comuns")
+
 func route() -> bool:
 	if game.stage_data.checkpoints().size()!=1 or game._tutorial_exit_ready():
 		return fail("estado inicial inválido")
@@ -217,10 +267,16 @@ func route() -> bool:
 		return false
 	if not secret(1) or not walk_to(4271.0,118.0,"telhado / escada para a rua") or not climb_to(300.0,false,"descida à praça"):
 		return false
-	if not cross_hazard(Stage.WATER_JETS[1],"jato da praça") or not walk_to(5170.0,300.0,"portão da praça") or not use_station(2) or not game._tutorial_exit_ready():
-		return fail("fonte não habilitou saída")
+	if not cross_hazard(Stage.WATER_JETS[1],"jato da praça") or not walk_to(5170.0,300.0,"portão da praça") or not use_station(2) or game._tutorial_exit_ready():
+		return fail("fonte deve liberar a aproximação, mas nunca a saída")
+	if not cantina_intro() or not fight_boss() or not game._tutorial_exit_ready():
+		return false
 	var door := Stage.exit_door()
-	return walk_to(door.get_center().x,door.end.y,"conclusão na saída",true) and game.stage_complete
+	if not walk_to(door.get_center().x,door.end.y,"conclusão na saída",true) or not game.stage_complete or not game.story_active or game.story_scene_id!="rescue":
+		return fail("captura não abriu a cena de rendição")
+	tick()
+	button(JOY_BUTTON_START)
+	return not game.story_active and game.f08_boss_captured
 
 func route_alt() -> bool:
 	# From an explicit post-cellar fixture, take the lower, non-jumping access
@@ -302,6 +358,67 @@ func damage_proofs() -> bool:
 	tick()
 	return game.damage_taken_count==0 and game.health==3 or fail("jato ainda causou dano depois de fechado")
 
+func duel_coverage() -> bool:
+	# Each assertion uses a deliberately isolated, labeled arena fixture.
+	game._restart_stage()
+	for i in range(3):
+		game.lever_states[i]=true
+	game.hero_pos=Vector2(5486,300)
+	game.grounded=true
+	game._update_level_progress()
+	if not game.f08_boss_awake:
+		return fail("fixture não acionou o chefe")
+	button(JOY_BUTTON_START)
+	axis(JOY_AXIS_LEFT_X,1.0)
+	for _frame in range(80):
+		tick()
+	axis(JOY_AXIS_LEFT_X,0.0)
+	if game.hero_pos.x>=Stage.ARENA_RIGHT.position.x or game.stage_complete:
+		return fail("dá para passar pelo chefe sem enfrentá-lo")
+	# Aimed shot crossing the cover line must be removed before its hit box
+	# reaches the Chapolin. All coordinates derive from the same painted prop.
+	var cover: Rect2=Stage.COVERS[1]
+	var from:=Vector2(cover.end.x+22,cover.position.y+45)
+	game.hero_pos=Vector2(cover.position.x-18,300)
+	game.hurt_grace=0.0
+	game.tripa_projectiles.clear()
+	game.tripa_projectiles.append(Shots.projectile(from,300,-1,game.hero_pos.x,false))
+	for _tick in range(35):
+		game._tick_tripa_projectiles(DT)
+	if not game.tripa_projectiles.is_empty() or game.health!=3:
+		return fail("cobertura desenhada não bloqueou o projétil")
+	# Fresh arena visit, real collection and Marreta input. No HP edits.
+	game._restart_stage()
+	for i in range(3):
+		game.lever_states[i]=true
+	game.hero_pos=Vector2(Stage.HAMMER.x,300)
+	game.grounded=true
+	tick()
+	if not game.hammer_unlocked or not cantina_intro():
+		return fail("marreta da praça não entrou no inventário")
+	var boss: int=Stage.BOSS_SLOT
+	var before: int=game.enemy_health[boss]
+	for _frame in range(360):
+		var gap: float=game.enemy_positions[boss].x-game.hero_pos.x
+		axis(JOY_AXIS_LEFT_X,signf(gap) if absf(gap)>60.0 or float(game.facing)*gap<0.0 else 0.0)
+		if absf(gap)<=66.0 and float(game.facing)*gap>0.0 and game.grounded:
+			button(JOY_BUTTON_Y)
+		tick()
+		if game.enemy_health[boss]<before:
+			break
+	if game.enemy_health[boss]!=before-2:
+		return fail("marreta não acertou 2 pontos de dano no chefe")
+	game.respawn_point=Stage.checkpoint()
+	game.checkpoint_active=true
+	game._lose_life(true)
+	for _frame in range(200):
+		tick()
+	if game.hero_pos.distance_to(Stage.checkpoint())>2.0 or game.enemy_health[boss]!=Stage.BOSS_HP or game.f08_boss_awake or not game.lever_states[2] or not game.hammer_unlocked:
+		return fail("morte no duelo não resetou só o chefe")
+	if not walk_to(Stage.BOSS_TRIGGER_X+25.0,300.0,"reentrada após derrota") or game.story_active or not game.f08_boss_awake:
+		return fail("duelo não rearmou após derrota")
+	return true
+
 func file_signature(path: String) -> Array:
 	return [true,FileAccess.get_sha256(path)] if FileAccess.file_exists(path) else [false,""]
 
@@ -318,9 +435,9 @@ func _run() -> void:
 	open_from_real_selector()
 	var gate_ok: bool=game.stage_data.number==8 and game.test_run
 	var passed: bool=gate_ok and route()
-	var result := "missão=%s • saltos=%d • checkpoint=%s • CH=%d • vidas=%d • corações=%d • dano=%d • ticks=%d" % [game.lever_states,roof_jumps,game.checkpoint_active,game.medal_count,game.lives,game.health,game.damage_taken_count,ticks]
+	var result := "Tripa capturado=%s • missão=%s • saltos=%d • checkpoint=%s • CH=%d • vidas=%d • corações=%d • dano=%d • ticks=%d" % [game.f08_boss_captured,game.lever_states,roof_jumps,game.checkpoint_active,game.medal_count,game.lives,game.health,game.damage_taken_count,ticks]
 	if passed:
-		passed=roof_jumps==2 and game.checkpoint_active and game.medal_count>0 and game.secret_count==2 and route_alt() and respawn_proofs() and damage_proofs() and locked_progress_proof()
+		passed=roof_jumps==2 and game.checkpoint_active and game.medal_count>0 and game.secret_count==2 and route_alt() and respawn_proofs() and damage_proofs() and locked_progress_proof() and duel_coverage()
 	game.queue_free()
 	await process_frame
 	for path in saves:

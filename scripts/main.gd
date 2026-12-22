@@ -22,7 +22,13 @@ const F08 = preload("res://scripts/stage_f08.gd")
 const F08Art = preload("res://scripts/f08_bairro_art.gd")
 const F08Hazards = preload("res://scripts/f08_bairro_hazards.gd")
 var f08_art = F08Art.new()
+var f08_boss_awake := false
+var f08_boss_intro_seen := false
+var f08_boss_captured := false
+var f08_boss_retreating := false
+var f08_boss_volleys := 0
 const F07 = preload("res://scripts/stage_f07.gd")
+const F07_NEXT_TEST_RECT := Rect2(216,298,208,51)
 const F07Art = preload("res://scripts/f07_blockout_art.gd")
 var f07_art = F07Art.new()
 var f07_chase_clock := 0.0
@@ -924,7 +930,7 @@ func _physics_process(delta: float) -> void:
 		var step := delta*(1.75 if hero_pos.x>=4040.0 and hero_pos.y<=135.0 else 1.0)
 		f07_chase_clock=maxf(before,minf(limit,before+step))
 		if before<F07.CHASE_DURATION and f07_chase_clock>=F07.CHASE_DURATION:
-			feedback.burst(F07.villain_position(F07.CHASE_DURATION)-Vector2(0,110),"land","TRIPA SECA ESCAPOU!")
+			feedback.burst(F07.villain_position(F07.CHASE_DURATION)-Vector2(0,110),"land","TRIPA SECA FUGIU PARA O BAIRRO!")
 	if stage_data.number==6 and lever_states.size()==4 and lever_states[2] and f06_test_elapsed<F06.TEST_DURATION:
 		var before := f06_test_elapsed
 		f06_test_elapsed=minf(F06.TEST_DURATION,f06_test_elapsed+delta)
@@ -1756,10 +1762,10 @@ func _activate_nearby_lever() -> void:
 		return
 	if stage_data.number==7:
 		if index>0 and not lever_states[index-1]:
-			feedback.burst(hero_pos-Vector2(0,100),"land","LIBERE O PORÃO" if index==1 else "AJUDE A MORADORA PRIMEIRO")
+			feedback.burst(hero_pos-Vector2(0,100),"land","LIBERE O PORÃO" if index==1 else "PROCURE BEBÊ NO QUARTO PRIMEIRO")
 			return
 		if index==1 and not f07_has_key:
-			feedback.burst(hero_pos-Vector2(0,96),"land","A CHAVE ESTÁ NO PORÃO")
+			feedback.burst(hero_pos-Vector2(0,96),"land","A CHAVE DO QUARTO ESTÁ NO PORÃO")
 			return
 		lever_states[index]=true
 		feedback.burst(hero_pos-Vector2(0,82),"checkpoint",F07.MESSAGES[index])
@@ -2424,6 +2430,11 @@ func _move_x_with_crates(distance: float, push_direction: int = 0) -> float:
 		elif distance < 0.0 and hero_pos.x - half_width >= lever_gate.end.x and next_x - half_width < lever_gate.end.x:
 			next_x = lever_gate.end.x + half_width
 
+	if stage_data.number==8 and not f08_boss_captured:
+		next_x=F02Collision.side_stop(hero_pos.x,next_x,hero_pos.y,_hero_collision_height(),half_width,F08.ARENA_RIGHT)
+		if f08_boss_awake:
+			next_x=F02Collision.side_stop(hero_pos.x,next_x,hero_pos.y,_hero_collision_height(),half_width,F08.ARENA_LEFT)
+
 	if stage_data.number==7 and not f07_has_key:
 		next_x=F02Collision.side_stop(hero_pos.x,next_x,hero_pos.y,_hero_collision_height(),half_width,F07.rescue_gate())
 
@@ -2475,6 +2486,9 @@ func _reset_enemies() -> void:
 		enemy_stun.append(0.0)
 		var kind: String = enemy_types[i] if i < enemy_types.size() else "capanga"
 		var profile: Dictionary = CombatProfiles.enemy(kind)
+		if _is_f08_boss(i):
+			profile=F08.boss_profile(profile)
+			enemy_positions[i]=F08.BOSS_START
 		var hp: int = int(profile.get("max_health", 1))
 		enemy_health.append(hp)
 		enemy_max_health.append(hp)
@@ -2495,6 +2509,32 @@ func _reset_enemies() -> void:
 
 # Primeiro inimigo da fase demo: Tripa Seca oficial.
 # O corpo usa a escala de Ramon Valdes (1,77 m) contra Chapolin (1,55 m).
+func _is_f08_boss(index: int) -> bool:
+	return stage_data.number==8 and index==F08.BOSS_SLOT
+
+func _f08_reset_duel() -> void:
+	if stage_data.number!=8 or f08_boss_captured or enemy_positions.size()<=F08.BOSS_SLOT:
+		return
+	var boss: int=F08.BOSS_SLOT
+	f08_boss_awake=false
+	f08_boss_retreating=false
+	f08_boss_volleys=0
+	enemy_positions[boss]=F08.BOSS_START
+	enemy_health[boss]=enemy_max_health[boss]
+	enemy_active[boss]=true
+	enemy_directions[boss]=-1.0
+	enemy_stun[boss]=0.0
+	enemy_knockback[boss]=0.0
+	enemy_hit_flash[boss]=0.0
+	enemy_attack_windup[boss]=0.0
+	enemy_attack_cooldown[boss]=0.24
+	enemy_recovery[boss]=0.0
+	enemy_engaged[boss]=false
+	enemy_phase[boss]=1
+	enemy_death_timer[boss]=0.0
+	_set_enemy_state(boss,"idle")
+	enemy_state_time[boss]=0.0
+
 func _is_demo_villain(index: int) -> bool:
 	return index >= 0 and index < enemy_types.size() and enemy_types[index] == "tripa_seca"
 
@@ -2573,6 +2613,8 @@ func _update_enemy_patrols(delta: float) -> void:
 	# Build once per tick; no allocation of barrier lists per enemy.
 	var f02_blocks: Array[Rect2]=_f02_enemy_barriers()
 	for i in range(enemy_positions.size()):
+		if _is_f08_boss(i) and not f08_boss_awake:
+			continue
 		if i < enemy_state_time.size():
 			enemy_state_time[i] += delta
 		if not enemy_active[i]:
@@ -2620,6 +2662,8 @@ func _update_enemy_patrols(delta: float) -> void:
 		var profile: Dictionary = CombatProfiles.enemy(kind)
 		if stage_data.number==2:
 			profile=F02Polish.profile(profile,kind,i)
+		elif _is_f08_boss(i):
+			profile=F08.boss_profile(profile)
 		var alert_range: float = float(profile.get("alert_range", ENEMY_ALERT_RANGE))
 		var attack_range: float = float(profile.get("attack_range", TRIPA_ATTACK_RANGE))
 		var attack_windup: float = float(profile.get("attack_windup", TRIPA_ATTACK_WINDUP))
@@ -2631,13 +2675,28 @@ func _update_enemy_patrols(delta: float) -> void:
 			var computed_phase: int = BossDirector.phase_from_thresholds(enemy_health[i], enemy_max_health[i], thresholds)
 			if BossDirector.phase_changed(enemy_phase[i], computed_phase):
 				enemy_phase[i] = computed_phase
-				feedback.burst(enemy_pos + Vector2(0.0, -118.0), "enemy", "TRIPA SECA SE IRRITOU!")
+				if _is_f08_boss(i):
+					f08_boss_retreating=true
+					tripa_projectiles.clear()
+				feedback.burst(enemy_pos + Vector2(0.0, -118.0), "enemy", "O DUELO VAI PARA A RUA!" if _is_f08_boss(i) else "TRIPA SECA SE IRRITOU!")
 				_add_camera_shake(2.0, 0.16)
 			if enemy_phase[i] >= 2:
 				attack_windup *= float(profile.get("phase_two_windup_mult", 1.0))
 				attack_cooldown *= float(profile.get("phase_two_cooldown_mult", 1.0))
 				chase_speed_mult = float(profile.get("phase_two_chase_mult", 1.0))
 				retreat_speed_mult = float(profile.get("phase_two_retreat_mult", 1.0))
+		if _is_f08_boss(i):
+			patrol=F08.boss_patrol(enemy_phase[i])
+			if f08_boss_retreating:
+				var previous_x:=enemy_pos.x
+				enemy_pos.x=move_toward(enemy_pos.x,F08.BOSS_STREET_MARK,184.0*delta)
+				enemy_positions[i]=enemy_pos
+				enemy_directions[i]=signf(enemy_pos.x-previous_x)
+				_set_enemy_state(i,"run")
+				if is_equal_approx(enemy_pos.x,F08.BOSS_STREET_MARK):
+					f08_boss_retreating=false
+					enemy_attack_cooldown[i]=0.18
+				continue
 		var dx: float = hero_pos.x - enemy_pos.x
 		var same_floor: bool = absf(hero_pos.y - enemy_pos.y) <= 54.0
 		var clear_lane: bool=true
@@ -2791,7 +2850,10 @@ func _update_tripa_volley(index: int, dx: float, sees_hero: bool) -> bool:
 	if not tripa_volleys.has(index):
 		if not sees_hero or absf(dx) < TripaShots.MIN_RANGE or absf(dx) > TripaShots.MAX_RANGE or enemy_attack_cooldown[index] > 0.0:
 			return false
-		tripa_volleys[index] = {"remaining": TripaShots.pattern(enemy_phase[index]), "low": false, "direction": 1.0 if dx >= 0.0 else -1.0, "target_x": hero_pos.x, "bank": 1}
+		var pattern := F08.boss_pattern(enemy_phase[index],f08_boss_volleys) if _is_f08_boss(index) else TripaShots.pattern(enemy_phase[index])
+		if _is_f08_boss(index):
+			f08_boss_volleys+=1
+		tripa_volleys[index] = {"remaining":pattern, "low": false, "direction": 1.0 if dx >= 0.0 else -1.0, "target_x": hero_pos.x, "bank": 1}
 		enemy_directions[index] = float(tripa_volleys[index]["direction"])
 		_set_enemy_state(index, "draw")
 		return true
@@ -2801,10 +2863,11 @@ func _update_tripa_volley(index: int, dx: float, sees_hero: bool) -> bool:
 	enemy_directions[index] = float(volley["direction"])
 	match state:
 		"draw":
-			if age >= TripaShots.DRAW_TIME:
+			var draw_time: float=0.42 if _is_f08_boss(index) and enemy_phase[index]>=2 else TripaShots.DRAW_TIME
+			if age >= draw_time:
 				_tripa_begin_aim(index, volley)
 		"aim":
-			var aim_duration: float = TripaShots.AIM_TIME if enemy_phase[index] < 2 else 0.68
+			var aim_duration: float = TripaShots.AIM_TIME if enemy_phase[index] < 2 else (0.55 if _is_f08_boss(index) else 0.68)
 			if age >= aim_duration:
 				var feet: Vector2 = enemy_positions[index]
 				var direction: float = float(volley["direction"])
@@ -2820,9 +2883,10 @@ func _update_tripa_volley(index: int, dx: float, sees_hero: bool) -> bool:
 				else:
 					_set_enemy_state(index, "holster")
 		"holster":
-			if age >= TripaShots.HOLSTER_TIME:
+			var holster_time: float=0.43 if _is_f08_boss(index) and enemy_phase[index]>=2 else TripaShots.HOLSTER_TIME
+			if age >= holster_time:
 				tripa_volleys.erase(index)
-				enemy_attack_cooldown[index] = randf_range(0.9, 1.45)
+				enemy_attack_cooldown[index] = (0.62 if enemy_phase[index]>=2 else 1.3) if _is_f08_boss(index) else randf_range(0.9, 1.45)
 				_set_enemy_state(index, "idle")
 		_:
 			_cancel_tripa_volley(index)
@@ -2839,6 +2903,11 @@ func _tick_tripa_projectiles(delta: float) -> bool:
 	solids.append_array(_f02_live_decks())
 	solids.append_array(moving_platform_rects)
 	solids.append_array(crates)
+	if stage_data.number==8 and f08_boss_awake:
+		for cover in F08.COVERS:
+			solids.append(cover)
+		solids.append(F08.ARENA_LEFT)
+		solids.append(F08.ARENA_RIGHT)
 	if not puzzle_gate_open:
 		solids.append_array(puzzle_gates)
 	if not _lever_gate_open():
@@ -3290,6 +3359,8 @@ func _collect_nano_pickups() -> void:
 func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float, caption: String) -> bool:
 	if index < 0 or index >= enemy_positions.size() or not enemy_active[index] or _f02_drop_pending(index):
 		return false
+	if _is_f08_boss(index) and (not f08_boss_awake or f08_boss_retreating or (enemy_health[index]<=3 and enemy_phase[index]==1)):
+		return false
 	_cancel_tripa_volley(index)
 	enemy_health[index] = maxi(0, enemy_health[index] - damage)
 	enemy_stun[index] = maxf(enemy_stun[index], stun_time)
@@ -3302,6 +3373,18 @@ func _enemy_take_hit(index: int, damage: int, knockback: float, stun_time: float
 	feedback.show_combat_caption(caption)
 	if enemy_health[index] <= 0:
 		enemy_active[index] = false
+		if _is_f08_boss(index):
+			f08_boss_awake=false
+			f08_boss_captured=true
+			enemy_stun[index]=0.0
+			enemy_knockback[index]=0.0
+			enemy_death_timer[index]=0.0
+			_set_enemy_state(index,"idle")
+			tripa_projectiles.clear()
+			feedback.burst(enemy_pos-Vector2(0,90),"checkpoint","TRIPA SECA SE RENDEU!")
+			feedback.show_combat_caption("RENDIDO!")
+			_play_sfx("checkpoint")
+			return true
 		if _is_demo_villain(index):
 			tripa_projectiles.clear()
 		enemy_stun[index] = 0.0
@@ -4223,7 +4306,7 @@ func _finish_story() -> void:
 
 func _tutorial_exit_ready() -> bool:
 	if stage_data.number==8:
-		return lever_states.size()==3 and lever_states.count(true)==3
+		return lever_states.size()==3 and lever_states.count(true)==3 and f08_boss_captured
 	if stage_data.number==7:
 		return lever_states.size()==3 and lever_states.count(true)==3 and f07_chase_clock>=F07.CHASE_DURATION
 	if stage_data.number==6:
@@ -4283,6 +4366,12 @@ func _update_comic_cues() -> void:
 			break
 
 func _update_level_progress() -> void:
+	if stage_data.number==8 and grounded and not _ability_pose_locked() and not story_active and not f08_boss_awake and not f08_boss_captured and hero_pos.x>=F08.BOSS_TRIGGER_X and hero_pos.x<F08.ARENA_RIGHT.position.x and absf(hero_pos.y-F08.FLOOR_Y)<5.0 and lever_states.size()==3 and lever_states[2]:
+		f08_boss_awake=true
+		if not f08_boss_intro_seen:
+			f08_boss_intro_seen=true
+			_start_story("cantina")
+			return
 	if stage_data.number==7 and not f07_has_key and lever_states.size()==3:
 		var key := F07.RESCUE_KEY
 		var touch := Rect2(key-Vector2(12,9),Vector2(24,18))
@@ -4290,7 +4379,7 @@ func _update_level_progress() -> void:
 		if touch.intersects(hero):
 			f07_has_key=true
 			lever_states[0]=true
-			feedback.burst(key,"pickup","CHAVE DA SALA • SAÍDA À DIREITA")
+			feedback.burst(key,"pickup","CHAVE DO QUARTO • SAÍDA À DIREITA")
 			_play_sfx("pickup")
 	if stage_data.number==2:
 		f02_env.update(hero_pos.x,scene_ambience_clock)
@@ -4372,6 +4461,8 @@ func _update_level_progress() -> void:
 				_start_story("rescue")
 
 func _restart_stage() -> void:
+	f08_boss_intro_seen=false
+	f08_boss_captured=false
 	f07_chase_clock=0.0
 	f07_has_key=false
 	if stage_data.number==7:
@@ -4475,6 +4566,7 @@ func _restart_stage() -> void:
 	queue_redraw()
 
 func _respawn() -> void:
+	_f08_reset_duel()
 	if stage_data.number==2:
 		_reset_f02_decks()
 		_reset_f02_falls()
@@ -4727,6 +4819,8 @@ func _draw() -> void:
 	if stage_data.number==8:
 		F08Hazards.draw(self,Vector2(camera_x,camera_y),hazard_clock,lever_states)
 		f08_art.fountain(self,Vector2(camera_x,camera_y),lever_states.size()==3 and lever_states[2],scene_ambience_clock)
+		f08_art.arena_shutter(self,F08.ARENA_LEFT,Vector2(camera_x,camera_y),f08_boss_awake)
+		f08_art.arena_shutter(self,F08.ARENA_RIGHT,Vector2(camera_x,camera_y),not f08_boss_captured)
 	if stage_data.number==7:
 		F07Setpieces.draw(self,f07_art,Vector2(camera_x,camera_y),hazard_clock,f07_tile_elapsed)
 	if stage_data.number==7:
@@ -4847,7 +4941,11 @@ func _draw() -> void:
 		_draw_combat_pickup(Vector3(f02_dropped_hammer.x,f02_dropped_hammer.y,1))
 	if horn_effect_time > 0.0:
 		_draw_horn_wave()
+	if stage_data.number==8:
+		_draw_f08_cast(Vector2(camera_x,camera_y))
 	for i in range(enemy_positions.size()):
+		if _is_f08_boss(i) and not f08_boss_awake:
+			continue
 		if stage_data.number==2 and i in F02.drop_enemy_indices() and _studio_visible(enemy_patrols[i].x-40,80):
 			F02AAA.draw_hatch(self,enemy_patrols[i],f02_drop_elapsed[i])
 		if _f02_drop_pending(i) and f02_drop_elapsed[i]<F02AAA.DROP_WARNING:
@@ -4930,6 +5028,8 @@ func _draw() -> void:
 	if _get_up_active() or _defeat_active() or _hammer_special_active() or hurt_animation_timer > 0.0 or hurt_grace <= 0.0 or int(hurt_grace * 14.0) % 2 == 0:
 		_draw_chapolin()
 	_world_draw_transform(Vector2(-camera_x, 0.0) + shake_offset, 0.0, Vector2.ONE)
+	if stage_data.number==8:
+		f08_art.arena_cover(self,Vector2(camera_x,camera_y))
 	if _hammer_special_active():
 		_draw_hammer_special_flight()
 	if premium_rebuild.ready and (_nano_shrinking() or _nano_growing()):
@@ -4993,22 +5093,24 @@ func _f02_next_objective() -> String:
 
 func _tutorial_objective() -> String:
 	if stage_data.number==8:
-		if stage_complete:
-			return "O BAIRRO VOLTOU AO NORMAL"
+		if stage_complete or f08_boss_captured:
+			return "TRIPA SECA CAPTURADO"
 		for i in range(lever_states.size()):
 			if not lever_states[i]:
-				return ["FECHE A VÁLVULA NO SUBSOLO","REGULE A PRESSÃO NO TELHADO","RELIGUE A FONTE NA PRAÇA"][i]
-		return "SIGA PARA A SAÍDA DA PRAÇA"
+				return ["TRIPA SECA FUGIU PARA O BAIRRO • ACESSE A GALERIA","ABRA O CAMINHO PARA A CANTINA PELO TELHADO","RELIGUE A FONTE PARA PASSAR PELA PRAÇA"][i]
+		if f08_boss_awake:
+			return "DUELO NA RUA • TRIPA SECA" if enemy_phase[F08.BOSS_SLOT]>1 else "DUELO NA CANTINA • TRIPA SECA"
+		return "ENCONTRE TRIPA SECA NA CANTINA"
 	if stage_data.number==7:
 		if stage_complete:
-			return "MORADORA A SALVO"
+			return "BEBÊ ENCONTRADO"
 		if not f07_has_key:
 			return "PEGUE A CHAVE NO PORÃO"
 		if not lever_states[1]:
-			return "ABRA A SALA E RESGATE A MORADORA"
+			return "ABRA O QUARTO E PROCURE BEBÊ"
 		if not lever_states[2]:
 			return "PASSE PELO PONTO SEGURO" if not checkpoint_active else "SIGA TRIPA SECA ATÉ O TELHADO"
-		return "SIGA ATÉ A BORDA DO TELHADO" if _tutorial_exit_ready() else "PERSIGA TRIPA SECA"
+		return "ACHE BEBÊ NO BEIRAL" if _tutorial_exit_ready() else "PERSIGA TRIPA SECA"
 	if stage_data.number==6:
 		if stage_complete:
 			return "AUTOMÓVEL CONSERTADO"
@@ -5079,8 +5181,14 @@ func _tutorial_hint() -> String:
 		var lane:=F08.lesson_at(hero_pos.x)
 		if hero_pos.x>4790.0 and not _lever_gate_open():
 			return "O portão depende da válvula e do regulador no telhado."
+		if f08_boss_captured:
+			return "Tripa Seca se rendeu. Siga à saída."
+		if f08_boss_awake:
+			if f08_boss_retreating:
+				return "Ele recuou para a rua. Siga-o!"
+			return "Agache no disparo alto; pule no baixo."
 		if lever_states.size()==3 and lever_states[2]:
-			return "Fonte ligada. Saída à direita da praça."
+			return "Fonte ligada: siga para a cantina."
 		if hero_pos.y>380.0 and lever_states.size()==3 and lever_states[0]:
 			return "Válvula fechada. Suba pela escada à direita."
 		return String(lane["touch"])
@@ -6350,9 +6458,9 @@ func _draw_finish_screen() -> void:
 	if stage_data.number==6:
 		rows.append(["TESTE DE RODAGEM","MOTOR EM DÓ MAIOR"])
 	if stage_data.number==7:
-		rows.append(["TRIPA SECA","ESCAPOU"])
+		rows.append(["BEBÊ","A SALVO; TRIPA SECA FUGIU"])
 	if stage_data.number==8:
-		rows.append(["SEGREDOS","%d / %d" % [secret_count,secret_rewards.size()]])
+		rows.append(["TRIPA SECA","CAPTURADO"])
 	for i in range(rows.size()):
 		var row: Array = rows[i]
 		var y: float = 123+float(i)*27
@@ -6360,12 +6468,17 @@ func _draw_finish_screen() -> void:
 		draw_string(font,Vector2(94,y),String(row[0]),HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#d5c3b2"))
 		draw_string(font,Vector2(302,y),String(row[1]),HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("#fff0ce"))
 	draw_string(font,Vector2(84,239),"NÃO CONTAVAM COM A MINHA ASTÚCIA!",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#f2c98f"))
-	draw_string(font,Vector2(84,263),("ÁGUA RESTAURADA NA PRAÇA" if stage_data.number==8 else "CENÁRIO EM TESTE" if stage_data.number in [3,4,5,6,7,8] else "PRÓXIMO: "+("O VENTRÍLOQUO" if stage_data.number==2 else StoryDirector.NEXT_TITLE)),HORIZONTAL_ALIGNMENT_LEFT,470,12,Color("#d9bb92"))
+	draw_string(font,Vector2(84,263),("O BAIRRO VOLTOU A TER SOSSEGO" if stage_data.number==8 else "O RASTRO LEVA À CANTINA DO BAIRRO" if stage_data.number==7 else "CENÁRIO EM TESTE" if stage_data.number in [3,4,5,6,7,8] else "PRÓXIMO: "+("O VENTRÍLOQUO" if stage_data.number==2 else StoryDirector.NEXT_TITLE)),HORIZONTAL_ALIGNMENT_LEFT,470,12,Color("#d9bb92"))
 	draw_rect(Rect2(12,298,128,51),Color("#554958"))
 	draw_string(font,Vector2(12,329),"FASES" if test_run else "MENU",HORIZONTAL_ALIGNMENT_CENTER,128,16,Color.WHITE)
 	draw_rect(Rect2(509,298,120,51),Color("#634b40"))
 	draw_string(font,Vector2(519,329),"PRÓXIMA" if stage_data.number==1 and not test_run else "REINICIAR",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color.WHITE)
-	draw_string(font,Vector2(156,326),("FASE %02d • TESTE SEM SALVAR" % stage_data.number if stage_data.number in [3,4,5,6,7,8] else ("EPISÓDIO 03 DISPONÍVEL PARA TESTE" if stage_data.number==2 else ("EPISÓDIO 02 DISPONÍVEL PARA TESTE" if test_run else "CONTINUE A AVENTURA"))),HORIZONTAL_ALIGNMENT_LEFT,340,12,Color("#b7a69e"))
+	if stage_data.number==7 and test_run:
+		draw_rect(F07_NEXT_TEST_RECT,Color("#396055"))
+		draw_string(font,F07_NEXT_TEST_RECT.position+Vector2(0,23),"SEGUIR PARA A CANTINA",HORIZONTAL_ALIGNMENT_CENTER,F07_NEXT_TEST_RECT.size.x,14,Color("#ffefcf"))
+		draw_string(font,F07_NEXT_TEST_RECT.position+Vector2(0,39),"FASE 08 • TESTE SEM SALVAR",HORIZONTAL_ALIGNMENT_CENTER,F07_NEXT_TEST_RECT.size.x,9,Color("#bdd6c4"))
+	else:
+		draw_string(font,Vector2(156,326),("FASE %02d • TESTE SEM SALVAR" % stage_data.number if stage_data.number in [3,4,5,6,7,8] else ("EPISÓDIO 03 DISPONÍVEL PARA TESTE" if stage_data.number==2 else ("EPISÓDIO 02 DISPONÍVEL PARA TESTE" if test_run else "CONTINUE A AVENTURA"))),HORIZONTAL_ALIGNMENT_LEFT,340,12,Color("#b7a69e"))
 
 
 func _draw_crate(block: Rect2) -> void:
@@ -6472,7 +6585,58 @@ func _draw_story_hero(x: float, feet: float, height: float, age: float, arriving
 	draw_texture_rect_region(tex,Rect2(x-width*0.5,feet-height,width,height),Rect2(float(frame)*frame_w,0,frame_w,frame_h),Color.WHITE,false,true)
 
 
+func _draw_f08_cantineiro(feet: Vector2,face: float) -> void:
+	# Approved worker art stands in for the cantineiro; Rubén's scale stays canonical.
+	draw_ellipse_shadow(feet,22.0,4.0,Color(0.05,0.03,0.05,0.37))
+	TutorialCast.draw_ambient_worker(self,feet,CharacterScale.calibrated_pixels_for_actor("ruben_aguirre",STAND_HEIGHT),face,Color("#ffe0bf"))
+
+func _draw_f08_cast(cam: Vector2) -> void:
+	if not f08_art.visible(cam,F08.CANTINA_FRONT.grow(65)):
+		return
+	if not f08_boss_awake:
+		var feet := Vector2(5457,300) if f08_boss_captured else F08.BOSS_START
+		_draw_tripa_frame(feet,-1.0,"idle",-1,0.0,scene_ambience_clock)
+	if not f08_boss_awake or f08_boss_captured:
+		_draw_f08_cantineiro(F08.CANTINEIRO+Vector2(-43,0) if f08_boss_captured else F08.CANTINEIRO,-1.0)
+		f08_art.plaque_sign(self,Rect2(5418 if not f08_boss_captured else 5380,161,105,18),cam,"CANTINEIRO")
+
+func _draw_f08_dialogue() -> void:
+	if story_pages.is_empty() or story_step>=story_pages.size():
+		return
+	var page: Dictionary=story_pages[story_step]
+	var cam:=Vector2(5040,82)
+	f08_art.background(self,cam)
+	draw_set_transform(-cam,0.0,Vector2.ONE)
+	f08_art.architecture(self,cam,Vector2(5290,300))
+	for floor_rect: Rect2 in ground_segments:
+		f08_art.surface(self,floor_rect,true,cam)
+	var captured:=story_scene_id=="rescue"
+	var tripa_feet:=Vector2(5448,300) if captured else F08.BOSS_START
+	_draw_tripa_frame(tripa_feet,-1.0,"idle",-1,0.0,story_age)
+	_draw_f08_cantineiro(Vector2(5384,300) if captured else F08.CANTINEIRO,-1.0)
+	draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+	_draw_story_hero(246,218,108,story_page_age,false)
+	var font := ThemeDB.fallback_font
+	draw_rect(Rect2(0,0,640,29),Color("#181725"))
+	draw_string(font,Vector2(20,19),"EPISÓDIO 08  /  "+("O BAIRRO EM PAZ" if captured else "CANTINA DA PRAÇA"),HORIZONTAL_ALIGNMENT_LEFT,590,13,Color("#f1d1a4"))
+	draw_rect(Rect2(0,224,640,136),Color("#1c2131"))
+	draw_rect(Rect2(0,224,640,2),Color("#c99b65"))
+	draw_string(font,Vector2(24,246),String(page.speaker),HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("#f6d69e"))
+	var first: String=String(page.line1)
+	var second: String=String(page.line2)
+	draw_string(font,Vector2(24,267),first if story_reveal_all else StoryDirector.visible_line(first,story_page_age),HORIZONTAL_ALIGNMENT_LEFT,590,15,Color("#fff5e5"))
+	draw_string(font,Vector2(24,286),second if story_reveal_all else StoryDirector.visible_line(second,story_page_age,first.length()),HORIZONTAL_ALIGNMENT_LEFT,590,15,Color("#fff5e5"))
+	draw_rect(STORY_SKIP_RECT,Color("#514556"))
+	draw_rect(STORY_NEXT_RECT,Color("#93673f"))
+	draw_string(font,STORY_SKIP_RECT.position+Vector2(0,25),"PULAR CENA",HORIZONTAL_ALIGNMENT_CENTER,STORY_SKIP_RECT.size.x,12,Color.WHITE)
+	var next_label: String=("RESULTADOS" if captured else "DUELO") if story_step+1>=story_pages.size() else "PRÓXIMO"
+	draw_string(font,STORY_NEXT_RECT.position+Vector2(0,25),next_label,HORIZONTAL_ALIGNMENT_CENTER,STORY_NEXT_RECT.size.x,13,Color.WHITE)
+	draw_string(font,Vector2(24,350),"ENTER / A: AVANÇAR    ESC / START: PULAR",HORIZONTAL_ALIGNMENT_LEFT,590,10,Color("#ad9da0"))
+
 func _draw_story_scene() -> void:
+	if stage_data.number==8:
+		_draw_f08_dialogue()
+		return
 	if story_step < 0 or story_step >= story_pages.size():
 		return
 	var page: Dictionary = story_pages[story_step]
@@ -8016,6 +8180,10 @@ func _pointer_pressed(pos: Vector2, pointer_id: int) -> void:
 		elif STORY_NEXT_RECT.has_point(pos):
 			_advance_story()
 		queue_redraw()
+		return
+	if stage_data.number==7 and test_run and stage_complete and not game_over and F07_NEXT_TEST_RECT.has_point(pos):
+		if finish_clock>=0.35:
+			_select_test_phase(8)
 		return
 	if test_run and (stage_complete or game_over) and Rect2(12,298,128,51).has_point(pos):
 		_leave_test_phase()

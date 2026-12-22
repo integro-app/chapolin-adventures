@@ -1,6 +1,8 @@
 extends RefCounted
 # CA-F07-ART-001. World surfaces and the three visual parallax layers are separate.
 const Safe = preload("res://scripts/safe_texture.gd")
+const Cast = preload("res://scripts/tutorial_cast.gd")
+const Scale = preload("res://scripts/character_scale.gd")
 const Stage = preload("res://scripts/stage_f07.gd")
 const ROOT := "res://assets/art/f07/"
 const KEYS := ["ceu","bairro","casa","porao","pisos","telhados","objetos"]
@@ -28,7 +30,11 @@ const FACADE_BAYS := [
 	{"wall":Rect2(1264,111,722,189),"sample_x":720.0,"tone":Color("#d2c3c8")},
 	{"wall":Rect2(1986,100,716,200),"sample_x":508.0,"tone":Color("#f5dac3")},
 	{"wall":Rect2(2702,100,898,200),"sample_x":1174.0,"tone":Color("#cbc1d0")},
-	{"wall":Rect2(3704,100,865,200),"sample_x":210.0,"tone":Color("#b8b8d5")}
+	{"wall":Rect2(3704,100,865,200),"sample_x":210.0,"tone":Color("#b8b8d5")},
+	{"wall":Rect2(4670,100,260,200),"sample_x":159.0,"tone":Color("#bdacaf")},
+	{"wall":Rect2(5020,100,290,200),"sample_x":857.0,"tone":Color("#a9b7ca")},
+	{"wall":Rect2(5410,100,360,200),"sample_x":1130.0,"tone":Color("#c8adb3")},
+	{"wall":Rect2(5870,100,480,200),"sample_x":395.0,"tone":Color("#dfbfaa")}
 ]
 
 static func facade_openings() -> Array[Rect2]:
@@ -58,12 +64,13 @@ const LIGHTS := [
 	[196,154,112], [610,50,108], [978,162,82], [1090,381,112], [1264,382,96],
 	[1455,391,102], [1765,392,95], [2018,385,117],
 	[1700,163,116], [1970,148,86], [2346,120,104], [2526,151,129],
-	[2828,160,104], [3004,-25,122], [3264,14,96], [3712,106,81], [4230,-8,106], [4462,6,126]
+	[2828,160,104], [3004,-25,122], [3264,14,96], [3712,106,81], [4230,-8,106], [4462,6,126], [4740,120,105], [5087,102,97], [5530,-31,148], [5953,91,88], [6203,-9,119]
 ]
 
 var textures: Dictionary = {}
 var regions: Dictionary = {}
 var ready := false
+var puppy: Texture2D
 
 func prepare() -> void:
 	if ready:
@@ -84,7 +91,8 @@ func prepare() -> void:
 				var bounds := pixels.get_region(cell).get_used_rect()
 				if bounds.has_area():
 					regions[PROPS[i]]=Rect2(cell.position+bounds.position,bounds.size)
-	ready=textures.size()==8 and regions.size()==PROPS.size()
+	puppy=Safe.load_texture(ROOT+"bebe.png")
+	ready=textures.size()==8 and regions.size()==PROPS.size() and puppy!=null
 	print("F07 ART | ",textures.size()-int(textures.has("moradora")),"/7 | props ",regions.size(),"/8")
 
 func piece(c: CanvasItem,key: String,rect: Rect2,tint: Color=Color.WHITE) -> bool:
@@ -203,7 +211,7 @@ func partition(c: CanvasItem,gate: Rect2,opened: bool,cam: Vector2,sala: bool=fa
 			c.draw_rect(gate.grow(-2),Color("#624958"))
 	else:
 		c.draw_rect(Rect2(gate.position.x+1,gate.position.y+2,gate.size.x-2,8),Color("#96ad80"))
-	var message := "SALA ABERTA" if opened else ("CHAVE NA GALERIA" if sala else "TRINCO NO PORÃO")
+	var message := "PASSAGEM ABERTA" if opened else ("CHAVE NO PORÃO" if sala else "TRINCO NO PORÃO")
 	if sala:
 		var mark := Vector2(gate.get_center().x,gate.position.y-5)
 		c.draw_circle(mark,4,Color("#b1cd95") if opened else Color("#e5a95f"))
@@ -221,7 +229,8 @@ func escape_edge(c: CanvasItem,r: Rect2,ready_to_leave: bool,cam: Vector2) -> vo
 		var p := Vector2(r.position.x+22.0+float(n)*20,r.end.y-5)
 		c.draw_line(p-Vector2(4,5),p, tone)
 		c.draw_line(p-Vector2(4,-2),p,tone)
-	_sign(c,r.position+Vector2(-1,63),"FUGA PELO BEIRAL" if ready_to_leave else "SIGA AS PEGADAS",96)
+	if not ready_to_leave:
+		_sign(c,r.position+Vector2(-1,63),"SIGA AS PEGADAS",96)
 
 func _lookout_window(c: CanvasItem,view: Rect2,hero: Vector2) -> void:
 	var r := Stage.LOOKOUT_WINDOW
@@ -277,7 +286,7 @@ func _key_cabinet(c: CanvasItem,view: Rect2,ready_to_open: bool,has_key: bool) -
 		c.draw_rect(Rect2(key+Vector2(7,-1),Vector2(2,4)),tone)
 		if ready_to_open:
 			_lit_area(c,key-Vector2(0,9),59.0,1.15)
-			_sign(c,key-Vector2(34,31),"CHAVE DA SALA",68)
+			_sign(c,key-Vector2(34,31),"CHAVE DO QUARTO",68)
 	else:
 		_sign(c,key-Vector2(36,31),"CHAVE RETIRADA",72)
 
@@ -305,7 +314,7 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 	for arch in facade_openings():
 		if arch.grow(16).intersects(view):
 			_open_arch(c,arch)
-	for info in [[277,139,"ENTRADA"],[932,247,"CHAVE NO PORÃO  ↓"],[1360,447,"SIGA PELO PORÃO  →"],[1760,436,"SAÍDA PARA A SALA  →"],[2471,139,"SALA DO RESGATE"],[2877,224,"TELHADOS  ↑"],[3468,83,"SALTE O VÃO  →"],[3646,166,"VARANDA DE CONTORNO  →"],[3871,162,"VOLTE AO TELHADO  ↑"]]:
+	for info in [[277,139,"ENTRADA"],[932,247,"CHAVE NO PORÃO  ↓"],[1360,447,"SIGA PELO PORÃO  →"],[1760,436,"SAÍDA PARA A SALA  →"],[2471,139,"QUARTO DE BEBÊ"],[2877,224,"TELHADOS  ↑"],[3468,83,"SALTE O VÃO  →"],[3646,166,"VARANDA DE CONTORNO  →"],[3871,162,"VOLTE AO TELHADO  ↑"],[4480,79,"CASAS VIZINHAS  →"],[4615,167,"SUBA PELA ESCADA  ↑"],[5063,175,"SUBA PELA ESCADA  ↑"],[5455,164,"SUBA PELA ESCADA  ↑"],[5934,169,"SUBA PELA ESCADA  ↑"]]:
 		if view.grow(95).has_point(Vector2(info[0],info[1])):
 			_sign(c,Vector2(info[0],info[1]),info[2])
 	for lamp in LIGHTS:
@@ -333,11 +342,15 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 			c.draw_rect(Rect2(rim-Vector2(16,5),Vector2(32,5)),Color("#724342"))
 			for m in range(4):
 				c.draw_rect(Rect2(rim+Vector2(-15+8*m,-5),Vector2(4,3)),Color("#ddae78"))
-	if c.lever_states.size()==3 and not c.lever_states[1] and view.intersects(Rect2(2455,176,140,124)):
-		var resident: Texture2D=textures.get("moradora")
-		if resident!=null:
-			var width := roundf(86.0*resident.get_width()/float(resident.get_height()))
-			c.draw_texture_rect(resident,Rect2(2525-width*0.5,214,width,86),false)
+	# The parents wait on the pavement outside the cut doorway, not in a cell.
+	if view.intersects(Rect2(172,172,100,128)):
+		var mother: Texture2D=textures.get("moradora")
+		Cast.draw_ambient_worker(c,Vector2(198,300),Scale.calibrated_pixels_for_actor("ruben_aguirre",101.0),1.0,Color("#d4c1b7"))
+		if mother!=null:
+			var width := roundf(91.0*mother.get_width()/float(mother.get_height()))
+			c.draw_texture_rect(mother,Rect2(248-width*0.5,209,width,91),false,Color("#f0d7be"))
+		_sign(c,Vector2(137,170),"BEBÊ FICOU LÁ DENTRO!" if not c.f07_has_key else "O QUARTO FICA NO FIM DO CORREDOR",148 if not c.f07_has_key else 190)
+	_continuity(c,view)
 	if c.lever_states.size()==3 and c.lever_states[2] and c.f07_chase_clock<Stage.CHASE_DURATION:
 		var p := Stage.villain_position(c.f07_chase_clock)
 		if view.grow(75).has_point(p):
@@ -345,6 +358,31 @@ func architecture(c: CanvasItem,cam: Vector2,_hero: Vector2) -> void:
 			if not c._draw_tripa_frame(p,-1.0 if waiting else 1.0,"idle" if waiting else "run",-1,0.0,c.f07_chase_clock):
 				c.draw_rect(Rect2(p-Vector2(14,78),Vector2(28,78)),Color("#252133"))
 			c.draw_string(ThemeDB.fallback_font,p-Vector2(47,118),"TRIPA SECA",HORIZONTAL_ALIGNMENT_CENTER,94,10,Color("#f1be83"))
+
+func _continuity(c: CanvasItem,view: Rect2) -> void:
+	# The room belongs to the couple who asked for help, not a captive resident.
+	var room := Rect2(2547,274,53,26)
+	if view.grow(18).intersects(room):
+		piece(c,"caixote",room,Color("#dab19a"))
+		c.draw_rect(Rect2(room.position+Vector2(4,3),Vector2(44,5)),Color("#876460"))
+		_sign(c,room.position+Vector2(-13,-4),"CESTA VAZIA",76)
+	# At roof level, warm highlights trace the route across real spans only.
+	for x in [4420,4492,4697,4789,4886,5060,5154,5248,5460,5587,5688,5953,6062]:
+		if view.grow(36).has_point(Vector2(x,99)):
+			c.draw_rect(Rect2(x,98,6,2),Color("#d59c79"))
+			c.draw_rect(Rect2(x+9,95,6,2),Color("#e7b48b"))
+	# This fixed signpost is bolted to the last facade, it is not an exit portal.
+	var pole := Rect2(6171,198,6,102)
+	if view.grow(110).intersects(pole):
+		_masonry(c,pole,true)
+		_sign(c,pole.position-Vector2(83,2),"BAIRRO / CANTINA  →",148)
+	if not view.grow(20).has_point(Stage.DOG) or c.f07_chase_clock<Stage.CHASE_DURATION:
+		return
+	_lit_area(c,Stage.DOG-Vector2(0,52),61.0,1.37)
+	if puppy!=null:
+		var frame := int(floor(c.scene_ambience_clock*3.0))%2
+		c.draw_texture_rect_region(puppy,Rect2(Stage.DOG-Vector2(26,35),Vector2(52,36)),Rect2(frame*52,0,52,36))
+	_sign(c,Stage.DOG-Vector2(45,42),"ACHEI O BEBÊ!",90)
 
 func surface(c: CanvasItem,r: Rect2,ground: bool,cam: Vector2) -> void:
 	if not r.intersects(Rect2(cam,Vector2(640,360))):
@@ -403,7 +441,7 @@ func station(c: CanvasItem,base: Vector2,index: int,active: bool,cam: Vector2) -
 		return
 	var color := Color("#bee5a0") if active else Color("#ffce87")
 	var y := -103.0 if index==1 else -62.0
-	var label: String = ["TRINCO ABERTO","MORADORA A SALVO","RASTRO SEGUIDO"][index] if active else Stage.LABELS[index]
+	var label: String = ["TRINCO ABERTO","O QUARTO ESTÁ VAZIO","RASTRO SEGUIDO"][index] if active else Stage.LABELS[index]
 	c.draw_rect(Rect2(base+Vector2(-70,y-12),Vector2(140,16)),Color(0.17,0.11,0.17,0.90))
 	c.draw_string(ThemeDB.fallback_font,base+Vector2(-67,y),label,HORIZONTAL_ALIGNMENT_CENTER,134,10,color)
 	if index==2:

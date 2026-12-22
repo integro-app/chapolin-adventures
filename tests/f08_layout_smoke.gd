@@ -28,7 +28,7 @@ func _initialize() -> void:
 			require(img.get_pixel(x,y).a>0.98,"landing top exceeds visible art: %s at %d,%d" % [prop.asset,x,y])
 	var ground := Stage.ground()
 	var physical := ground+Stage.platforms()
-	require(Stage.metadata().stage_number==8 and Stage.metadata().test_only,"metadata does not isolate the test stage")
+	require(Stage.metadata().stage_number==8 and Stage.metadata().test_only and Stage.metadata().boss_required,"metadata must isolate the mandatory boss stage")
 	require(Stage.checkpoints()==[Stage.MAIN_CHECKPOINT] and surface_at(Stage.checkpoint(),0,ground),"unique checkpoint has no floor")
 	require(surface_at(Stage.RESPAWN,0,ground) and surface_at(Vector2(Stage.exit_door().get_center().x,Stage.exit_door().end.y),0,ground),"unsafe start or exit")
 	require(Stage.lever_gate().end.x<Stage.levers()[2].x and Stage.levers()[1].x<Stage.lever_gate().position.x,"gate order does not match mission")
@@ -55,6 +55,16 @@ func _initialize() -> void:
 		for hazard in hazards:
 			require(surface_at(Vector2(hazard.x,hazard.floor),0,ground),"hazard is detached from its activity floor")
 			require(absf(hazard.x-Stage.MAIN_CHECKPOINT.x)>150.0,"unsafe checkpoint approaches hazard at %s" % hazard.x)
+	for r: Rect2 in [Stage.ARENA_LEFT,Stage.ARENA_RIGHT]+Stage.COVERS:
+		require(surface_at(Vector2(r.get_center().x,r.end.y),0,ground),"arena prop is not grounded: %s" % r)
+	require(Stage.ARENA_LEFT.end.x<Stage.HAMMER.x and Stage.HAMMER.x<Stage.BOSS_TRIGGER_X,"optional Marreta must be accessible before the encounter")
+	require(Stage.CANTINA_FRONT.has_point(Stage.BOSS_START-Vector2(0,1)) and Stage.CANTINA_FRONT.has_point(Stage.CANTINEIRO-Vector2(0,1)),"the argument is not anchored in the cantina opening")
+	require(Stage.levers()[2].x<Stage.BOSS_TRIGGER_X and Stage.BOSS_TRIGGER_X<Stage.BOSS_START.x and Stage.BOSS_START.x<Stage.ARENA_RIGHT.position.x,"restoration and argument must precede the boss and gate")
+	require(Stage.CANTINA_FRONT.position.x>Stage.BOSS_STREET_MARK and Stage.BOSS_STREET_MARK>Stage.ARENA_LEFT.end.x,"second beat must move the duel into the street")
+	require(Stage.enemy_types()[Stage.BOSS_SLOT]=="tripa_seca" and Stage.enemy_types().count("tripa_seca")==1,"duel boss must be Tripa once")
+	var intro := Stage.story_dialogue("cantina")
+	var capture := Stage.story_dialogue("rescue")
+	require(intro.size()==3 and intro[1].speaker=="CANTINEIRO" and capture.size()==3 and String(capture[0].line1).contains("me rendo"),"missing cantineiro argument or explicit surrender")
 	var unique := {}
 	for medal in Stage.medals():
 		require(not unique.has(medal),"duplicate CH at %s" % medal)
