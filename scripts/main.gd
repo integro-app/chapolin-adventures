@@ -7204,6 +7204,12 @@ func _draw_refined_only() -> bool:
 	return hero_refined.draw_local(self,action,frame,STAND_HEIGHT,action=="ladder")
 
 func _draw_chapolin() -> void:
+	if combat_attack_state == "air_attack" and hammer_swing_time>0.0 and not climbing and not swinging and not ledge_hanging and not ledge_climbing and hero_animation_textures.has("air_attack"):
+		var tex: Texture2D = hero_animation_textures["air_attack"]
+		var frame := AnimCatalog.air_attack_frame(hammer_swing_time,HAMMER_SWING_DURATION)
+		var cell := Vector2(192,192)
+		draw_texture_rect_region(tex,CharacterScale.hero_atlas_rect(cell,Vector2(96,176),100.0,STAND_HEIGHT),Rect2(Vector2(frame*192,0),cell),Color.WHITE,false,true)
+		return
 	if ability_animation_state=="button_press" and ability_animation_timer>0.0 and hero_animation_textures.has("button_press"):
 		var tex:Texture2D=hero_animation_textures["button_press"]
 		var frame:=AnimCatalog.button_press_frame(ability_animation_timer,button_press_short)

@@ -1,0 +1,68 @@
+{
+  "standard": "CA-ANIMATION-STANDARD-001",
+  "actor_id": "chapolin",
+  "action": "air_attack",
+  "canonical_height_m": 1.55,
+  "source_reference": "Atlas original Run006 e Jump005 aprovados; identidade e escala preservadas como referência obrigatória",
+  "cell_px": [
+    192,
+    192
+  ],
+  "atlas_px": [
+    1152,
+    192
+  ],
+  "pivot_px": [
+    96,
+    176
+  ],
+  "source_body_height_px": 100,
+  "calibrated_height_units": 91.6769,
+  "frames": [
+    {
+      "index": 0,
+      "pose": "guarda suspensa",
+      "time_ms": 0.0
+    },
+    {
+      "index": 1,
+      "pose": "preparação do joelho",
+      "time_ms": 38.33
+    },
+    {
+      "index": 2,
+      "pose": "extensão inicial",
+      "time_ms": 76.67
+    },
+    {
+      "index": 3,
+      "pose": "chute estendido — contato",
+      "time_ms": 115.0
+    },
+    {
+      "index": 4,
+      "pose": "recolhimento",
+      "time_ms": 153.33
+    },
+    {
+      "index": 5,
+      "pose": "guarda suspensa",
+      "time_ms": 191.67
+    }
+  ],
+  "duration_ms": 230,
+  "impact_ms": 119.6,
+  "loop": false,
+  "rightward_atlas": true,
+  "mirror": "transformação existente do motor",
+  "art_path": "assets/chapolin/ca16_interactions/air_attack.png",
+  "source": "ImageGen com referências Run006/Jump005; pós-processamento de atlas: escala comum 0.325, recorte, alpha limpo e eixo de pelve estável.",
+  "qa": {
+    "frame_count": 6,
+    "distinct_frames": 6,
+    "unconnected_pixels": 0,
+    "gameplay": "CA16-AIR-ATTACK: OK; 27 verificações",
+    "physical_android": "pendente",
+    "approval": "candidato técnico, validação artística final com usuário"
+  }
+}

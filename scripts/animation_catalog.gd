@@ -180,7 +180,7 @@ const CHAPOLIN := {
 	"hammer_attack": {"path": "res://assets/chapolin/hammer_attack.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 12.5, "loop": false},
 	"hammer_release": {"path": "res://assets/chapolin/hammer_release.webp", "first": 0, "frames": 12, "atlas_frames": 12, "fps": 12.5, "loop": false},
 	"hammer": {"path": "res://assets/chapolin/hammer_attack.webp", "first": 0, "frames": 8, "atlas_frames": 8, "fps": 12.5, "loop": false},
-	"air_attack": {"path": "res://assets/chapolin/air_attack.webp", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 10.0, "loop": false},
+	"air_attack": {"path": "res://assets/chapolin/ca16_interactions/air_attack.png", "first": 0, "frames": 6, "atlas_frames": 6, "fps": 26.0869565, "loop": false},
 
 	# Estes estados exigem artes proprias. Enquanto os arquivos nao existirem,
 	# o catalogo acusa pendencia em vez de reutilizar jump/idle.
@@ -418,6 +418,11 @@ static func combo_hit_remaining(state: String, fallback: float) -> float:
 	if not is_ground_combo(state):
 		return fallback * 0.48
 	return combo_duration(state, fallback) - float(combo_impact_frame(state)) * COMBO_FRAME_SECONDS
+
+# CA-16: six aerial-kick poses over the existing 230 ms attack window.
+# Collision/impact timing is unchanged; full extension is frame 3 (zero based).
+static func air_attack_frame(remaining: float, duration: float) -> int:
+	return frame_at(chapolin_spec("air_attack"), maxf(0.0,duration-remaining),duration)
 
 static func combo_frame(state: String, remaining: float) -> int:
 	var duration := combo_duration(state, 0.23)
