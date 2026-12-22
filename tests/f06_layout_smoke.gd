@@ -93,7 +93,7 @@ func verify_hood(game) -> void:
 
 func _run() -> void:
 	var selector := Selector.new()
-	check(selector.handle(selector.stage_rect(5).get_center())==6 and Selector.kind(7)=="play" and Selector.kind(8)=="planned","F06 and F07 available, F08 planned")
+	check(selector.handle(selector.stage_rect(5).get_center())==6 and Selector.kind(7)=="play" and Selector.kind(8)=="play" and Selector.kind(9)=="planned","F06, F07 and F08 available, F09 planned")
 	var game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)

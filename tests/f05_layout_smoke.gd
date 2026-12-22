@@ -14,7 +14,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var selector := Selector.new()
-	check(selector.handle(selector.stage_rect(4).get_center())==5 and Selector.kind(5)=="play" and Selector.kind(6)=="play" and Selector.kind(7)=="play" and Selector.kind(8)=="planned","selector")
+	check(selector.handle(selector.stage_rect(4).get_center())==5 and Selector.kind(5)=="play" and Selector.kind(6)=="play" and Selector.kind(7)=="play" and Selector.kind(8)=="play" and Selector.kind(9)=="planned","selector")
 	check(Stage.enemy_patrols().is_empty() and Stage.enemy_types().is_empty() and Stage.moving_obstacles().is_empty(),"no enemies or hazards")
 	for ladder in Stage.ladders():
 		var top := false

@@ -1,0 +1,1110 @@
+{
+  "id": "CA-F08-ART-001",
+  "format": "PNG RGBA8 / 1 texel por unidade",
+  "assets": [
+    {
+      "id": "f08_sky",
+      "version": "1",
+      "family": "backgrounds/far",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/backgrounds/far/sky.png",
+      "png_size": [
+        1536,
+        384
+      ],
+      "logical_size": [
+        1536,
+        384
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": "opaque",
+      "layer": "far",
+      "parallax": 0.12,
+      "placement": "Pintura contínua; centro vertical com pouco deslocamento. Sem repetir.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 467df257c67307bc371b3d57de9c07a4da792bad00c96a3654cd33cd8d38ea80",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_skyline",
+      "version": "1",
+      "family": "backgrounds/mid",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/backgrounds/mid/skyline.png",
+      "png_size": [
+        2240,
+        280
+      ],
+      "logical_size": [
+        2240,
+        280
+      ],
+      "pivot": [
+        0,
+        280
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "mid",
+      "parallax": 0.26,
+      "placement": "Vista contínua sem emenda: ancora inferior atrás da rua, .26 horizontal.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 4ecdaf148beea42b6de633fd1a69e9c80f6071a46069124a3241cd9ce82fcbdb",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_facade_row",
+      "version": "1",
+      "family": "backgrounds/near",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/backgrounds/near/facade_row.png",
+      "png_size": [
+        384,
+        220
+      ],
+      "logical_size": [
+        384,
+        220
+      ],
+      "pivot": [
+        192,
+        220
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "near/world_locked",
+      "parallax": 1.0,
+      "placement": "Pé no meio-fio y=300; ordem arquitetônica por setor; não amarrar aos saltos.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 768b090b8c202b2d8e1b95336aae775c80fb84a95ca9f2a390b000534bbe5d2e",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": "Fachadas combinadas sem colisão por si; suas silhuetas servem à arquitetura atrás dos decks."
+    },
+    {
+      "id": "f08_facade_station",
+      "version": "1",
+      "family": "backgrounds/near",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/backgrounds/near/facade_station.png",
+      "png_size": [
+        384,
+        220
+      ],
+      "logical_size": [
+        384,
+        220
+      ],
+      "pivot": [
+        192,
+        220
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "near/world_locked",
+      "parallax": 1.0,
+      "placement": "Pé no meio-fio y=300; ordem arquitetônica por setor; não amarrar aos saltos.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 1d63e0fcf8638f248e5ba98f43d4ddb46f169954c892832954215fa67d09a564",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": "Fachadas combinadas sem colisão por si; suas silhuetas servem à arquitetura atrás dos decks."
+    },
+    {
+      "id": "f08_facade_tower",
+      "version": "1",
+      "family": "backgrounds/near",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/backgrounds/near/facade_tower.png",
+      "png_size": [
+        384,
+        220
+      ],
+      "logical_size": [
+        384,
+        220
+      ],
+      "pivot": [
+        192,
+        220
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "near/world_locked",
+      "parallax": 1.0,
+      "placement": "Pé no meio-fio y=300; ordem arquitetônica por setor; não amarrar aos saltos.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 9b485941cd95d6c5fd922ac04582c6d7c34a6486f467eee0ea144a18296feb00",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": "Fachadas combinadas sem colisão por si; suas silhuetas servem à arquitetura atrás dos decks."
+    },
+    {
+      "id": "f08_facade_square",
+      "version": "1",
+      "family": "backgrounds/near",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/backgrounds/near/facade_square.png",
+      "png_size": [
+        384,
+        220
+      ],
+      "logical_size": [
+        384,
+        220
+      ],
+      "pivot": [
+        192,
+        220
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "near/world_locked",
+      "parallax": 1.0,
+      "placement": "Pé no meio-fio y=300; ordem arquitetônica por setor; não amarrar aos saltos.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 9ef1e2ce3ea02dafa7ec86a8cec94a5d5b5563c3637dd1102acf2259af33f65c",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": "Fachadas combinadas sem colisão por si; suas silhuetas servem à arquitetura atrás dos decks."
+    },
+    {
+      "id": "f08_asphalt",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/tiles/asphalt.png",
+      "png_size": [
+        64,
+        48
+      ],
+      "logical_size": [
+        64,
+        48
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": "opaque",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Módulo nativo repetido e cortado, nunca alongado.",
+      "collision_or_decorative_only": "top_y0 se usado em superfície medida",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 7aa00f23d2593c10e99105e1c22d51d9818907895cc6f19253acf0a79f02cb49",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_sidewalk",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/tiles/sidewalk.png",
+      "png_size": [
+        64,
+        32
+      ],
+      "logical_size": [
+        64,
+        32
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Módulo nativo repetido e cortado, nunca alongado.",
+      "collision_or_decorative_only": "top_y0 se usado em superfície medida",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 1c1671ad54c1a131d94d63b4ae22218cca75c94e7c63c2c1a08d2b1d357e30ff",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_roof",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/tiles/roof.png",
+      "png_size": [
+        64,
+        24
+      ],
+      "logical_size": [
+        64,
+        24
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": "opaque",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Módulo nativo repetido e cortado, nunca alongado.",
+      "collision_or_decorative_only": "top_y0 se usado em superfície medida",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 dd62a40ebc927ecdea4912ee39600c8f148defe06bfbf4679f32d6812c0e0316",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_masonry",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/tiles/masonry.png",
+      "png_size": [
+        64,
+        64
+      ],
+      "logical_size": [
+        64,
+        64
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": "opaque",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Módulo nativo repetido e cortado, nunca alongado.",
+      "collision_or_decorative_only": "decorative_only salvo base definida na geometria",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 7f2de5523cb0ec66495ef3839d85d530b67559de8b126a401cefbb25b5f20185",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_catwalk",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/tiles/catwalk.png",
+      "png_size": [
+        64,
+        24
+      ],
+      "logical_size": [
+        64,
+        24
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Módulo nativo repetido e cortado, nunca alongado.",
+      "collision_or_decorative_only": "top_y0 se usado em superfície medida",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 cc4437cfedbffcdd0bd759a875b5cd2e748dc108b9c332cb0c6bd913f0e41534",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_bench",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/props/bench.png",
+      "png_size": [
+        106,
+        52
+      ],
+      "logical_size": [
+        106,
+        52
+      ],
+      "pivot": [
+        53,
+        52
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Pés no piso; assento visível y=32.",
+      "collision_or_decorative_only": "top_y32 apenas se coincidir com geometria",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 83d83b986473dca936dd5745109269c73bb8976aa761356d991e23a4ed23ace5",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_mailbox",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/props/mailbox.png",
+      "png_size": [
+        34,
+        58
+      ],
+      "logical_size": [
+        34,
+        58
+      ],
+      "pivot": [
+        17,
+        58
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Correio de pedestal anos 1970; base no meio-fio.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 dffb15d313e57237c24d1dc4194b6354c92c9d8a6e57fa8cffd66f4a95eca7b6",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_planter",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/props/planter.png",
+      "png_size": [
+        72,
+        45
+      ],
+      "logical_size": [
+        72,
+        45
+      ],
+      "pivot": [
+        36,
+        45
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Base no passeio; borda de pedra y=20.",
+      "collision_or_decorative_only": "top_y20 apenas se coincidir com geometria",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 56ebb61672755cbb2ef9715868cbec4274ab0ccff58e9196f7a3979983d7d4b8",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_cistern",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/props/cistern.png",
+      "png_size": [
+        60,
+        68
+      ],
+      "logical_size": [
+        60,
+        68
+      ],
+      "pivot": [
+        30,
+        68
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Base no porão; plano de contato da tampa y=5.",
+      "collision_or_decorative_only": "top_y5 apenas se coincidir com geometria",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 ff410687993bd9a41ca4218b2eb1d69090b906bafb938f238dd424aea2759811",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_pipe",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/props/pipe.png",
+      "png_size": [
+        44,
+        104
+      ],
+      "logical_size": [
+        44,
+        104
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Conectar o tubo no alto e a ponta direita a parede ou válvula.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 3be3e6e7cdf211e787358561aa6a5371157aebcfcd32a041754be31ea7f9f33e",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_valve",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/props/valve.png",
+      "png_size": [
+        56,
+        62
+      ],
+      "logical_size": [
+        56,
+        62
+      ],
+      "pivot": [
+        28,
+        62
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Acionamento no centro da roda y=24; haste assentada no tubo.",
+      "collision_or_decorative_only": "interação definida pelo Stage",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 8ad048f1bc72f410230d8bae3e8e68f6c9a6ed9b7317f06ca2b0f68b2ca186b1",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_pendant",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/props/pendant.png",
+      "png_size": [
+        38,
+        64
+      ],
+      "logical_size": [
+        38,
+        64
+      ],
+      "pivot": [
+        19,
+        0
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Cabo começa no teto y=0; emissor no centro y=49.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 60a81f3a924a78560fe858c631da0e6395b0c727957eb9a37a5f5916f25b21fe",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_streetlamp",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/props/streetlamp.png",
+      "png_size": [
+        43,
+        129
+      ],
+      "logical_size": [
+        43,
+        129
+      ],
+      "pivot": [
+        21,
+        129
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Pé y=125, luz no centro x=22 y=23.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 7a29060efb9b298906aeda4ac18642567325656f30bfa91ec93cc89e55726205",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_gate",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/props/gate.png",
+      "png_size": [
+        88,
+        110
+      ],
+      "logical_size": [
+        88,
+        110
+      ],
+      "pivot": [
+        44,
+        110
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Barras suportadas por ombreiras; base y=110; abrir/ocultar via estado real.",
+      "collision_or_decorative_only": "retângulo dedicado no Stage, quando fechado",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 9de155afb3aa1f22e935b2708f2ff25a96335c807195cc2f201fc56bc35aaf5f",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_water",
+      "version": "1",
+      "family": "tiles",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/tiles/water.png",
+      "png_size": [
+        64,
+        32
+      ],
+      "logical_size": [
+        64,
+        32
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "alpha": "opaque",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Faixa de lâmina d’água sem colisão lisa.",
+      "collision_or_decorative_only": "volume de água/dano quando indicado pelo Stage",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 8873ad50c357f8e0605127776e6096224ed2f1ec0beb52baba3b0cb4b5a23c12",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_tree",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/props/tree.png",
+      "png_size": [
+        120,
+        167
+      ],
+      "logical_size": [
+        120,
+        167
+      ],
+      "pivot": [
+        60,
+        167
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Árvore da praça; tronco visual toca o chão; folhagem nunca é plataforma.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 df0a1e996daad92988acdc330d04b339e3603aaf0aaedf76fce9495a18b87a1a",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_fountain",
+      "version": "1",
+      "family": "props",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/props/fountain.png",
+      "png_size": [
+        174,
+        102
+      ],
+      "logical_size": [
+        174,
+        102
+      ],
+      "pivot": [
+        87,
+        102
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "gameplay",
+      "parallax": 1.0,
+      "placement": "Praça central; base da bacia no calçamento.",
+      "collision_or_decorative_only": "borda não é apoio salvo geometria específica",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 debb1e0acf1b186c4c602a963d21787d8c58ed11795069a336a316705a7efc9b",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    },
+    {
+      "id": "f08_windowglow",
+      "version": "1",
+      "family": "fx",
+      "stage_or_global": "f08_bairro",
+      "png_path": "assets/art/f08/fx/windowglow.png",
+      "png_size": [
+        58,
+        90
+      ],
+      "logical_size": [
+        58,
+        90
+      ],
+      "pivot": [
+        29,
+        29
+      ],
+      "alpha": "straight RGBA8",
+      "layer": "fx",
+      "parallax": 1.0,
+      "placement": "Centro luminoso x=29,y=29; sobre arquitetura, não sobre boneco.",
+      "collision_or_decorative_only": "decorative_only",
+      "states": [
+        "static"
+      ],
+      "frames": 1,
+      "fps": 0,
+      "source_license": "Original do projeto, desenhado para CA-F08",
+      "source_master_path": "tools/draw-f08-art.py",
+      "approval": {
+        "status": "technical_qa",
+        "director": null
+      },
+      "standard_revision": "1.1",
+      "reference": "CA-ART-MASTER-001 / CA-F07-NOITE-001",
+      "palette_family": "pré-amanhecer: índigo, terracota, âmbar, verde petróleo",
+      "light_direction": "upper_left",
+      "evidence": {
+        "file_qa": "PNG RGBA 1:1; SHA256 0ab15b3324140fd6a6938714e8064e780c9d0f284e297ae3d68198aec00b5032",
+        "game_screenshot": null,
+        "android_playtest": null,
+        "visual_review": null
+      },
+      "exception": null
+    }
+  ]
+}
